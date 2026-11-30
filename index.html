@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b142b">
+  <title>Chronicle Keeper: Citadel of Ash</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <main class="shell" aria-label="Chronicle Keeper: Citadel of Ash">
+    <section class="stage" aria-label="Battle screen">
+      <canvas id="arena" width="270" height="480" tabindex="0" aria-label="Battlefield. Click a foe or ally to target. Press T to switch enemies."></canvas>
+
+      <div id="hud" hidden inert>
+        <header class="battle-header">
+          <div class="round-strip"><span id="round-label"></span><span id="loot" class="loot"></span></div>
+          <div id="banner" class="banner" role="status"></div>
+          <button id="pause" class="pause" type="button" aria-label="Pause battle"><i></i><i></i></button>
+        </header>
+
+        <div class="battle-toggles">
+          <button id="auto" class="arrow auto" type="button" aria-pressed="false"><i></i><span>AUTO</span></button>
+          <button id="skip" class="arrow skip" type="button" aria-label="Skip to the next ready hero"><i></i><span>SKIP</span></button>
+        </div>
+
+        <div class="deck" aria-label="Battle commands">
+          <div id="hero-panel" class="hero-panel">
+            <span id="hero-name" class="hero-name"></span>
+            <img id="hero-portrait" class="portrait" alt="" width="64" height="64">
+            <div id="soul" class="soul" role="meter" aria-label="Soul Break charge" aria-valuemin="0" aria-valuemax="300" aria-valuenow="50">
+              <i></i><i></i><i></i>
+            </div>
+          </div>
+
+          <div id="commands" class="commands"></div>
+          <template id="command-template">
+            <button class="command" type="button">
+              <span class="uses"></span>
+              <span class="icon-slot"><img alt=""></span>
+              <span class="command-name"></span>
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <div id="overlay" class="overlay">
+        <section class="panel title-panel" id="title-panel" aria-labelledby="game-title">
+          <p class="series">Chronicle Keeper</p>
+          <h1 id="game-title">Citadel of Ash</h1>
+          <p class="intro">Four heroes. Three gates. One last stand against Ignis Rex.</p>
+          <button type="button" class="primary" id="start" disabled>Loading battle</button>
+          <p id="load-status" class="load-status" role="status">Gathering the party&hellip;</p>
+        </section>
+
+        <section class="panel result-panel" id="result-panel" aria-labelledby="result-title" hidden>
+          <p id="result-stamp" class="series"></p>
+          <h2 id="result-title"></h2>
+          <p id="result-summary" class="intro"></p>
+          <ul id="medals" class="medals" aria-label="Medals"></ul>
+          <button type="button" class="primary" id="play-again">PLAY AGAIN</button>
+        </section>
+      </div>
+
+      <dialog id="pause-menu" aria-labelledby="pause-title">
+        <section class="panel pause-panel">
+          <h2 id="pause-title">Battle paused</h2>
+          <button type="button" class="primary" id="resume" autofocus>RESUME</button>
+          <fieldset>
+            <legend>Battle speed</legend>
+            <div id="speeds" class="segmented">
+              <button type="button" data-speed="1">1&times;</button>
+              <button type="button" data-speed="2">2&times;</button>
+              <button type="button" data-speed="3">3&times;</button>
+              <button type="button" data-speed="5">5&times;</button>
+            </div>
+          </fieldset>
+          <div class="settings">
+            <button type="button" id="audio-toggle" aria-pressed="true">Audio <span>ON</span></button>
+            <button type="button" id="music-toggle" aria-pressed="true">Music <span>ON</span></button>
+          </div>
+          <details class="guide gear-guide" id="gear-guide">
+            <summary>Party gear</summary>
+            <div id="gear-heroes" class="segmented gear-heroes"></div>
+            <div id="gear-slots" class="gear-slots"></div>
+          </details>
+          <details class="guide">
+            <summary>Weakness guide</summary>
+            <dl>
+              <div><dt>Cinder Imp</dt><dd>Ice weak &middot; Fire resist</dd></div>
+              <div><dt>Iron Sentinel</dt><dd>Lightning weak</dd></div>
+              <div><dt>Ignis Rex</dt><dd>Ice weak &middot; Fire resist</dd></div>
+            </dl>
+            <p>When Inferno Breath charges, use Defend, Aegis Guard, or Power Break. Heal the party with Sanctuary Hymn.</p>
+          </details>
+          <button type="button" class="restart" id="restart">Restart battle</button>
+        </section>
+      </dialog>
+    </section>
+
+    <aside class="keyboard" aria-label="Keyboard controls">
+      <div><kbd>1&ndash;5</kbd> Commands</div>
+      <div><kbd>Space</kbd> Pause</div>
+      <div><kbd>A</kbd> Auto</div>
+      <div><kbd>S</kbd> Skip</div>
+      <div><kbd>T</kbd> Target</div>
+    </aside>
+  </main>
+</body>
+</html>
