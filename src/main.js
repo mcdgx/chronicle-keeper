@@ -14,6 +14,8 @@ const attribute = (node, name, value) => {
 };
 
 const canvas = byId('arena');
+const bgCanvas = byId('hd2d-bg');
+const fgCanvas = byId('hd2d-fg');
 const hud = byId('hud');
 const overlay = byId('overlay');
 const start = byId('start');
@@ -235,6 +237,11 @@ function updateSettings() {
     attribute(button, 'aria-pressed', value);
     put(button.querySelector('span'), value ? 'ON' : 'OFF');
   }
+  const stageBtn = byId('stage-toggle');
+  if (stageBtn && renderer) {
+    attribute(stageBtn, 'aria-pressed', renderer.hd2dEnabled);
+    put(stageBtn.querySelector('span'), renderer.hd2dEnabled ? 'HD-2D' : '2D');
+  }
   updateGearMenu();
 }
 
@@ -284,6 +291,13 @@ byId('music-toggle').addEventListener('click', () => {
   gameAudio.setMusic(!gameAudio.music);
   gameAudio.play('select');
   updateSettings();
+});
+byId('stage-toggle')?.addEventListener('click', () => {
+  if (!renderer) return;
+  renderer.setHd2d(!renderer.hd2dEnabled);
+  gameAudio.play('select');
+  updateSettings();
+  renderer.draw(battle);
 });
 pauseMenu.addEventListener('cancel', (event) => {
   event.preventDefault();
@@ -345,7 +359,7 @@ async function load() {
     const assets = await loadAssets((progress) => {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
     });
-    renderer = new Renderer(canvas, assets);
+    renderer = new Renderer(canvas, assets, { bgCanvas, fgCanvas });
     put(loadStatus, '');
     put(start, 'START BATTLE');
     start.disabled = false;
@@ -354,6 +368,12 @@ async function load() {
       startBattle: begin,
       setSpeed,
       toggleAuto,
+      setStageMode(mode) {
+        const on = renderer?.setHd2d(mode !== '2d' && mode !== 'classic');
+        updateSettings();
+        renderer?.draw(battle);
+        return on;
+      },
       setHeroGear(heroId, slot, value) {
         const ok = battle.setHeroGear(heroId, slot, value);
         if (ok) {

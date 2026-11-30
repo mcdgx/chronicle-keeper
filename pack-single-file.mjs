@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 
 function toDataUri(filePath) {
   const ext = extname(filePath).toLowerCase();
-  const mime = ext === '.svg' ? 'image/svg+xml' : 'image/png';
+  const mime = ext === '.svg' ? 'image/svg+xml' : (ext === '.jpg' || ext === '.jpeg') ? 'image/jpeg' : 'image/png';
   return `data:${mime};base64,${readFileSync(filePath).toString('base64')}`;
 }
 
@@ -55,6 +55,10 @@ const embedded = {
     weapons: collectDir('assets/doll/weapons', '.png'),
   },
   mobs: embeddedMobs,
+  hd2d: {
+    a: { rgb: toDataUri(join(root, 'assets/hd2d/stage_a.jpg')), depth: toDataUri(join(root, 'assets/hd2d/stage_a_depth.png')) },
+    b: { rgb: toDataUri(join(root, 'assets/hd2d/stage_b.jpg')), depth: toDataUri(join(root, 'assets/hd2d/stage_b_depth.png')) },
+  },
 };
 
 const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
@@ -64,6 +68,7 @@ const html = readFileSync(join(root, 'index.html'), 'utf8');
 const dataSrc = stripModuleSyntax(readFileSync(join(root, 'src/data.js'), 'utf8'));
 const audioSrc = stripModuleSyntax(readFileSync(join(root, 'src/audio.js'), 'utf8'));
 const engineSrc = stripModuleSyntax(readFileSync(join(root, 'src/engine.js'), 'utf8'));
+const hd2dSrc = stripModuleSyntax(readFileSync(join(root, 'src/hd2d.js'), 'utf8'));
 const rendererSrc = stripModuleSyntax(readFileSync(join(root, 'src/renderer.js'), 'utf8'));
 const mainSrc = stripModuleSyntax(readFileSync(join(root, 'src/main.js'), 'utf8'));
 
@@ -107,6 +112,7 @@ async function loadAssets(report) {
     effects: {},
     doll: { manifest: window.__EMBEDDED__.doll.manifest, body: {}, capes: {}, outfits: {}, hair: {}, headgear: {}, weapons: {} },
     mobs: { manifest: window.__EMBEDDED__.mobs.manifest, parts: {} },
+    hd2d: { a: {}, b: {} },
   };
   const dollGroups = ['body', 'capes', 'outfits', 'hair', 'headgear', 'weapons'];
   for (const mobId of Object.keys(window.__EMBEDDED__.mobs.manifest)) results.mobs.parts[mobId] = {};
@@ -114,6 +120,10 @@ async function loadAssets(report) {
     ...sprites.map((name) => [results.sprites, name, () => image(spritePath(name), 'sprites/' + name)]),
     ...Object.keys(ABILITIES).map((name) => [results.icons, name, () => image(iconPath(name), 'icons/' + name)]),
     ...VFX.map((name) => [results.effects, name, () => sheet(name)]),
+    [results.hd2d.a, 'rgb', () => image(window.__EMBEDDED__.hd2d.a.rgb, 'hd2d/stage_a.jpg')],
+    [results.hd2d.a, 'depth', () => image(window.__EMBEDDED__.hd2d.a.depth, 'hd2d/stage_a_depth.png')],
+    [results.hd2d.b, 'rgb', () => image(window.__EMBEDDED__.hd2d.b.rgb, 'hd2d/stage_b.jpg')],
+    [results.hd2d.b, 'depth', () => image(window.__EMBEDDED__.hd2d.b.depth, 'hd2d/stage_b_depth.png')],
     ...dollGroups.flatMap((group) =>
       Object.entries(window.__EMBEDDED__.doll[group]).map(([name, src]) =>
         [results.doll[group], name, () => image(src, 'doll/' + group + '/' + name)])),
@@ -152,6 +162,11 @@ ${audioSrc}
   const { Battle } = (function() {
 ${engineSrc}
     return { Battle };
+  })();
+
+  const { Hd2dStage } = (function() {
+${hd2dSrc}
+    return { Hd2dStage };
   })();
 
   const { Renderer } = (function() {

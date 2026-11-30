@@ -56,6 +56,7 @@ export async function loadAssets(report) {
     effects: {},
     doll: { manifest: null, body: {}, capes: {}, outfits: {}, hair: {}, headgear: {}, weapons: {} },
     mobs: { manifest: null, parts: {} },
+    hd2d: { a: {}, b: {} },
   };
   const mobManifest = await json('./assets/mobs/manifest.json');
   results.mobs.manifest = mobManifest;
@@ -65,6 +66,10 @@ export async function loadAssets(report) {
     ...sprites.map((name) => [results.sprites, name, () => image(spritePath(name))]),
     ...Object.keys(ABILITIES).map((name) => [results.icons, name, () => image(iconPath(name))]),
     ...VFX.map((name) => [results.effects, name, () => sheet(name)]),
+    [results.hd2d.a, 'rgb', () => image('./assets/hd2d/stage_a.jpg')],
+    [results.hd2d.a, 'depth', () => image('./assets/hd2d/stage_a_depth.png')],
+    [results.hd2d.b, 'rgb', () => image('./assets/hd2d/stage_b.jpg')],
+    [results.hd2d.b, 'depth', () => image('./assets/hd2d/stage_b_depth.png')],
     [results.doll, 'manifest', () => json('./assets/doll/manifest.json')],
     [results.doll.body, 'base', () => image(dollPath('body', 'base'))],
     ...DOLL_GROUPS.flatMap(([group, items]) =>

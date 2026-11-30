@@ -1,4 +1,5 @@
 import { ABILITIES } from './data.js';
+import { Hd2dStage } from './hd2d.js';
 
 const ACCELERATION = {
   'sword-slash': 1, 'double-slash': 1, 'frost-nova': 2.65, thunderclap: 1.55,
@@ -13,13 +14,24 @@ const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.c
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
 export class Renderer {
-  constructor(canvas, assets) {
+  constructor(canvas, assets, { bgCanvas = null, fgCanvas = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
     this.assets = assets;
+    this.bgCanvas = bgCanvas;
+    this.fgCanvas = fgCanvas;
+    this.hd2dEnabled = Boolean(bgCanvas && assets.hd2d?.a?.rgb);
+    this.hd2d = this.hd2dEnabled ? new Hd2dStage(bgCanvas, fgCanvas, assets.hd2d) : null;
     this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this.reset();
+  }
+
+  setHd2d(enabled) {
+    this.hd2dEnabled = Boolean(enabled && this.hd2d);
+    if (this.bgCanvas) this.bgCanvas.hidden = !this.hd2dEnabled;
+    if (this.fgCanvas) this.fgCanvas.hidden = !this.hd2dEnabled;
+    return this.hd2dEnabled;
   }
 
   reset() {
@@ -307,7 +319,8 @@ export class Renderer {
     const attack = motion && sinceAct < .32 ? Math.sin(sinceAct / .32 * Math.PI) *
       (hero ? unit.jumped ? -22 : -10 : 6) : 0;
     const bob = motion && alive ? Math.round(Math.sin(now * (jog ? 24 : 3.5) + unit.x) * (jog ? 3 : (useDoll || useMobRig) ? 0 : 1)) : 0;
-    const x = Math.round(unit.x + step + recoil + attack - (jog ? clamp((now - battle.nextWave + 1.4) * 9, 0, 10) : 0));
+    const depthShift = this.hd2dEnabled && this.hd2d ? this.hd2d.spriteShift(unit.y) : 0;
+    const x = Math.round(unit.x + depthShift + step + recoil + attack - (jog ? clamp((now - battle.nextWave + 1.4) * 9, 0, 10) : 0));
     const y = unit.y + bob - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0);
     const mobSize = useMobRig ? this.assets.mobs.manifest[unit.sprite].size : null;
     const width = useDoll ? 36 : mobSize ? mobSize[0] : image.width;
@@ -425,9 +438,14 @@ export class Renderer {
 
   draw(battle) {
     const { ctx } = this;
-    ctx.drawImage(this.assets.sprites.battle_bg_vertical, 0, 0);
+    if (this.hd2dEnabled && this.hd2d) {
+      this.hd2d.draw(battle, this.reduceMotion.matches);
+      ctx.clearRect(0, 0, 270, 480);
+    } else {
+      ctx.drawImage(this.assets.sprites.battle_bg_vertical, 0, 0);
+      this.torches(battle.now);
+    }
     this.bounds.clear();
-    this.torches(battle.now);
     ctx.save();
     const shakeTime = battle.now - this.shake.since;
     if (shakeTime < .23 && !this.reduceMotion.matches) {

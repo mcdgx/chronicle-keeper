@@ -12,7 +12,9 @@
 <body>
   <main class="shell" aria-label="Chronicle Keeper: Citadel of Ash">
     <section class="stage" aria-label="Battle screen">
+      <canvas id="hd2d-bg" width="540" height="960" aria-hidden="true"></canvas>
       <canvas id="arena" width="270" height="480" tabindex="0" aria-label="Battlefield. Click a foe or ally to target. Press T to switch enemies."></canvas>
+      <canvas id="hd2d-fg" width="540" height="960" aria-hidden="true"></canvas>
 
       <div id="hud" hidden inert>
         <header class="battle-header">
@@ -80,6 +82,7 @@
           <div class="settings">
             <button type="button" id="audio-toggle" aria-pressed="true">Audio <span>ON</span></button>
             <button type="button" id="music-toggle" aria-pressed="true">Music <span>ON</span></button>
+            <button type="button" id="stage-toggle" aria-pressed="true">Stage <span>HD-2D</span></button>
           </div>
           <details class="guide gear-guide" id="gear-guide">
             <summary>Party gear</summary>
