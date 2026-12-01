@@ -331,7 +331,14 @@ export class Renderer {
       this.ellipse(x, unit.y - 1, 23, 6, '#fff1a0');
       this.ellipse(x, unit.y - 1, 21, 4, '#ac8b3c');
     }
-    this.ellipse(x, unit.y - 1, unit.boss ? 48 : hero ? (alive ? 15 : 19) : Math.round(width * .36), unit.boss ? 6 : 3, '#080d1c9c');
+    const shW = unit.boss ? 50 : hero ? (alive ? 16 : 20) : Math.round(width * .38);
+    const shH = unit.boss ? 7 : 4;
+    if (this.hd2dEnabled) {
+      this.ellipse(x, unit.y, shW + 4, shH + 2, '#04081466');
+      this.ellipse(x, unit.y - 1, shW, shH, '#050814c8');
+    } else {
+      this.ellipse(x, unit.y - 1, unit.boss ? 48 : hero ? (alive ? 15 : 19) : Math.round(width * .36), unit.boss ? 6 : 3, '#080d1c9c');
+    }
 
     if (alive && unit.sb >= 100) this.aura(x, y, height, now, ['#2399f33a', '#71ceff95']);
     if (alive && unit.cast && hero) this.aura(x, y, height, now, ['#856cef36', '#d6b8ffbc']);
@@ -360,7 +367,7 @@ export class Renderer {
     if (!alive && !hero) return;
     if (alive) this.bounds.set(unit.id, { x: left, y: top, w: width, h: height });
     const w = hero ? 34 : unit.boss ? 86 : 46;
-    const barX = unit.x - Math.floor(w / 2);
+    const barX = Math.round(unit.x + depthShift - Math.floor(w / 2));
     const barY = unit.y + (hero ? 3 : 6);
     this.bar(barX, barY, w, hero ? 3 : 4, unit.hp / unit.maxHp, hero ? PALETTE.hp : PALETTE.enemy);
     if (hero) this.text('HP', barX - 3, barY + 1, 6, '#b9e6ff', 'right');
@@ -436,10 +443,48 @@ export class Renderer {
     ctx.restore();
   }
 
+  collectFloorLights(battle) {
+    const lights = [];
+    const now = battle.now;
+    const pulse = 0.88 + 0.12 * Math.sin(now * 8.4);
+    for (const enemy of battle.enemies) {
+      if (enemy.hp <= 0) continue;
+      if (enemy.boss) {
+        lights.push({
+          x: enemy.x + 14 + this.hd2d.spriteShift(enemy.y),
+          y: enemy.y - 4,
+          radius: enemy.enraged ? 0.34 : 0.27,
+          r: 1.0, g: 0.44, b: 0.12,
+          power: (enemy.enraged ? 0.62 : 0.44) * pulse,
+        });
+      } else if (enemy.cast) {
+        lights.push({
+          x: enemy.x + this.hd2d.spriteShift(enemy.y),
+          y: enemy.y - 2,
+          radius: 0.19,
+          r: 1.0, g: 0.42, b: 0.14,
+          power: 0.34 * pulse,
+        });
+      }
+    }
+    for (const hero of battle.heroes) {
+      if (hero.hp <= 0 || lights.length >= 3) continue;
+      const sx = hero.x + this.hd2d.spriteShift(hero.y);
+      if (hero.cast) {
+        lights.push({ x: sx, y: hero.y - 2, radius: 0.21, r: 0.68, g: 0.48, b: 1.0, power: 0.40 * pulse });
+      } else if (battle.activeId === hero.id && battle.interactive && !battle.auto) {
+        lights.push({ x: sx, y: hero.y - 1, radius: 0.20, r: 1.0, g: 0.86, b: 0.42, power: 0.36 });
+      } else if (hero.sb >= 100) {
+        lights.push({ x: sx, y: hero.y - 2, radius: 0.19, r: 0.32, g: 0.78, b: 1.0, power: 0.30 });
+      }
+    }
+    return lights.slice(0, 3);
+  }
+
   draw(battle) {
     const { ctx } = this;
     if (this.hd2dEnabled && this.hd2d) {
-      this.hd2d.draw(battle, this.reduceMotion.matches);
+      this.hd2d.draw(battle, this.reduceMotion.matches, this.collectFloorLights(battle));
       ctx.clearRect(0, 0, 270, 480);
     } else {
       ctx.drawImage(this.assets.sprites.battle_bg_vertical, 0, 0);

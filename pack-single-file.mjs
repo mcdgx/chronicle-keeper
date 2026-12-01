@@ -56,8 +56,8 @@ const embedded = {
   },
   mobs: embeddedMobs,
   hd2d: {
-    a: { rgb: toDataUri(join(root, 'assets/hd2d/stage_a.jpg')), depth: toDataUri(join(root, 'assets/hd2d/stage_a_depth.png')) },
-    b: { rgb: toDataUri(join(root, 'assets/hd2d/stage_b.jpg')), depth: toDataUri(join(root, 'assets/hd2d/stage_b_depth.png')) },
+    a: { rgb: toDataUri(join(root, 'assets/hd2d/stage_a.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_a_depth.png')) },
+    b: { rgb: toDataUri(join(root, 'assets/hd2d/stage_b.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_b_depth.png')) },
   },
 };
 

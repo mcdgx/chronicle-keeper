@@ -90,16 +90,16 @@ export const DOLL_CATALOG = {
 
 export const HEROES = [
   { id: 'alden', name: 'Alden', job: 'Knight', row: 'Front', hp: 3600, attack: 415,
-    magic: 170, def: .22, res: .16, rate: 1, x: 198, y: 212, skills: ['armor_break', 'aegis_guard'],
+    magic: 170, def: .22, res: .16, rate: 1, x: 198, y: 224, skills: ['armor_break', 'aegis_guard'],
     loadout: { cape: 'cape_crimson', outfit: 'knight_cobalt', hair: 'alden_spiky', headgear: 'none', weapon: 'sword_knight_steel' } },
   { id: 'sera', name: 'Sera', job: 'Black Mage', row: 'Back', hp: 2450, attack: 210,
-    magic: 530, def: .12, res: .25, rate: .94, x: 228, y: 252, skills: ['blizzara', 'thundara'],
+    magic: 530, def: .12, res: .25, rate: .94, x: 228, y: 262, skills: ['blizzara', 'thundara'],
     loadout: { cape: 'mantle_indigo', outfit: 'archmage_indigo', hair: 'sera_auburn', headgear: 'hat_archmage_indigo', weapon: 'staff_sapphire_orb' } },
   { id: 'kael', name: 'Kael', job: 'Dragoon', row: 'Front', hp: 3100, attack: 450,
-    magic: 220, def: .18, res: .15, rate: 1.16, x: 192, y: 294, skills: ['frost_jump', 'power_break'],
+    magic: 220, def: .18, res: .15, rate: 1.16, x: 192, y: 300, skills: ['frost_jump', 'power_break'],
     loadout: { cape: 'scarf_emerald', outfit: 'dragoon_emerald', hair: 'kael_dark', headgear: 'helm_dragoon_silver', weapon: 'spear_dragoon_halberd' } },
   { id: 'lyra', name: 'Lyra', job: 'White Mage', row: 'Back', hp: 2600, attack: 225,
-    magic: 400, def: .13, res: .23, rate: 1.04, x: 230, y: 338, skills: ['curaga', 'haste'],
+    magic: 400, def: .13, res: .23, rate: 1.04, x: 230, y: 340, skills: ['curaga', 'haste'],
     loadout: { cape: 'none', outfit: 'cleric_ivory', hair: 'lyra_blonde', headgear: 'hood_cathedral_ivory', weapon: 'staff_lunar_crescent' } },
 ].map((hero) => ({
   ...hero,
@@ -123,9 +123,9 @@ const boss = {
 };
 
 export const ROUNDS = [
-  { name: 'Cinder Gate', enemies: [{ ...imp, x: 66, y: 236 }, { ...imp, x: 90, y: 306 }] },
-  { name: 'Iron Rampart', enemies: [{ ...sentinel, x: 66, y: 248 }, { ...imp, hp: 2000, x: 92, y: 314 }] },
-  { name: 'Ignis Rex', enemies: [{ ...boss, x: 74, y: 298 }] },
+  { name: 'Cinder Gate', enemies: [{ ...imp, x: 66, y: 246 }, { ...imp, x: 90, y: 314 }] },
+  { name: 'Iron Rampart', enemies: [{ ...sentinel, x: 66, y: 258 }, { ...imp, hp: 2000, x: 92, y: 322 }] },
+  { name: 'Ignis Rex', enemies: [{ ...boss, x: 76, y: 312 }] },
 ];
 
 export const ENEMY_MOVES = {
