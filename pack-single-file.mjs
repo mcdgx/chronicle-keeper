@@ -58,6 +58,8 @@ const embedded = {
   hd2d: {
     a: { rgb: toDataUri(join(root, 'assets/hd2d/stage_a.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_a_depth.png')) },
     b: { rgb: toDataUri(join(root, 'assets/hd2d/stage_b.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_b_depth.png')) },
+    aw: { rgb: toDataUri(join(root, 'assets/hd2d/stage_a_wide.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_a_wide_depth.png')) },
+    bw: { rgb: toDataUri(join(root, 'assets/hd2d/stage_b_wide.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_b_wide_depth.png')) },
   },
 };
 
@@ -112,7 +114,7 @@ async function loadAssets(report) {
     effects: {},
     doll: { manifest: window.__EMBEDDED__.doll.manifest, body: {}, capes: {}, outfits: {}, hair: {}, headgear: {}, weapons: {} },
     mobs: { manifest: window.__EMBEDDED__.mobs.manifest, parts: {} },
-    hd2d: { a: {}, b: {} },
+    hd2d: { a: {}, b: {}, aw: {}, bw: {} },
   };
   const dollGroups = ['body', 'capes', 'outfits', 'hair', 'headgear', 'weapons'];
   for (const mobId of Object.keys(window.__EMBEDDED__.mobs.manifest)) results.mobs.parts[mobId] = {};
@@ -120,10 +122,14 @@ async function loadAssets(report) {
     ...sprites.map((name) => [results.sprites, name, () => image(spritePath(name), 'sprites/' + name)]),
     ...Object.keys(ABILITIES).map((name) => [results.icons, name, () => image(iconPath(name), 'icons/' + name)]),
     ...VFX.map((name) => [results.effects, name, () => sheet(name)]),
-    [results.hd2d.a, 'rgb', () => image(window.__EMBEDDED__.hd2d.a.rgb, 'hd2d/stage_a.jpg')],
+    [results.hd2d.a, 'rgb', () => image(window.__EMBEDDED__.hd2d.a.rgb, 'hd2d/stage_a.png')],
     [results.hd2d.a, 'depth', () => image(window.__EMBEDDED__.hd2d.a.depth, 'hd2d/stage_a_depth.png')],
-    [results.hd2d.b, 'rgb', () => image(window.__EMBEDDED__.hd2d.b.rgb, 'hd2d/stage_b.jpg')],
+    [results.hd2d.b, 'rgb', () => image(window.__EMBEDDED__.hd2d.b.rgb, 'hd2d/stage_b.png')],
     [results.hd2d.b, 'depth', () => image(window.__EMBEDDED__.hd2d.b.depth, 'hd2d/stage_b_depth.png')],
+    [results.hd2d.aw, 'rgb', () => image(window.__EMBEDDED__.hd2d.aw.rgb, 'hd2d/stage_a_wide.png')],
+    [results.hd2d.aw, 'depth', () => image(window.__EMBEDDED__.hd2d.aw.depth, 'hd2d/stage_a_wide_depth.png')],
+    [results.hd2d.bw, 'rgb', () => image(window.__EMBEDDED__.hd2d.bw.rgb, 'hd2d/stage_b_wide.png')],
+    [results.hd2d.bw, 'depth', () => image(window.__EMBEDDED__.hd2d.bw.depth, 'hd2d/stage_b_wide_depth.png')],
     ...dollGroups.flatMap((group) =>
       Object.entries(window.__EMBEDDED__.doll[group]).map(([name, src]) =>
         [results.doll[group], name, () => image(src, 'doll/' + group + '/' + name)])),

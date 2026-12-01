@@ -10,6 +10,17 @@ const PALETTE = {
   cast: ['#a674fa', '#e6d2ff'], ready: ['#e6efff', '#fff'],
   enemy: ['#e44836', '#ffa276'],
 };
+const WIDE_HERO_POS = {
+  alden: [306, 162],
+  sera: [368, 176],
+  kael: [318, 194],
+  lyra: [384, 208],
+};
+const WIDE_ENEMY_POS = {
+  1: [[112, 174], [170, 204]],
+  2: [[112, 186], [178, 206]],
+  3: [[136, 208]],
+};
 const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.combatTime;
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
@@ -21,10 +32,34 @@ export class Renderer {
     this.assets = assets;
     this.bgCanvas = bgCanvas;
     this.fgCanvas = fgCanvas;
+    this.wide = false;
+    this.viewW = 270;
+    this.viewH = 480;
     this.hd2dEnabled = Boolean(bgCanvas && assets.hd2d?.a?.rgb);
     this.hd2d = this.hd2dEnabled ? new Hd2dStage(bgCanvas, fgCanvas, assets.hd2d) : null;
     this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this.reset();
+  }
+
+  setLayout(isWide) {
+    const next = Boolean(isWide);
+    if (this.wide === next) return next;
+    this.wide = next;
+    this.viewW = next ? 480 : 270;
+    this.viewH = next ? 270 : 480;
+    this.canvas.width = this.viewW;
+    this.canvas.height = this.viewH;
+    this.ctx.imageSmoothingEnabled = false;
+    this.hd2d?.setLayout(next);
+    return next;
+  }
+
+  unitPos(unit, battle) {
+    if (!this.wide) return [unit.x, unit.y];
+    if (unit.commands) return WIDE_HERO_POS[unit.id] ?? [320, 184];
+    const list = WIDE_ENEMY_POS[battle?.round] ?? WIDE_ENEMY_POS[3];
+    const idx = battle?.enemies ? Math.max(0, battle.enemies.indexOf(unit)) : 0;
+    return list[idx] ?? list[0] ?? [136, 206];
   }
 
   setHd2d(enabled) {
@@ -41,7 +76,7 @@ export class Renderer {
     this.shake = { since: -10, strength: 0 };
   }
 
-  handle(event, now) {
+  handle(event, now, battle = null) {
     if (event.type === 'round') this.reset();
     if (event.type === 'popup') {
       const start = now + (event.delay ?? 0);
@@ -56,24 +91,27 @@ export class Renderer {
     const push = (name, x, y, delay = 0, flip = false) =>
       this.effects.push({ name, x, y, flip, start: now + delay });
     if (group) {
-      const x = targets.reduce((sum, target) => sum + target.x, 0) / targets.length;
-      const y = targets.reduce((sum, target) => sum + target.y, 0) / targets.length;
+      const pts = targets.map((t) => this.unitPos(t, battle));
+      const x = pts.reduce((sum, pt) => sum + pt[0], 0) / pts.length;
+      const y = pts.reduce((sum, pt) => sum + pt[1], 0) / pts.length;
       push(effect, x, y + (effect === 'meteor' && actor.boss ? 29 : 7));
     } else {
       const [target] = targets;
+      const [ax] = this.unitPos(actor, battle);
+      const [tx, ty] = this.unitPos(target, battle);
       const slash = effect.endsWith('slash');
       const shift = effect === 'double-slash' ? 57 : 45;
-      const flip = slash && actor.x > target.x;
-      push(effect, target.x + (slash ? (flip ? shift : -shift) : 0),
-        target.y - (effect === 'heal' ? 0 : 11), 0, flip);
-      if (extra) push(extra, target.x, target.y - 13, .17);
+      const flip = slash && ax > tx;
+      push(effect, tx + (slash ? (flip ? shift : -shift) : 0),
+        ty - (effect === 'heal' ? 0 : 11), 0, flip);
+      if (extra) push(extra, tx, ty - 13, .17);
     }
   }
 
   pick(clientX, clientY) {
     const rect = this.canvas.getBoundingClientRect();
-    const x = (clientX - rect.left) * 270 / rect.width;
-    const y = (clientY - rect.top) * 480 / rect.height;
+    const x = (clientX - rect.left) * this.viewW / rect.width;
+    const y = (clientY - rect.top) * this.viewH / rect.height;
     for (const [id, b] of [...this.bounds].reverse()) {
       if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h + 11) return id;
     }
@@ -318,26 +356,27 @@ export class Renderer {
     const recoil = motion && sinceHit < .21 && alive ? Math.cos(sinceHit * 28) * 3 : 0;
     const attack = motion && sinceAct < .32 ? Math.sin(sinceAct / .32 * Math.PI) *
       (hero ? unit.jumped ? -22 : -10 : 6) : 0;
-    const bob = motion && alive ? Math.round(Math.sin(now * (jog ? 24 : 3.5) + unit.x) * (jog ? 3 : (useDoll || useMobRig) ? 0 : 1)) : 0;
-    const depthShift = this.hd2dEnabled && this.hd2d ? this.hd2d.spriteShift(unit.y) : 0;
-    const x = Math.round(unit.x + depthShift + step + recoil + attack - (jog ? clamp((now - battle.nextWave + 1.4) * 9, 0, 10) : 0));
-    const y = unit.y + bob - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0);
+    const [ux, uy] = this.unitPos(unit, battle);
+    const bob = motion && alive ? Math.round(Math.sin(now * (jog ? 24 : 3.5) + ux) * (jog ? 3 : (useDoll || useMobRig) ? 0 : 1)) : 0;
+    const depthShift = this.hd2dEnabled && this.hd2d ? this.hd2d.spriteShift(uy) : 0;
+    const x = Math.round(ux + depthShift + step + recoil + attack - (jog ? clamp((now - battle.nextWave + 1.4) * 9, 0, 10) : 0));
+    const y = uy + bob - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0);
     const mobSize = useMobRig ? this.assets.mobs.manifest[unit.sprite].size : null;
     const width = useDoll ? 36 : mobSize ? mobSize[0] : image.width;
     const height = useDoll ? (alive ? 36 : 16) : mobSize ? mobSize[1] : (!alive && hero ? Math.round(image.height * .64) : image.height);
 
     if (!alive && !hero && now - unit.koAt > .55) return;
     if (alive && battle.activeId === unit.id && battle.interactive && !battle.auto) {
-      this.ellipse(x, unit.y - 1, 23, 6, '#fff1a0');
-      this.ellipse(x, unit.y - 1, 21, 4, '#ac8b3c');
+      this.ellipse(x, uy - 1, 22, 5, '#fff1a0');
+      this.ellipse(x, uy - 1, 19, 3, '#ac8b3c');
     }
     const shW = unit.boss ? 50 : hero ? (alive ? 16 : 20) : Math.round(width * .38);
     const shH = unit.boss ? 7 : 4;
     if (this.hd2dEnabled) {
-      this.ellipse(x, unit.y, shW + 4, shH + 2, '#04081466');
-      this.ellipse(x, unit.y - 1, shW, shH, '#050814c8');
+      this.ellipse(x, uy, shW + 4, shH + 2, '#04081466');
+      this.ellipse(x, uy - 1, shW, shH, '#050814c8');
     } else {
-      this.ellipse(x, unit.y - 1, unit.boss ? 48 : hero ? (alive ? 15 : 19) : Math.round(width * .36), unit.boss ? 6 : 3, '#080d1c9c');
+      this.ellipse(x, uy - 1, unit.boss ? 48 : hero ? (alive ? 15 : 19) : Math.round(width * .36), unit.boss ? 6 : 3, '#080d1c9c');
     }
 
     if (alive && unit.sb >= 100) this.aura(x, y, height, now, ['#2399f33a', '#71ceff95']);
@@ -366,13 +405,28 @@ export class Renderer {
 
     if (!alive && !hero) return;
     if (alive) this.bounds.set(unit.id, { x: left, y: top, w: width, h: height });
-    const w = hero ? 34 : unit.boss ? 86 : 46;
-    const barX = Math.round(unit.x + depthShift - Math.floor(w / 2));
-    const barY = unit.y + (hero ? 3 : 6);
-    this.bar(barX, barY, w, hero ? 3 : 4, unit.hp / unit.maxHp, hero ? PALETTE.hp : PALETTE.enemy);
-    if (hero) this.text('HP', barX - 3, barY + 1, 6, '#b9e6ff', 'right');
-    this.bar(barX, barY + (hero ? 5 : 7), w, unit.boss ? 2 : 3, unit.cast ? progress : unit.atb,
-      unit.cast ? PALETTE.cast : unit.atb >= 1 ? PALETTE.ready : PALETTE.atb);
+    if (!(this.wide && hero)) {
+      const w = hero ? 34 : unit.boss ? (this.wide ? 74 : 86) : (this.wide ? 42 : 46);
+      const barX = Math.round(ux + depthShift - Math.floor(w / 2));
+      const barY = uy + (hero ? 3 : this.wide ? 4 : 6);
+      if (this.wide) {
+        this.rect(barX - 1, barY - 1, w + 2, 6, '#070a12');
+        this.rect(barX, barY, w, 2, '#24141c');
+        const fill = Math.round(w * clamp(unit.hp / unit.maxHp, 0, 1));
+        if (fill > 0) {
+          this.rect(barX, barY, fill, 2, PALETTE.enemy[0]);
+          this.rect(barX, barY, fill, 1, PALETTE.enemy[1]);
+        }
+        this.rect(barX, barY + 3, w, 1, '#141722');
+        const atbFill = Math.round(w * clamp(unit.cast ? progress : unit.atb, 0, 1));
+        if (atbFill > 0) this.rect(barX, barY + 3, atbFill, 1, unit.cast ? PALETTE.cast[0] : PALETTE.atb[0]);
+      } else {
+        this.bar(barX, barY, w, hero ? 3 : 4, unit.hp / unit.maxHp, hero ? PALETTE.hp : PALETTE.enemy);
+        if (hero) this.text('HP', barX - 3, barY + 1, 6, '#b9e6ff', 'right');
+        this.bar(barX, barY + (hero ? 5 : 7), w, unit.boss ? 2 : 3, unit.cast ? progress : unit.atb,
+          unit.cast ? PALETTE.cast : unit.atb >= 1 ? PALETTE.ready : PALETTE.atb);
+      }
+    }
 
     if (battle.targetId === unit.id || battle.allyId === unit.id) {
       const color = hero ? '#8af0db' : '#ff6e66';
@@ -403,14 +457,15 @@ export class Renderer {
     });
   }
 
-  paintPopups(now) {
+  paintPopups(now, battle) {
     const { ctx } = this;
     this.popups = this.popups.filter(({ target, start, value, tag, heal, offset = 0 }) => {
       const elapsed = now - start;
       if (elapsed < 0) return true;
       if (elapsed > 1.05) return false;
-      const x = clamp(target.x + offset, 25, 245);
-      const y = target.y - (target.boss ? 47 : 33) - (this.reduceMotion.matches ? 0 : elapsed * 19) - offset;
+      const [tx, ty] = this.unitPos(target, battle);
+      const x = clamp(tx + offset, 25, this.viewW - 25);
+      const y = ty - (target.boss ? 47 : 33) - (this.reduceMotion.matches ? 0 : elapsed * 19) - offset;
       ctx.save();
       ctx.globalAlpha = Math.min(1, (1.05 - elapsed) * 5);
       if (tag) this.text(tag, x, y - 12, 8, tag === 'WEAKNESS!' ? '#87edff' : '#ffd1a3');
@@ -425,21 +480,25 @@ export class Renderer {
     const cut = battle.cutIn;
     const hero = battle.heroes.find((unit) => unit.id === cut.heroId);
     const elapsed = cut.duration - cut.remaining;
+    const vw = this.viewW;
+    const vh = this.viewH;
     const slide = this.reduceMotion.matches ? 0 : elapsed < .16
-      ? Math.round(-270 * (1 - elapsed / .16) ** 3)
-      : elapsed > .72 ? Math.round(270 * ((elapsed - .72) / .18) ** 3) : 0;
-    this.rect(0, 0, 270, 480, '#05091c89');
+      ? Math.round(-vw * (1 - elapsed / .16) ** 3)
+      : elapsed > .72 ? Math.round(vw * ((elapsed - .72) / .18) ** 3) : 0;
+    const bandY = Math.round(vh / 2 - 38);
+    const leftPad = this.wide ? 86 : 7;
+    this.rect(0, 0, vw, vh, '#05091c89');
     ctx.save();
     ctx.translate(slide, 0);
-    this.rect(0, 191, 270, 76, '#101d49');
-    this.rect(0, 191, 270, 1, '#fff1bc');
-    this.rect(0, 193, 270, 2, '#749fe3');
-    this.rect(0, 263, 270, 2, '#749fe3');
-    this.rect(0, 266, 270, 1, '#fff1bc');
-    this.rect(7, 196, 66, 66, '#9fb9e7');
-    ctx.drawImage(this.assets.sprites[hero.portrait], 8, 197);
-    this.text(hero.name.toUpperCase() + '  /  SOUL BREAK', 82, 215, 8, '#f9d875', 'left');
-    this.text(cut.title, 82, 237, 12, '#fff', 'left');
+    this.rect(0, bandY, vw, 76, '#101d49');
+    this.rect(0, bandY, vw, 1, '#fff1bc');
+    this.rect(0, bandY + 2, vw, 2, '#749fe3');
+    this.rect(0, bandY + 72, vw, 2, '#749fe3');
+    this.rect(0, bandY + 75, vw, 1, '#fff1bc');
+    this.rect(leftPad, bandY + 5, 66, 66, '#9fb9e7');
+    ctx.drawImage(this.assets.sprites[hero.portrait], leftPad + 1, bandY + 6);
+    this.text(hero.name.toUpperCase() + '  /  SOUL BREAK', leftPad + 75, bandY + 24, 8, '#f9d875', 'left');
+    this.text(cut.title, leftPad + 75, bandY + 46, 12, '#fff', 'left');
     ctx.restore();
   }
 
@@ -449,19 +508,20 @@ export class Renderer {
     const pulse = 0.88 + 0.12 * Math.sin(now * 8.4);
     for (const enemy of battle.enemies) {
       if (enemy.hp <= 0) continue;
+      const [ex, ey] = this.unitPos(enemy, battle);
       if (enemy.boss) {
         lights.push({
-          x: enemy.x + 14 + this.hd2d.spriteShift(enemy.y),
-          y: enemy.y - 4,
-          radius: enemy.enraged ? 0.34 : 0.27,
+          x: ex + 14 + this.hd2d.spriteShift(ey),
+          y: ey - 4,
+          radius: enemy.enraged ? (this.wide ? 0.27 : 0.34) : (this.wide ? 0.22 : 0.27),
           r: 1.0, g: 0.44, b: 0.12,
           power: (enemy.enraged ? 0.62 : 0.44) * pulse,
         });
       } else if (enemy.cast) {
         lights.push({
-          x: enemy.x + this.hd2d.spriteShift(enemy.y),
-          y: enemy.y - 2,
-          radius: 0.19,
+          x: ex + this.hd2d.spriteShift(ey),
+          y: ey - 2,
+          radius: this.wide ? 0.14 : 0.19,
           r: 1.0, g: 0.42, b: 0.14,
           power: 0.34 * pulse,
         });
@@ -469,13 +529,14 @@ export class Renderer {
     }
     for (const hero of battle.heroes) {
       if (hero.hp <= 0 || lights.length >= 3) continue;
-      const sx = hero.x + this.hd2d.spriteShift(hero.y);
+      const [hx, hy] = this.unitPos(hero, battle);
+      const sx = hx + this.hd2d.spriteShift(hy);
       if (hero.cast) {
-        lights.push({ x: sx, y: hero.y - 2, radius: 0.21, r: 0.68, g: 0.48, b: 1.0, power: 0.40 * pulse });
+        lights.push({ x: sx, y: hy - 2, radius: this.wide ? 0.14 : 0.21, r: 0.68, g: 0.48, b: 1.0, power: 0.40 * pulse });
       } else if (battle.activeId === hero.id && battle.interactive && !battle.auto) {
-        lights.push({ x: sx, y: hero.y - 1, radius: 0.20, r: 1.0, g: 0.86, b: 0.42, power: 0.36 });
+        lights.push({ x: sx, y: hy - 1, radius: this.wide ? 0.13 : 0.20, r: 1.0, g: 0.86, b: 0.42, power: 0.36 });
       } else if (hero.sb >= 100) {
-        lights.push({ x: sx, y: hero.y - 2, radius: 0.19, r: 0.32, g: 0.78, b: 1.0, power: 0.30 });
+        lights.push({ x: sx, y: hy - 2, radius: this.wide ? 0.13 : 0.19, r: 0.32, g: 0.78, b: 1.0, power: 0.30 });
       }
     }
     return lights.slice(0, 3);
@@ -485,7 +546,10 @@ export class Renderer {
     const { ctx } = this;
     if (this.hd2dEnabled && this.hd2d) {
       this.hd2d.draw(battle, this.reduceMotion.matches, this.collectFloorLights(battle));
-      ctx.clearRect(0, 0, 270, 480);
+      ctx.clearRect(0, 0, this.viewW, this.viewH);
+    } else if (this.wide) {
+      const bg = this.assets.sprites.battle_bg_vertical;
+      ctx.drawImage(bg, 0, 28, 270, 250, 0, 0, 480, 270);
     } else {
       ctx.drawImage(this.assets.sprites.battle_bg_vertical, 0, 0);
       this.torches(battle.now);
@@ -497,10 +561,10 @@ export class Renderer {
       const force = (1 - shakeTime / .23) * this.shake.strength;
       ctx.translate(Math.round(Math.sin(shakeTime * 67) * force), Math.round(Math.cos(shakeTime * 56) * force));
     }
-    const actors = [...battle.enemies, ...battle.heroes].sort((a, b) => a.y - b.y);
+    const actors = [...battle.enemies, ...battle.heroes].sort((a, b) => this.unitPos(a, battle)[1] - this.unitPos(b, battle)[1]);
     for (const actor of actors) this.actor(actor, battle);
     this.paintEffects(battle.now);
-    this.paintPopups(battle.now);
+    this.paintPopups(battle.now, battle);
     ctx.restore();
     if (battle.cutIn) this.cutIn(battle);
   }

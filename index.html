@@ -48,6 +48,55 @@
         </div>
       </div>
 
+      <div id="wide-hud" class="wide-hud" hidden inert>
+        <div class="wide-scrim" aria-hidden="true"></div>
+        <div class="wide-top-left">
+          <span id="w-round" class="wide-round"></span>
+          <span class="wide-dot" aria-hidden="true"></span>
+          <span id="w-loc" class="wide-loc"></span>
+          <span id="w-loot" class="wide-loot"></span>
+          <span id="w-alert" class="wide-alert" hidden></span>
+        </div>
+
+        <div class="wide-top-right">
+          <button id="w-skip" class="wide-chip" type="button" aria-label="Skip to the next ready hero">Skip</button>
+          <button id="w-auto" class="wide-chip" type="button" aria-pressed="false">Auto</button>
+          <button id="w-speed" class="wide-chip on" type="button" aria-label="Cycle battle speed">1x</button>
+          <button id="w-pause" class="wide-chip" type="button" aria-label="Pause battle">Pause</button>
+        </div>
+
+        <div id="w-party" class="wide-party" aria-label="Party status"></div>
+
+        <div class="wide-action-wrap" aria-label="Battle commands">
+          <div id="w-drawer" class="wide-drawer" hidden>
+            <div class="wide-drawer-head">
+              <span id="w-drawer-title"></span>
+              <span id="w-drawer-sub"></span>
+            </div>
+            <div id="w-drawer-list" class="wide-drawer-list"></div>
+          </div>
+
+          <div id="w-cats" class="wide-cats" role="tablist" aria-label="Action categories">
+            <button type="button" class="wide-cat" data-cat="main">
+              <span class="wide-cat-meta">2</span>
+              <span class="wide-cat-name">Main</span>
+            </button>
+            <button type="button" class="wide-cat" data-cat="skills">
+              <span class="wide-cat-meta" id="w-meta-skills"></span>
+              <span class="wide-cat-name">Skills</span>
+            </button>
+            <button type="button" class="wide-cat wide-cat-sb" data-cat="sb">
+              <span class="wide-cat-meta" id="w-meta-sb">SB</span>
+              <span class="wide-cat-name">Soul Break</span>
+            </button>
+            <button type="button" class="wide-cat" data-cat="items">
+              <span class="wide-cat-meta">0</span>
+              <span class="wide-cat-name">Items</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div id="overlay" class="overlay">
         <section class="panel title-panel" id="title-panel" aria-labelledby="game-title">
           <p class="series">Chronicle Keeper</p>
@@ -83,6 +132,7 @@
             <button type="button" id="audio-toggle" aria-pressed="true">Audio <span>ON</span></button>
             <button type="button" id="music-toggle" aria-pressed="true">Music <span>ON</span></button>
             <button type="button" id="stage-toggle" aria-pressed="true">Stage <span>HD-2D</span></button>
+            <button type="button" id="layout-toggle">Layout <span>Auto</span></button>
           </div>
           <details class="guide gear-guide" id="gear-guide">
             <summary>Party gear</summary>

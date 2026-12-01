@@ -13,10 +13,13 @@ const attribute = (node, name, value) => {
   if (node.getAttribute(name) !== next) node.setAttribute(name, next);
 };
 
+const shellEl = document.querySelector('.shell');
+const stageEl = document.querySelector('.stage');
 const canvas = byId('arena');
 const bgCanvas = byId('hd2d-bg');
 const fgCanvas = byId('hd2d-fg');
 const hud = byId('hud');
+const wideHud = byId('wide-hud');
 const overlay = byId('overlay');
 const start = byId('start');
 const loadStatus = byId('load-status');
@@ -25,10 +28,31 @@ const gameAudio = new BattleAudio();
 let renderer;
 let lastMode;
 let previousFrame;
+let layoutPref = 'auto';
+let isWide = false;
+let openDrawerCat = null;
+let drawerHeroId = null;
+
+const ABILITY_DESC = {
+  attack: 'Basic weapon strike on one foe',
+  defend: 'Brace to halve incoming damage',
+  armor_break: 'Slash that lowers enemy defense',
+  aegis_guard: 'Shield the whole party',
+  blizzara: 'Ice spell — hits Imp & Boss weakness',
+  thundara: 'Lightning spell — hits Sentinel weakness',
+  frost_jump: 'Aerial Ice plunge on one foe',
+  power_break: 'Weaken enemy attack power',
+  curaga: 'Restore major HP to an injured ally',
+  haste: 'Speed up an ally action timer',
+  sb_alden: '4-hit sword reckoning on one foe',
+  sb_sera: 'Fire starfall across all enemies',
+  sb_kael: '3-hit Ice & Wind aerial dive',
+  sb_lyra: 'Full-party heal + steady regen',
+};
 
 const battle = new Battle({ emit(event) {
   if (event.type === 'sound') gameAudio.play(event.name);
-  else renderer?.handle(event, battle.now);
+  else renderer?.handle(event, battle.now, battle);
 } });
 
 const template = byId('command-template');
@@ -44,7 +68,193 @@ const commands = Array.from({ length: 5 }, (_, index) => {
 const soulSegments = [...byId('soul').children];
 
 function runCommand(index) {
+  openDrawerCat = null;
   battle.command(battle.activeHero?.commands[index]);
+}
+
+function resolveWide() {
+  if (layoutPref === 'wide') return true;
+  if (layoutPref === 'tall') return false;
+  return window.innerWidth / Math.max(1, window.innerHeight) >= 1.15;
+}
+
+function applyLayout() {
+  const next = resolveWide();
+  isWide = next;
+  const tag = next ? 'wide' : 'tall';
+  attribute(stageEl, 'data-layout', tag);
+  attribute(shellEl, 'data-layout', tag);
+  renderer?.setLayout(next);
+  const fighting = ['battle', 'wave'].includes(battle.mode);
+  if (wideHud) {
+    wideHud.hidden = !fighting || !next;
+    wideHud.inert = !fighting || !next;
+  }
+  hud.hidden = !fighting || next;
+  hud.inert = !fighting || next;
+  if (!next) openDrawerCat = null;
+  if (renderer) renderer.draw(battle);
+}
+
+function setLayoutMode(mode) {
+  layoutPref = ['auto', 'wide', 'tall'].includes(mode) ? mode : 'auto';
+  applyLayout();
+  updateSettings();
+  return layoutPref;
+}
+
+const widePartyEl = byId('w-party');
+const wideDrawerEl = byId('w-drawer');
+const wideDrawerTitle = byId('w-drawer-title');
+const wideDrawerSub = byId('w-drawer-sub');
+const wideDrawerList = byId('w-drawer-list');
+const wideCatBtns = [...document.querySelectorAll('#w-cats .wide-cat')];
+const widePartyNodes = new Map();
+
+function ensureWideParty() {
+  if (!widePartyEl || widePartyNodes.size || !battle.heroes.length) return;
+  for (const hero of battle.heroes) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wide-hero';
+    btn.innerHTML =
+      '<div class="wh-top"><span class="wh-name"></span><span class="wh-hp"></span></div>' +
+      '<div class="wh-track"><div class="wh-hp-fill"></div></div>' +
+      '<div class="wh-atb-row"><div class="wh-track thin"><div class="wh-atb-fill"></div></div><span class="wh-sb"></span></div>';
+    btn.addEventListener('click', () => {
+      if (battle.target(hero.id)) gameAudio.play('select');
+    });
+    widePartyEl.append(btn);
+    widePartyNodes.set(hero.id, {
+      btn,
+      name: btn.querySelector('.wh-name'),
+      hp: btn.querySelector('.wh-hp'),
+      hpFill: btn.querySelector('.wh-hp-fill'),
+      atbFill: btn.querySelector('.wh-atb-fill'),
+      sb: btn.querySelector('.wh-sb'),
+    });
+  }
+}
+
+function categoryKeys(hero, cat) {
+  if (!hero) return [];
+  if (cat === 'main') return ['attack', 'defend'];
+  if (cat === 'skills') return hero.commands.filter((k) => k !== 'attack' && k !== 'defend' && !ABILITIES[k]?.cost);
+  if (cat === 'sb') return hero.commands.filter((k) => Boolean(ABILITIES[k]?.cost));
+  return [];
+}
+
+function renderWideDrawer(hero) {
+  if (!wideDrawerEl) return;
+  if (!openDrawerCat || !battle.interactive || battle.auto || !hero) {
+    wideDrawerEl.hidden = true;
+    return;
+  }
+  const labels = { main: 'Main', skills: 'Skills', sb: 'Soul Break', items: 'Items' };
+  const keys = categoryKeys(hero, openDrawerCat);
+  put(wideDrawerTitle, hero.name + ' \u00b7 ' + labels[openDrawerCat]);
+  put(wideDrawerSub, openDrawerCat === 'sb' ? hero.sb + ' SB' : openDrawerCat === 'items' ? 'Pouch' : hero.job);
+  wideDrawerEl.hidden = false;
+
+  const sig = openDrawerCat + ':' + hero.id + ':' + keys.map((k) => k + '=' + (hero.charges[k] ?? '') + ':' + battle.canUse(hero, k)).join(',');
+  if (wideDrawerList.dataset.sig === sig) return;
+  wideDrawerList.dataset.sig = sig;
+  wideDrawerList.replaceChildren();
+
+  if (!keys.length) {
+    const empty = document.createElement('div');
+    empty.className = 'wide-empty';
+    empty.textContent = openDrawerCat === 'items' ? 'No items carried yet' : 'No moves available';
+    wideDrawerList.append(empty);
+    return;
+  }
+
+  for (const key of keys) {
+    const move = ABILITIES[key];
+    const usable = battle.canUse(hero, key);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'wide-item';
+    attribute(btn, 'aria-disabled', !usable);
+    const img = document.createElement('img');
+    img.src = iconPath(key);
+    img.alt = '';
+    const main = document.createElement('div');
+    main.className = 'wide-item-main';
+    const nm = document.createElement('span');
+    nm.className = 'wide-item-name';
+    nm.textContent = move.name;
+    const desc = document.createElement('span');
+    desc.className = 'wide-item-desc';
+    desc.textContent = ABILITY_DESC[key] ?? '';
+    main.append(nm, desc);
+    const cost = document.createElement('span');
+    cost.className = 'wide-item-cost';
+    cost.textContent = move.cost ? move.cost + ' SB' : move.uses ? hero.charges[key] + ' left' : '\u221e';
+    btn.append(img, main, cost);
+    btn.addEventListener('click', () => {
+      if (!battle.canUse(hero, key)) return;
+      openDrawerCat = null;
+      wideDrawerList.dataset.sig = '';
+      wideDrawerEl.hidden = true;
+      battle.command(key);
+    });
+    wideDrawerList.append(btn);
+  }
+}
+
+function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
+  if (!wideHud || !isWide) return;
+  ensureWideParty();
+  put(byId('w-round'), 'Round ' + battle.round + ' / 3');
+  put(byId('w-loc'), name);
+  put(byId('w-loot'), String(battle.loot));
+  const alertEl = byId('w-alert');
+  const alertText = charging ? 'Charging Inferno Breath' : enraging ? 'Ignis Rex enrages' : showAction ? battle.banner.name : '';
+  alertEl.hidden = !alertText;
+  if (alertText) {
+    put(alertEl, alertText);
+    attribute(alertEl, 'data-style', charging || enraging ? 'danger' : '');
+  }
+  attribute(byId('w-auto'), 'aria-pressed', battle.auto);
+  attribute(byId('w-skip'), 'aria-disabled', !canSkip);
+  put(byId('w-speed'), battle.speed + 'x');
+
+  for (const unit of battle.heroes) {
+    const node = widePartyNodes.get(unit.id);
+    if (!node) continue;
+    put(node.name, unit.name);
+    put(node.hp, String(unit.hp));
+    const hpPct = Math.round(Math.max(0, Math.min(1, unit.hp / unit.maxHp)) * 100);
+    node.hpFill.style.width = hpPct + '%';
+    node.hpFill.classList.toggle('low', hpPct <= 30);
+    const progress = unit.cast ? 1 - unit.cast.remaining / unit.cast.duration : unit.atb;
+    node.atbFill.style.width = Math.round(Math.max(0, Math.min(1, progress)) * 100) + '%';
+    node.atbFill.classList.toggle('cast', Boolean(unit.cast));
+    node.atbFill.classList.toggle('ready', !unit.cast && unit.atb >= 1 && unit.hp > 0);
+    const sbFull = unit.sb >= 100;
+    put(node.sb, sbFull ? 'SB' : Math.min(99, Math.floor(unit.sb)) + '%');
+    node.sb.classList.toggle('full', sbFull);
+    node.btn.classList.toggle('acting', battle.activeId === unit.id && unit.hp > 0);
+    node.btn.classList.toggle('ko', unit.hp <= 0);
+  }
+
+  if (drawerHeroId !== hero?.id) {
+    drawerHeroId = hero?.id ?? null;
+    openDrawerCat = null;
+  }
+  const canAct = battle.interactive && !battle.auto && Boolean(hero);
+  const skillsCount = categoryKeys(hero, 'skills').length;
+  put(byId('w-meta-skills'), String(skillsCount));
+  const sbReady = hero && hero.sb >= 100;
+  put(byId('w-meta-sb'), sbReady ? 'READY' : (hero ? Math.floor(hero.sb) + '%' : '0%'));
+  for (const btn of wideCatBtns) {
+    const cat = btn.dataset.cat;
+    attribute(btn, 'aria-disabled', !canAct);
+    attribute(btn, 'aria-expanded', openDrawerCat === cat);
+    if (cat === 'sb') btn.classList.toggle('ready', Boolean(sbReady));
+  }
+  renderWideDrawer(hero);
 }
 
 function updateHud() {
@@ -63,9 +273,11 @@ function updateHud() {
   put(banner, charging ? 'CHARGING INFERNO BREATH!' : enraging ? 'IGNIS REX ENRAGES!' :
     showAction ? battle.banner.name : targeted?.name ?? battle.banner.name);
   attribute(banner, 'data-style', charging || enraging ? 'danger' : showAction ? battle.banner.style : '');
+  const canSkip = battle.interactive && battle.heroes.some((unit) =>
+    unit.id !== battle.activeId && unit.hp > 0 && unit.atb >= 1 && !unit.cast);
   attribute(byId('auto'), 'aria-pressed', battle.auto);
-  attribute(byId('skip'), 'aria-disabled', !battle.interactive || !battle.heroes.some((unit) =>
-    unit.id !== battle.activeId && unit.hp > 0 && unit.atb >= 1 && !unit.cast));
+  attribute(byId('skip'), 'aria-disabled', !canSkip);
+  updateWideHud(hero, name, charging, enraging, showAction, canSkip);
   put(byId('hero-name'), hero.name);
   attribute(byId('hero-name'), 'title', hero.job + ' \u00b7 ' + hero.row + ' row');
   attribute(byId('hero-portrait'), 'src', spritePath(hero.portrait));
@@ -135,8 +347,13 @@ function updateScreen() {
   gameAudio.setRunning(fighting && !battle.paused);
   if (lastMode !== battle.mode) {
     lastMode = battle.mode;
-    hud.hidden = !fighting;
-    hud.inert = !fighting;
+    hud.hidden = !fighting || isWide;
+    hud.inert = !fighting || isWide;
+    if (wideHud) {
+      wideHud.hidden = !fighting || !isWide;
+      wideHud.inert = !fighting || !isWide;
+    }
+    if (!fighting) openDrawerCat = null;
     canvas.tabIndex = fighting ? 0 : -1;
     overlay.hidden = fighting;
     byId('title-panel').hidden = battle.mode !== 'title';
@@ -242,6 +459,11 @@ function updateSettings() {
     attribute(stageBtn, 'aria-pressed', renderer.hd2dEnabled);
     put(stageBtn.querySelector('span'), renderer.hd2dEnabled ? 'HD-2D' : '2D');
   }
+  const layoutBtn = byId('layout-toggle');
+  if (layoutBtn) {
+    const label = layoutPref === 'wide' ? 'Wide' : layoutPref === 'tall' ? 'Tall' : 'Auto';
+    put(layoutBtn.querySelector('span'), label);
+  }
   updateGearMenu();
 }
 
@@ -299,12 +521,41 @@ byId('stage-toggle')?.addEventListener('click', () => {
   updateSettings();
   renderer.draw(battle);
 });
+byId('layout-toggle')?.addEventListener('click', () => {
+  const order = ['auto', 'wide', 'tall'];
+  setLayoutMode(order[(order.indexOf(layoutPref) + 1) % order.length]);
+  gameAudio.play('select');
+});
+byId('w-pause')?.addEventListener('click', () => setPaused(true));
+byId('w-auto')?.addEventListener('click', toggleAuto);
+byId('w-skip')?.addEventListener('click', () => { openDrawerCat = null; battle.skip(); });
+byId('w-speed')?.addEventListener('click', () => {
+  const speeds = [1, 2, 3, 5];
+  setSpeed(speeds[(speeds.indexOf(battle.speed) + 1) % speeds.length]);
+  gameAudio.play('select');
+});
+for (const btn of wideCatBtns) {
+  btn.addEventListener('click', () => {
+    if (!battle.interactive || battle.auto) return;
+    const cat = btn.dataset.cat;
+    openDrawerCat = openDrawerCat === cat ? null : cat;
+    gameAudio.play('select');
+    updateHud();
+  });
+}
+window.addEventListener('resize', () => {
+  if (layoutPref === 'auto') applyLayout();
+});
 pauseMenu.addEventListener('cancel', (event) => {
   event.preventDefault();
   setPaused(false);
 });
 canvas.addEventListener('pointerup', (event) => {
   if (event.button !== 0) return;
+  if (openDrawerCat) {
+    openDrawerCat = null;
+    updateHud();
+  }
   const picked = renderer?.pick(event.clientX, event.clientY);
   if (picked && battle.target(picked)) gameAudio.play('select');
 });
@@ -326,7 +577,15 @@ window.addEventListener('keydown', (event) => {
     battle.cycleTarget();
     return;
   }
-  if (key === 'escape' || (key === ' ' && !(event.target instanceof HTMLButtonElement))) {
+  if (key === 'escape') {
+    event.preventDefault();
+    if (openDrawerCat) {
+      openDrawerCat = null;
+      updateHud();
+    } else {
+      setPaused(true);
+    }
+  } else if (key === ' ' && !(event.target instanceof HTMLButtonElement)) {
     event.preventDefault();
     setPaused(true);
   } else if (key === 'a') {
@@ -360,6 +619,7 @@ async function load() {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
     });
     renderer = new Renderer(canvas, assets, { bgCanvas, fgCanvas });
+    applyLayout();
     put(loadStatus, '');
     put(start, 'START BATTLE');
     start.disabled = false;
@@ -368,6 +628,7 @@ async function load() {
       startBattle: begin,
       setSpeed,
       toggleAuto,
+      setLayout: setLayoutMode,
       setStageMode(mode) {
         const on = renderer?.setHd2d(mode !== '2d' && mode !== 'classic');
         updateSettings();
@@ -398,5 +659,6 @@ async function load() {
   }
 }
 
+applyLayout();
 updateScreen();
 load();
