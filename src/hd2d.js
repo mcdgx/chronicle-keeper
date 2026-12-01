@@ -327,11 +327,11 @@ export class Hd2dStage {
   draw(battle, reduceMotion, floorLights = []) {
     const now = battle.now;
     const round = battle.round || 1;
-    const baseId = round >= 3 ? 'b' : 'a';
+    const baseId = battle.stage === 'sanctum' ? 'b' : 'a';
     const stageId = this.wide && this.textures[baseId + 'w'] ? baseId + 'w' : baseId;
     const enraged = battle.enemies?.some((e) => e.enraged && e.hp > 0);
-    const targetVolc = round >= 3 ? (enraged ? 1.0 : 0.76) : round === 2 ? 0.22 : 0.0;
-    const targetTorch = round >= 3 ? (enraged ? 1.55 : 1.36) : round === 2 ? 1.16 : 1.0;
+    const targetVolc = baseId === 'b' ? (enraged ? 1.0 : 0.76) : round === 2 ? 0.22 : 0.0;
+    const targetTorch = baseId === 'b' ? (enraged ? 1.55 : 1.36) : round === 2 ? 1.16 : 1.0;
     this.volcanic += (targetVolc - this.volcanic) * 0.08;
     this.torch += (targetTorch - this.torch) * 0.08;
     this.yaw = reduceMotion ? 0 : Math.sin(now * 0.46) * (this.wide ? 0.015 : 0.018);

@@ -25,7 +25,12 @@
 
         <div class="battle-toggles">
           <button id="auto" class="arrow auto" type="button" aria-pressed="false"><i></i><span>AUTO</span></button>
+          <button id="p-items" class="p-items-btn" type="button" aria-expanded="false">ITEMS <span id="p-items-count">0</span></button>
           <button id="skip" class="arrow skip" type="button" aria-label="Skip to the next ready hero"><i></i><span>SKIP</span></button>
+        </div>
+        <div id="p-items-drawer" class="p-items-drawer" hidden>
+          <div class="p-items-head"><span>Items pouch</span><button id="p-items-close" type="button" aria-label="Close items">&times;</button></div>
+          <div id="p-items-list" class="p-items-list"></div>
         </div>
 
         <div class="deck" aria-label="Battle commands">
@@ -90,7 +95,7 @@
               <span class="wide-cat-name">Soul Break</span>
             </button>
             <button type="button" class="wide-cat" data-cat="items">
-              <span class="wide-cat-meta">0</span>
+              <span class="wide-cat-meta" id="w-meta-items">0</span>
               <span class="wide-cat-name">Items</span>
             </button>
           </div>

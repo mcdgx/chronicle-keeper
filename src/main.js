@@ -1,6 +1,6 @@
-import { loadAssets, iconPath, spritePath } from './assets.js';
+import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon, readStudioDraft, spritePath } from './assets.js';
 import { BattleAudio } from './audio.js';
-import { ABILITIES, DOLL_CATALOG, ROUNDS, rateMedals } from './data.js';
+import { ABILITIES, DOLL_CATALOG, HEROES, ITEMS, ROUNDS, applyGameData, rateMedals } from './data.js';
 import { Battle } from './engine.js';
 import { Renderer } from './renderer.js';
 
@@ -15,6 +15,9 @@ const attribute = (node, name, value) => {
 
 const shellEl = document.querySelector('.shell');
 const stageEl = document.querySelector('.stage');
+if (new URLSearchParams(location.search).get('studio') === '1') {
+  document.documentElement.dataset.studio = '1';
+}
 const canvas = byId('arena');
 const bgCanvas = byId('hd2d-bg');
 const fgCanvas = byId('hd2d-fg');
@@ -31,6 +34,7 @@ let previousFrame;
 let layoutPref = 'auto';
 let isWide = false;
 let openDrawerCat = null;
+let portraitItemsOpen = false;
 let drawerHeroId = null;
 
 const ABILITY_DESC = {
@@ -50,21 +54,27 @@ const ABILITY_DESC = {
   sb_lyra: 'Full-party heal + steady regen',
 };
 
-const battle = new Battle({ emit(event) {
-  if (event.type === 'sound') gameAudio.play(event.name);
-  else renderer?.handle(event, battle.now, battle);
-} });
-
+const sandbox = new URLSearchParams(location.search).get('studio') === '1';
+let battle;
 const template = byId('command-template');
-const commands = Array.from({ length: 5 }, (_, index) => {
-  const button = template.content.firstElementChild.cloneNode(true);
-  button.addEventListener('click', () => runCommand(index));
-  byId('commands').append(button);
-  return {
-    button, icon: button.querySelector('img'), name: button.querySelector('.command-name'),
-    uses: button.querySelector('.uses'),
-  };
-});
+const commands = [];
+const commandList = byId('commands');
+
+function buildCommands() {
+  commandList.replaceChildren();
+  commands.length = 0;
+  const count = Math.max(...HEROES.map((hero) => hero.commands.length));
+  commandList.classList.toggle('extended', count > 5);
+  for (let index = 0; index < count; index++) {
+    const button = template.content.firstElementChild.cloneNode(true);
+    button.addEventListener('click', () => runCommand(index));
+    commandList.append(button);
+    commands.push({
+      button, icon: button.querySelector('img'), name: button.querySelector('.command-name'),
+      uses: button.querySelector('.uses'),
+    });
+  }
+}
 const soulSegments = [...byId('soul').children];
 
 function runCommand(index) {
@@ -93,6 +103,7 @@ function applyLayout() {
   hud.hidden = !fighting || next;
   hud.inert = !fighting || next;
   if (!next) openDrawerCat = null;
+  if (next) portraitItemsOpen = false;
   if (renderer) renderer.draw(battle);
 }
 
@@ -113,6 +124,7 @@ const widePartyNodes = new Map();
 
 function ensureWideParty() {
   if (!widePartyEl || widePartyNodes.size || !battle.heroes.length) return;
+  widePartyEl.classList.toggle('extended-party', battle.heroes.length > 4);
   for (const hero of battle.heroes) {
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -141,6 +153,7 @@ function categoryKeys(hero, cat) {
   if (cat === 'main') return ['attack', 'defend'];
   if (cat === 'skills') return hero.commands.filter((k) => k !== 'attack' && k !== 'defend' && !ABILITIES[k]?.cost);
   if (cat === 'sb') return hero.commands.filter((k) => Boolean(ABILITIES[k]?.cost));
+  if (cat === 'items') return Object.keys(ITEMS);
   return [];
 }
 
@@ -151,12 +164,14 @@ function renderWideDrawer(hero) {
     return;
   }
   const labels = { main: 'Main', skills: 'Skills', sb: 'Soul Break', items: 'Items' };
+  const isItem = openDrawerCat === 'items';
   const keys = categoryKeys(hero, openDrawerCat);
+  const usable = (key) => isItem ? battle.canUseItem(hero, key) : battle.canUse(hero, key);
   put(wideDrawerTitle, hero.name + ' \u00b7 ' + labels[openDrawerCat]);
   put(wideDrawerSub, openDrawerCat === 'sb' ? hero.sb + ' SB' : openDrawerCat === 'items' ? 'Pouch' : hero.job);
   wideDrawerEl.hidden = false;
 
-  const sig = openDrawerCat + ':' + hero.id + ':' + keys.map((k) => k + '=' + (hero.charges[k] ?? '') + ':' + battle.canUse(hero, k)).join(',');
+  const sig = openDrawerCat + ':' + hero.id + ':' + keys.map((k) => k + '=' + (isItem ? battle.items[k] : hero.charges[k] ?? '') + ':' + usable(k)).join(',');
   if (wideDrawerList.dataset.sig === sig) return;
   wideDrawerList.dataset.sig = sig;
   wideDrawerList.replaceChildren();
@@ -170,14 +185,13 @@ function renderWideDrawer(hero) {
   }
 
   for (const key of keys) {
-    const move = ABILITIES[key];
-    const usable = battle.canUse(hero, key);
+    const move = (isItem ? ITEMS : ABILITIES)[key];
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'wide-item';
-    attribute(btn, 'aria-disabled', !usable);
+    attribute(btn, 'aria-disabled', !usable(key));
     const img = document.createElement('img');
-    img.src = iconPath(key);
+    img.src = moveIcon(key, isItem ? { kind: 'heal', effect: 'heal' } : move);
     img.alt = '';
     const main = document.createElement('div');
     main.className = 'wide-item-main';
@@ -186,18 +200,18 @@ function renderWideDrawer(hero) {
     nm.textContent = move.name;
     const desc = document.createElement('span');
     desc.className = 'wide-item-desc';
-    desc.textContent = ABILITY_DESC[key] ?? '';
+    desc.textContent = isItem ? move.desc : move.desc ?? ABILITY_DESC[key] ?? '';
     main.append(nm, desc);
     const cost = document.createElement('span');
     cost.className = 'wide-item-cost';
-    cost.textContent = move.cost ? move.cost + ' SB' : move.uses ? hero.charges[key] + ' left' : '\u221e';
+    cost.textContent = isItem ? battle.items[key] + ' left' : move.cost ? move.cost + ' SB' :
+      move.uses !== undefined ? hero.charges[key] + ' left' : '\u221e';
     btn.append(img, main, cost);
     btn.addEventListener('click', () => {
-      if (!battle.canUse(hero, key)) return;
+      if (!(isItem ? battle.useItem(key) : battle.command(key))) return;
       openDrawerCat = null;
       wideDrawerList.dataset.sig = '';
       wideDrawerEl.hidden = true;
-      battle.command(key);
     });
     wideDrawerList.append(btn);
   }
@@ -206,11 +220,11 @@ function renderWideDrawer(hero) {
 function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   if (!wideHud || !isWide) return;
   ensureWideParty();
-  put(byId('w-round'), 'Round ' + battle.round + ' / 3');
+  put(byId('w-round'), 'Round ' + battle.round + ' / ' + ROUNDS.length);
   put(byId('w-loc'), name);
   put(byId('w-loot'), String(battle.loot));
   const alertEl = byId('w-alert');
-  const alertText = charging ? 'Charging Inferno Breath' : enraging ? 'Ignis Rex enrages' : showAction ? battle.banner.name : '';
+  const alertText = charging ? 'Charging Inferno Breath' : enraging ? battle.enemies.find((enemy) => enemy.boss).name + ' enrages' : showAction ? battle.banner.name : '';
   alertEl.hidden = !alertText;
   if (alertText) {
     put(alertEl, alertText);
@@ -243,11 +257,12 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     drawerHeroId = hero?.id ?? null;
     openDrawerCat = null;
   }
-  const canAct = battle.interactive && !battle.auto && Boolean(hero);
+  const canAct = battle.interactive && !battle.auto && Boolean(battle.activeHero);
   const skillsCount = categoryKeys(hero, 'skills').length;
   put(byId('w-meta-skills'), String(skillsCount));
-  const sbReady = hero && hero.sb >= 100;
-  put(byId('w-meta-sb'), sbReady ? 'READY' : (hero ? Math.floor(hero.sb) + '%' : '0%'));
+  const sbReady = hero?.souls.some((key) => hero.sb >= ABILITIES[key].cost);
+  put(byId('w-meta-items'), String(Object.values(battle.items).reduce((total, qty) => total + qty, 0)));
+  put(byId('w-meta-sb'), sbReady ? 'READY' : (hero ? Math.floor(hero.sb) + ' SB' : '0 SB'));
   for (const btn of wideCatBtns) {
     const cat = btn.dataset.cat;
     attribute(btn, 'aria-disabled', !canAct);
@@ -257,10 +272,58 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   renderWideDrawer(hero);
 }
 
+function updatePortraitItems(hero) {
+  const btn = byId('p-items');
+  const drawer = byId('p-items-drawer');
+  const list = byId('p-items-list');
+  if (!btn || !drawer || !list) return;
+  const totalItems = Object.values(battle.items ?? {}).reduce((sum, n) => sum + n, 0);
+  put(byId('p-items-count'), String(totalItems));
+  const canAct = battle.interactive && !battle.auto && Boolean(hero) && totalItems > 0;
+  attribute(btn, 'aria-disabled', !canAct);
+  if (!canAct || isWide) portraitItemsOpen = false;
+  attribute(btn, 'aria-expanded', portraitItemsOpen);
+  drawer.hidden = !portraitItemsOpen;
+  if (!portraitItemsOpen) return;
+  const sig = hero.id + ':' + Object.keys(ITEMS).map((id) => id + '=' + (battle.items[id] ?? 0) + ':' + battle.canUseItem(hero, id)).join(',');
+  if (list.dataset.sig === sig) return;
+  list.dataset.sig = sig;
+  list.replaceChildren();
+  for (const item of Object.values(ITEMS)) {
+    const qty = battle.items[item.id] ?? 0;
+    const usable = battle.canUseItem(hero, item.id);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'p-item-row';
+    attribute(row, 'aria-disabled', !usable);
+    const info = document.createElement('div');
+    const title = document.createElement('strong');
+    title.textContent = item.name;
+    const desc = document.createElement('small');
+    desc.textContent = item.desc;
+    info.append(title, desc);
+    const count = document.createElement('span');
+    count.textContent = qty + ' left';
+    row.append(info, count);
+    row.addEventListener('click', () => {
+      if (!battle.canUseItem(hero, item.id)) return;
+      portraitItemsOpen = false;
+      list.dataset.sig = '';
+      drawer.hidden = true;
+      battle.useItem(item.id);
+    });
+    list.append(row);
+  }
+}
+
 function updateHud() {
   const hero = battle.displayHero;
+  if (commandList.dataset.hero !== hero.id) {
+    commandList.dataset.hero = hero.id;
+    commandList.scrollLeft = 0;
+  }
   const name = battle.round ? ROUNDS[battle.round - 1].name : '';
-  put(byId('round-label'), 'ROUND ' + battle.round + '/3  \u2022  ' + name.toUpperCase());
+  put(byId('round-label'), 'ROUND ' + battle.round + '/' + ROUNDS.length + '  \u2022  ' + name.toUpperCase());
   const loot = byId('loot');
   put(loot, String(battle.loot));
   attribute(loot, 'aria-label', battle.loot + ' loot orbs');
@@ -270,13 +333,14 @@ function updateHud() {
   const targeted = battle.enemies.find((enemy) => enemy.id === battle.targetId);
   const banner = byId('banner');
   const showAction = battle.now < battle.banner.until;
-  put(banner, charging ? 'CHARGING INFERNO BREATH!' : enraging ? 'IGNIS REX ENRAGES!' :
+  put(banner, charging ? 'CHARGING INFERNO BREATH!' : enraging ? boss.name.toUpperCase() + ' ENRAGES!' :
     showAction ? battle.banner.name : targeted?.name ?? battle.banner.name);
   attribute(banner, 'data-style', charging || enraging ? 'danger' : showAction ? battle.banner.style : '');
   const canSkip = battle.interactive && battle.heroes.some((unit) =>
     unit.id !== battle.activeId && unit.hp > 0 && unit.atb >= 1 && !unit.cast);
   attribute(byId('auto'), 'aria-pressed', battle.auto);
   attribute(byId('skip'), 'aria-disabled', !canSkip);
+  updatePortraitItems(hero);
   updateWideHud(hero, name, charging, enraging, showAction, canSkip);
   put(byId('hero-name'), hero.name);
   attribute(byId('hero-name'), 'title', hero.job + ' \u00b7 ' + hero.row + ' row');
@@ -292,12 +356,14 @@ function updateHud() {
   for (const [index, control] of commands.entries()) {
     const key = hero.commands[index];
     const move = ABILITIES[key];
-    const counter = move.cost ? 'SB' : move.uses ? String(hero.charges[key]) : '\u221e';
-    const hint = move.cost ? ' (100 Soul Break charge)' :
-      move.uses ? ' (' + hero.charges[key] + ' uses left)' : '';
+    control.button.hidden = !move;
+    if (!move) continue;
+    const counter = move.cost ? 'SB' : move.uses !== undefined ? String(hero.charges[key]) : '\u221e';
+    const hint = move.cost ? ' (' + move.cost + ' Soul Break charge)' :
+      move.uses !== undefined ? ' (' + hero.charges[key] + ' uses left)' : '';
     put(control.name, move.label ?? move.name);
     put(control.uses, counter);
-    attribute(control.icon, 'src', iconPath(key));
+    attribute(control.icon, 'src', moveIcon(key, move));
     attribute(control.button, 'title', move.name + hint);
     attribute(control.button, 'aria-label', move.name + hint);
     attribute(control.button, 'aria-disabled', !battle.interactive || battle.auto || !battle.canUse(hero, key));
@@ -499,7 +565,17 @@ byId('restart').addEventListener('click', begin);
 byId('pause').addEventListener('click', () => setPaused(true));
 byId('resume').addEventListener('click', () => setPaused(false));
 byId('auto').addEventListener('click', toggleAuto);
-byId('skip').addEventListener('click', () => battle.skip());
+byId('skip').addEventListener('click', () => { portraitItemsOpen = false; battle.skip(); });
+byId('p-items')?.addEventListener('click', () => {
+  if (!battle.interactive || battle.auto) return;
+  portraitItemsOpen = !portraitItemsOpen;
+  gameAudio.play('select');
+  updateHud();
+});
+byId('p-items-close')?.addEventListener('click', () => {
+  portraitItemsOpen = false;
+  updateHud();
+});
 byId('speeds').addEventListener('click', (event) => {
   const button = event.target.closest('button[data-speed]');
   if (button) setSpeed(Number(button.dataset.speed));
@@ -536,7 +612,7 @@ byId('w-speed')?.addEventListener('click', () => {
 });
 for (const btn of wideCatBtns) {
   btn.addEventListener('click', () => {
-    if (!battle.interactive || battle.auto) return;
+    if (!battle.interactive || battle.auto || !battle.activeHero) return;
     const cat = btn.dataset.cat;
     openDrawerCat = openDrawerCat === cat ? null : cat;
     gameAudio.play('select');
@@ -544,7 +620,7 @@ for (const btn of wideCatBtns) {
   });
 }
 window.addEventListener('resize', () => {
-  if (layoutPref === 'auto') applyLayout();
+  if (battle && layoutPref === 'auto') applyLayout();
 });
 pauseMenu.addEventListener('cancel', (event) => {
   event.preventDefault();
@@ -570,7 +646,7 @@ window.addEventListener('keydown', (event) => {
     }
     return;
   }
-  if (!['battle', 'wave'].includes(battle.mode)) return;
+  if (!battle || !['battle', 'wave'].includes(battle.mode)) return;
   if (key === 't') {
     if (battle.enemies.filter((unit) => unit.hp > 0).length < 2) return;
     event.preventDefault();
@@ -615,11 +691,21 @@ async function load() {
   put(start, 'Loading battle');
   let loading = true;
   try {
+    const saved = await loadSavedStudio();
+    const draft = sandbox ? readStudioDraft(GAME_DRAFT_KEY) : null;
+    applyGameData(draft ?? saved?.gameData ?? {});
+    battle = new Battle({ emit(event) {
+      if (event.type === 'sound') gameAudio.play(event.name);
+      else renderer?.handle(event, battle.now, battle);
+    } });
+    buildCommands();
+    const mobEdits = (sandbox ? readStudioDraft(MOB_DRAFT_KEY) : null) ?? saved?.mobManifest ?? null;
     const assets = await loadAssets((progress) => {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
-    });
+    }, mobEdits);
     renderer = new Renderer(canvas, assets, { bgCanvas, fgCanvas });
     applyLayout();
+    updateScreen();
     put(loadStatus, '');
     put(start, 'START BATTLE');
     start.disabled = false;
@@ -649,16 +735,28 @@ async function load() {
         return entered;
       },
       setPaused,
+      ...(sandbox ? {
+        maxSoulBreak() { for (const hero of battle.heroes) battle.gain(hero, 300); },
+        healParty() {
+          for (const hero of battle.heroes) battle.heal(hero, hero.maxHp);
+          if (battle.mode === 'battle') battle.selectReady();
+        },
+        weakenEnemies() {
+          for (const enemy of battle.enemies) {
+            if (enemy.hp > 0) enemy.hp = Math.min(enemy.hp, Math.max(1, Math.floor(enemy.maxHp * .1)));
+          }
+        },
+      } : {}),
     });
+    if (sandbox && parent !== window) parent.postMessage({ type: 'chronicle-ready' }, location.origin);
     requestAnimationFrame(frame);
   } catch (error) {
     loading = false;
+    if (sandbox && parent !== window) parent.postMessage({ type: 'chronicle-error', message: error.message }, location.origin);
     start.disabled = false;
     put(start, 'TRY LOADING AGAIN');
     put(loadStatus, error instanceof Error ? error.message : 'Unable to load the battle artwork.');
   }
 }
 
-applyLayout();
-updateScreen();
 load();

@@ -1,10 +1,13 @@
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { lstat, mkdir, readFile, realpath, rename, stat, unlink, writeFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyMobEdits, validateGameData } from './src/data.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+const rootReal = await realpath(root);
 const mime = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -17,9 +20,130 @@ const mime = {
 };
 const port = Number(process.env.PORT ?? 4173);
 
+const maxBytes = 512 * 1024;
+const studioDir = resolve(rootReal, 'studio');
+const overrideFile = resolve(studioDir, 'overrides.json');
+const mobFile = resolve(rootReal, 'assets/mobs/manifest.json');
+const allowedExactFiles = new Set([
+  ...['index.html', 'styles.css', 'editor.html', 'editor.css'].map((name) => resolve(rootReal, name)),
+  overrideFile,
+]);
+const allowedDirs = ['src', 'assets'].map((dir) => resolve(rootReal, dir) + sep);
+let saveQueue = Promise.resolve();
+
+function isAllowedRealPath(realTarget) {
+  return allowedExactFiles.has(realTarget) || allowedDirs.some((dir) => realTarget.startsWith(dir));
+}
+
+async function ensureStudioDir() {
+  await mkdir(studioDir, { recursive: true });
+  if (await realpath(studioDir) !== studioDir) throw new Error('Studio data must stay inside the project.');
+}
+
+async function readIfFile(file) {
+  try {
+    if (!(await lstat(file)).isFile()) throw new Error('Studio data must be a regular file.');
+    return await readFile(file);
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  }
+}
+
+async function replaceFile(file, contents) {
+  const temporary = file + '.' + randomUUID() + '.tmp';
+  await writeFile(temporary, contents, { flag: 'wx' });
+  try {
+    await rename(temporary, file);
+  } catch (error) {
+    await unlink(temporary).catch(() => {});
+    throw error;
+  }
+}
+
+async function storeEdits(pathname, payload) {
+  if (pathname.endsWith('/reset')) {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) || Object.keys(payload).length !== 0) {
+      return [400, 'Reset expects an empty JSON object {}.'];
+    }
+    const existing = await readIfFile(overrideFile);
+    if (existing !== null) await unlink(overrideFile);
+    return [200];
+  }
+
+  let gameData, mobManifest;
+  try {
+    if (!payload || typeof payload !== 'object' || Array.isArray(payload) || !Object.hasOwn(payload, 'gameData') ||
+        Object.keys(payload).some((key) => !['gameData', 'mobManifest'].includes(key))) {
+      throw new Error('Provide game data and optional monster rig edits.');
+    }
+    gameData = validateGameData(payload.gameData);
+    if (payload.mobManifest !== undefined) {
+      const source = JSON.parse(await readFile(mobFile, 'utf8'));
+      mobManifest = applyMobEdits(source, payload.mobManifest);
+    }
+  } catch (error) {
+    return [400, error.message];
+  }
+
+  await ensureStudioDir();
+  const bundle = mobManifest ? { gameData, mobManifest } : { gameData };
+  await replaceFile(overrideFile, JSON.stringify(bundle, null, 2) + '\n');
+  return [200];
+}
+
+async function handleStudio(request, response, pathname) {
+  const reply = (status, error) => response.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Cache-Control': 'no-store',
+  }).end(JSON.stringify(error ? { error } : { ok: true }));
+  const host = request.headers.host;
+  if (request.socket.remoteAddress !== '127.0.0.1' ||
+      !['127.0.0.1:' + server.address().port, 'localhost:' + server.address().port].includes(host) ||
+      (request.headers.origin && request.headers.origin !== 'http://' + host)) {
+    return reply(403, 'Studio saves are available on this computer only.');
+  }
+  if (request.method !== 'POST') return reply(405, 'Use POST to change Studio data.');
+  if (request.headers['content-type']?.split(';')[0].trim() !== 'application/json') {
+    return reply(415, 'Send JSON.');
+  }
+  if (Number(request.headers['content-length']) > maxBytes) {
+    request.resume();
+    return reply(413, 'Studio edits are limited to 512 KB.');
+  }
+  const chunks = [];
+  let size = 0;
+  try {
+    for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+      size += chunk.length;
+      if (size > maxBytes) {
+        request.resume();
+        return reply(413, 'Studio edits are limited to 512 KB.');
+      }
+      chunks.push(chunk);
+    }
+  } catch {
+    return reply(400, 'Could not read Studio data.');
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+  } catch {
+    return reply(400, 'Invalid JSON.');
+  }
+  const saved = saveQueue.then(() => storeEdits(pathname, payload));
+  saveQueue = saved.catch(() => {});
+  try {
+    reply(...await saved);
+  } catch (error) {
+    console.error('Studio write failed:', error.message);
+    reply(500, 'Could not write Studio data.');
+  }
+}
+
 const server = createServer(async (request, response) => {
   const reply = (code) => response.writeHead(code).end();
-  if (!['GET', 'HEAD'].includes(request.method)) return reply(405);
 
   let pathname;
   try {
@@ -27,15 +151,17 @@ const server = createServer(async (request, response) => {
   } catch {
     return reply(400);
   }
-  if (!/^\/(?:[\w./-]+)?$/.test(pathname)) return reply(400);
-  const file = resolve(root, pathname === '/' ? 'index.html' : pathname.slice(1));
+  if (!/^\/(?:[\w./-]+)?$/.test(pathname) || pathname.split('/').some((part) => part === '..' || part === '.')) return reply(400);
+  if (['/api/studio/save', '/api/studio/reset'].includes(pathname)) return handleStudio(request, response, pathname);
+  if (!['GET', 'HEAD'].includes(request.method)) return reply(405);
+  const file = resolve(rootReal, pathname === '/' ? 'index.html' : pathname.slice(1));
   const type = mime[extname(file)];
-  const allowed = ['index.html', 'styles.css'].some((name) => file === resolve(root, name)) ||
-    ['src', 'assets'].some((directory) => file.startsWith(resolve(root, directory) + sep));
-  if (!allowed || !type) return reply(404);
+  if (!isAllowedRealPath(file) || !type) return reply(404);
 
   try {
-    const info = await stat(file);
+    const resolved = await realpath(file);
+    if (!isAllowedRealPath(resolved)) return reply(404);
+    const info = await stat(resolved);
     if (!info.isFile()) return reply(404);
     response.writeHead(200, {
       'Content-Type': type,
@@ -43,12 +169,12 @@ const server = createServer(async (request, response) => {
       'X-Content-Type-Options': 'nosniff',
     });
     if (request.method === 'HEAD') return response.end();
-    const stream = createReadStream(file);
+    const stream = createReadStream(resolved);
     stream.once('error', () => response.destroy());
     response.once('close', () => stream.destroy());
     stream.pipe(response);
-  } catch {
-    reply(404);
+  } catch (error) {
+    reply(file === overrideFile && error.code === 'ENOENT' ? 204 : 404);
   }
 });
 

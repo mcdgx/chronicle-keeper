@@ -1,4 +1,4 @@
-import { ABILITIES, DOLL_CATALOG, ENEMY_MOVES, HEROES, ROUNDS, SPEEDS, rateMedals } from './data.js';
+import { ABILITIES, DOLL_CATALOG, ENEMY_MOVES, HEROES, ITEMS, ROUNDS, SPEEDS, moveKind, rateMedals } from './data.js';
 
 const live = (units) => units.filter((unit) => unit.hp > 0);
 const ready = (hero) => hero.hp > 0 && hero.atb >= 1 && !hero.cast;
@@ -9,8 +9,8 @@ const active = (unit, status, time) => (unit.status[status] ?? 0) > time;
 
 function affinity(move, unit) {
   const elements = move.elements ?? [];
-  if (elements.some((element) => unit.weak.includes(element))) return ['WEAKNESS!', 1.7];
-  if (elements.length && elements.every((element) => unit.resist.includes(element))) return ['RESIST', .55];
+  if (elements.some((element) => unit.weak?.includes(element))) return ['WEAKNESS!', 1.7];
+  if (elements.length && elements.every((element) => unit.resist?.includes(element))) return ['RESIST', .55];
   return ['', 1];
 }
 
@@ -43,14 +43,15 @@ export class Battle {
     this.stats = { actions: 0, damage: 0, bossIce: 0 };
     this.loot = 0;
     this.activeId = null;
-    this.displayId = 'alden';
+    this.displayId = HEROES[0].id;
+    this.items = Object.fromEntries(Object.values(ITEMS).map(({ id, qty }) => [id, qty]));
     this.targetId = null;
     this.allyId = null;
     this.heroes = HEROES.map((spec, index) => ({
-      ...makeUnit(spec, [.62, .65, .72, .55][index]),
+      ...makeUnit(spec, [.62, .65, .72, .55][index % 4]),
       loadout: { ...spec.loadout },
       sb: 50,
-      charges: Object.fromEntries(spec.commands.filter((key) => ABILITIES[key].uses)
+      charges: Object.fromEntries(spec.commands.filter((key) => ABILITIES[key].uses !== undefined)
         .map((key) => [key, ABILITIES[key].uses])),
     }));
     this.enemies = [];
@@ -80,9 +81,11 @@ export class Battle {
     this.enemies = ROUNDS[round - 1].enemies.map((spec, index) => ({
       ...makeUnit(spec, spec.boss ? .28 : .16 + index * .19),
       id: 'enemy-' + index, turn: 0, enraged: false, breatheNext: false,
+      charges: Object.fromEntries(spec.ai.filter((key) => ENEMY_MOVES[key].uses !== undefined)
+        .map((key) => [key, ENEMY_MOVES[key].uses])),
     }));
     this.targetId = this.enemies[0].id;
-    this.setBanner(round === 3 ? 'BOSS BATTLE' : 'ROUND ' + round + '/3', 1.25, 'round');
+    this.setBanner(this.enemies.some((unit) => unit.boss) ? 'BOSS BATTLE' : 'ROUND ' + round + '/' + ROUNDS.length, 1.25, 'round');
     this.emit({ type: 'round' });
     this.selectReady();
     return true;
@@ -108,6 +111,10 @@ export class Battle {
   toggleAuto() {
     this.auto = !this.auto;
     return this.auto;
+  }
+
+  get stage() {
+    return ROUNDS[Math.max(0, this.round - 1)].stage;
   }
 
   get activeHero() {
@@ -148,7 +155,7 @@ export class Battle {
       this.targetId = id;
       return true;
     }
-    if (live(this.heroes).some((unit) => unit.id === id)) {
+    if (this.heroes.some((unit) => unit.id === id)) {
       this.allyId = this.allyId === id ? null : id;
       return true;
     }
@@ -164,7 +171,7 @@ export class Battle {
 
   canUse(hero, key) {
     const move = ABILITIES[key];
-    return !!hero && ready(hero) && hero.commands.includes(key) &&
+    return !!move && !!hero && ready(hero) && hero.commands.includes(key) &&
       (move.cost === undefined || hero.sb >= move.cost) &&
       (move.uses === undefined || hero.charges[key] > 0);
   }
@@ -175,13 +182,56 @@ export class Battle {
     return true;
   }
 
+  itemTargets(item, hero) {
+    const allies = live(this.heroes);
+    if (item.kind === 'aegis') return allies;
+    const eligible = item.kind === 'revive' ? this.heroes.filter((unit) => !unit.hp)
+      : item.kind === 'restore' ? allies.filter((unit) =>
+        Object.entries(unit.charges).some(([key, uses]) => uses < ABILITIES[key].uses))
+      : allies.filter((unit) => unit.hp < unit.maxHp);
+    const selected = eligible.find((unit) => unit.id === this.allyId);
+    const fallback = item.kind === 'heal' ? weakest(eligible) : eligible.find((unit) => unit === hero) ?? eligible[0];
+    return selected || fallback ? [selected ?? fallback] : [];
+  }
+
+  canUseItem(hero, key) {
+    return Boolean(hero && this.interactive && !this.auto && ready(hero) && this.items[key] > 0 &&
+      this.itemTargets(ITEMS[key], hero).length);
+  }
+
+  useItem(key) {
+    const hero = this.activeHero;
+    if (!this.canUseItem(hero, key)) return false;
+    const item = ITEMS[key];
+    const targets = this.itemTargets(item, hero);
+    this.items[key]--;
+    this.stats.actions++;
+    this.allyId = null;
+    hero.atb = 0;
+    delete hero.status.guard;
+    for (const target of targets) {
+      if (item.kind === 'aegis') this.applyStatus(target, 'aegis', item.power);
+      if (item.kind === 'heal') this.heal(target, item.power);
+      if (item.kind === 'revive') this.heal(target, Math.max(1, Math.round(target.maxHp * item.power / 100)));
+      if (item.kind === 'restore') {
+        for (const key of Object.keys(target.charges)) {
+          target.charges[key] = Math.min(ABILITIES[key].uses, target.charges[key] + item.power);
+        }
+      }
+    }
+    this.setBanner(item.name);
+    this.showEffect(hero, targets, { effect: item.kind === 'aegis' ? 'heal-aoe' : 'heal', sound: 'heal', party: item.kind === 'aegis' });
+    this.selectReady(hero.id);
+    return true;
+  }
+
   queue(hero, key, chosen) {
     const move = ABILITIES[key];
-    const target = move.target === 'ally'
+    const target = move.target === 'self' ? hero : move.target === 'ally'
       ? chosen ?? live(this.heroes).find((unit) => unit.id === this.allyId) ?? weakest(this.heroes)
       : chosen ?? live(this.enemies).find((unit) => unit.id === this.targetId);
     if (move.target === 'ally' && !chosen) this.allyId = null;
-    if (move.uses) hero.charges[key]--;
+    if (move.uses !== undefined) hero.charges[key]--;
     if (move.cost) hero.sb -= move.cost;
     if (move.kind !== 'guard') delete hero.status.guard;
     hero.cast = { key, targetId: target?.id, remaining: move.cast, duration: move.cast };
@@ -213,15 +263,15 @@ export class Battle {
         ['sera', 'kael'].includes(unit.id) && !active(unit, 'haste', this.combatTime));
       if (use('haste') && recipient) return this.queue(hero, 'haste', recipient);
     }
-    const soul = hero.commands[4];
-    if (hero.id !== 'lyra' && use(soul) && (this.round === 3 || enemies.length > 1 || focus.hp > 1100)) {
+    const soul = hero.souls.find(use);
+    if (hero.id !== 'lyra' && use(soul) && (this.round === ROUNDS.length || enemies.length > 1 || focus.hp > 1100)) {
       return this.queue(hero, soul, focus);
     }
 
     if (focus.enraged && use('power_break') && !active(focus, 'powerBreak', this.combatTime)) {
       return this.queue(hero, 'power_break', focus);
     }
-    const counters = hero.skills.filter((key) => ABILITIES[key].elements && use(key));
+    const counters = hero.skills.filter((key) => ABILITIES[key].elements?.length && use(key));
     for (const key of counters) {
       const target = [focus, ...enemies.filter((unit) => unit !== focus)]
         .find((unit) => affinity(ABILITIES[key], unit)[1] > 1);
@@ -238,8 +288,11 @@ export class Battle {
     if (use('armor_break') && !active(focus, 'armorBreak', this.combatTime) && focus.hp > 1550) {
       return this.queue(hero, 'armor_break', focus);
     }
-    const conservingIce = this.round < 3 && counters.every((key) => ABILITIES[key].elements.includes('Ice'));
-    return this.queue(hero, counters.length && !conservingIce ? counters[0] : 'attack', focus);
+    const conservingIce = this.round < ROUNDS.length && counters.every((key) => ABILITIES[key].elements.includes('Ice'));
+    const fallback = [counters.length && !conservingIce ? counters[0] : 'attack', ...hero.commands].find(use);
+    if (fallback) return this.queue(hero, fallback, focus);
+    hero.atb = 0;
+    this.selectReady(hero.id);
   }
 
   setBanner(name, duration = 1.05, style = '') {
@@ -250,7 +303,7 @@ export class Battle {
     hero.sb = Math.min(300, hero.sb + amount);
   }
 
-  applyStatus(unit, status, duration) {
+  applyStatus(unit, status, duration = 15) {
     unit.status[status] = this.combatTime + duration;
     if (status === 'regen') unit.regenTick = this.combatTime + 2;
   }
@@ -290,6 +343,8 @@ export class Battle {
   resolveHero(hero) {
     const { key, targetId } = hero.cast;
     const move = ABILITIES[key];
+    const kind = moveKind(move);
+    const magic = kind === 'magic';
     if (move.cost && !hero.cast.shown) {
       hero.cast.shown = true;
       this.cutIn = { heroId: hero.id, title: move.name, remaining: .9, duration: .9 };
@@ -301,13 +356,13 @@ export class Battle {
     hero.jumped = move.jump ?? false;
     this.stats.actions++;
     this.setBanner(move.name);
-    if (move.kind === 'guard') {
-      this.applyStatus(hero, 'guard', 24);
+    if (kind === 'guard') {
+      this.applyStatus(hero, 'guard', move.duration ?? 24);
       this.emit({ type: 'popup', target: hero, value: 'GUARD', heal: true });
       this.showEffect(hero, [hero], move);
-    } else if (move.kind) {
+    } else if (kind === 'heal' || kind === 'buff') {
       const allies = live(this.heroes);
-      const single = allies.find((ally) => ally.id === targetId) ?? weakest(allies);
+      const single = move.target === 'self' ? hero : allies.find((ally) => ally.id === targetId) ?? weakest(allies);
       const targets = move.target === 'party' ? allies : [single];
       this.showEffect(hero, targets, move);
       for (const target of targets) {
@@ -324,11 +379,12 @@ export class Battle {
       let weakness = false;
       for (const enemy of targets) {
         const [tag, multiplier] = affinity(move, enemy);
-        const critical = !move.magic && this.random() < .09;
-        const defense = move.magic ? enemy.res : enemy.def *
+        const critical = !magic && this.random() < .09;
+        const defense = magic ? enemy.res : enemy.def *
           (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
-        const base = move.magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
+        const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
         const damage = Math.round(base * move.power * (1 - defense) * multiplier *
+          (active(enemy, 'guard', this.combatTime) ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
           (critical ? 1.45 : 1) * (.94 + this.random() * .12));
         this.hurt(enemy, damage, tag || (critical ? 'CRITICAL!' : ''), move.hits);
         if (move.status && enemy.hp) {
@@ -344,7 +400,7 @@ export class Battle {
       this.emit({ type: 'shake', strength: move.cost ? 3 : 1 });
       if (weakness) this.gain(hero, 19);
     }
-    if (!move.cost) this.gain(hero, move.kind ? 25 : 28);
+    if (!move.cost) this.gain(hero, kind === 'damage' || magic ? 28 : 25);
     this.updateOutcome();
     if (this.mode === 'battle') this.checkEnrage();
   }
@@ -357,19 +413,23 @@ export class Battle {
     boss.cast = null;
     boss.atb = 0;
     boss.enrageUntil = this.now + .82;
-    this.setBanner('IGNIS REX ENRAGES!', .82, 'danger');
+    this.setBanner(boss.name.toUpperCase() + ' ENRAGES!', .82, 'danger');
     this.emit({ type: 'sound', name: 'warning' });
   }
 
   enemyCast(enemy, inferno = false) {
-    const key = inferno ? 'Inferno Breath' : enemy.ai[enemy.turn++ % enemy.ai.length];
-    const duration = inferno ? 3.2 : .74;
+    const available = enemy.ai.filter((key) => enemy.charges[key] === undefined || enemy.charges[key] > 0);
+    const key = inferno ? 'Inferno Breath' : available.length ? available[enemy.turn++ % available.length] : null;
+    enemy.atb = 0;
+    if (!key) return;
+    const move = ENEMY_MOVES[key];
+    const duration = move.cast ?? (inferno ? 3.2 : .74);
     const allies = live(this.heroes);
     const front = allies.filter((hero) => hero.row === 'Front');
     const choices = front.length && this.random() < .66 ? front : allies;
     const target = choices[Math.floor(this.random() * choices.length)];
     enemy.cast = { key, targetId: target.id, duration, remaining: duration, inferno };
-    enemy.atb = 0;
+    if (!inferno && enemy.charges[key] !== undefined) enemy.charges[key]--;
     if (inferno) {
       enemy.breatheNext = false;
       this.emit({ type: 'sound', name: 'warning' });
@@ -379,26 +439,44 @@ export class Battle {
   resolveEnemy(enemy) {
     const { key, targetId } = enemy.cast;
     const move = ENEMY_MOVES[key];
-    const allies = live(this.heroes);
-    const target = allies.find((hero) => hero.id === targetId) ?? allies[0];
-    const targets = move.party ? allies : [target];
+    const kind = moveKind(move);
+    const magic = kind === 'magic';
     enemy.cast = null;
     enemy.actAt = this.now;
-    this.setBanner(key, 1.1, move.party ? 'danger' : '');
-    this.showEffect(enemy, targets, move);
+    const group = move.target === 'allEnemies' || move.party;
+    this.setBanner(move.name ?? key, 1.1, group ? 'danger' : '');
+    if (['guard', 'heal', 'buff'].includes(kind)) {
+      const living = live(this.enemies);
+      const targets = kind === 'guard' || move.target === 'self' ? [enemy] :
+        move.target === 'party' ? living : [weakest(living)];
+      this.showEffect(enemy, targets, { ...move, party: targets.length > 1 });
+      for (const target of targets) {
+        if (kind === 'guard') this.applyStatus(target, 'guard', move.duration ?? 24);
+        if (move.heal) this.heal(target, move.heal);
+        if (move.status) this.applyStatus(target, move.status, move.duration);
+      }
+      return;
+    }
+    const allies = live(this.heroes);
+    const target = allies.find((hero) => hero.id === targetId) ?? allies[0];
+    const targets = group ? allies : [target];
+    this.showEffect(enemy, targets, { ...move, party: group });
     for (const hero of targets) {
       const guard = active(hero, 'guard', this.combatTime) ? .42 : 1;
-      const armor = (move.magic ? hero.res : hero.def) * (active(hero, 'aegis', this.combatTime) ? 1.35 : 1);
+      const armor = Math.min(1, (magic ? hero.res : hero.def) *
+        (active(hero, 'aegis', this.combatTime) ? 1.35 : 1) *
+        (!magic && active(hero, 'armorBreak', this.combatTime) ? .65 : 1));
       const attack = active(enemy, 'powerBreak', this.combatTime) ? .65 : 1;
-      const row = !move.magic && hero.row === 'Back' ? .82 : 1;
+      const row = !magic && hero.row === 'Back' ? .82 : 1;
       const damage = Math.round(move.power * attack * (1 - armor) * guard * row *
         (enemy.enraged ? 1.1 : 1) * (.95 + this.random() * .10));
       this.stats.damage += Math.min(hero.hp, damage);
-      this.hurt(hero, damage, guard < 1 ? 'GUARD' : '');
-      this.gain(hero, move.party ? 23 : 14);
+      this.hurt(hero, damage, guard < 1 ? 'GUARD' : '', move.hits);
+      if (hero.hp && move.status) this.applyStatus(hero, move.status, move.duration);
+      this.gain(hero, group ? 23 : 14);
     }
-    this.hitStop = move.party ? .1 : .035;
-    this.emit({ type: 'shake', strength: move.party ? 3 : 1 });
+    this.hitStop = group ? .1 : .035;
+    this.emit({ type: 'shake', strength: group ? 3 : 1 });
     this.updateOutcome();
   }
 
@@ -408,15 +486,15 @@ export class Battle {
       this.emit({ type: 'sound', name: 'defeat' });
     } else if (!live(this.enemies).length) {
       for (const hero of this.heroes) this.cancelCast(hero);
-      this.nextWave = this.now + (this.round === 3 ? 1.65 : 1.95);
+      this.nextWave = this.now + (this.round === ROUNDS.length ? 1.65 : 1.95);
       this.mode = 'wave';
       this.activeId = null;
-      if (this.round < 3) this.setBanner('GATE CLEARED', 1.65, 'round');
+      if (this.round < ROUNDS.length) this.setBanner('GATE CLEARED', 1.65, 'round');
     }
     if (!live(this.enemies).some((enemy) => enemy.id === this.targetId)) {
       this.targetId = live(this.enemies)[0]?.id ?? null;
     }
-    if (this.allyId && !live(this.heroes).some((hero) => hero.id === this.allyId)) this.allyId = null;
+    if (this.allyId && !this.heroes.some((hero) => hero.id === this.allyId)) this.allyId = null;
     if (this.mode === 'battle' && !this.activeHero?.hp) this.selectReady();
   }
 
@@ -424,7 +502,7 @@ export class Battle {
     if (this.paused) return;
     this.now += dt;
     if (this.mode === 'wave' && this.now >= this.nextWave) {
-      if (this.round < 3) this.enterRound(this.round + 1);
+      if (this.round < ROUNDS.length) this.enterRound(this.round + 1);
       else {
         this.mode = 'victory';
         this.emit({ type: 'sound', name: 'victory' });
@@ -463,6 +541,10 @@ export class Battle {
     }
 
     for (const enemy of live(this.enemies)) {
+      if (active(enemy, 'regen', this.combatTime) && this.combatTime >= enemy.regenTick) {
+        this.heal(enemy, 185);
+        enemy.regenTick += 2;
+      }
       if (enemy.cast) {
         enemy.cast.remaining -= dt;
         if (enemy.cast.remaining <= 0) this.resolveEnemy(enemy);
@@ -470,10 +552,11 @@ export class Battle {
       } else if (enemy.breatheNext && this.now >= enemy.enrageUntil) {
         this.enemyCast(enemy, true);
       } else if (!enemy.breatheNext) {
-        enemy.atb = Math.min(1, enemy.atb + dt * this.speed * .135 * enemy.rate * (enemy.enraged ? 1.22 : 1));
+        enemy.atb = Math.min(1, enemy.atb + dt * this.speed * .135 * enemy.rate *
+          (active(enemy, 'haste', this.combatTime) ? 1.55 : 1) * (enemy.enraged ? 1.22 : 1));
         if (enemy.atb >= 1) {
           this.enemyCast(enemy, enemy.enraged && enemy.turn % 3 === 2);
-          if (enemy.cast.inferno) enemy.turn++;
+          if (enemy.cast?.inferno) enemy.turn++;
         }
       }
     }
@@ -487,7 +570,7 @@ export class Battle {
       mode: this.mode, round: this.round, speed: this.speed, paused: this.paused,
       auto: this.auto, heroes: this.heroes, enemies: this.enemies, activeId: this.activeId,
       targetId: this.targetId, allyId: this.allyId, banner: this.banner, cutIn: this.cutIn,
-      stats: this.stats, loot: this.loot, medals: rateMedals(this.stats),
+      stats: this.stats, loot: this.loot, items: this.items, medals: rateMedals(this.stats),
     });
   }
 }

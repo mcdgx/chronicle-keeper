@@ -1,4 +1,4 @@
-import { ABILITIES } from './data.js';
+import { ABILITIES, ROUNDS } from './data.js';
 import { Hd2dStage } from './hd2d.js';
 
 const ACCELERATION = {
@@ -15,11 +15,6 @@ const WIDE_HERO_POS = {
   sera: [368, 176],
   kael: [318, 194],
   lyra: [384, 208],
-};
-const WIDE_ENEMY_POS = {
-  1: [[112, 174], [170, 204]],
-  2: [[112, 186], [178, 206]],
-  3: [[136, 208]],
 };
 const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.combatTime;
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
@@ -56,10 +51,15 @@ export class Renderer {
 
   unitPos(unit, battle) {
     if (!this.wide) return [unit.x, unit.y];
-    if (unit.commands) return WIDE_HERO_POS[unit.id] ?? [320, 184];
-    const list = WIDE_ENEMY_POS[battle?.round] ?? WIDE_ENEMY_POS[3];
-    const idx = battle?.enemies ? Math.max(0, battle.enemies.indexOf(unit)) : 0;
-    return list[idx] ?? list[0] ?? [136, 206];
+    if (unit.commands) {
+      const index = Math.max(0, battle.heroes.indexOf(unit));
+      return WIDE_HERO_POS[unit.id] ?? [260 + (index % 3) * 48, 124 + Math.floor(index / 3) * 24];
+    }
+    return [unit.wideX, unit.wideY];
+  }
+
+  usesHd2d(battle) {
+    return this.hd2dEnabled && battle.stage !== 'classic';
   }
 
   setHd2d(enabled) {
@@ -194,14 +194,13 @@ export class Renderer {
     return ['idle_0', 'idle_1', 'idle_2', 'idle_1'][phase];
   }
 
-  drawDoll(unit, battle, x, y) {
+  drawDoll(unit, battle, x, y, frameName = this.pickDollFrame(unit, battle)) {
     const { ctx } = this;
     const doll = this.assets.doll;
     const manifest = doll.manifest;
     const [cw, ch] = manifest.frameSize;
     const [ww, wh] = manifest.weaponSize;
     const [wax, way] = manifest.weaponAnchor;
-    const frameName = this.pickDollFrame(unit, battle);
     const fi = manifest.frameNames.indexOf(frameName);
     const f = manifest.frames[frameName];
     const loadout = unit.loadout;
@@ -300,16 +299,16 @@ export class Renderer {
     return { name: 'idle', time: now + phase };
   }
 
-  drawMobRig(unit, battle, left, top) {
+  drawMobRig(unit, battle, left, top, { clip: selectedClip, visible, pivots = false, embers } = {}) {
     const { ctx } = this;
     const mobs = this.assets.mobs;
     const cfg = mobs.manifest[unit.sprite];
     const parts = mobs.parts[unit.sprite];
-    const clip = this.reduceMotion.matches ? { name: 'idle', time: 0 } : this.pickMobClip(unit, battle, cfg);
+    const clip = selectedClip ?? (this.reduceMotion.matches ? { name: 'idle', time: 0 } : this.pickMobClip(unit, battle, cfg));
     const mats = this.solveMobBones(cfg, clip.name, clip.time);
     for (const partName of cfg.layers) {
       const img = parts[partName];
-      if (!img) continue;
+      if (!img || visible?.[partName] === false) continue;
       const m = mats[partName] ?? [1, 0, 0, 1, 0, 0];
       ctx.save();
       ctx.imageSmoothingEnabled = false;
@@ -318,12 +317,13 @@ export class Renderer {
       ctx.restore();
     }
     // Live rising PixelFX-style crisp pixel embers spawned directly from bone-tracked weapon/core points!
-    if (unit.hp > 0 && cfg.embers?.length && !this.reduceMotion.matches) {
+    if (unit.hp > 0 && cfg.embers?.length && (embers ?? !this.reduceMotion.matches)) {
       const count = unit.enraged || unit.cast?.inferno ? 5 : clip.name === 'charge' ? 4 : 2;
       const [cMain, cBright] = cfg.emberColor ?? ['#ff8833', '#ffe494'];
       const tick = battle.now * (unit.boss ? 18 : 14);
       for (let ei = 0; ei < cfg.embers.length; ei++) {
         const em = cfg.embers[ei];
+        if (visible?.[em.bone] === false) continue;
         const [ex0, ey0] = em.pos ?? em;
         const m = em.bone && mats[em.bone] ? mats[em.bone] : [1, 0, 0, 1, 0, 0];
         const wx = left + m[0] * ex0 + m[2] * ey0 + m[4];
@@ -334,6 +334,17 @@ export class Renderer {
           const py = Math.round(wy - life * 1.2);
           this.rect(px, py, 1, life < 5 ? 2 : 1, life < 6 ? cBright : cMain);
         }
+      }
+    }
+    if (pivots) {
+      for (const [key, matrix] of Object.entries(mats)) {
+        if (visible?.[key] === false) continue;
+        const [px, py] = cfg.bones[key].pivot;
+        const [a, b, c, d, tx, ty] = matrix;
+        const x = left + a * px + c * py + tx;
+        const y = top + b * px + d * py + ty;
+        this.rect(x - 2, y, 5, 1, '#e4c17a');
+        this.rect(x, y - 2, 1, 5, '#e4c17a');
       }
     }
   }
@@ -351,14 +362,14 @@ export class Renderer {
     const progress = unit.cast ? 1 - unit.cast.remaining / unit.cast.duration : 0;
     const jumping = hero && unit.cast && ABILITIES[unit.cast.key].jump;
     const motion = !this.reduceMotion.matches;
-    const jog = motion && hero && alive && battle.mode === 'wave' && battle.round < 3;
+    const jog = motion && hero && alive && battle.mode === 'wave' && battle.round < ROUNDS.length;
     const step = unit.cast && hero ? -Math.min(8, progress * 22) : 0;
     const recoil = motion && sinceHit < .21 && alive ? Math.cos(sinceHit * 28) * 3 : 0;
     const attack = motion && sinceAct < .32 ? Math.sin(sinceAct / .32 * Math.PI) *
       (hero ? unit.jumped ? -22 : -10 : 6) : 0;
     const [ux, uy] = this.unitPos(unit, battle);
     const bob = motion && alive ? Math.round(Math.sin(now * (jog ? 24 : 3.5) + ux) * (jog ? 3 : (useDoll || useMobRig) ? 0 : 1)) : 0;
-    const depthShift = this.hd2dEnabled && this.hd2d ? this.hd2d.spriteShift(uy) : 0;
+    const depthShift = this.usesHd2d(battle) && this.hd2d ? this.hd2d.spriteShift(uy) : 0;
     const x = Math.round(ux + depthShift + step + recoil + attack - (jog ? clamp((now - battle.nextWave + 1.4) * 9, 0, 10) : 0));
     const y = uy + bob - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0);
     const mobSize = useMobRig ? this.assets.mobs.manifest[unit.sprite].size : null;
@@ -544,7 +555,10 @@ export class Renderer {
 
   draw(battle) {
     const { ctx } = this;
-    if (this.hd2dEnabled && this.hd2d) {
+    const hd = this.usesHd2d(battle);
+    if (this.bgCanvas) this.bgCanvas.hidden = !hd;
+    if (this.fgCanvas) this.fgCanvas.hidden = !hd;
+    if (hd && this.hd2d) {
       this.hd2d.draw(battle, this.reduceMotion.matches, this.collectFloorLights(battle));
       ctx.clearRect(0, 0, this.viewW, this.viewH);
     } else if (this.wide) {

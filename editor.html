@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0d13">
+  <title>Chronicle Keeper Studio</title>
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./editor.css">
+  <script type="module" src="./src/editor/studio.js"></script>
+</head>
+<body>
+  <header class="chrome">
+    <a class="brand" href="./editor.html">
+      <img src="./assets/icons/attack.png" alt="" width="27" height="27">
+      <span>Chronicle Keeper <em>Studio</em></span>
+    </a>
+    <nav id="tabs" class="segments" aria-label="Studio sections"></nav>
+    <div class="actions">
+      <span id="dirty" class="state-dot" title="Saved" aria-label="Saved" role="img"></span>
+      <button id="reset" disabled type="button">Reset</button>
+      <button id="save" disabled type="button" class="primary">Save to Game</button>
+      <a class="button game-link" href="/" target="_blank" rel="noopener">Open Game <span aria-hidden="true">&#8599;</span></a>
+    </div>
+  </header>
+  <main id="workspace" tabindex="-1">
+    <p class="loading">Loading studio artwork…</p>
+  </main>
+  <footer class="studio-footer">
+    <span id="status" role="status">Loading workspace</span>
+    <span id="section-name"></span>
+  </footer>
+  <dialog id="reset-dialog" aria-labelledby="reset-title">
+    <form method="dialog">
+      <h2 id="reset-title">Reset game data?</h2>
+      <p>This removes all saved Studio edits (including monster animation overrides) and restores the default game data.</p>
+      <div class="toolbar">
+        <button value="cancel" autofocus>Cancel</button>
+        <button value="reset" class="primary">Reset to Defaults</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
