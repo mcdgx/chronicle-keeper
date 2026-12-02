@@ -787,20 +787,26 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
   if (wave) {
     const w = epx.w;
     const midX = (epx.x0 + epx.x1) * 0.5;
-    for (let ly = epx.y0; ly <= epx.y1; ly++) {
+    const sampleWave = (ly) => {
       const dist = Math.hypot((midX - wave.ax) * wave.sx, (ly - wave.ay) * wave.sy);
       const wMask = smoothstep(wave.minD, wave.maxD, dist);
-      let dx = 0;
-      let dy = 0;
-      if (wMask > 0.001) {
-        const travel = (midX - wave.ax) * wave.freqX + (ly - wave.ay) * wave.freqY;
-        const w1 = Math.sin(wave.phase - travel);
-        const w2 = Math.sin(wave.phase * 1.72 - travel * 1.48 + 1.1) * 0.40;
-        const amp = wave.amp * wMask;
-        dx = (w1 * 0.42 + w2 * 0.22) * amp + wave.gustX * wMask;
-        dy = (w1 * 0.52 + w2 * 0.24) * amp + wave.gustY * wMask * 0.6;
-      }
-      g.drawImage(epx.img, 0, ly, w, 1, dx, ly + dy, w, 1.05);
+      if (wMask <= 0.001) return [0, 0];
+      const travel = (midX - wave.ax) * wave.freqX + (ly - wave.ay) * wave.freqY;
+      const w1 = Math.sin(wave.phase - travel);
+      const w2 = Math.sin(wave.phase * 1.72 - travel * 1.48 + 1.1) * 0.40;
+      const amp = wave.amp * wMask;
+      return [
+        (w1 * 0.42 + w2 * 0.22) * amp + wave.gustX * wMask,
+        (w1 * 0.52 + w2 * 0.24) * amp + wave.gustY * wMask * 0.6,
+      ];
+    };
+    let [dx, dy] = sampleWave(epx.y0);
+    for (let ly = epx.y0; ly <= epx.y1; ly++) {
+      const [nextDx, nextDy] = sampleWave(ly + 1);
+      const stripH = Math.max(1.05, (ly + 1 + nextDy) - (ly + dy) + 0.08);
+      g.drawImage(epx.img, 0, ly, w, 1, dx, ly + dy, w, stripH);
+      dx = nextDx;
+      dy = nextDy;
     }
   } else {
     g.drawImage(epx.img, 0, 0);
@@ -933,6 +939,7 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
       }
     }
   }
+  _heroPxDirty = true;
 }
 
 function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
