@@ -10,15 +10,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap">
-  <link rel="stylesheet" href="./styles.css?v=3">
-  <script type="module" src="./src/main.js?v=3"></script>
+  <link rel="stylesheet" href="./styles.css?v=4">
+  <script type="module" src="./src/main.js?v=4"></script>
 </head>
 <body>
   <main class="shell" data-layout="wide" aria-label="Chronicle Keeper">
     <section class="stage" data-layout="wide" aria-label="Battle screen">
       <canvas id="hd2d-bg" width="960" height="540" aria-hidden="true"></canvas>
       <canvas id="hd2d-shadow" width="960" height="540" aria-hidden="true"></canvas>
+      <canvas id="vfx-back" width="480" height="270" aria-hidden="true"></canvas>
       <canvas id="arena" width="1920" height="1080" tabindex="0" aria-label="Battlefield. Click a foe or ally to target. Press T to switch enemies."></canvas>
+      <canvas id="vfx-front" width="480" height="270" aria-hidden="true"></canvas>
       <canvas id="hd2d-frame" width="960" height="540" aria-hidden="true"></canvas>
       <canvas id="hd2d-fg" width="960" height="540" aria-hidden="true"></canvas>
 

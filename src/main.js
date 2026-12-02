@@ -22,6 +22,8 @@ if (new URLSearchParams(location.search).get('studio') === '1') {
 const canvas = byId('arena');
 const bgCanvas = byId('hd2d-bg');
 const shadowCanvas = byId('hd2d-shadow');
+const vfxBackCanvas = byId('vfx-back');
+const vfxFrontCanvas = byId('vfx-front');
 const frameCanvas = byId('hd2d-frame');
 const fgCanvas = byId('hd2d-fg');
 const wideHud = byId('wide-hud');
@@ -806,7 +808,7 @@ async function load() {
     const assets = await loadAssets((progress) => {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
     }, mobEdits);
-    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, frameCanvas, fgCanvas });
+    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
     battle.effectDuration = (action) => renderer?.effectDuration(action) ?? 0;
     updateZoneUI();
     applyLayout();

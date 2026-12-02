@@ -208,6 +208,7 @@ button[aria-pressed="true"] { color: var(--accent); }
 .duel-stage { aspect-ratio: 16 / 9; transform-origin: center; }
 .duel-stage canvas, .stage-picture canvas { width: 100% !important; }
 .duel-stage canvas { image-rendering: auto; }
+.duel-stage canvas.pix-vfx { image-rendering: pixelated; }
 .duel-stage canvas + canvas { position: absolute; inset: 0; pointer-events: none; }
 .zoom-bar { display: inline-flex; gap: 4px; align-items: center; }
 .zoom-bar button { min-height: 28px; min-width: 28px; }

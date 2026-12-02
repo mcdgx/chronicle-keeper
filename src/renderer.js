@@ -404,7 +404,7 @@ const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.c
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
 export class Renderer {
-  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, frameCanvas = null, fgCanvas = null } = {}) {
+  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
@@ -412,6 +412,12 @@ export class Renderer {
     this.bgCanvas = bgCanvas;
     this.shadowCanvas = shadowCanvas;
     this.sctx = shadowCanvas?.getContext('2d') ?? null;
+    this.vfxBackCanvas = vfxBackCanvas;
+    this.vfxBackCtx = vfxBackCanvas?.getContext('2d') ?? null;
+    if (this.vfxBackCtx) this.vfxBackCtx.imageSmoothingEnabled = false;
+    this.vfxFrontCanvas = vfxFrontCanvas;
+    this.vfxFrontCtx = vfxFrontCanvas?.getContext('2d') ?? null;
+    if (this.vfxFrontCtx) this.vfxFrontCtx.imageSmoothingEnabled = false;
     this.frameCanvas = frameCanvas;
     this.fgCanvas = fgCanvas;
     this.footCache = new Map();
@@ -2164,8 +2170,9 @@ export class Renderer {
     }
   }
 
-  paintEffects(now, hd, layer) {
-    const { ctx } = this;
+  paintEffects(now, hd, layer, targetCtx = null) {
+    const ctx = targetCtx ?? (layer === 'back' ? this.vfxBackCtx : this.vfxFrontCtx) ?? this.ctx;
+    ctx.imageSmoothingEnabled = false;
     const active = [];
     this.effects = this.effects.filter((effect) => {
       if ((effect.layer ?? 'front') !== layer) return true;
@@ -2212,8 +2219,9 @@ export class Renderer {
     return active;
   }
 
-  paintPopups(now, battle, hd = false) {
-    const { ctx } = this;
+  paintPopups(now, battle, hd = false, targetCtx = null) {
+    const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
+    ctx.imageSmoothingEnabled = false;
     const reduce = this.reduceMotion.matches;
     const panX = Math.round(this.frameCam?.panX ?? 0);
     const panY = Math.round(this.frameCam?.panY ?? 0);
@@ -2468,7 +2476,8 @@ export class Renderer {
 
   paintProjectiles(now, battle, hd) {
     if (!this.projectiles?.length) return;
-    const { ctx } = this;
+    const ctx = this.vfxFrontCtx ?? this.ctx;
+    ctx.imageSmoothingEnabled = false;
     const impactDur = 0.15; // 0.30s real-time luminous arrow-pierce impact burst
     this.projectiles = this.projectiles.filter((proj) => now <= proj.startAt + proj.duration + impactDur);
     for (const proj of this.projectiles) {
@@ -2604,6 +2613,16 @@ export class Renderer {
     if (this.frameCanvas) this.frameCanvas.hidden = !hd;
     if (this.fgCanvas) this.fgCanvas.hidden = !hd;
     if (this.sctx && this.shadowCanvas) this.sctx.clearRect(0, 0, this.shadowCanvas.width, this.shadowCanvas.height);
+    if (this.vfxBackCtx) {
+      this.vfxBackCtx.setTransform(1, 0, 0, 1, 0, 0);
+      this.vfxBackCtx.clearRect(0, 0, 480, 270);
+      this.vfxBackCtx.imageSmoothingEnabled = false;
+    }
+    if (this.vfxFrontCtx) {
+      this.vfxFrontCtx.setTransform(1, 0, 0, 1, 0, 0);
+      this.vfxFrontCtx.clearRect(0, 0, 480, 270);
+      this.vfxFrontCtx.imageSmoothingEnabled = false;
+    }
     const mood = hd ? this.activeAoEMood(battle.now) : null;
     const bgDim = clamp(this.updateBgDim(battle, mood) + (mood ? mood.dimBoost * mood.strength : 0), 0, 1);
     const cam = this.updateCamera(battle, mood);
@@ -2631,8 +2650,18 @@ export class Renderer {
     this.bounds.clear();
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    if (cam.panX !== 0 || cam.panY !== 0) {
-      ctx.translate(-Math.round(cam.panX), -Math.round(cam.panY));
+    const panX = Math.round(cam.panX);
+    const panY = Math.round(cam.panY);
+    if (panX !== 0 || panY !== 0) {
+      ctx.translate(-panX, -panY);
+    }
+    if (this.vfxBackCtx) {
+      this.vfxBackCtx.save();
+      if (panX !== 0 || panY !== 0) this.vfxBackCtx.translate(-panX, -panY);
+    }
+    if (this.vfxFrontCtx) {
+      this.vfxFrontCtx.save();
+      if (panX !== 0 || panY !== 0) this.vfxFrontCtx.translate(-panX, -panY);
     }
     this.frameShakeX = 0;
     this.frameShakeY = 0;
@@ -2644,6 +2673,8 @@ export class Renderer {
     for (const actor of actors) this.actor(actor, battle);
     this.paintProjectiles(battle.now, battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
+    if (this.vfxBackCtx) this.vfxBackCtx.restore();
+    if (this.vfxFrontCtx) this.vfxFrontCtx.restore();
     if (hd && this.hd2d) {
       this.hd2d.paintActorGlows(this.actorGlows, cam);
       this.hd2d.paintEffectBloom([...backFx, ...frontFx], cam, this.reduceMotion.matches);

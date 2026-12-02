@@ -67,11 +67,16 @@ img, canvas { image-rendering: pixelated; }
   box-shadow: 0 0 0 1px rgba(218, 190, 134, 0.22), 0 16px 48px rgba(2, 5, 13, 0.58);
 }
 
-#hd2d-bg, #hd2d-shadow, #hd2d-frame, #hd2d-fg, #arena, .overlay {
+#hd2d-bg, #hd2d-shadow, #vfx-back, #arena, #vfx-front, #hd2d-frame, #hd2d-fg, .overlay {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+}
+#vfx-back, #vfx-front {
+  display: block;
+  pointer-events: none;
+  image-rendering: pixelated;
 }
 
 #hd2d-bg, #hd2d-frame {

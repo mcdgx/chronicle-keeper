@@ -763,11 +763,14 @@ function paintBackdrop(painter, stage) {
 function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rigOptions) {
   const enemy = sectionKey === 'Monsters';
   const art = canvas(1920, 1080, unit.name + ' combat preview');
+  const vfxFront = canvas(480, 270, 'Skill VFX');
+  vfxFront.className = 'pix-vfx';
+  vfxFront.setAttribute('aria-hidden', 'true');
   const glow = canvas(960, 540, 'Effect bloom');
   glow.setAttribute('aria-hidden', 'true');
-  const stage = el('div', 'duel-stage', art, glow);
+  const stage = el('div', 'duel-stage', art, vfxFront, glow);
   const zoom = setupZoom(sectionKey, stage);
-  const painter = new Renderer(art, assets);
+  const painter = new Renderer(art, assets, { vfxFrontCanvas: vfxFront });
   const lighting = new Hd2dStage(null, glow, assets.stages);
   painter.reduceMotion = { get matches() { return reducedMotion.matches && !playing; } };
   const actor = { ...unit, id: unit.id ?? 'preview-monster', x: unit.x ?? (enemy ? 138 : 360), y: unit.y ?? 206, maxHp: unit.hp, atb: 0, status: {}, actAt: -Infinity, hitAt: -Infinity };
@@ -871,6 +874,11 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     battle.now = battle.combatTime = time;
     advanceMove(time);
     const foreground = paintBackdrop(painter, enemy ? 'bridge' : 'forest');
+    if (painter.vfxFrontCtx) {
+      painter.vfxFrontCtx.setTransform(1, 0, 0, 1, 0, 0);
+      painter.vfxFrontCtx.clearRect(0, 0, 480, 270);
+      painter.vfxFrontCtx.imageSmoothingEnabled = false;
+    }
     const back = painter.paintEffects(time, false, 'back');
     if (view === 'Vs Dummy' || sequence) {
       if (enemy) painter.actor(actor, battle);
