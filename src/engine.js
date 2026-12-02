@@ -30,6 +30,7 @@ function fallbackFreezeDuration(action, move) {
 
 function basicAttackEffect(hero, fallback) {
   const weapon = hero.loadout?.weapon ?? '';
+  if (weapon.startsWith('bow_')) return 'bow-arrow';
   if (weapon.startsWith('spear_')) return 'spear-pierce';
   if (weapon.startsWith('staff_')) return 'staff-hit';
   if (weapon.startsWith('blunt_') || weapon.startsWith('mace_') || weapon.startsWith('hammer_')) return 'blunt-strike';
@@ -696,8 +697,22 @@ export class Battle {
       targets = move.target === 'allEnemies' ? enemies : target ? [target] : [];
       hero.actTargetId = targets[0]?.id ?? null;
       const action = key === 'attack' ? { ...move, effect: basicAttackEffect(hero, move.effect) } : move;
+      const isBowShot = action.effect === 'bow-arrow';
       resolvedAction = action;
-      if (targets.length) this.showEffect(hero, targets, action);
+      if (targets.length && !isBowShot) this.showEffect(hero, targets, action);
+      if (targets.length && isBowShot) {
+        // Release at u=0.46 of 0.94s bow clip (0.43s real), very fast physical flight (0.18s real), impact right on arrival (0.61s real)!
+        const releaseSec = 0.43;
+        const flightSec = 0.18;
+        this.emit({
+          type: 'projectile',
+          kind: 'bow-arrow',
+          actor: hero,
+          target: targets[0],
+          launchDelay: releaseSec * GAME_TIME_SCALE,
+          duration: flightSec * GAME_TIME_SCALE,
+        });
+      }
       if (move.waveTimes?.length) {
         this.scheduleWaveAttack(hero, targets, move, magic);
       } else impact = (impactTargets) => {
@@ -715,7 +730,8 @@ export class Battle {
           const blocked = guarded && !pierced;
           const defense = magic ? enemy.res : enemy.def *
             (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
-          const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
+          const isBow = (hero.loadout?.weapon ?? '').startsWith('bow_');
+          const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' && !isBow ? .87 : 1);
           const damage = Math.round(base * move.power * (1 - defense) * multiplier *
             (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
             (critical ? 1.5 : 1) * (.94 + this.random() * .12));
@@ -727,6 +743,10 @@ export class Battle {
           enemy.hitHeavy = Boolean(move.cost || critical || multiplier > 1 || move.hits > 1);
           enemy.hitCrit = critical || multiplier > 1;
           this.hurt(enemy, damage, popupTag, move.hits);
+          if (isBowShot) {
+            this.emit({ type: 'hitEffect', target: enemy, effect: 'spear-pierce', ox: 0, oy: 6, flip: true });
+            this.emit({ type: 'sound', name: 'slash' });
+          }
           if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
           if (move.status && enemy.hp) {
             this.applyStatus(enemy, move.status, move.duration);
@@ -752,10 +772,11 @@ export class Battle {
         if (weakness) this.gain(hero, 19);
       };
     }
-    const delayed = impact && move.hitDelay > 0;
+    const effectiveHitDelay = (resolvedAction?.effect === 'bow-arrow') ? 0.61 : (move.hitDelay ?? 0);
+    const delayed = impact && effectiveHitDelay > 0;
     if (delayed) {
       this.pendingEvents.push({
-        at: this.now + move.hitDelay * GAME_TIME_SCALE,
+        at: this.now + effectiveHitDelay * GAME_TIME_SCALE,
         run: () => {
           const livingTargets = live(targets);
           if (!livingTargets.length && (kind === 'damage' || magic) && move.target !== 'allEnemies') {

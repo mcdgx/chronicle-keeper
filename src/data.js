@@ -4,6 +4,8 @@ export const GAME_TIME_SCALE = 0.5;
 export let ABILITIES = {
   sb_ronin: { name: 'Iaijutsu Gale', folder: 'Soul Breaks', label: 'Iaijutsu', cost: 100, cast: .9, power: 5.6,
     hits: 4, elements: ['Wind'], effect: 'double-slash', extra: 'gale-slice', sound: 'slash' },
+  sb_rowan: { name: 'Verdant Volley', folder: 'Soul Breaks', label: 'Volley', cost: 100, cast: .9, power: 5.4,
+    hits: 4, elements: ['Wind'], effect: 'razor-gale', sound: 'slash' },
   attack: { name: 'Attack', cast: .6, power: 1, effect: 'sword-slash', sound: 'slash' },
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
   armor_break: {
@@ -236,6 +238,7 @@ export let ABILITIES = {
 export const DOLL_CATALOG = {
   weapon: [
     { id: 'ronin_katana', label: 'Ronin Katana', rigOnly: true },
+    { id: 'bow_hunting_longbow', label: 'Hunting Bow', rigOnly: true },
     { id: 'sword_knight_steel', label: 'Steel Sword' },
     { id: 'sword_flame_brand', label: 'Flame Brand' },
     { id: 'staff_sapphire_orb', label: 'Sapphire Staff' },
@@ -244,6 +247,7 @@ export const DOLL_CATALOG = {
   ],
   outfit: [
     { id: 'ronin_haori', label: 'Ronin Haori', rigOnly: true },
+    { id: 'ranger_woodland', label: 'Woodland Ranger', rigOnly: true },
     { id: 'knight_cobalt', label: 'Cobalt Knight' },
     { id: 'archmage_indigo', label: 'Indigo Mage' },
     { id: 'dragoon_emerald', label: 'Emerald Dragoon' },
@@ -251,6 +255,7 @@ export const DOLL_CATALOG = {
   ],
   headgear: [
     { id: 'none', label: 'None' },
+    { id: 'hood_ranger_amber', label: 'Ranger Hood', rigOnly: true },
     { id: 'hat_archmage_indigo', label: 'Wizard Hat' },
     { id: 'helm_dragoon_silver', label: 'Dragoon Helm' },
     { id: 'hood_cathedral_ivory', label: 'Cathedral Hood' },
@@ -259,6 +264,7 @@ export const DOLL_CATALOG = {
   cape: [
     { id: 'none', label: 'No Cape' },
     { id: 'ronin_cape', label: 'Ronin Cloak', rigOnly: true },
+    { id: 'cape_ranger_amber', label: 'Amber Cloak', rigOnly: true },
     { id: 'cobalt_cape', label: 'Cobalt Cloak', rigOnly: true },
     { id: 'cape_crimson', label: 'Crimson Cape' },
     { id: 'scarf_emerald', label: 'Emerald Scarf' },
@@ -266,6 +272,7 @@ export const DOLL_CATALOG = {
   ],
   hair: [
     { id: 'ronin_hair', label: 'Ronin Ponytail', rigOnly: true },
+    { id: 'rowan_messy', label: 'Rowan Tousled', rigOnly: true },
     { id: 'alden_spiky', label: 'Spiky Brown' },
     { id: 'sera_auburn', label: 'Auburn' },
     { id: 'kael_dark', label: 'Dark Slate' },
@@ -299,6 +306,10 @@ export let HEROES = [
     magic: 210, def: .17, res: .16, rate: 1.12, x: 212, y: 374, skills: ['armor_break', 'power_break'],
     sprite: 'hero_alden', portrait: 'portrait_alden',
     loadout: { cape: 'ronin_cape', outfit: 'ronin_haori', hair: 'ronin_hair', headgear: 'none', weapon: 'ronin_katana' } },
+  { id: 'rowan', name: 'Rowan', job: 'Ranger', row: 'Back', hp: 2950, attack: 445,
+    magic: 240, def: .15, res: .18, rate: 1.18, x: 234, y: 242, skills: ['armor_break', 'power_break'],
+    sprite: 'hero_alden', portrait: 'portrait_alden',
+    loadout: { cape: 'cape_ranger_amber', outfit: 'ranger_woodland', hair: 'rowan_messy', headgear: 'none', weapon: 'bow_hunting_longbow' } },
 ].map((hero) => {
   const skills = [...new Set([...hero.skills, ...sharedNewSkills])];
   return {
@@ -916,10 +927,13 @@ export function validateGameData(overrides = {}) {
   const data = structuredClone({ ...defaults, ...overrides });
   const removed = data.STUDIO_REMOVED;
   requireData(isRecord(removed) && Object.entries(removed).every(([key, value]) => value === true &&
-    (key === 'HEROES:ronin' || /^(ABILITIES|ENEMY_MOVES|ITEMS):.{1,100}$/.test(key))),
+    (key === 'HEROES:ronin' || key === 'HEROES:rowan' || /^(ABILITIES|ENEMY_MOVES|ITEMS):.{1,100}$/.test(key))),
   'Invalid removed Studio entries.');
-  if (Array.isArray(data.HEROES) && data.HEROES.length > 0 && data.HEROES.length < 12 && !data.HEROES.some((hero) => hero?.id === 'ronin') && !removed['HEROES:ronin']) {
-    data.HEROES.push(structuredClone(defaults.HEROES.find((hero) => hero.id === 'ronin')));
+  for (const autoHeroId of ['ronin', 'rowan']) {
+    if (Array.isArray(data.HEROES) && data.HEROES.length > 0 && data.HEROES.length < 12 &&
+        !data.HEROES.some((hero) => hero?.id === autoHeroId) && !removed['HEROES:' + autoHeroId]) {
+      data.HEROES.push(structuredClone(defaults.HEROES.find((hero) => hero.id === autoHeroId)));
+    }
   }
   if (isRecord(overrides.ABILITIES)) {
     for (const [key, move] of Object.entries(defaults.ABILITIES)) {

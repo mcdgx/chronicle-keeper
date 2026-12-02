@@ -243,6 +243,7 @@ const WIDE_HERO_POS = {
   kael: [332, 184],
   lyra: [342, 204],
   ronin: [352, 224],
+  rowan: [364, 156],
 };
 const BUF_W = 236;
 const BUF_H = 220;
@@ -481,6 +482,7 @@ export class Renderer {
 
   reset() {
     this.effects = [];
+    this.projectiles = [];
     this.popups = [];
     this.bounds = new Map();
     this.spriteTops = new WeakMap();
@@ -672,6 +674,17 @@ export class Renderer {
     }
     if (event.type === 'impact') {
       this.triggerCameraImpact(event, battle);
+      return;
+    }
+    if (event.type === 'projectile') {
+      if (!this.projectiles) this.projectiles = [];
+      this.projectiles.push({
+        kind: event.kind ?? 'bow-arrow',
+        actor: event.actor,
+        target: event.target,
+        startAt: now + (event.launchDelay ?? 0),
+        duration: Math.max(0.04, event.duration ?? 0.09),
+      });
       return;
     }
     if (event.type === 'hitEffect') {
@@ -1718,7 +1731,8 @@ export class Renderer {
     let attack = 0;
     if (!skillLoc && motion && sinceAct >= 0 && sinceAct < .34) {
       const u = sinceAct / .34;
-      const reach = useHeroRig ? (unit.jumped ? -18 : -5) : hero ? (unit.jumped ? -24 : -13) : 9;
+      const isBowWpn = hero && (unit.loadout?.weapon ?? '').startsWith('bow_');
+      const reach = useHeroRig ? (unit.jumped ? -18 : isBowWpn ? -2 : -5) : hero ? (unit.jumped ? -24 : -13) : 9;
       if (u < 0.16) attack = -reach * 0.22 * (u / 0.16);
       else if (u < 0.42) {
         const t = (u - 0.16) / 0.26;
@@ -2456,6 +2470,85 @@ export class Renderer {
     targetCtx.restore();
   }
 
+  paintProjectiles(now, battle, hd) {
+    if (!this.projectiles?.length) return;
+    const { ctx } = this;
+    const impactDur = 0.08; // 0.16s real-time impact ring + sparks
+    this.projectiles = this.projectiles.filter((proj) => now <= proj.startAt + proj.duration + impactDur);
+    for (const proj of this.projectiles) {
+      if (now < proj.startAt) continue;
+      const [ax, ay] = this.unitPos(proj.actor, battle);
+      const [tx, ty] = this.unitPos(proj.target, battle);
+      const depthA = hd && this.hd2d ? this.hd2d.spriteShift(ay) : 0;
+      const depthT = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
+      const sx = ax + depthA - 16;
+      const sy = ay - 26;
+      const midY = proj.target.boss ? 42 : 22;
+      const ex = tx + depthT + 6;
+      const ey = ty - midY;
+      const dx = ex - sx;
+      const dy = ey - sy;
+      const ang = Math.atan2(dy, dx);
+      const u = (now - proj.startAt) / proj.duration;
+
+      if (u <= 1) {
+        const px = sx + dx * u;
+        const py = sy + dy * u;
+        ctx.save();
+        ctx.translate(Math.round(px), Math.round(py));
+        ctx.rotate(ang);
+        // Fast physical wind-gold speed trail behind the arrow
+        const trailLen = Math.min(34, Math.hypot(dx, dy) * u + 8);
+        ctx.fillStyle = 'rgba(142, 212, 112, 0.35)';
+        ctx.fillRect(-trailLen, -2, trailLen - 4, 4);
+        ctx.fillStyle = 'rgba(255, 224, 136, 0.68)';
+        ctx.fillRect(-trailLen * 0.72, -1, trailLen * 0.72 - 2, 2);
+        // Crisp pixel arrow shaft + white fletching + gleaming barbed head
+        ctx.fillStyle = '#080616';
+        ctx.fillRect(-13, -1, 15, 3);
+        ctx.fillStyle = '#9b6738';
+        ctx.fillRect(-11, 0, 10, 1);
+        // White fletching feathers at tail
+        ctx.fillStyle = '#f2f2ea';
+        ctx.fillRect(-13, -1, 3, 1);
+        ctx.fillRect(-13, 1, 3, 1);
+        // Bright steel/gold arrowhead at front
+        ctx.fillStyle = '#fffde8';
+        ctx.fillRect(0, 0, 4, 1);
+        ctx.fillStyle = '#f8cc6c';
+        ctx.fillRect(-1, -1, 2, 1);
+        ctx.fillRect(-1, 1, 2, 1);
+        ctx.restore();
+        if (hd) {
+          this.actorGlows.push({ x: px, y: py, radius: 18, rgb: [255, 218, 122], alpha: 0.24 });
+        }
+      } else {
+        // Crisp directional arrow-pierce impact burst right when the arrow lands!
+        const iu = clamp((now - (proj.startAt + proj.duration)) / impactDur, 0, 1);
+        const ia = (1 - iu) * (1 - iu);
+        const r = 3 + iu * 11;
+        ctx.save();
+        ctx.translate(Math.round(ex), Math.round(ey));
+        ctx.strokeStyle = `rgba(255, 246, 206, ${(0.92 * ia).toFixed(3)})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, r, 0, Math.PI * 2);
+        ctx.stroke();
+        // 5 flying pierce sparks bursting out from the hit point
+        for (let i = 0; i < 5; i++) {
+          const sa = ang + Math.PI + (i - 2) * 0.48;
+          const sd = 3 + iu * (12 + (i % 2) * 5);
+          ctx.fillStyle = i % 2 === 0 ? `rgba(255, 252, 224, ${ia.toFixed(3)})` : `rgba(248, 204, 108, ${ia.toFixed(3)})`;
+          ctx.fillRect(Math.round(Math.cos(sa) * sd), Math.round(Math.sin(sa) * sd), 2, 2);
+        }
+        ctx.restore();
+        if (hd) {
+          this.actorGlows.push({ x: ex, y: ey, radius: 24, rgb: [255, 216, 120], alpha: 0.32 * ia });
+        }
+      }
+    }
+  }
+
   draw(battle) {
     const { ctx } = this;
     const hd = this.usesHd2d(battle);
@@ -2504,6 +2597,7 @@ export class Renderer {
     this.heroBars = [];
     const backFx = this.paintEffects(battle.now, hd, 'back');
     for (const actor of actors) this.actor(actor, battle);
+    this.paintProjectiles(battle.now, battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
     if (hd && this.hd2d) {
       this.hd2d.paintActorGlows(this.actorGlows, cam);

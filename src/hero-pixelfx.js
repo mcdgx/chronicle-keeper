@@ -69,6 +69,13 @@ const ARM_PALETTES = {
     skFD: packRGBA(148, 98, 78), skFM: packRGBA(208, 154, 122), skFL: packRGBA(248, 204, 172),
     skBD: packRGBA(118, 76, 60), skBM: packRGBA(172, 122, 96), skBL: packRGBA(218, 172, 140),
   },
+  rowan_leather: {
+    fDark: packRGBA(36, 40, 34), fMid: packRGBA(62, 68, 56), fLit: packRGBA(94, 100, 82),
+    bDark: packRGBA(24, 28, 24), bMid: packRGBA(44, 48, 40), bLit: packRGBA(68, 74, 60),
+    brF: packRGBA(118, 72, 42), brFL: packRGBA(178, 122, 68), brB: packRGBA(76, 46, 28), brBL: packRGBA(128, 82, 48),
+    skFD: packRGBA(136, 88, 68), skFM: packRGBA(192, 138, 106), skFL: packRGBA(238, 186, 150),
+    skBD: packRGBA(104, 68, 52), skBM: packRGBA(156, 108, 84), skBL: packRGBA(204, 156, 124),
+  },
   bare: {
     fDark: packRGBA(138, 86, 64), fMid: packRGBA(188, 132, 98), fLit: packRGBA(228, 176, 138),
     bDark: packRGBA(104, 64, 48), bMid: packRGBA(150, 102, 76), bLit: packRGBA(192, 140, 106),
@@ -109,9 +116,16 @@ const WEAPON_META = {
     core: packRGBA(255, 254, 240), mid: packRGBA(255, 224, 128), outer: packRGBA(232, 158, 56), streak: packRGBA(255, 248, 204),
     glowRGB: [255, 218, 118], coolRGB: [255, 176, 78], sparkA: packRGBA(255, 252, 224), sparkB: packRGBA(255, 204, 96),
   },
+  hunting_bow: {
+    kind: 'bow', part: 'weapon_hunting_bow', bladeLen: 18, pivotX: 10, pivotY: 23, restDeg: 0,
+    topNock: [16, 5], botNock: [18, 41],
+    core: packRGBA(255, 253, 232), mid: packRGBA(248, 204, 108), outer: packRGBA(142, 212, 112), streak: packRGBA(244, 252, 216),
+    glowRGB: [255, 212, 112], coolRGB: [128, 208, 114], sparkA: packRGBA(255, 250, 214), sparkB: packRGBA(198, 228, 126),
+  },
 };
 
 const isStaffKind = (kind) => kind === 'arcane_staff' || kind === 'lunar_staff';
+const isBowKind = (kind) => kind === 'bow';
 
 // ============================================================================
 // EDITABLE POSE TEMPLATES — Tweak any pose values directly here!
@@ -139,6 +153,54 @@ export const POSE_TEMPLATES = {
     tsubaX: -9.4, tsubaY: -7.2, bladeDeg: 81.5,
     handUpperOff: 3.4, handLowerOff: -4.2,
     farMode: 'far_outer_down', nearMode: 'near_back_down',
+  },
+  // Shared Bow-Wielder Archer Idle Pose (zero-rotation 1:1 bow sharpness, quiver-ready right hand!)
+  bowGuard: {
+    hipDx: 0.2, hipDy: 0, torsoRot: 0, headRot: 0,
+    ffX: OX + 19.0, ffLift: 0, bfX: OX + 39.0, bfLift: 0,
+    cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0,
+    tsubaX: -16.0, tsubaY: -10.5, bladeDeg: 0,
+    handUpperOff: 0,
+    nearHandPos: [-1.4, -7.2],
+    farMode: 'far_outer_down', nearMode: 'near_back_down',
+  },
+  bow: {
+    ready: {
+      hipDx: 1.6, hipDy: 0.8, torsoRot: 4.5, headRot: -3.2,
+      ffX: OX + 18.0, ffLift: 0, bfX: OX + 40.0, bfLift: 0,
+      cloakRot: -11, ribRot: -15, pauldFarRot: 12, pauldNearRot: -10, pauldDy: -0.6,
+      tsubaX: -17.4, tsubaY: -13.6, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [0.4, -13.6],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    draw: {
+      hipDx: 2.4, hipDy: 1.1, torsoRot: 6.5, headRot: -4.4,
+      ffX: OX + 17.5, ffLift: 0, bfX: OX + 40.4, bfLift: 0,
+      cloakRot: -14, ribRot: -19, pauldFarRot: 16, pauldNearRot: -14, pauldDy: -0.9,
+      tsubaX: -17.8, tsubaY: -13.8, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [2.2, -13.8],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    loose: {
+      hipDx: -1.4, hipDy: 1.3, torsoRot: -3.5, headRot: 1.8,
+      ffX: OX + 17.0, ffLift: 0, bfX: OX + 39.8, bfLift: 0,
+      cloakRot: -24, ribRot: -32, pauldFarRot: -8, pauldNearRot: 8, pauldDy: 0,
+      tsubaX: -17.8, tsubaY: -13.2, bladeDeg: -5.5,
+      handUpperOff: 0,
+      nearHandPos: [5.4, -12.6],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    follow: {
+      hipDx: -0.6, hipDy: 0.9, torsoRot: -1.8, headRot: 0.8,
+      ffX: OX + 17.8, ffLift: 0, bfX: OX + 39.4, bfLift: 0,
+      cloakRot: -10, ribRot: -14, pauldFarRot: -3, pauldNearRot: 3, pauldDy: 0,
+      tsubaX: -16.8, tsubaY: -12.2, bladeDeg: -2.5,
+      handUpperOff: 0,
+      nearHandPos: [3.2, -11.4],
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    },
   },
   halberd: {
     ready:  { hipDx: 3.8, hipDy: 1.6, torsoRot: 7.2, headRot: -3.2, ffX: OX + 19.8, ffLift: 0, bfX: OX + 40.8, bfLift: 0, cloakRot: -12, ribRot: -18, pauldFarRot: 6, pauldNearRot: -6, pauldDy: 0, tsubaX: 0.6, tsubaY: -6.4, bladeDeg: 4.5, farMode: 'far_outer_down', nearMode: 'near_back_down' },
@@ -218,6 +280,7 @@ const WEAPON_ID_MAP = {
   spear_dragoon_halberd: 'dragoon_halberd',
   staff_lunar_crescent: 'lunar_staff',
   ronin_katana: 'ronin_katana',
+  bow_hunting_longbow: 'hunting_bow',
 };
 
 const OUTFIT_ID_MAP = {
@@ -226,6 +289,7 @@ const OUTFIT_ID_MAP = {
   dragoon_emerald: { armor: 'kael_scale',     pauldron: 'kael_pauldron',   legs: 'kael_greaves' },
   cleric_ivory:    { armor: 'lyra_vestments', pauldron: 'lyra_mantle',     legs: 'lyra_boots' },
   ronin_haori:     { armor: 'ronin_haori',    pauldron: 'ronin_sode',      legs: 'ronin_hakama' },
+  ranger_woodland: { armor: 'rowan_leather',  pauldron: 'none',            legs: 'rowan_boots' },
 };
 
 const HEADGEAR_ID_MAP = {
@@ -233,6 +297,7 @@ const HEADGEAR_ID_MAP = {
   hat_archmage_indigo: 'sera_hat',
   helm_dragoon_silver: 'kael_helm',
   hood_cathedral_ivory: 'lyra_hood',
+  hood_ranger_amber: 'ranger_hood',
 };
 
 const HAIR_ID_MAP = {
@@ -241,6 +306,7 @@ const HAIR_ID_MAP = {
   kael_dark: 'ronin_hair',
   sera_auburn: 'sera_hat',
   lyra_blonde: 'lyra_hood',
+  rowan_messy: 'rowan_hair',
 };
 
 export const HEAD_PART_MAP = {
@@ -249,6 +315,8 @@ export const HEAD_PART_MAP = {
   sera_hat: 'sera_head',
   kael_helm: 'kael_head',
   lyra_hood: 'lyra_head',
+  rowan_hair: 'rowan_head',
+  ranger_hood: 'head_ranger_hood',
   paladin_helm: 'head_paladin_helm',
   bald: 'head_bald',
 };
@@ -352,6 +420,7 @@ export function drawHeroGearPreview(canvas, rigParts, slot, itemId) {
       scarf_emerald: ['kael_cloak', 'kael_scarf'],
       mantle_indigo: ['sera_cloak'],
       ronin_cape: ['ronin_cloak'],
+      cape_ranger_amber: ['rowan_cloak'],
       cobalt_cape: ['cobalt_cloak'],
     };
     const names = map[itemId] ?? [];
@@ -365,6 +434,7 @@ export function drawHeroGearPreview(canvas, rigParts, slot, itemId) {
       dragoon_emerald: ['kael_thigh_b', 'kael_shin_b', 'kael_thigh_f', 'kael_shin_f', 'kael_torso', 'kael_pauldron_far'],
       cleric_ivory: ['lyra_thigh_b', 'lyra_shin_b', 'lyra_thigh_f', 'lyra_shin_f', 'lyra_torso', 'lyra_pauldron_near'],
       ronin_haori: ['ronin_thigh_b', 'ronin_shin_b', 'ronin_thigh_f', 'ronin_shin_f', 'ronin_torso', 'ronin_pauldron_far'],
+      ranger_woodland: ['rowan_thigh_b', 'rowan_shin_b', 'rowan_thigh_f', 'rowan_shin_f', 'rowan_torso'],
     };
     const names = map[itemId] ?? [];
     const layers = names.map((n) => rigParts[n]).filter(Boolean);
@@ -391,17 +461,19 @@ export function resolveHeroRigLoadout(unit) {
   const weapon = WEAPON_ID_MAP[lo.weapon]
     ?? (unit?.id === 'sera' ? 'sapphire_staff'
       : unit?.id === 'kael' ? 'dragoon_halberd'
-      : unit?.id === 'lyra' ? 'lunar_staff' : 'cobalt_sword');
+      : unit?.id === 'lyra' ? 'lunar_staff'
+      : unit?.id === 'rowan' ? 'hunting_bow' : 'cobalt_sword');
 
   const outfitKey = lo.outfit
     ?? (unit?.id === 'sera' ? 'archmage_indigo'
       : unit?.id === 'kael' ? 'dragoon_emerald'
-      : unit?.id === 'lyra' ? 'cleric_ivory' : 'knight_cobalt');
+      : unit?.id === 'lyra' ? 'cleric_ivory'
+      : unit?.id === 'rowan' ? 'ranger_woodland' : 'knight_cobalt');
   const outfitParts = OUTFIT_ID_MAP[outfitKey] ?? OUTFIT_ID_MAP.knight_cobalt;
 
   const head = (lo.headgear && lo.headgear !== 'none' && HEADGEAR_ID_MAP[lo.headgear])
     ? HEADGEAR_ID_MAP[lo.headgear]
-    : (HAIR_ID_MAP[lo.hair] ?? 'alden_hair');
+    : (HAIR_ID_MAP[lo.hair] ?? (unit?.id === 'rowan' ? 'rowan_hair' : 'alden_hair'));
 
   let cape = 'none';
   if (lo.cape === 'cape_crimson') cape = outfitKey === 'ronin_haori' ? 'ronin_cape' : 'alden_cape';
@@ -409,7 +481,9 @@ export function resolveHeroRigLoadout(unit) {
   else if (lo.cape === 'mantle_indigo') cape = 'sera_cape';
   else if (lo.cape === 'ronin_cape') cape = 'ronin_cape';
   else if (lo.cape === 'cobalt_cape') cape = 'cobalt_cape';
+  else if (lo.cape === 'cape_ranger_amber' || lo.cape === 'rowan_cape') cape = 'rowan_cape';
   else if ((!lo.cape || lo.cape === 'none') && outfitKey === 'cleric_ivory') cape = 'lyra_cape';
+  else if ((!lo.cape || lo.cape === 'none') && outfitKey === 'ranger_woodland') cape = 'rowan_cape';
 
   return {
     weapon,
@@ -887,6 +961,7 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
     sera_boots:    ['sera_shin_f',  'sera_shin_b',  'sera_thigh_f',  'sera_thigh_b'],
     kael_greaves:  ['kael_shin_f',  'kael_shin_b',  'kael_thigh_f',  'kael_thigh_b'],
     lyra_boots:    ['lyra_shin_f',  'lyra_shin_b',  'lyra_thigh_f',  'lyra_thigh_b'],
+    rowan_boots:   ['rowan_shin_f', 'rowan_shin_b', 'rowan_thigh_f', 'rowan_thigh_b'],
     bare_legs:     ['bare_shin_f',  'bare_shin_b',  'bare_thigh_f',  'bare_thigh_b'],
   };
   const [sfKey, sbKey, tfKey, tbKey] = legMap[loadout.legs] || legMap.alden_greaves;
@@ -916,6 +991,7 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
       sera_cape: 'sera_cloak_inner',
       kael_cape: 'kael_cloak_inner',
       lyra_cape: 'lyra_cloak_inner',
+      rowan_cape: 'rowan_cloak_inner',
     };
     blitPartEpx(color, light, FW, FH, getPart(inMap[loadout.cape] || 'alden_cloak_inner'), 28, 34, hipX + 0.5, hipY + 1, sp.cloakRot * 0.35, { flash, extraPad: 2 });
   }
@@ -1121,6 +1197,61 @@ function drawLunarWaveFX(color, light, orb, intensity, prog, wStyle) {
 // ============================================================================
 // POSE SAMPLER (8 BATTLE CLIPS AT CONTINUOUS 120FPS+)
 // ============================================================================
+function drawBowArrowFX(color, light, origin, intensity, prog, wStyle) {
+  if (intensity <= 0.02) return;
+  const ox = origin[0] - 3;
+  const oy = origin[1];
+  const p = clamp(prog, 0, 1);
+  // Crisp bow-release air ripple shockwave right at the bow riser (no fake local arrow!)
+  const ring1A = Math.sin(clamp(p / 0.72, 0, 1) * Math.PI) * intensity;
+  if (ring1A > 0.05) {
+    const rx1 = 1.6 + p * 3.8;
+    const ry1 = 3.8 + p * 8.2;
+    let prev = null;
+    for (let i = 0; i <= 12; i++) {
+      const ang = lerp(-1.35, 1.35, i / 12);
+      const px = ox - 1.5 - Math.cos(ang) * rx1;
+      const py = oy + Math.sin(ang) * ry1;
+      if (prev) {
+        drawPxLine(color, light, FW, FH, prev[0], prev[1], px, py, wStyle.core, 0.78 * ring1A, wStyle.glowRGB, 0.42 * ring1A);
+      }
+      prev = [px, py];
+    }
+  }
+  // Secondary trailing emerald-gold wind ripple slightly behind the primary snap
+  if (p > 0.14 && p < 0.92) {
+    const p2 = seg(p, 0.14, 0.92);
+    const ring2A = (1 - p2) * 0.72 * intensity;
+    const rx2 = 1.2 + p2 * 2.8;
+    const ry2 = 2.6 + p2 * 6.0;
+    let prev = null;
+    for (let i = 0; i <= 10; i++) {
+      const ang = lerp(-1.2, 1.2, i / 10);
+      const px = ox - 0.5 - Math.cos(ang) * rx2;
+      const py = oy + Math.sin(ang) * ry2;
+      if (prev) {
+        drawPxLine(color, light, FW, FH, prev[0], prev[1], px, py, wStyle.outer, 0.65 * ring2A, wStyle.coolRGB, 0.30 * ring2A);
+      }
+      prev = [px, py];
+    }
+  }
+  // Brief crisp release glint + 4 tiny wind sparks at the riser
+  if (p < 0.42) {
+    const fa = (1 - p / 0.42) * intensity;
+    drawCrossStar(color, light, ox - 2, oy, 3.6, wStyle.glowRGB, 0.85 * fa);
+    for (let i = 0; i < 4; i++) {
+      const ang = lerp(-1.1, 1.1, i / 3) + Math.PI;
+      const d = 2.5 + p * 15;
+      const sx = ox + Math.cos(ang) * d;
+      const sy = oy + Math.sin(ang) * d * 0.75;
+      if (sx >= 1 && sx < FW - 1 && sy >= 1 && sy <= FOOT_Y) {
+        putPx(color, FW, FH, sx, sy, i % 2 ? wStyle.sparkA : wStyle.sparkB);
+        drawGlow(light, FW, FH, sx, sy, 2.0, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.32 * fa);
+      }
+    }
+  }
+}
+
 function blendPose(a, b, t) {
   const out = {};
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
@@ -1139,12 +1270,52 @@ function blendPose(a, b, t) {
 }
 
 function sampleUniqueVictory(heroId, weaponKind, clipTime, dur, wallT, phaseShift, BASE) {
-  const style = heroId || (weaponKind === 'halberd' ? 'kael' : weaponKind === 'arcane_staff' ? 'sera' : weaponKind === 'lunar_staff' ? 'lyra' : 'alden');
+  const style = (weaponKind === 'bow' || heroId === 'rowan')
+    ? 'rowan'
+    : (heroId || (weaponKind === 'halberd' ? 'kael' : weaponKind === 'arcane_staff' ? 'sera' : weaponKind === 'lunar_staff' ? 'lyra' : 'alden'));
   const uRaw = Math.max(0, clipTime) / dur;
   const holdPhaseOf = (introFrac) => {
     const span = Math.max(0.1, 1 - introFrac);
     return (((uRaw - introFrac) % span) + span) % span / span;
   };
+
+  // 0) ROWAN / BOW — Woodland Ranger Salute (lifts hunting bow proudly, amber cloak billowing, radiant arrow glint)
+  if (style === 'rowan') {
+    const salute = {
+      ...BASE,
+      hipDx: -0.4, hipDy: -0.7, torsoRot: 3.5, headRot: -2.0,
+      ffX: OX + 20.5, ffLift: 0, bfX: OX + 37.8, bfLift: 0,
+      cloakRot: -16, ribRot: -22, pauldFarRot: 14, pauldNearRot: -10, pauldDy: -0.8,
+      tsubaX: -16.8, tsubaY: -16.4, bladeDeg: 12,
+      handUpperOff: 0,
+      nearHandPos: [0.6, -12.6],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    };
+    const introEnd = 0.28;
+    const holdU = holdPhaseOf(introEnd);
+    const s = Math.sin(holdU * TAU);
+    const p = uRaw < introEnd ? blendPose(BASE, salute, smoothstep(0.0, introEnd, uRaw)) : {
+      ...salute,
+      hipDy: salute.hipDy + s * 0.45,
+      torsoRot: salute.torsoRot + s * 0.8,
+      cloakRot: salute.cloakRot + s * 4.8,
+      ribRot: salute.ribRot + s * 6.2,
+      tsubaY: salute.tsubaY + s * 0.55,
+      bladeDeg: salute.bladeDeg + s * 1.6,
+      nearHandPos: [salute.nearHandPos[0], salute.nearHandPos[1] + s * 0.4],
+    };
+    return {
+      ...p,
+      bowDraw: uRaw > 0.22 ? 0.35 : 0,
+      bowNocked: uRaw > 0.22,
+      wave: { amp: 1.80, phase: wallT * 9.8 + phaseShift * TAU, gustX: -1.60, gustY: -0.68 },
+      ribWave: { amp: 2.05, phase: wallT * 12.2 + phaseShift * TAU, gustX: -1.85, gustY: -0.80 },
+      glintPhase: (uRaw * 1.8) % 1, glintBoost: uRaw > 0.24 ? 1.45 : 0.7,
+      star: uRaw > 0.24 ? (0.45 + 0.50 * Math.pow(Math.max(0, Math.sin(holdU * TAU * 1.5)), 2)) : 0,
+      castMotes: uRaw > 0.24,
+      flash: 0, shakeX: 0, shakeY: 0,
+    };
+  }
 
   // 1) ALDEN — Knight's Noble Salute (raises sword upright across front, gleaming blade, cape billowing)
   if (style === 'alden') {
@@ -1395,14 +1566,30 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     : clamp(clipTime / dur, 0, 1);
   const uu = (u + phaseShift) % 1;
   const isStaff = isStaffKind(weaponKind);
-  const isPole = weaponKind !== 'sword';
+  const isBow = isBowKind(weaponKind);
+  const isPole = weaponKind !== 'sword' && !isBow;
   const SW = POSE_TEMPLATES.sword;
-  const BASE = isStaff
-    ? { ...POSE_TEMPLATES.staffGuard }
-    : { ...(isPole ? POSE_TEMPLATES.poleGuard : SW.guard), bladeDeg: restDeg };
+  const BASE = isBow
+    ? { ...POSE_TEMPLATES.bowGuard }
+    : isStaff
+      ? { ...POSE_TEMPLATES.staffGuard }
+      : { ...(isPole ? POSE_TEMPLATES.poleGuard : SW.guard), bladeDeg: restDeg };
 
   if (clip === 'idle') {
     const s = Math.sin(uu * TAU);
+    if (isBow) {
+      return {
+        ...BASE,
+        hipDy: BASE.hipDy + s * 0.50, torsoRot: 0, headRot: 0,
+        cloakRot: -4.2 * Math.sin(uu * TAU - 0.35), ribRot: -6.8 * Math.sin(uu * TAU + 0.45),
+        tsubaY: BASE.tsubaY + s * 0.35, bladeDeg: 0,
+        nearHandPos: [BASE.nearHandPos[0], BASE.nearHandPos[1] + s * 0.35],
+        wave: { amp: 1.20, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.35, gustY: -0.10 },
+        ribWave: { amp: 1.45, phase: wallT * 7.6 + phaseShift * TAU, gustX: -0.40, gustY: -0.16 },
+        glintPhase: (uu * 1.3) % 1, glintBoost: uu < 0.45 ? Math.sin((uu / 0.45) * Math.PI) * 0.65 : 0.12,
+        flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
     if (isStaff) {
       return {
         ...BASE,
@@ -1443,6 +1630,23 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         wave: { amp: 0.70, phase: wallT * 4.0 + phaseShift * TAU, gustX: -0.12, gustY: 0.05 },
         ribWave: { amp: 0.90, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.18, gustY: 0.05 },
         glintPhase: 0.4, glintBoost: 0.14,
+        flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
+    if (isBow) {
+      const kn = POSE_TEMPLATES.kneel;
+      return {
+        ...kn,
+        hipDy: kn.hipDy + s * 0.60,
+        torsoRot: kn.torsoRot + s * 1.1,
+        headRot: kn.headRot - s * 0.6,
+        cloakRot: kn.cloakRot + s * 2.0,
+        ribRot: kn.ribRot + s * 2.5,
+        tsubaX: -11.5, tsubaY: -5.8 + s * 0.35, bladeDeg: -8 + s * 0.8,
+        handUpperOff: 0, nearHandPos: [-1.2, -3.6 + s * 0.3],
+        wave: { amp: 0.75, phase: wallT * 4.2 + phaseShift * TAU, gustX: -0.15, gustY: 0.05 },
+        ribWave: { amp: 0.95, phase: wallT * 5.6 + phaseShift * TAU, gustX: -0.2, gustY: 0.05 },
+        glintPhase: 0.4, glintBoost: 0.12,
         flash: 0, shakeX: 0, shakeY: 0,
       };
     }
@@ -1614,6 +1818,52 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
   }
 
   if (clip === 'attack') {
+    if (isBow) {
+      const B = POSE_TEMPLATES.bow;
+      let p, shakeX = 0, shakeY = 0, arrowFx = null, star = 0, castMotes = false, bowDraw = 0, bowNocked = false, bowTwang = 0;
+      let glintBoost = 0.35, glintPhase = 0.5;
+      if (u < 0.24) {
+        const t = smoothstep(0, 0.24, u);
+        p = blendPose(BASE, B.ready, t);
+        bowDraw = t * 0.65;
+        bowNocked = u > 0.08;
+      } else if (u < 0.46) {
+        const t = seg(u, 0.24, 0.46);
+        p = blendPose(B.ready, B.draw, smoothstep(0, 1, t));
+        bowDraw = lerp(0.65, 1.0, t);
+        bowNocked = true;
+        castMotes = t > 0.35;
+        star = t > 0.45 ? Math.sin(seg(t, 0.45, 1.0) * Math.PI) : 0;
+        glintBoost = lerp(0.6, 1.5, t);
+        glintPhase = lerp(0.3, 0.95, t);
+      } else if (u < 0.56) {
+        const t = seg(u, 0.46, 0.56), snap = 1 - Math.pow(1 - t, 3);
+        p = blendPose(B.draw, B.loose, snap);
+        bowDraw = 0;
+        bowNocked = false;
+        bowTwang = 1.0 - t * 0.35;
+        shakeX = Math.sin(u * 380) * 0.9 * (1 - t);
+        arrowFx = { intensity: lerp(1.0, 0.92, t), prog: t * 0.48 };
+        glintBoost = 1.6;
+      } else if (u < 0.76) {
+        const t = seg(u, 0.56, 0.76);
+        p = blendPose(B.loose, B.follow, smoothstep(0, 1, t));
+        bowTwang = Math.max(0, 0.65 * (1 - t / 0.65));
+        if (t < 0.78) arrowFx = { intensity: 0.90 * (1 - t / 0.78), prog: 0.48 + (t / 0.78) * 0.52 };
+        glintBoost = lerp(1.0, 0.35, t);
+      } else {
+        p = blendPose(B.follow, BASE, smoothstep(0.76, 1.0, u));
+      }
+      const gust = u >= 0.44 && u <= 0.72 ? Math.sin(seg(u, 0.44, 0.72) * Math.PI) : 0;
+      return {
+        ...p,
+        bowDraw, bowNocked, bowTwang, arrowFx, star, castMotes,
+        wave: { amp: 1.25 + gust * 1.7, phase: wallT * 11.5, gustX: -0.35 - gust * 2.3, gustY: -0.15 - gust * 0.9 },
+        ribWave: { amp: 1.60 + gust * 2.0, phase: wallT * 14.5, gustX: -0.45 - gust * 2.8, gustY: -0.2 - gust * 1.1 },
+        glintPhase, glintBoost, flash: 0, shakeX, shakeY,
+      };
+    }
+
     if (weaponKind === 'halberd') {
       const H = POSE_TEMPLATES.halberd;
       let p, shakeX = 0, shakeY = 0, thrustFx = null, star = 0, glintBoost = 0.35, glintPhase = 0.5;
@@ -1749,6 +1999,28 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
   // Swords (Alden & Ronin) share 1 sharp sword-ready coil; Halberd, Arcane Staff, and Lunar Staff each have their own!
   if (clip === 'cast') {
     const s = Math.sin(uu * TAU);
+    if (isBow) {
+      const R = POSE_TEMPLATES.bow.ready;
+      return {
+        ...R,
+        hipDy: R.hipDy + s * 0.40,
+        torsoRot: R.torsoRot + s * 0.8,
+        headRot: R.headRot - s * 0.4,
+        cloakRot: R.cloakRot + s * 4.2,
+        ribRot: R.ribRot + s * 6.0,
+        tsubaY: R.tsubaY + s * 0.35,
+        bladeDeg: 0,
+        nearHandPos: [R.nearHandPos[0] + s * 0.45, R.nearHandPos[1] + s * 0.35],
+        bowDraw: 0.78 + s * 0.08,
+        bowNocked: true,
+        wave: { amp: 1.65, phase: wallT * 10.2 + phaseShift * TAU, gustX: -1.25, gustY: -0.55 },
+        ribWave: { amp: 1.95, phase: wallT * 13.0 + phaseShift * TAU, gustX: -1.55, gustY: -0.75 },
+        glintPhase: (uu * 1.8) % 1, glintBoost: 1.35,
+        castMotes: true,
+        star: 0.45 + 0.40 * (0.5 + 0.5 * Math.sin(uu * TAU * 2)),
+        flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
     if (weaponKind === 'sword') {
       const R = POSE_TEMPLATES.sword.ready;
       return {
@@ -1824,6 +2096,20 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
 
   if (clip === 'defend') {
     const s = Math.sin(uu * TAU);
+    if (isBow) {
+      return {
+        ...BASE,
+        hipDx: 1.2, hipDy: 1.6 + s * 0.3, torsoRot: -5.0, headRot: 2.2,
+        ffX: OX + 17.8, bfX: OX + 38.4, cloakRot: 7 + s * 1.5, ribRot: 6 + s * 2.2,
+        pauldFarRot: -5, pauldNearRot: 4, pauldDy: 0.3,
+        tsubaX: -11.4, tsubaY: -9.8 + s * 0.3, bladeDeg: -12,
+        handUpperOff: 0, nearHandPos: [-3.8, -6.2 + s * 0.25],
+        farMode: 'far_outer_down', nearMode: 'near_back_down',
+        wave: { amp: 0.85, phase: wallT * 5.0, gustX: 0.15, gustY: 0.12 },
+        ribWave: { amp: 1.0, phase: wallT * 6.5, gustX: 0.15, gustY: 0.08 },
+        glintPhase: 0.55, glintBoost: 0.42, flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
     if (isStaff) {
       return {
         ...BASE,
@@ -1861,7 +2147,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       ffX: (isStaff ? OX + 22.5 : OX + 20.5) + 1.8 * k, bfX: (isStaff ? OX + 36.5 : OX + 39.5) + 1.2 * k,
       cloakRot: 18 * k, ribRot: 26 * k, pauldFarRot: 10 * k, pauldNearRot: -6 * k, pauldDy: -0.5 * k,
       tsubaX: BASE.tsubaX + 2.2 * k, tsubaY: BASE.tsubaY + 1.4 * k,
-      bladeDeg: isStaff ? (BASE.bladeDeg - 16 * k) : (14 - 14 * k),
+      bladeDeg: isBow ? (-12 * k) : isStaff ? (BASE.bladeDeg - 16 * k) : (14 - 14 * k),
       wave: { amp: 1.6, phase: wallT * 14.0, gustX: 1.8 * k, gustY: -0.4 * k },
       ribWave: { amp: 1.9, phase: wallT * 16.0, gustX: 2.2 * k, gustY: -0.6 * k },
       glintPhase: 0.4, glintBoost: 0.15,
@@ -1895,7 +2181,8 @@ export function renderHeroPixelFx({
   const getPart = (name) => getHeroPartEpx(epxCache, rigParts?.[name]);
   const loadout = resolveHeroRigLoadout(unit);
   const wMeta = WEAPON_META[loadout.weapon] || WEAPON_META.cobalt_sword;
-  const isPole = wMeta.kind !== 'sword';
+  const isBow = isBowKind(wMeta.kind);
+  const isPole = wMeta.kind !== 'sword' && !isBow;
   const restDeg = wMeta.restDeg ?? (isPole ? 24.5 : 25.5);
   const sp = sampleClipPose(clipName, clipTime, wallTime, wMeta.kind, phaseShift, restDeg, unit?.id ?? null);
 
@@ -1946,7 +2233,7 @@ export function renderHeroPixelFx({
   if (loadout.cape !== 'none') {
     const capeMap = {
       ronin_cape: 'ronin_cloak', alden_cape: 'alden_cloak', cobalt_cape: 'cobalt_cloak',
-      sera_cape: 'sera_cloak', kael_cape: 'kael_cloak', lyra_cape: 'lyra_cloak',
+      sera_cape: 'sera_cloak', kael_cape: 'kael_cloak', lyra_cape: 'lyra_cloak', rowan_cape: 'rowan_cloak',
     };
     blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(capeMap[loadout.cape] || 'alden_cloak'), 31, 16, cloakPin[0], cloakPin[1], sp.cloakRot, {
       wave: fxOn ? { ...sp.wave, ax: 31, ay: 16, sx: 0.95, sy: 0.85, minD: 2.5, maxD: 16, freqX: 0.24, freqY: 0.20 } : null,
@@ -1972,7 +2259,7 @@ export function renderHeroPixelFx({
     : [wPivot[0] + bx * loOff, wPivot[1] + by * loOff];
 
   const distFar = Math.hypot(handUpper[0] - shFar[0], handUpper[1] - shFar[1]);
-  const maxReach = isPole ? 13.4 : 13.0;
+  const maxReach = isBow ? 15.2 : isPole ? 13.4 : 13.0;
   if (distFar > maxReach) {
     const k = maxReach / distFar;
     const sx = shFar[0] + (handUpper[0] - shFar[0]) * k - handUpper[0];
@@ -1993,7 +2280,7 @@ export function renderHeroPixelFx({
   // 5. Armor / Torso
   const torsoMap = {
     ronin_haori: 'ronin_torso', alden_plate: 'alden_torso', sera_robes: 'sera_torso',
-    kael_scale: 'kael_torso', lyra_vestments: 'lyra_torso', bare: 'torso_bare',
+    kael_scale: 'kael_torso', lyra_vestments: 'lyra_torso', rowan_leather: 'rowan_torso', bare: 'torso_bare',
   };
   blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(torsoMap[loadout.armor] || 'alden_torso'), 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
 
@@ -2007,7 +2294,8 @@ export function renderHeroPixelFx({
   // 7. Counter-rotated Head / Hat / Helm / Hood
   const headMap = {
     ronin_hair: 'ronin_head', alden_hair: 'alden_head', sera_hat: 'sera_head',
-    kael_helm: 'kael_head', lyra_hood: 'lyra_head', paladin_helm: 'head_paladin_helm', bald: 'head_bald',
+    kael_helm: 'kael_head', lyra_hood: 'lyra_head', rowan_hair: 'rowan_head',
+    ranger_hood: 'head_ranger_hood', paladin_helm: 'head_paladin_helm', bald: 'head_bald',
   };
   const headWave = fxOn && !sp.isKo && loadout.head === 'paladin_helm'
     ? { amp: 1.0, phase: wallTime * 8.5, gustX: sp.wave.gustX * 0.6, gustY: sp.wave.gustY * 0.5, ax: 27, ay: 7, sx: 1.0, sy: 0.8, minD: 4, maxD: 11, freqX: 0.35, freqY: 0.22 }
@@ -2025,13 +2313,58 @@ export function renderHeroPixelFx({
 
   // 9. Authentic Original Weapon (zero-rotation 1:1 verbatim pixels at idle, EPX 4× during swings!)
   const restRad = restDeg * Math.PI / 180;
-  blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(wMeta.part), wMeta.pivotX, wMeta.pivotY, wPivot[0], wPivot[1], sp.bladeDeg - restDeg, {
+  const wRotDeg = sp.bladeDeg - restDeg;
+  // Dynamic 1px linen bowstring + nocked arrow rendered cleanly behind/through the bow limbs!
+  let arrowTipPos = null;
+  if (isBow && wMeta.topNock && wMeta.botNock) {
+    const wr = wRotDeg * Math.PI / 180;
+    const cosW = Math.cos(wr), sinW = Math.sin(wr);
+    const bowPt = (lx, ly) => {
+      const dx = lx - wMeta.pivotX, dy = ly - wMeta.pivotY;
+      return [wPivot[0] + dx * cosW - dy * sinW, wPivot[1] + dx * sinW + dy * cosW];
+    };
+    const topN = bowPt(wMeta.topNock[0], wMeta.topNock[1]);
+    const botN = bowPt(wMeta.botNock[0], wMeta.botNock[1]);
+    const strCol = packRGBA(198, 188, 164, 255);
+    const drawAmt = sp.bowDraw || 0;
+    const twang = sp.bowTwang || 0;
+    if (drawAmt > 0.04) {
+      const mx = lerp((topN[0] + botN[0]) * 0.5, handLower[0], clamp(drawAmt, 0, 1));
+      const my = lerp((topN[1] + botN[1]) * 0.5, handLower[1], clamp(drawAmt, 0, 1));
+      drawPxLine(color, null, FW, FH, topN[0], topN[1], mx, my, strCol, 0.85, null, 0);
+      drawPxLine(color, null, FW, FH, mx, my, botN[0], botN[1], strCol, 0.85, null, 0);
+      if (sp.bowNocked) {
+        const ax0 = mx;
+        const ay0 = my;
+        const ax1 = wPivot[0] - 6.5;
+        const ay1 = wPivot[1] - 0.5;
+        drawPxLine(color, null, FW, FH, ax0, ay0, ax1, ay1, packRGBA(146, 98, 52, 255), 1.0, null, 0);
+        // White fletching at nock
+        putPx(color, FW, FH, Math.round(ax0 + 1), Math.round(ay0 - 1), packRGBA(236, 236, 228, 255));
+        putPx(color, FW, FH, Math.round(ax0 + 1), Math.round(ay0 + 1), packRGBA(218, 220, 212, 255));
+        // Gleaming steel/gold arrowhead tip
+        putPx(color, FW, FH, Math.round(ax1), Math.round(ay1), wMeta.core);
+        putPx(color, FW, FH, Math.round(ax1 - 1), Math.round(ay1), wMeta.mid);
+        if (fxOn) drawGlow(light, FW, FH, ax1 - 1, ay1, 3.2, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.48 * drawAmt);
+        arrowTipPos = [ax1 - 1, ay1];
+      }
+    } else if (twang > 0.02) {
+      const vib = Math.sin(wallTime * 88) * 2.4 * twang;
+      const mx = (topN[0] + botN[0]) * 0.5 + vib;
+      const my = (topN[1] + botN[1]) * 0.5;
+      drawPxLine(color, null, FW, FH, topN[0], topN[1], mx, my, strCol, 0.82, null, 0);
+      drawPxLine(color, null, FW, FH, mx, my, botN[0], botN[1], strCol, 0.82, null, 0);
+    } else {
+      drawPxLine(color, null, FW, FH, topN[0], topN[1], botN[0], botN[1], strCol, 0.56, null, 0);
+    }
+  }
+  blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(wMeta.part), wMeta.pivotX, wMeta.pivotY, wPivot[0], wPivot[1], wRotDeg, {
     emissiveFire: fxOn && !sp.isKo && Boolean(wMeta.emissiveFire),
     emissiveOrb: fxOn && !sp.isKo ? wMeta.emissiveOrb : null,
     glint: fxOn && !sp.isKo ? { pivotX: wMeta.pivotX, pivotY: wMeta.pivotY, ax: Math.cos(restRad), ay: Math.sin(restRad), len: wMeta.bladeLen, u: sp.glintPhase, width: 0.28, boost: sp.glintBoost, rgb: wMeta.glowRGB } : null,
     flash: sp.flash, extraPad: 3,
   });
-  const tipPos = [wPivot[0] + bx * wMeta.bladeLen, wPivot[1] + by * wMeta.bladeLen];
+  const tipPos = arrowTipPos || (isBow ? [wPivot[0] - 4, wPivot[1] - 1] : [wPivot[0] + bx * wMeta.bladeLen, wPivot[1] + by * wMeta.bladeLen]);
 
   // 10. Near/right camera-facing arm + upper hand grip wrap + near shoulder guard
   drawSleekArm(buf, shNear, elNear, handLower, true, loadout.armor, sp.flash);
@@ -2050,6 +2383,7 @@ export function renderHeroPixelFx({
   if (fxOn && sp.thrustFx && tipPos) drawHalberdThrustFX(color, light, tipPos, sp.bladeDeg, sp.thrustFx.intensity, sp.thrustFx.prog, wMeta);
   if (fxOn && sp.boltFx   && tipPos) drawArcaneBoltFX(color, light, tipPos, sp.bladeDeg, sp.boltFx.intensity, sp.boltFx.prog, wMeta);
   if (fxOn && sp.lunarFx  && tipPos) drawLunarWaveFX(color, light, tipPos, sp.lunarFx.intensity, sp.lunarFx.prog, wMeta);
+  if (fxOn && sp.arrowFx  && tipPos) drawBowArrowFX(color, light, wPivot, sp.arrowFx.intensity, sp.arrowFx.prog, wMeta);
 
   // 11.5. Unique Character Victory PixelFX (orbiting arcane starlight, halberd ground-plant sparks, sanctuary motes, chiburi flick)
   if (fxOn && sp.victoryFx && tipPos) {
@@ -2147,7 +2481,7 @@ export function renderHeroPixelFx({
 
   let bloom = null;
   if (fxOn && !sp.isKo && tipPos) {
-    const activeFx = sp.smear?.intensity || sp.thrustFx?.intensity || sp.boltFx?.intensity || sp.lunarFx?.intensity || 0;
+    const activeFx = sp.smear?.intensity || sp.thrustFx?.intensity || sp.boltFx?.intensity || sp.lunarFx?.intensity || sp.arrowFx?.intensity || 0;
     if (activeFx > 0.05) {
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 34, rgb: wMeta.glowRGB, alpha: 0.22 * activeFx };
     } else if (clipName === 'cast' || clipName === 'victory' || sp.star > 0.25) {

@@ -1014,7 +1014,7 @@ function heroesTab() {
   const dock = el('section', 'dock', el('header', 'dock-head', el('h2', '', 'Hero Skills & FX'), picker),
     el('div', 'dock-rows', ...cards));
   const removeHero = destructive('Remove Hero', 'Remove Hero?', 'Remove ' + hero.name + ' from the party?', () => {
-    if (hero.id === 'ronin') markRemoved('HEROES', hero.id);
+    if (hero.id === 'ronin' || hero.id === 'rowan') markRemoved('HEROES', hero.id);
     heroes.splice(heroIndex, 1);
     heroIndex = Math.min(heroIndex, heroes.length - 1);
     commit();

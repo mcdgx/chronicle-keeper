@@ -13,7 +13,8 @@
     "sera": 51,
     "kael": 51,
     "lyra": 49,
-    "ronin": 50
+    "ronin": 50,
+    "rowan": 49
   },
   "parts": [
     "alden_cloak",
@@ -34,6 +35,7 @@
     "cobalt_cloak_inner",
     "head_bald",
     "head_paladin_helm",
+    "head_ranger_hood",
     "kael_cloak",
     "kael_cloak_inner",
     "kael_head",
@@ -63,6 +65,14 @@
     "ronin_thigh_b",
     "ronin_thigh_f",
     "ronin_torso",
+    "rowan_cloak",
+    "rowan_cloak_inner",
+    "rowan_head",
+    "rowan_shin_b",
+    "rowan_shin_f",
+    "rowan_thigh_b",
+    "rowan_thigh_f",
+    "rowan_torso",
     "sera_cloak",
     "sera_cloak_inner",
     "sera_head",
@@ -75,6 +85,7 @@
     "weapon_cobalt_sword",
     "weapon_dragoon_halberd",
     "weapon_flame_brand",
+    "weapon_hunting_bow",
     "weapon_lunar_staff",
     "weapon_ronin_katana",
     "weapon_sapphire_staff"
