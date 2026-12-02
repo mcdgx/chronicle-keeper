@@ -418,8 +418,11 @@ export class Renderer {
     this.epxCache = new WeakMap();
     this.rigPoseCache = new WeakMap();
     const isStage = Boolean(bgCanvas || shadowCanvas || frameCanvas || fgCanvas);
-    const isHiResPreview = !isStage && canvas.width === 960 && canvas.height === 540;
-    this.arenaScale = (isStage || isHiResPreview) ? 2 : 1;
+    const isHiResPreview = !isStage && (
+      (canvas.width === 960 && canvas.height === 540) ||
+      (canvas.width === 1440 && canvas.height === 810)
+    );
+    this.arenaScale = isStage ? 2 : (isHiResPreview ? Math.round(canvas.width / 480) : 1);
     this.wide = true;
     this.viewW = (isStage || isHiResPreview) ? 480 : canvas.width;
     this.viewH = (isStage || isHiResPreview) ? 270 : canvas.height;

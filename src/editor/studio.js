@@ -762,7 +762,7 @@ function paintBackdrop(painter, stage) {
 
 function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rigOptions) {
   const enemy = sectionKey === 'Monsters';
-  const art = canvas(960, 540, unit.name + ' combat preview');
+  const art = canvas(1440, 810, unit.name + ' combat preview');
   const glow = canvas(960, 540, 'Effect bloom');
   glow.setAttribute('aria-hidden', 'true');
   const stage = el('div', 'duel-stage', art, glow);
