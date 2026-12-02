@@ -673,187 +673,451 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 
 
-/* V3 smoked glass + Option 1 Right Rail + Dota-style right-of-hero borderless bars (120fps, zero blur) */
+/* Option B — Octopath Corner Split (120fps, zero blur, crisp obsidian + warm brass hairlines) */
 :root {
   --serif: "Geist Serif", Georgia, serif;
   --sans: "Geist", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", monospace;
   --ease: cubic-bezier(.22,1,.36,1);
-  --glass: linear-gradient(148deg,rgba(238,242,250,.14),rgba(238,242,250,.02) 54%,transparent 58%),rgba(8,10,16,.62);
-  --glass-hi: linear-gradient(112deg,rgba(168,178,214,.34),rgba(140,148,184,.12) 62%,transparent),rgba(14,15,26,.72);
-  --pearl: inset 0 0 0 1px rgba(238,243,255,.64),inset 0 1px 9px rgba(222,228,255,.28),0 3px 12px rgba(6,8,14,.42);
+  --obsidian: rgba(9, 12, 20, 0.88);
+  --obsidian-hi: rgba(14, 18, 30, 0.94);
+  --hairline: rgba(226, 206, 164, 0.24);
+  --brass: #f0cc7e;
+  --brass-border: rgba(236, 201, 123, 0.52);
+  --pearl: inset 0 1px 0 rgba(255, 244, 212, 0.14), 0 8px 22px rgba(2, 5, 13, 0.52);
   font-family: var(--sans);
 }
 .stage {
-  --fine: clamp(4.5px,.44cqw,5.6px);
-  --body: calc(var(--fine) * 1.24);
-  --title: calc(var(--fine) * 1.54);
-  --display: calc(var(--title) * 1.24);
+  --fine: clamp(8px, 1.05cqw, 10.5px);
+  --body: clamp(9.5px, 1.28cqw, 12px);
+  --title: clamp(10.5px, 1.38cqw, 13px);
+  --display: clamp(11px, 1.48cqw, 14px);
 }
-.wide-hud {font-family:var(--sans);color:#fcfaf5}
+.wide-hud { font-family: var(--sans); color: #f6f2e8; }
 .wide-scrim {
-  inset:0;height:100%;
-  background:linear-gradient(270deg,rgba(6,9,16,.34),transparent 22%),linear-gradient(0deg,rgba(6,9,16,.20),transparent 15%);
+  inset: 0;
+  height: 100%;
+  background: linear-gradient(180deg, rgba(6, 9, 16, 0.24) 0%, transparent 18%);
 }
-.wide-top-left {flex-wrap:nowrap;max-width:62%;gap:.62cqw;white-space:nowrap;font-size:var(--body)}
-.wide-round,.wide-dot,.wide-loot {flex:none}
-.wide-loc {font:500 var(--display)/1 var(--serif)}
-.wide-alert,.wide-loc {min-width:0;overflow:hidden;text-overflow:ellipsis}
-.wide-alert {
-  font-size:var(--body);padding:2px 8px;border:0;border-radius:.83cqw;
-  background:var(--glass);backdrop-filter:none;
-  transition:transform .24s var(--ease),opacity .24s var(--ease);
-}
-.wide-alert[aria-hidden=true] {opacity:0;transform:translateY(-.5em);pointer-events:none}
 
-/* Borderless Dota-style character-anchored hero bars (right beside each hero, zero window/box) */
+/* Top-Left Quiet Status & Action Pill (Skip / Auto / Pause — Battle Speed lives in Pause menu) */
+.wide-top-left {
+  top: clamp(7px, 1.4cqw, 14px);
+  left: clamp(8px, 1.5cqw, 16px);
+  max-width: 70%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  text-shadow: none;
+}
+.wide-top-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: clamp(5px, 0.72cqw, 9px);
+  padding: clamp(4px, 0.52cqw, 6px) clamp(8px, 1.05cqw, 12px);
+  border-radius: clamp(6px, 0.75cqw, 9px);
+  background: var(--obsidian);
+  border: 1px solid var(--hairline);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px rgba(2, 5, 13, 0.42);
+  font-size: var(--body);
+  line-height: 1;
+  white-space: nowrap;
+}
+.wide-round, .wide-dot, .wide-loot { flex: none; }
+.wide-round { font-weight: 600; color: #ecc97b; }
+.wide-dot { width: 3px; height: 3px; border-radius: 50%; background: rgba(236, 201, 123, 0.52); }
+.wide-loc { font: 500 var(--title)/1 var(--serif); color: #f6f1e6; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.wide-loot { color: #9ad2ff; font-size: 0.92em; font-weight: 600; }
+.wide-loot::before { content: "\25C6"; margin-right: 3px; color: #9ad2ff; }
+.wide-top-divider {
+  width: 1px;
+  height: 11px;
+  background: rgba(255, 255, 255, 0.14);
+  flex: none;
+}
+.wide-chip {
+  padding: clamp(2px, 0.32cqw, 4px) clamp(5px, 0.68cqw, 8px);
+  border: 1px solid transparent;
+  border-radius: clamp(4px, 0.48cqw, 6px);
+  background: transparent;
+  color: #cfd7e6;
+  font: 500 var(--body)/1 var(--sans);
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.wide-chip:hover { color: #fff; background: rgba(255, 255, 255, 0.08); border-color: rgba(255, 255, 255, 0.12); }
+.wide-chip[aria-pressed="true"], .wide-chip.on {
+  background: rgba(236, 201, 123, 0.18);
+  border-color: rgba(236, 201, 123, 0.48);
+  color: #f7de9e;
+}
+.wide-chip[aria-disabled="true"] { opacity: 0.42; pointer-events: none; }
+
+.wide-alert {
+  font-size: var(--body);
+  font-weight: 500;
+  padding: clamp(3px, 0.42cqw, 5px) clamp(8px, 0.95cqw, 11px);
+  border: 1px solid var(--hairline);
+  border-radius: clamp(5px, 0.65cqw, 8px);
+  background: var(--obsidian-hi);
+  color: #f6f1e6;
+  box-shadow: 0 6px 16px rgba(2, 5, 13, 0.44);
+  transition: transform .22s var(--ease), opacity .22s var(--ease);
+}
+.wide-alert[aria-hidden=true] { opacity: 0; transform: translateY(-4px); pointer-events: none; }
+.wide-alert[data-style="danger"] {
+  background: rgba(92, 22, 34, 0.92);
+  border-color: rgba(255, 174, 146, 0.62);
+  color: #fff0c8;
+}
+
+/* Top-Right 4-Hero Party Ledger (Octopath Corner Split, live pixel portraits) */
 .wide-party,
 .wide-party.extended-party {
-  position:absolute;inset:0;left:0;bottom:0;max-width:none;
-  display:block;pointer-events:none;z-index:3;
+  position: absolute;
+  top: clamp(7px, 1.4cqw, 14px);
+  right: clamp(8px, 1.5cqw, 16px);
+  left: auto;
+  bottom: auto;
+  width: clamp(148px, 24.5cqw, 268px);
+  max-width: none;
+  padding: clamp(4px, 0.52cqw, 6px);
+  border-radius: clamp(7px, 0.82cqw, 10px);
+  background: var(--obsidian);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--pearl);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 0.4cqw, 5px);
+  pointer-events: auto;
+  z-index: 5;
 }
 .wide-hero,
 .extended-party .wide-hero {
-  position:absolute;top:0;left:0;
-  width:clamp(68px,10.4cqw,118px);
-  padding:0;margin:0;border:0;border-radius:0;
-  background:transparent;box-shadow:none;backdrop-filter:none;
-  overflow:visible;pointer-events:auto;
-  filter:drop-shadow(0 1px 2px rgba(0,0,0,.94));
-  transition:opacity .18s var(--ease),filter .18s var(--ease);
+  position: relative;
+  width: 100%;
+  padding: clamp(3px, 0.38cqw, 5px) clamp(5px, 0.56cqw, 7px);
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: clamp(4px, 0.5cqw, 6px);
+  background: rgba(255, 255, 255, 0.025);
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: clamp(20px, 2.5cqw, 28px) minmax(0, 1fr);
+  gap: clamp(5px, 0.55cqw, 8px);
+  align-items: center;
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease, opacity 160ms ease;
 }
-.wide-hero:hover {filter:drop-shadow(0 1px 2px rgba(0,0,0,.96)) brightness(1.12)}
-.wide-hero.acting {background:transparent;border:0;box-shadow:none}
-.wide-hero.ko {opacity:.48}
+.wide-hero:hover { background: rgba(255, 255, 255, 0.065); }
+.wide-hero.acting {
+  transform: none;
+  background: rgba(236, 201, 123, 0.13);
+  border-left-color: var(--brass);
+  box-shadow: inset 0 1px 0 rgba(255, 242, 204, 0.12);
+}
+.wide-hero.ko { opacity: 0.46; }
+.wh-port-wrap {
+  width: clamp(20px, 2.5cqw, 28px);
+  height: clamp(20px, 2.5cqw, 28px);
+  border-radius: clamp(3px, 0.38cqw, 5px);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  flex: none;
+}
+.wide-hero.acting .wh-port-wrap {
+  border-color: rgba(240, 204, 126, 0.52);
+  background: rgba(240, 204, 126, 0.08);
+}
+.wh-port {
+  width: 92%;
+  height: 92%;
+  image-rendering: pixelated;
+  display: block;
+}
+.wh-info {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.22cqw, 3px);
+  min-width: 0;
+}
 .wh-top {
-  display:flex;align-items:baseline;justify-content:space-between;gap:4px;
-  margin-bottom:2px;white-space:nowrap;
-  text-shadow:0 1px 2px #000,0 0 3px #000,1px 0 1px #000,-1px 0 1px #000;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 0;
+  line-height: 1;
 }
-.wh-name {font:600 var(--title)/1 var(--serif);color:#fcfaf5;letter-spacing:.01em}
-.wide-hero.acting .wh-name {color:#fff3c0;text-shadow:0 1px 2px #000,0 0 6px rgba(255,222,134,.75)}
-.wh-hp {font:600 var(--body)/1 var(--sans);color:#f4fcf6;font-variant-numeric:tabular-nums}
-.wh-hp.low {color:#ffbfb0}
+.wh-name {
+  font: 600 var(--title)/1 var(--serif);
+  color: #f6f1e6;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.wide-hero.acting .wh-name { color: #ffe9a8; }
+.wh-hp {
+  font: 600 var(--body)/1 var(--sans);
+  color: #d7e2f0;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+}
+.wh-hp.low { color: #ffaea0; }
 .wh-stack {
-  display:grid;gap:1.5px;padding:1px;
-  background:rgba(6,8,12,.90);border-radius:1.5px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
 }
-.wh-track {position:relative;border-radius:0;background:#161b1a;overflow:hidden}
-.wh-hp-track {height:clamp(4px,.56cqw,6.5px)}
+.wh-track { position: relative; border-radius: 1.5px; background: #141a1a; overflow: hidden; }
+.wh-hp-track { height: clamp(4px, 0.58cqw, 6px); }
 .wh-hp-track::after {
-  content:"";position:absolute;inset:0;pointer-events:none;
-  background:repeating-linear-gradient(90deg,transparent 0,transparent calc(25% - 1px),rgba(6,8,12,.74) calc(25% - 1px),rgba(6,8,12,.74) 25%);
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0, transparent calc(25% - 1px), rgba(6, 9, 14, 0.72) calc(25% - 1px), rgba(6, 9, 14, 0.72) 25%);
 }
-.wh-track.thin {height:clamp(2.5px,.32cqw,3.8px);background:#14171c}
-.wh-hp-fill,.w-ebar-hp-fill {transform-origin:left center;transition:transform .16s var(--ease)}
-.wh-atb-fill,.w-ebar-atb-fill {transform-origin:left center}
-.wh-hp-fill {background:linear-gradient(180deg,#a8f5b8 0%,#37b864 48%,#217e47 100%)}
-.wh-hp-fill.low {background:linear-gradient(180deg,#ffba9f 0%,#d94a4a 52%,#962632 100%)}
-.wh-atb-fill {background:linear-gradient(90deg,#cfa154,#ffebb0)}
-.wh-atb-fill.cast {background:linear-gradient(90deg,#986ec7,#e4c6ff)}
-.wh-atb-fill.ready {background:linear-gradient(90deg,#ecd08b,#ffffff,#f3d796)}
+.wh-track.thin { height: clamp(2.5px, 0.32cqw, 3.5px); background: #141822; }
+.wh-hp-fill, .w-ebar-hp-fill { transform-origin: left center; transition: transform .16s var(--ease); }
+.wh-atb-fill, .w-ebar-atb-fill { transform-origin: left center; }
+.wh-hp-fill { background: linear-gradient(180deg, #98efad 0%, #34b462 52%, #207a44 100%); }
+.wh-hp-fill.low { background: linear-gradient(180deg, #ffb499 0%, #d94848 52%, #962632 100%); }
+.wh-atb-fill { background: linear-gradient(90deg, #c99444, #f7df98); }
+.wh-atb-fill.cast { background: linear-gradient(90deg, #986ec7, #e4c6ff); }
+.wh-atb-fill.ready { background: linear-gradient(90deg, #f0c970, #fff8de); }
 .wh-foot {
-  display:flex;align-items:center;justify-content:space-between;gap:4px;
-  margin-top:2px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: clamp(8px, 0.95cqw, 11px);
 }
-.wh-sb {display:inline-flex;align-items:center;gap:clamp(2px,.28cqw,3.5px);white-space:nowrap}
+.wh-sb { display: inline-flex; align-items: center; gap: clamp(2.5px, 0.32cqw, 4px); }
 .wh-sb i {
-  width:clamp(3.5px,.44cqw,5.2px);height:clamp(3.5px,.44cqw,5.2px);
-  background:rgba(255,240,200,.24);border:.6px solid rgba(255,232,175,.42);
-  transform:rotate(45deg) scale(.84);
-  transition:transform .24s var(--ease),opacity .24s var(--ease);
+  width: clamp(4px, 0.5cqw, 5.5px);
+  height: clamp(4px, 0.5cqw, 5.5px);
+  background: rgba(255, 240, 200, 0.16);
+  border: 1px solid rgba(255, 226, 158, 0.34);
+  transform: rotate(45deg);
 }
 .wh-sb .lit {
-  background:linear-gradient(135deg,#fff6cf,#dfb45e);border-color:#fff8de;
-  box-shadow:0 0 4px rgba(255,218,126,.65);transform:rotate(45deg) scale(1);
+  background: #f5d27a;
+  border-color: #fff6d6;
 }
 .wh-tag {
-  font:600 var(--fine)/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;
-  color:#f3ead4;text-shadow:0 1px 2px #000,0 0 3px #000,1px 0 1px #000,-1px 0 1px #000;
+  font: 600 var(--fine)/1 var(--sans);
+  color: #aeb8cc;
+  letter-spacing: 0.02em;
 }
-.wide-hero.acting .wh-tag {color:#ffeda8}
+.wide-hero.acting .wh-tag { color: #f5d382; }
 
-/* Option 1: Right-Edge Vertical Command Rail + Left Slide-Out Drawer */
+/* Bottom-Right Active Command Card + Left Slide-Out Skills/Items Drawer */
 .wide-action-wrap {
-  position:absolute;right:clamp(10px,1.8cqw,20px);top:52%;bottom:auto;
-  transform:translateY(-50%);
-  display:flex;flex-direction:column;align-items:flex-end;
-  pointer-events:none;z-index:6;
+  position: absolute;
+  right: clamp(8px, 1.5cqw, 16px);
+  bottom: clamp(7px, 1.4cqw, 14px);
+  top: auto;
+  transform: none;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 6;
+}
+.wide-cmd-card {
+  pointer-events: auto;
+  width: clamp(128px, 20.8cqw, 224px);
+  padding: clamp(5px, 0.55cqw, 7px);
+  border-radius: clamp(7px, 0.85cqw, 10px);
+  background: rgba(9, 12, 20, 0.90);
+  border: 1px solid rgba(236, 201, 123, 0.34);
+  box-shadow: var(--pearl);
+  display: flex;
+  flex-direction: column;
+  gap: clamp(3px, 0.36cqw, 5px);
+}
+.wide-cmd-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 2px clamp(4px, 0.45cqw, 6px) clamp(4px, 0.42cqw, 6px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  white-space: nowrap;
 }
 .wide-cmd-hero {
-  width:clamp(94px,14cqw,152px);
-  margin-bottom:clamp(4px,.48cqw,6px);padding-left:2px;
-  font:600 var(--fine)/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;
-  color:#ffe8ad;text-shadow:0 1px 3px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  font: 600 var(--fine)/1 var(--sans);
+  color: #f2cf82;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  text-shadow: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
+.wide-cmd-sb {
+  font: 600 var(--fine)/1 var(--sans);
+  color: #a8b4c8;
+  flex: none;
+}
+.wide-cmd-sb.ready { color: #ffe49c; }
+
 .wide-cats {
-  pointer-events:auto;display:flex;flex-direction:column;
-  gap:clamp(4px,.5cqw,6px);width:clamp(94px,14cqw,152px);
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.32cqw, 4px);
+  width: 100%;
 }
 .wide-cat {
-  width:100%;min-width:0;height:clamp(30px,4.1cqw,44px);
-  padding:0 clamp(8px,1.05cqw,13px);
-  flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:6px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: clamp(4px, 0.5cqw, 7px) clamp(6px, 0.72cqw, 9px);
+  border: 1px solid transparent;
+  border-radius: clamp(4px, 0.5cqw, 6px);
+  background: transparent;
+  box-shadow: none;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: #eef2fa;
+  transition: background-color 110ms ease, border-color 110ms ease, transform 100ms ease, opacity 120ms ease;
+}
+.wide-cat:not([aria-disabled="true"]):hover {
+  transform: none;
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+.wide-cat:not([aria-disabled="true"]):active { transform: scale(0.985); }
+.wide-cat-primary:not([aria-disabled="true"]) {
+  background: rgba(236, 201, 123, 0.16);
+  border-color: rgba(236, 201, 123, 0.52);
+  color: #fff3d2;
+}
+.wide-cat-primary:not([aria-disabled="true"]):hover {
+  background: rgba(236, 201, 123, 0.24);
+  border-color: rgba(244, 214, 144, 0.72);
+}
+.wide-cat[aria-expanded="true"],
+.wide-cat-sb.ready:not([aria-disabled="true"]) {
+  background: rgba(236, 201, 123, 0.16);
+  border-color: rgba(236, 201, 123, 0.56);
+  box-shadow: none;
+  color: #fff2cc;
+}
+.wide-cat[aria-disabled="true"] { opacity: 0.42; }
+.wide-cat-name {
+  font: 600 var(--title)/1.05 var(--serif);
+  white-space: nowrap;
+}
+.wide-cat-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.wide-cat-meta {
+  font: 500 var(--fine)/1 var(--sans);
+  color: #9ba6bc;
+}
+.wide-cat-sb.ready .wide-cat-meta { color: #f7d98c; font-weight: 600; }
+.wide-kcap {
+  font: 500 clamp(7.5px, 0.96cqw, 9.5px)/1 var(--mono);
+  padding: 2px 4.5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #b7c2d6;
+}
+.wide-cat-primary:not([aria-disabled="true"]) .wide-kcap {
+  background: rgba(255, 240, 194, 0.14);
+  border-color: rgba(255, 230, 164, 0.34);
+  color: #ffe9ae;
 }
 
-.wide-hud :is(.wide-cat,.wide-chip,.wide-item),.wide-drawer {
-  border:0;border-radius:1.15cqw;background:var(--glass);
-  box-shadow:inset 0 1px 0 rgba(242,245,255,.16);backdrop-filter:none;
-  transition:transform .22s var(--ease),opacity .22s var(--ease),background-color .18s var(--ease);
-}
-.wide-hud button:not(.wide-hero) {position:relative;overflow:hidden;color:#f8f6f2}
-.wide-chip {font-size:var(--body);border-radius:.83cqw}
-.wide-hud .wide-item {border-radius:.83cqw}
-.wide-hud button:not(.wide-hero)::before {
-  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;
-  background:linear-gradient(112deg,transparent 30%,rgba(244,239,255,.32) 49%,transparent 67%);
-  transform:translate3d(-108%,0,0);
-}
-.wide-hud button:not(.wide-hero):is(:hover,:focus-visible,:active)::before {animation:glass-sweep .52s var(--ease)}
-.wide-hud button:not(.wide-hero):is([aria-expanded=true],.ready,.selected,.wide-item:hover,.wide-item:focus-visible) {
-  background:var(--glass-hi);box-shadow:var(--pearl);
-}
-.wide-hud button:not(.wide-hero):is([aria-expanded=true],.ready,.selected)::after {
-  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:0;
-  background:linear-gradient(110deg,transparent 32%,rgba(238,244,255,.32) 48%,rgba(255,244,216,.16) 52%,transparent 67%);
-  animation:glass-sweep 3.4s ease-in-out infinite;
-}
-@keyframes glass-sweep {0%{transform:translate3d(-108%,0,0);opacity:0}26%{opacity:.85}74%,100%{transform:translate3d(108%,0,0);opacity:0}}
-.wide-hud button:not(.wide-hero):hover {transform:translate3d(0,-1.5px,0)}
-.wide-hud button:not(.wide-hero):active {transform:scale(.985)}
-.wide-cat-name,.wide-item-name {font:500 var(--title)/1.12 var(--serif)}
-.wide-cat-meta,.wide-item-cost,.wide-drawer-head span:last-child {font-size:var(--fine)}
-.wide-item-desc {font-size:var(--body);white-space:normal}
-.w-ebar {top:0;left:0;transition:none}
-.weaknesses {position:absolute;left:100%;top:50%;transform:translateY(-50%);display:flex;gap:.24cqw;padding-left:.3cqw}
-.emblem {display:grid;place-items:center;border-radius:25%;aspect-ratio:1;background:linear-gradient(148deg,#fcfbf2,#bdc0c8 43%,#858891 69%,#e0e2e6);box-shadow:inset 0 1px 1px rgba(255,255,255,.55);color:#303442}
-.emblem svg {width:78%;height:78%;stroke:currentColor;stroke-linejoin:round;fill:currentColor;fill-rule:evenodd;fill-opacity:.74;stroke-width:1.15}
-.weaknesses .emblem {width:clamp(8px,1.05cqw,13px);border-radius:18%;transform:rotate(45deg)}
-.weaknesses svg {transform:rotate(-45deg)}
-
+/* Skills / Soul Break / Items Popover (opens cleanly left of bottom-right command card) */
 .wide-drawer {
-  position:absolute;right:calc(100% + clamp(7px,.9cqw,11px));top:50%;bottom:auto;
-  margin-bottom:0;width:clamp(215px,28cqw,310px);max-height:clamp(175px,34cqw,340px);
-  background:linear-gradient(148deg,rgba(238,242,250,.12),rgba(238,242,250,.02) 54%,transparent 58%),rgba(8,10,16,.84);
-  opacity:0;visibility:hidden;transform:translate3d(10px,-50%,0) scale(.985);transform-origin:center right;
-  pointer-events:none;animation:none;
-  box-shadow:inset 0 1px 0 rgba(242,245,255,.18),0 10px 26px rgba(4,6,12,.56);
-  transition:transform .22s var(--ease),opacity .22s var(--ease),visibility 0s linear .22s;
+  position: absolute;
+  right: calc(100% + clamp(7px, 0.9cqw, 11px));
+  bottom: 0;
+  top: auto;
+  margin-bottom: 0;
+  width: clamp(210px, 31cqw, 330px);
+  max-height: clamp(150px, 34cqw, 330px);
+  border-radius: clamp(7px, 0.85cqw, 10px);
+  background: rgba(9, 12, 20, 0.94);
+  border: 1px solid rgba(232, 198, 126, 0.42);
+  box-shadow: 0 12px 30px rgba(2, 5, 13, 0.62), inset 0 1px 0 rgba(255, 244, 212, 0.14);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(8px, 0, 0);
+  transform-origin: bottom right;
+  pointer-events: none;
+  animation: none;
+  transition: transform .18s var(--ease), opacity .18s var(--ease), visibility 0s linear .18s;
 }
 .wide-drawer.is-open {
-  opacity:1;visibility:visible;transform:translate3d(0,-50%,0) scale(1);pointer-events:auto;
-  transition:transform .22s var(--ease),opacity .22s var(--ease),visibility 0s linear 0s;
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  pointer-events: auto;
+  transition: transform .18s var(--ease), opacity .18s var(--ease), visibility 0s linear 0s;
 }
-.wide-drawer[inert] * {pointer-events:none}
-.wide-drawer-head span:first-child {font:500 var(--display)/1.1 var(--serif)}
-.wide-drawer-list {min-height:0;scrollbar-width:thin;scrollbar-color:rgba(180,172,153,.4) transparent}
-.wide-hud .wide-item {background:transparent;box-shadow:none;animation:row-enter .22s var(--ease) var(--delay) backwards}
-@keyframes row-enter {from{opacity:0;transform:translate3d(0,5px,0)}}
-.wide-item .emblem {width:100%}
-.wide-item,.wide-drawer-head {flex-shrink:0}
+.wide-drawer[inert] * { pointer-events: none; }
+.wide-drawer-head {
+  padding: clamp(6px, 0.7cqw, 9px) clamp(8px, 1cqw, 12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: var(--body);
+}
+.wide-drawer-head span:first-child { font: 600 var(--display)/1.1 var(--serif); color: #f6efe0; }
+.wide-drawer-head span:last-child { font: 500 var(--fine)/1 var(--sans); color: #e8c67a; }
+.wide-drawer-list {
+  padding: clamp(4px, 0.48cqw, 6px);
+  gap: clamp(2.5px, 0.35cqw, 4px);
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(180, 172, 153, 0.4) transparent;
+}
+.wide-hud .wide-item {
+  border: 1px solid transparent;
+  border-radius: clamp(4px, 0.55cqw, 6px);
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: none;
+  padding: clamp(4px, 0.55cqw, 7px) clamp(6px, 0.8cqw, 9px);
+  transition: background-color 110ms ease, border-color 110ms ease;
+}
+.wide-hud .wide-item:not([aria-disabled="true"]):hover,
+.wide-hud .wide-item:not([aria-disabled="true"]):focus-visible {
+  background: rgba(236, 201, 123, 0.14);
+  border-color: rgba(236, 201, 123, 0.44);
+}
+.wide-item-name { font: 600 var(--title)/1.12 var(--serif); color: #f7f3ea; }
+.wide-item-desc { font-size: var(--fine); color: #9faac0; white-space: normal; line-height: 1.25; }
+.wide-item-cost { font-size: var(--fine); font-weight: 600; color: #ebd08c; }
+.wide-item .emblem { width: 100%; }
+.wide-item, .wide-drawer-head { flex-shrink: 0; }
+
+.w-ebar { top: 0; left: 0; transition: none; }
+.weaknesses { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); display: flex; gap: .24cqw; padding-left: .3cqw; }
+.emblem { display: grid; place-items: center; border-radius: 25%; aspect-ratio: 1; background: linear-gradient(148deg, #fcfbf2, #bdc0c8 43%, #858891 69%, #e0e2e6); box-shadow: inset 0 1px 1px rgba(255, 255, 255, .55); color: #303442; }
+.emblem svg { width: 78%; height: 78%; stroke: currentColor; stroke-linejoin: round; fill: currentColor; fill-rule: evenodd; fill-opacity: .74; stroke-width: 1.15; }
+.weaknesses .emblem { width: clamp(8px, 1.05cqw, 13px); border-radius: 18%; transform: rotate(45deg); }
+.weaknesses svg { transform: rotate(-45deg); }
 
 @media (max-height: 450px) {
-  .stage[data-layout="wide"] .wide-cat { height: 28px; }
-  .stage[data-layout="wide"] .wide-drawer { max-height: 68cqh; width: clamp(190px, 31cqw, 260px); }
+  .stage[data-layout="wide"] .wide-party { width: clamp(134px, 23cqw, 195px); padding: 4px; gap: 2.5px; }
+  .stage[data-layout="wide"] .wide-hero { padding: 2.5px 4.5px; }
+  .stage[data-layout="wide"] .wide-cmd-card { width: clamp(118px, 19.5cqw, 170px); padding: 4px; gap: 2px; }
+  .stage[data-layout="wide"] .wide-cat { padding: 3.5px 6px; height: auto; }
+  .stage[data-layout="wide"] .wide-drawer { max-height: 62cqh; width: clamp(185px, 31cqw, 255px); }
 }
 
 .overlay {background:rgba(8,10,17,.56)}
@@ -906,24 +1170,22 @@ dialog::backdrop {background:#07080c9c}
         <div class="wide-scrim" aria-hidden="true"></div>
         <div id="w-enemy-bars" class="wide-enemy-bars" aria-hidden="true"></div>
         <div class="wide-top-left">
-          <span id="w-round" class="wide-round"></span>
-          <span class="wide-dot" aria-hidden="true"></span>
-          <span id="w-loc" class="wide-loc"></span>
-          <span id="w-loot" class="wide-loot"></span>
+          <div class="wide-top-pill">
+            <span id="w-round" class="wide-round"></span>
+            <span class="wide-dot" aria-hidden="true"></span>
+            <span id="w-loc" class="wide-loc"></span>
+            <span id="w-loot" class="wide-loot"></span>
+            <span class="wide-top-divider" aria-hidden="true"></span>
+            <button id="w-skip" class="wide-chip" type="button" aria-label="Skip to the next ready hero">Skip</button>
+            <button id="w-auto" class="wide-chip" type="button" aria-pressed="false">Auto</button>
+            <button id="w-pause" class="wide-chip" type="button" aria-label="Pause battle">Pause</button>
+          </div>
           <span id="w-alert" class="wide-alert" aria-hidden="true"></span>
-        </div>
-
-        <div class="wide-top-right">
-          <button id="w-skip" class="wide-chip" type="button" aria-label="Skip to the next ready hero">Skip</button>
-          <button id="w-auto" class="wide-chip" type="button" aria-pressed="false">Auto</button>
-          <button id="w-speed" class="wide-chip on" type="button" aria-label="Cycle battle speed">1x</button>
-          <button id="w-pause" class="wide-chip" type="button" aria-label="Pause battle">Pause</button>
         </div>
 
         <div id="w-party" class="wide-party" aria-label="Party status"></div>
 
         <div class="wide-action-wrap" aria-label="Battle commands">
-          <div id="w-cmd-hero" class="wide-cmd-hero" aria-live="polite"></div>
           <div id="w-drawer" class="wide-drawer" inert>
             <div class="wide-drawer-head">
               <span id="w-drawer-title"></span>
@@ -932,23 +1194,33 @@ dialog::backdrop {background:#07080c9c}
             <div id="w-drawer-list" class="wide-drawer-list"></div>
           </div>
 
-          <div id="w-cats" class="wide-cats" role="tablist" aria-label="Action categories">
-            <button type="button" class="wide-cat" data-cat="main">
-              <span class="wide-cat-meta">2</span>
-              <span class="wide-cat-name">Main</span>
-            </button>
-            <button type="button" class="wide-cat" data-cat="skills">
-              <span class="wide-cat-meta" id="w-meta-skills"></span>
-              <span class="wide-cat-name">Skills</span>
-            </button>
-            <button type="button" class="wide-cat wide-cat-sb" data-cat="sb">
-              <span class="wide-cat-meta" id="w-meta-sb">SB</span>
-              <span class="wide-cat-name">Soul Break</span>
-            </button>
-            <button type="button" class="wide-cat" data-cat="items">
-              <span class="wide-cat-meta" id="w-meta-items">0</span>
-              <span class="wide-cat-name">Items</span>
-            </button>
+          <div class="wide-cmd-card">
+            <div class="wide-cmd-head">
+              <span id="w-cmd-hero" class="wide-cmd-hero" aria-live="polite"></span>
+              <span id="w-cmd-sb" class="wide-cmd-sb"></span>
+            </div>
+            <div id="w-cats" class="wide-cats" role="group" aria-label="Battle actions">
+              <button type="button" class="wide-cat wide-cat-primary" data-action="attack">
+                <span class="wide-cat-name">Attack</span>
+                <span class="wide-kcap">1</span>
+              </button>
+              <button type="button" class="wide-cat" data-cat="skills">
+                <span class="wide-cat-name">Skills</span>
+                <span class="wide-cat-right"><span class="wide-cat-meta" id="w-meta-skills"></span><span class="wide-kcap">2</span></span>
+              </button>
+              <button type="button" class="wide-cat wide-cat-sb" data-cat="sb">
+                <span class="wide-cat-name">Soul Break</span>
+                <span class="wide-cat-right"><span class="wide-cat-meta" id="w-meta-sb"></span><span class="wide-kcap">3</span></span>
+              </button>
+              <button type="button" class="wide-cat" data-action="defend">
+                <span class="wide-cat-name">Defend</span>
+                <span class="wide-kcap">4</span>
+              </button>
+              <button type="button" class="wide-cat" data-cat="items">
+                <span class="wide-cat-name">Items</span>
+                <span class="wide-cat-right"><span class="wide-cat-meta" id="w-meta-items">0</span><span class="wide-kcap">5</span></span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -2112,7 +2384,7 @@ class Battle {
     this.random = random;
     this.emit = emit;
     this.effectDuration = effectDuration;
-    this.speed = 2;
+    this.speed = 1;
     this.auto = false;
     this.reset();
   }
@@ -6730,7 +7002,7 @@ const AOE_MOOD = {
   'moonlit-rain': { tint: [0.28, 0.82, 0.86], dimBoost: 0.14, side: 'ally' },
 };
 const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
-const AOE_ANCHORS = { enemy: [120, 206], ally: [290, 206] };
+const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
 const ACCELERATION = {
   'sword-slash': 1, 'double-slash': 1, 'frost-nova': 2.65, thunderclap: 1.55,
   heal: 1.55, 'heal-aoe': 2.1, meteor: 3.25, 'flame-pillar': 3.55,
@@ -6840,10 +7112,10 @@ const PALETTE = {
   enemy: ['#e44836', '#ffa276'],
 };
 const WIDE_HERO_POS = {
-  alden: [306, 149],
-  sera: [286, 173],
-  kael: [268, 197],
-  lyra: [248, 221],
+  alden: [324, 152],
+  sera: [334, 174],
+  kael: [344, 196],
+  lyra: [354, 218],
 };
 const BUF_W = 236;
 const BUF_H = 220;
@@ -8519,6 +8791,7 @@ return { Renderer };
 
 
 
+
 const byId = (id) => document.getElementById(id);
 const put = (node, value) => {
   if (node.textContent !== value) node.textContent = value;
@@ -8607,7 +8880,6 @@ if (typeof ResizeObserver !== 'undefined' && stageEl) {
       cachedStageH = r.height;
       if (battle && isWide) {
         syncWideEnemyBars();
-        syncWideHeroBars();
       }
     }
   }).observe(stageEl);
@@ -8724,11 +8996,6 @@ const ABILITY_DESC = {
 const sandbox = new URLSearchParams(location.search).get('studio') === '1';
 let battle;
 
-function runCommand(index) {
-  openDrawerCat = null;
-  battle.command(battle.activeHero?.commands[index]);
-}
-
 function applyLayout() {
   attribute(stageEl, 'data-layout', 'wide');
   attribute(shellEl, 'data-layout', 'wide');
@@ -8749,6 +9016,68 @@ const wideDrawerList = byId('w-drawer-list');
 const wideCatBtns = [...document.querySelectorAll('#w-cats .wide-cat')];
 const widePartyNodes = new Map();
 
+const HEAD_PART_MAP = {
+  ronin_hair: 'ronin_head',
+  alden_hair: 'alden_head',
+  sera_hat: 'sera_head',
+  kael_helm: 'kael_head',
+  lyra_hood: 'lyra_head',
+  paladin_helm: 'head_paladin_helm',
+  bald: 'head_bald',
+};
+const portraitBoundsCache = new WeakMap();
+
+function getPortraitBounds(img) {
+  let b = portraitBoundsCache.get(img);
+  if (b) return b;
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] >= 128) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < x0) return null;
+  b = { x: Math.max(0, x0 - 1), y: Math.max(0, y0 - 1), w: Math.min(w, x1 + 2) - Math.max(0, x0 - 1), h: Math.min(h, y1 + 2) - Math.max(0, y0 - 1) };
+  portraitBoundsCache.set(img, b);
+  return b;
+}
+
+function syncHeroPortrait(node, unit) {
+  const parts = renderer?.assets?.heroRig?.parts;
+  if (!parts || !node.portCanvas) return;
+  const headKey = resolveHeroRigLoadout(unit).head;
+  if (node.headKey === headKey) return;
+  const partName = HEAD_PART_MAP[headKey] || 'alden_head';
+  const img = parts[partName];
+  if (!img) return;
+  const bounds = getPortraitBounds(img);
+  if (!bounds) return;
+  const ctx = node.portCanvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, 22, 22);
+  const scale = Math.min(20 / bounds.w, 20 / bounds.h);
+  const dw = Math.max(1, Math.round(bounds.w * scale));
+  const dh = Math.max(1, Math.round(bounds.h * scale));
+  const dx = Math.round((22 - dw) / 2);
+  const dy = Math.max(0, 22 - dh);
+  ctx.drawImage(img, bounds.x, bounds.y, bounds.w, bounds.h, dx, dy, dw, dh);
+  node.headKey = headKey;
+}
+
 function ensureWideParty() {
   if (!widePartyEl || widePartyNodes.size || !battle.heroes.length) return;
   widePartyEl.classList.toggle('extended-party', battle.heroes.length > 4);
@@ -8757,43 +9086,30 @@ function ensureWideParty() {
     btn.type = 'button';
     btn.className = 'wide-hero';
     btn.innerHTML =
-      '<div class="wh-top"><span class="wh-name"></span><span class="wh-hp"></span></div>' +
-      '<div class="wh-stack">' +
-        '<div class="wh-track wh-hp-track"><div class="wh-hp-fill"></div></div>' +
-        '<div class="wh-track thin"><div class="wh-atb-fill"></div></div>' +
-      '</div>' +
-      '<div class="wh-foot"><span class="wh-sb"><i></i><i></i><i></i></span><span class="wh-tag"></span></div>';
+      '<span class="wh-port-wrap"><canvas class="wh-port" width="22" height="22" aria-hidden="true"></canvas></span>' +
+      '<div class="wh-info">' +
+        '<div class="wh-top"><span class="wh-name"></span><span class="wh-hp"></span></div>' +
+        '<div class="wh-stack">' +
+          '<div class="wh-track wh-hp-track"><div class="wh-hp-fill"></div></div>' +
+          '<div class="wh-track thin"><div class="wh-atb-fill"></div></div>' +
+        '</div>' +
+        '<div class="wh-foot"><span class="wh-sb"><i></i><i></i><i></i></span><span class="wh-tag"></span></div>' +
+      '</div>';
     btn.addEventListener('click', () => {
       if (battle.target(hero.id)) gameAudio.play('select');
     });
     widePartyEl.append(btn);
     widePartyNodes.set(hero.id, {
       btn,
+      portCanvas: btn.querySelector('.wh-port'),
+      headKey: '',
       name: btn.querySelector('.wh-name'),
       hp: btn.querySelector('.wh-hp'),
       hpFill: btn.querySelector('.wh-hp-fill'),
       atbFill: btn.querySelector('.wh-atb-fill'),
       sb: btn.querySelector('.wh-sb'),
       tag: btn.querySelector('.wh-tag'),
-      pos: '',
     });
-  }
-}
-
-function syncWideHeroBars() {
-  const sw = cachedStageW || stageEl.clientWidth || 960;
-  const sh = cachedStageH || stageEl.clientHeight || 540;
-  const bars = renderer?.heroBars ?? [];
-  for (const bar of bars) {
-    const node = widePartyNodes.get(bar.id);
-    if (!node) continue;
-    const pxX = Math.round(bar.rx * sw / 480);
-    const pxY = Math.round(bar.y * sh / 270);
-    const pos = 'translate3d(' + pxX + 'px,' + pxY + 'px,0)';
-    if (node.pos !== pos) {
-      node.pos = pos;
-      node.btn.style.transform = pos;
-    }
   }
 }
 
@@ -8874,7 +9190,6 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   if (!wideHud || !isWide) return;
   ensureWideParty();
   syncWideEnemyBars();
-  syncWideHeroBars();
   put(byId('w-round'), 'Round ' + battle.round + ' / ' + ROUNDS.length);
   put(byId('w-loc'), name);
   put(byId('w-loot'), String(battle.loot));
@@ -8890,11 +9205,11 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   }
   attribute(byId('w-auto'), 'aria-pressed', battle.auto);
   attribute(byId('w-skip'), 'aria-disabled', !canSkip);
-  put(byId('w-speed'), battle.speed + 'x');
 
   for (const unit of battle.heroes) {
     const node = widePartyNodes.get(unit.id);
     if (!node) continue;
+    syncHeroPortrait(node, unit);
     put(node.name, unit.name);
     put(node.hp, unit.hp.toLocaleString('en-US'));
     const hpPct = Math.round(Math.max(0, Math.min(1, unit.hp / unit.maxHp)) * 100);
@@ -8911,7 +9226,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     attribute(node.sb, 'aria-label', 'Soul Break ' + Math.floor(unit.sb) + '%');
     [33, 66, 100].forEach((level, index) => node.sb.children[index].classList.toggle('lit', unit.sb >= level));
     node.sb.classList.toggle('full', sbFull);
-    put(node.tag, unit.hp <= 0 ? 'KO' : unit.cast ? 'CAST' : isReady ? 'READY' : isLow ? 'LOW' : 'ATB');
+    put(node.tag, unit.hp <= 0 ? 'KO' : unit.cast ? 'Cast' : isReady ? 'Ready' : isLow ? 'Low' : '');
     node.btn.classList.toggle('acting', battle.activeId === unit.id && unit.hp > 0);
     node.btn.classList.toggle('ko', unit.hp <= 0);
   }
@@ -8923,18 +9238,24 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   const canAct = battle.interactive && !battle.auto && Boolean(battle.activeHero);
   const cmdHeroEl = byId('w-cmd-hero');
   if (cmdHeroEl) {
-    put(cmdHeroEl, hero ? hero.name + ' \u00b7 ' + (canAct ? 'Ready' : battle.auto ? 'Auto' : hero.cast ? 'Casting' : 'ATB') : '');
+    put(cmdHeroEl, hero ? hero.name + ' \u00b7 ' + (canAct ? 'Ready' : battle.auto ? 'Auto' : hero.cast ? 'Casting' : 'Wait') : '');
+  }
+  const cmdSbEl = byId('w-cmd-sb');
+  const sbReady = Boolean(hero?.souls.some((key) => hero.sb >= ABILITIES[key].cost));
+  if (cmdSbEl) {
+    const sbBars = hero ? Math.min(3, Math.floor(hero.sb / 33.34)) : 0;
+    put(cmdSbEl, sbReady ? 'SB Ready' : 'SB ' + sbBars + '/3');
+    cmdSbEl.classList.toggle('ready', sbReady);
   }
   const skillsCount = categoryKeys(hero, 'skills').length;
   put(byId('w-meta-skills'), String(skillsCount));
-  const sbReady = hero?.souls.some((key) => hero.sb >= ABILITIES[key].cost);
   put(byId('w-meta-items'), String(Object.values(battle.items).reduce((total, qty) => total + qty, 0)));
-  put(byId('w-meta-sb'), sbReady ? 'READY' : (hero ? Math.floor(hero.sb) + ' SB' : '0 SB'));
+  put(byId('w-meta-sb'), sbReady ? 'Ready' : '');
   for (const btn of wideCatBtns) {
     const cat = btn.dataset.cat;
     attribute(btn, 'aria-disabled', !canAct);
-    attribute(btn, 'aria-expanded', openDrawerCat === cat);
-    if (cat === 'sb') btn.classList.toggle('ready', Boolean(sbReady));
+    if (cat) attribute(btn, 'aria-expanded', openDrawerCat === cat);
+    if (cat === 'sb') btn.classList.toggle('ready', sbReady);
   }
   renderWideDrawer(hero);
 }
@@ -9133,6 +9454,7 @@ function updateGearMenu() {
         if (battle.setHeroGear(gearHeroId, slot, select.value)) {
           gameAudio.play('select');
           renderer?.draw(battle);
+          updateHud();
         }
       });
       row.append(label, select);
@@ -9223,20 +9545,27 @@ byId('stage-toggle')?.addEventListener('click', () => {
 byId('w-pause')?.addEventListener('click', () => setPaused(true));
 byId('w-auto')?.addEventListener('click', toggleAuto);
 byId('w-skip')?.addEventListener('click', () => { openDrawerCat = null; battle.skip(); });
-byId('w-speed')?.addEventListener('click', () => {
-  const speeds = [1, 2, 3, 5];
-  setSpeed(speeds[(speeds.indexOf(battle.speed) + 1) % speeds.length]);
-  gameAudio.play('select');
-});
-for (const btn of wideCatBtns) {
-  btn.addEventListener('click', () => {
-    if (!battle.interactive || battle.auto || !battle.activeHero) return;
-    const cat = btn.dataset.cat;
+function triggerActionSlot(index) {
+  if (!battle.interactive || battle.auto || !battle.activeHero) return;
+  const btn = wideCatBtns[index];
+  if (!btn) return;
+  const action = btn.dataset.action;
+  if (action) {
+    openDrawerCat = null;
+    if (battle.command(action)) gameAudio.play('select');
+    updateHud();
+    return;
+  }
+  const cat = btn.dataset.cat;
+  if (cat) {
     openDrawerCat = openDrawerCat === cat ? null : cat;
     gameAudio.play('select');
     updateHud();
-  });
+  }
 }
+wideCatBtns.forEach((btn, index) => {
+  btn.addEventListener('click', () => triggerActionSlot(index));
+});
 pauseMenu.addEventListener('cancel', (event) => {
   event.preventDefault();
   setPaused(false);
@@ -9287,7 +9616,7 @@ window.addEventListener('keydown', (event) => {
     battle.skip();
   } else if (/^[1-5]$/.test(key)) {
     event.preventDefault();
-    runCommand(Number(key) - 1);
+    triggerActionSlot(Number(key) - 1);
   }
 });
 
@@ -9343,6 +9672,7 @@ async function load() {
         if (ok) {
           updateGearMenu();
           renderer?.draw(battle);
+          if (['battle', 'wave'].includes(battle.mode)) updateHud();
         }
         return ok;
       },

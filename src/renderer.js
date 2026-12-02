@@ -16,7 +16,7 @@ const AOE_MOOD = {
   'moonlit-rain': { tint: [0.28, 0.82, 0.86], dimBoost: 0.14, side: 'ally' },
 };
 const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
-const AOE_ANCHORS = { enemy: [120, 206], ally: [290, 206] };
+const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
 const ACCELERATION = {
   'sword-slash': 1, 'double-slash': 1, 'frost-nova': 2.65, thunderclap: 1.55,
   heal: 1.55, 'heal-aoe': 2.1, meteor: 3.25, 'flame-pillar': 3.55,
@@ -126,10 +126,10 @@ const PALETTE = {
   enemy: ['#e44836', '#ffa276'],
 };
 const WIDE_HERO_POS = {
-  alden: [306, 149],
-  sera: [286, 173],
-  kael: [268, 197],
-  lyra: [248, 221],
+  alden: [324, 152],
+  sera: [334, 174],
+  kael: [344, 196],
+  lyra: [354, 218],
 };
 const BUF_W = 236;
 const BUF_H = 220;

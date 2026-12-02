@@ -27,24 +27,22 @@
         <div class="wide-scrim" aria-hidden="true"></div>
         <div id="w-enemy-bars" class="wide-enemy-bars" aria-hidden="true"></div>
         <div class="wide-top-left">
-          <span id="w-round" class="wide-round"></span>
-          <span class="wide-dot" aria-hidden="true"></span>
-          <span id="w-loc" class="wide-loc"></span>
-          <span id="w-loot" class="wide-loot"></span>
+          <div class="wide-top-pill">
+            <span id="w-round" class="wide-round"></span>
+            <span class="wide-dot" aria-hidden="true"></span>
+            <span id="w-loc" class="wide-loc"></span>
+            <span id="w-loot" class="wide-loot"></span>
+            <span class="wide-top-divider" aria-hidden="true"></span>
+            <button id="w-skip" class="wide-chip" type="button" aria-label="Skip to the next ready hero">Skip</button>
+            <button id="w-auto" class="wide-chip" type="button" aria-pressed="false">Auto</button>
+            <button id="w-pause" class="wide-chip" type="button" aria-label="Pause battle">Pause</button>
+          </div>
           <span id="w-alert" class="wide-alert" aria-hidden="true"></span>
-        </div>
-
-        <div class="wide-top-right">
-          <button id="w-skip" class="wide-chip" type="button" aria-label="Skip to the next ready hero">Skip</button>
-          <button id="w-auto" class="wide-chip" type="button" aria-pressed="false">Auto</button>
-          <button id="w-speed" class="wide-chip on" type="button" aria-label="Cycle battle speed">1x</button>
-          <button id="w-pause" class="wide-chip" type="button" aria-label="Pause battle">Pause</button>
         </div>
 
         <div id="w-party" class="wide-party" aria-label="Party status"></div>
 
         <div class="wide-action-wrap" aria-label="Battle commands">
-          <div id="w-cmd-hero" class="wide-cmd-hero" aria-live="polite"></div>
           <div id="w-drawer" class="wide-drawer" inert>
             <div class="wide-drawer-head">
               <span id="w-drawer-title"></span>
@@ -53,23 +51,33 @@
             <div id="w-drawer-list" class="wide-drawer-list"></div>
           </div>
 
-          <div id="w-cats" class="wide-cats" role="tablist" aria-label="Action categories">
-            <button type="button" class="wide-cat" data-cat="main">
-              <span class="wide-cat-meta">2</span>
-              <span class="wide-cat-name">Main</span>
-            </button>
-            <button type="button" class="wide-cat" data-cat="skills">
-              <span class="wide-cat-meta" id="w-meta-skills"></span>
-              <span class="wide-cat-name">Skills</span>
-            </button>
-            <button type="button" class="wide-cat wide-cat-sb" data-cat="sb">
-              <span class="wide-cat-meta" id="w-meta-sb">SB</span>
-              <span class="wide-cat-name">Soul Break</span>
-            </button>
-            <button type="button" class="wide-cat" data-cat="items">
-              <span class="wide-cat-meta" id="w-meta-items">0</span>
-              <span class="wide-cat-name">Items</span>
-            </button>
+          <div class="wide-cmd-card">
+            <div class="wide-cmd-head">
+              <span id="w-cmd-hero" class="wide-cmd-hero" aria-live="polite"></span>
+              <span id="w-cmd-sb" class="wide-cmd-sb"></span>
+            </div>
+            <div id="w-cats" class="wide-cats" role="group" aria-label="Battle actions">
+              <button type="button" class="wide-cat wide-cat-primary" data-action="attack">
+                <span class="wide-cat-name">Attack</span>
+                <span class="wide-kcap">1</span>
+              </button>
+              <button type="button" class="wide-cat" data-cat="skills">
+                <span class="wide-cat-name">Skills</span>
+                <span class="wide-cat-right"><span class="wide-cat-meta" id="w-meta-skills"></span><span class="wide-kcap">2</span></span>
+              </button>
+              <button type="button" class="wide-cat wide-cat-sb" data-cat="sb">
+                <span class="wide-cat-name">Soul Break</span>
+                <span class="wide-cat-right"><span class="wide-cat-meta" id="w-meta-sb"></span><span class="wide-kcap">3</span></span>
+              </button>
+              <button type="button" class="wide-cat" data-action="defend">
+                <span class="wide-cat-name">Defend</span>
+                <span class="wide-kcap">4</span>
+              </button>
+              <button type="button" class="wide-cat" data-cat="items">
+                <span class="wide-cat-name">Items</span>
+                <span class="wide-cat-right"><span class="wide-cat-meta" id="w-meta-items">0</span><span class="wide-kcap">5</span></span>
+              </button>
+            </div>
           </div>
         </div>
       </div>

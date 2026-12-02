@@ -2,6 +2,7 @@ import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioD
 import { BattleAudio } from './audio.js';
 import { ABILITIES, DOLL_CATALOG, HEROES, ITEMS, ROUNDS, ZONES, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
 import { Battle } from './engine.js';
+import { resolveHeroRigLoadout } from './hero-pixelfx.js';
 import { Renderer } from './renderer.js';
 
 const byId = (id) => document.getElementById(id);
@@ -92,7 +93,6 @@ if (typeof ResizeObserver !== 'undefined' && stageEl) {
       cachedStageH = r.height;
       if (battle && isWide) {
         syncWideEnemyBars();
-        syncWideHeroBars();
       }
     }
   }).observe(stageEl);
@@ -209,11 +209,6 @@ const ABILITY_DESC = {
 const sandbox = new URLSearchParams(location.search).get('studio') === '1';
 let battle;
 
-function runCommand(index) {
-  openDrawerCat = null;
-  battle.command(battle.activeHero?.commands[index]);
-}
-
 function applyLayout() {
   attribute(stageEl, 'data-layout', 'wide');
   attribute(shellEl, 'data-layout', 'wide');
@@ -234,6 +229,68 @@ const wideDrawerList = byId('w-drawer-list');
 const wideCatBtns = [...document.querySelectorAll('#w-cats .wide-cat')];
 const widePartyNodes = new Map();
 
+const HEAD_PART_MAP = {
+  ronin_hair: 'ronin_head',
+  alden_hair: 'alden_head',
+  sera_hat: 'sera_head',
+  kael_helm: 'kael_head',
+  lyra_hood: 'lyra_head',
+  paladin_helm: 'head_paladin_helm',
+  bald: 'head_bald',
+};
+const portraitBoundsCache = new WeakMap();
+
+function getPortraitBounds(img) {
+  let b = portraitBoundsCache.get(img);
+  if (b) return b;
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] >= 128) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  if (x1 < x0) return null;
+  b = { x: Math.max(0, x0 - 1), y: Math.max(0, y0 - 1), w: Math.min(w, x1 + 2) - Math.max(0, x0 - 1), h: Math.min(h, y1 + 2) - Math.max(0, y0 - 1) };
+  portraitBoundsCache.set(img, b);
+  return b;
+}
+
+function syncHeroPortrait(node, unit) {
+  const parts = renderer?.assets?.heroRig?.parts;
+  if (!parts || !node.portCanvas) return;
+  const headKey = resolveHeroRigLoadout(unit).head;
+  if (node.headKey === headKey) return;
+  const partName = HEAD_PART_MAP[headKey] || 'alden_head';
+  const img = parts[partName];
+  if (!img) return;
+  const bounds = getPortraitBounds(img);
+  if (!bounds) return;
+  const ctx = node.portCanvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, 22, 22);
+  const scale = Math.min(20 / bounds.w, 20 / bounds.h);
+  const dw = Math.max(1, Math.round(bounds.w * scale));
+  const dh = Math.max(1, Math.round(bounds.h * scale));
+  const dx = Math.round((22 - dw) / 2);
+  const dy = Math.max(0, 22 - dh);
+  ctx.drawImage(img, bounds.x, bounds.y, bounds.w, bounds.h, dx, dy, dw, dh);
+  node.headKey = headKey;
+}
+
 function ensureWideParty() {
   if (!widePartyEl || widePartyNodes.size || !battle.heroes.length) return;
   widePartyEl.classList.toggle('extended-party', battle.heroes.length > 4);
@@ -242,43 +299,30 @@ function ensureWideParty() {
     btn.type = 'button';
     btn.className = 'wide-hero';
     btn.innerHTML =
-      '<div class="wh-top"><span class="wh-name"></span><span class="wh-hp"></span></div>' +
-      '<div class="wh-stack">' +
-        '<div class="wh-track wh-hp-track"><div class="wh-hp-fill"></div></div>' +
-        '<div class="wh-track thin"><div class="wh-atb-fill"></div></div>' +
-      '</div>' +
-      '<div class="wh-foot"><span class="wh-sb"><i></i><i></i><i></i></span><span class="wh-tag"></span></div>';
+      '<span class="wh-port-wrap"><canvas class="wh-port" width="22" height="22" aria-hidden="true"></canvas></span>' +
+      '<div class="wh-info">' +
+        '<div class="wh-top"><span class="wh-name"></span><span class="wh-hp"></span></div>' +
+        '<div class="wh-stack">' +
+          '<div class="wh-track wh-hp-track"><div class="wh-hp-fill"></div></div>' +
+          '<div class="wh-track thin"><div class="wh-atb-fill"></div></div>' +
+        '</div>' +
+        '<div class="wh-foot"><span class="wh-sb"><i></i><i></i><i></i></span><span class="wh-tag"></span></div>' +
+      '</div>';
     btn.addEventListener('click', () => {
       if (battle.target(hero.id)) gameAudio.play('select');
     });
     widePartyEl.append(btn);
     widePartyNodes.set(hero.id, {
       btn,
+      portCanvas: btn.querySelector('.wh-port'),
+      headKey: '',
       name: btn.querySelector('.wh-name'),
       hp: btn.querySelector('.wh-hp'),
       hpFill: btn.querySelector('.wh-hp-fill'),
       atbFill: btn.querySelector('.wh-atb-fill'),
       sb: btn.querySelector('.wh-sb'),
       tag: btn.querySelector('.wh-tag'),
-      pos: '',
     });
-  }
-}
-
-function syncWideHeroBars() {
-  const sw = cachedStageW || stageEl.clientWidth || 960;
-  const sh = cachedStageH || stageEl.clientHeight || 540;
-  const bars = renderer?.heroBars ?? [];
-  for (const bar of bars) {
-    const node = widePartyNodes.get(bar.id);
-    if (!node) continue;
-    const pxX = Math.round(bar.rx * sw / 480);
-    const pxY = Math.round(bar.y * sh / 270);
-    const pos = 'translate3d(' + pxX + 'px,' + pxY + 'px,0)';
-    if (node.pos !== pos) {
-      node.pos = pos;
-      node.btn.style.transform = pos;
-    }
   }
 }
 
@@ -359,7 +403,6 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   if (!wideHud || !isWide) return;
   ensureWideParty();
   syncWideEnemyBars();
-  syncWideHeroBars();
   put(byId('w-round'), 'Round ' + battle.round + ' / ' + ROUNDS.length);
   put(byId('w-loc'), name);
   put(byId('w-loot'), String(battle.loot));
@@ -375,11 +418,11 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   }
   attribute(byId('w-auto'), 'aria-pressed', battle.auto);
   attribute(byId('w-skip'), 'aria-disabled', !canSkip);
-  put(byId('w-speed'), battle.speed + 'x');
 
   for (const unit of battle.heroes) {
     const node = widePartyNodes.get(unit.id);
     if (!node) continue;
+    syncHeroPortrait(node, unit);
     put(node.name, unit.name);
     put(node.hp, unit.hp.toLocaleString('en-US'));
     const hpPct = Math.round(Math.max(0, Math.min(1, unit.hp / unit.maxHp)) * 100);
@@ -396,7 +439,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     attribute(node.sb, 'aria-label', 'Soul Break ' + Math.floor(unit.sb) + '%');
     [33, 66, 100].forEach((level, index) => node.sb.children[index].classList.toggle('lit', unit.sb >= level));
     node.sb.classList.toggle('full', sbFull);
-    put(node.tag, unit.hp <= 0 ? 'KO' : unit.cast ? 'CAST' : isReady ? 'READY' : isLow ? 'LOW' : 'ATB');
+    put(node.tag, unit.hp <= 0 ? 'KO' : unit.cast ? 'Cast' : isReady ? 'Ready' : isLow ? 'Low' : '');
     node.btn.classList.toggle('acting', battle.activeId === unit.id && unit.hp > 0);
     node.btn.classList.toggle('ko', unit.hp <= 0);
   }
@@ -408,18 +451,24 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   const canAct = battle.interactive && !battle.auto && Boolean(battle.activeHero);
   const cmdHeroEl = byId('w-cmd-hero');
   if (cmdHeroEl) {
-    put(cmdHeroEl, hero ? hero.name + ' \u00b7 ' + (canAct ? 'Ready' : battle.auto ? 'Auto' : hero.cast ? 'Casting' : 'ATB') : '');
+    put(cmdHeroEl, hero ? hero.name + ' \u00b7 ' + (canAct ? 'Ready' : battle.auto ? 'Auto' : hero.cast ? 'Casting' : 'Wait') : '');
+  }
+  const cmdSbEl = byId('w-cmd-sb');
+  const sbReady = Boolean(hero?.souls.some((key) => hero.sb >= ABILITIES[key].cost));
+  if (cmdSbEl) {
+    const sbBars = hero ? Math.min(3, Math.floor(hero.sb / 33.34)) : 0;
+    put(cmdSbEl, sbReady ? 'SB Ready' : 'SB ' + sbBars + '/3');
+    cmdSbEl.classList.toggle('ready', sbReady);
   }
   const skillsCount = categoryKeys(hero, 'skills').length;
   put(byId('w-meta-skills'), String(skillsCount));
-  const sbReady = hero?.souls.some((key) => hero.sb >= ABILITIES[key].cost);
   put(byId('w-meta-items'), String(Object.values(battle.items).reduce((total, qty) => total + qty, 0)));
-  put(byId('w-meta-sb'), sbReady ? 'READY' : (hero ? Math.floor(hero.sb) + ' SB' : '0 SB'));
+  put(byId('w-meta-sb'), sbReady ? 'Ready' : '');
   for (const btn of wideCatBtns) {
     const cat = btn.dataset.cat;
     attribute(btn, 'aria-disabled', !canAct);
-    attribute(btn, 'aria-expanded', openDrawerCat === cat);
-    if (cat === 'sb') btn.classList.toggle('ready', Boolean(sbReady));
+    if (cat) attribute(btn, 'aria-expanded', openDrawerCat === cat);
+    if (cat === 'sb') btn.classList.toggle('ready', sbReady);
   }
   renderWideDrawer(hero);
 }
@@ -618,6 +667,7 @@ function updateGearMenu() {
         if (battle.setHeroGear(gearHeroId, slot, select.value)) {
           gameAudio.play('select');
           renderer?.draw(battle);
+          updateHud();
         }
       });
       row.append(label, select);
@@ -708,20 +758,27 @@ byId('stage-toggle')?.addEventListener('click', () => {
 byId('w-pause')?.addEventListener('click', () => setPaused(true));
 byId('w-auto')?.addEventListener('click', toggleAuto);
 byId('w-skip')?.addEventListener('click', () => { openDrawerCat = null; battle.skip(); });
-byId('w-speed')?.addEventListener('click', () => {
-  const speeds = [1, 2, 3, 5];
-  setSpeed(speeds[(speeds.indexOf(battle.speed) + 1) % speeds.length]);
-  gameAudio.play('select');
-});
-for (const btn of wideCatBtns) {
-  btn.addEventListener('click', () => {
-    if (!battle.interactive || battle.auto || !battle.activeHero) return;
-    const cat = btn.dataset.cat;
+function triggerActionSlot(index) {
+  if (!battle.interactive || battle.auto || !battle.activeHero) return;
+  const btn = wideCatBtns[index];
+  if (!btn) return;
+  const action = btn.dataset.action;
+  if (action) {
+    openDrawerCat = null;
+    if (battle.command(action)) gameAudio.play('select');
+    updateHud();
+    return;
+  }
+  const cat = btn.dataset.cat;
+  if (cat) {
     openDrawerCat = openDrawerCat === cat ? null : cat;
     gameAudio.play('select');
     updateHud();
-  });
+  }
 }
+wideCatBtns.forEach((btn, index) => {
+  btn.addEventListener('click', () => triggerActionSlot(index));
+});
 pauseMenu.addEventListener('cancel', (event) => {
   event.preventDefault();
   setPaused(false);
@@ -772,7 +829,7 @@ window.addEventListener('keydown', (event) => {
     battle.skip();
   } else if (/^[1-5]$/.test(key)) {
     event.preventDefault();
-    runCommand(Number(key) - 1);
+    triggerActionSlot(Number(key) - 1);
   }
 });
 
@@ -828,6 +885,7 @@ async function load() {
         if (ok) {
           updateGearMenu();
           renderer?.draw(battle);
+          if (['battle', 'wave'].includes(battle.mode)) updateHud();
         }
         return ok;
       },

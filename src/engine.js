@@ -56,7 +56,7 @@ export class Battle {
     this.random = random;
     this.emit = emit;
     this.effectDuration = effectDuration;
-    this.speed = 2;
+    this.speed = 1;
     this.auto = false;
     this.reset();
   }
