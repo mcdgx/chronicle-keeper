@@ -14,12 +14,13 @@ const FOOT_Y = HERO_RIG_FRAME.footY;
 export const HERO_CLIP_DURATIONS = {
   idle: 1.85,
   attack: 0.94,
-  cast: 1.30,
+  triple_slash: 1.96,
+  cast: 1.25,
   defend: 0.90,
   hurt: 0.44,
   kneel: 1.75,
   ko: 0.65,
-  victory: 1.45,
+  victory: 2.20,
 };
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -110,12 +111,16 @@ const WEAPON_META = {
   },
 };
 
+const isStaffKind = (kind) => kind === 'arcane_staff' || kind === 'lunar_staff';
+
 // ============================================================================
 // EDITABLE POSE TEMPLATES — Tweak any pose values directly here!
 // ============================================================================
 export const POSE_TEMPLATES = {
   sword: {
     guard:  { hipDx: 0, hipDy: 0, torsoRot: 0, headRot: 0, ffX: OX + 19, ffLift: 0, bfX: OX + 39, bfLift: 0, cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0, tsubaX: -3.5, tsubaY: -7.0, bladeDeg: 25, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    // Shared Sword "Before Attack" / Battle-Ready Stance (Alden & Ronin share this 1 pose!)
+    ready:  { hipDx: 2.6, hipDy: 1.1, torsoRot: 6.4, headRot: -2.6, ffX: OX + 18.4, ffLift: 0, bfX: OX + 40.2, bfLift: 0, cloakRot: -12, ribRot: -17, pauldFarRot: 20, pauldNearRot: -15, pauldDy: -1.1, tsubaX: -7.4, tsubaY: -20.8, bladeDeg: 118, farMode: 'high_front', nearMode: 'near_back_down' },
     coil:   { hipDx: 1.6, hipDy: 0.8, torsoRot: 3.5, headRot: -1.5, ffX: OX + 19.3, ffLift: 0, bfX: OX + 39.5, bfLift: 0, cloakRot: 5, ribRot: 7, pauldFarRot: 6, pauldNearRot: -4, pauldDy: 0, tsubaX: -7.2, tsubaY: -12.5, bladeDeg: 58, farMode: 'far_outer_down', nearMode: 'near_back_down' },
     lift:   { hipDx: 2.6, hipDy: 1.2, torsoRot: 6.2, headRot: -2.2, ffX: OX + 19.3, ffLift: 0.4, bfX: OX + 40.0, bfLift: 0, cloakRot: 9, ribRot: 12, pauldFarRot: 18, pauldNearRot: -14, pauldDy: -1.0, tsubaX: -8.5, tsubaY: -21.0, bladeDeg: 102, farMode: 'high_front', nearMode: 'near_back_down' },
     high:   { hipDx: 3.4, hipDy: 1.3, torsoRot: 8.5, headRot: -3.0, ffX: OX + 18.2, ffLift: 1.2, bfX: OX + 40.2, bfLift: 0, cloakRot: 13, ribRot: 17, pauldFarRot: 28, pauldNearRot: -22, pauldDy: -1.8, tsubaX: -5.5, tsubaY: -26.5, bladeDeg: 138, farMode: 'high_front', nearMode: 'high_front' },
@@ -126,21 +131,44 @@ export const POSE_TEMPLATES = {
     back:   { hipDx: -7.0, hipDy: 1.9, torsoRot: -6.0, headRot: 2.2, ffX: OX + 8.0, ffLift: 1.5, bfX: OX + 38.0, bfLift: 0, cloakRot: -5, ribRot: -7, pauldFarRot: -6, pauldNearRot: 4, pauldDy: 0, tsubaX: -9.8, tsubaY: -5.2, bladeDeg: -6, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
   poleGuard: { hipDx: 0, hipDy: 0, torsoRot: 0, headRot: 0, ffX: OX + 19, ffLift: 0, bfX: OX + 39, bfLift: 0, cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0, tsubaX: -3.5, tsubaY: -7.0, bladeDeg: 22, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+  // Shared Staff-Wielder Mage Idle Pose (Sera & Lyra share this 1 calm upright mage stance!)
+  staffGuard: {
+    hipDx: 0.6, hipDy: -0.5, torsoRot: 0, headRot: 0,
+    ffX: OX + 22.0, ffLift: 0, bfX: OX + 35.5, bfLift: 0,
+    cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0,
+    tsubaX: -9.4, tsubaY: -7.2, bladeDeg: 81.5,
+    handUpperOff: 3.4, handLowerOff: -4.2,
+    farMode: 'far_outer_down', nearMode: 'near_back_down',
+  },
   halberd: {
+    ready:  { hipDx: 3.8, hipDy: 1.6, torsoRot: 7.2, headRot: -3.2, ffX: OX + 19.8, ffLift: 0, bfX: OX + 40.8, bfLift: 0, cloakRot: -12, ribRot: -18, pauldFarRot: 6, pauldNearRot: -6, pauldDy: 0, tsubaX: 0.6, tsubaY: -6.4, bladeDeg: 4.5, farMode: 'far_outer_down', nearMode: 'near_back_down' },
     coil:   { hipDx: 4.5, hipDy: 1.6, torsoRot: 8.5, headRot: -3.5, ffX: OX + 20.5, ffLift: 0, bfX: OX + 41.0, bfLift: 0, cloakRot: 12, ribRot: 18, pauldFarRot: 6, pauldNearRot: -6, pauldDy: 0, tsubaX: 1.5, tsubaY: -6.5, bladeDeg: 3, farMode: 'far_outer_down', nearMode: 'near_back_down' },
     thrust: { hipDx: -13.5, hipDy: 3.4, torsoRot: -14.5, headRot: 6.5, ffX: OX + 0.5, ffLift: 0, bfX: OX + 37.0, bfLift: 0, cloakRot: -30, ribRot: -42, pauldFarRot: -12, pauldNearRot: 10, pauldDy: 0, tsubaX: -12.0, tsubaY: -8.2, bladeDeg: -3, farMode: 'lunge_below', nearMode: 'lunge_below' },
     extend: { hipDx: -14.5, hipDy: 3.8, torsoRot: -15.5, headRot: 7.0, ffX: OX - 0.5, ffLift: 0, bfX: OX + 37.0, bfLift: 0, cloakRot: -22, ribRot: -32, pauldFarRot: -14, pauldNearRot: 12, pauldDy: 0, tsubaX: -12.8, tsubaY: -8.0, bladeDeg: -2, farMode: 'lunge_below', nearMode: 'lunge_below' },
     back:   { hipDx: -6.5, hipDy: 1.8, torsoRot: -5.5, headRot: 2.2, ffX: OX + 9.0, ffLift: 1.5, bfX: OX + 38.2, bfLift: 0, cloakRot: -6, ribRot: -9, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0, tsubaX: -6.5, tsubaY: -7.4, bladeDeg: 11, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
   arcaneStaff: {
+    ready:  { hipDx: 1.8, hipDy: 0.3, torsoRot: 5.5, headRot: -2.6, ffX: OX + 20.0, ffLift: 0, bfX: OX + 38.2, bfLift: 0, cloakRot: -15, ribRot: -18, pauldFarRot: 12, pauldNearRot: -9, pauldDy: -0.7, tsubaX: -5.4, tsubaY: -14.8, bladeDeg: 52, handUpperOff: 3.6, handLowerOff: -4.2, farMode: 'far_outer_down', nearMode: 'near_back_down' },
     charge: { hipDx: 2.0, hipDy: 0.5, torsoRot: 5.0, headRot: -2.5, ffX: OX + 19.5, ffLift: 0, bfX: OX + 39.8, bfLift: 0, cloakRot: -10, ribRot: -14, pauldFarRot: 10, pauldNearRot: -8, pauldDy: -0.6, tsubaX: -4.2, tsubaY: -12.0, bladeDeg: 64, farMode: 'far_outer_down', nearMode: 'near_back_down' },
     fire:   { hipDx: -6.5, hipDy: 1.8, torsoRot: -8.0, headRot: 4.0, ffX: OX + 11.5, ffLift: 0, bfX: OX + 38.5, bfLift: 0, cloakRot: -22, ribRot: -28, pauldFarRot: -8, pauldNearRot: 6, pauldDy: 0, tsubaX: -10.5, tsubaY: -9.5, bladeDeg: 8, farMode: 'lunge_below', nearMode: 'near_back_down' },
     settle: { hipDx: -5.2, hipDy: 1.5, torsoRot: -6.0, headRot: 3.0, ffX: OX + 12.5, ffLift: 0, bfX: OX + 38.5, bfLift: 0, cloakRot: -10, ribRot: -12, pauldFarRot: -5, pauldNearRot: 4, pauldDy: 0, tsubaX: -9.2, tsubaY: -9.0, bladeDeg: 14, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
   lunarStaff: {
+    ready:  { hipDx: 1.0, hipDy: -0.4, torsoRot: 3.2, headRot: -1.6, ffX: OX + 21.5, ffLift: 0, bfX: OX + 36.8, bfLift: 0, cloakRot: -11, ribRot: -14, pauldFarRot: 12, pauldNearRot: -10, pauldDy: -0.8, tsubaX: -7.0, tsubaY: -13.8, bladeDeg: 84, handUpperOff: 3.2, handLowerOff: -4.0, farMode: 'high_front', nearMode: 'near_back_down' },
     raise:  { hipDx: 1.5, hipDy: -0.6, torsoRot: 5.5, headRot: -2.5, ffX: OX + 19.2, ffLift: 0, bfX: OX + 39.5, bfLift: 0, cloakRot: -12, ribRot: -16, pauldFarRot: 14, pauldNearRot: -12, pauldDy: -1.0, tsubaX: -5.0, tsubaY: -15.5, bladeDeg: 86, farMode: 'high_front', nearMode: 'near_back_down' },
     pulse:  { hipDx: -5.5, hipDy: 1.5, torsoRot: -6.5, headRot: 3.0, ffX: OX + 12.5, ffLift: 0, bfX: OX + 38.5, bfLift: 0, cloakRot: -20, ribRot: -24, pauldFarRot: -6, pauldNearRot: 5, pauldDy: 0, tsubaX: -9.5, tsubaY: -9.5, bladeDeg: 18, farMode: 'lunge_below', nearMode: 'near_back_down' },
     serene: { hipDx: -4.2, hipDy: 1.2, torsoRot: -4.5, headRot: 2.0, ffX: OX + 13.5, ffLift: 0, bfX: OX + 38.5, bfLift: 0, cloakRot: -9, ribRot: -11, pauldFarRot: -4, pauldNearRot: 3, pauldDy: 0, tsubaX: -8.2, tsubaY: -8.8, bladeDeg: 20, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+  },
+  tripleSlash: {
+    iaidoLow:     { hipDx: 1.0,  hipDy: 2.0,  torsoRot: -9.5,  headRot: 4.5,  ffX: OX + 18.0, ffLift: 0,   bfX: OX + 40.0, bfLift: 0,   cloakRot: -22, ribRot: -30, pauldFarRot: -8,  pauldNearRot: 8,   pauldDy: 0.2,  tsubaX: -5.5,  tsubaY: -2.6,  bladeDeg: -20, farMode: 'lunge_below',    nearMode: 'near_back_down' },
+    riseApex:     { hipDx: -2.8, hipDy: 0.2,  torsoRot: 6.5,   headRot: -2.8, ffX: OX + 14.5, ffLift: 0,   bfX: OX + 37.5, bfLift: 0,   cloakRot: -14, ribRot: -20, pauldFarRot: 24,  pauldNearRot: -18, pauldDy: -1.4, tsubaX: -6.5,  tsubaY: -24.0, bladeDeg: 138, farMode: 'high_front',     nearMode: 'high_front' },
+    riseHold:     { hipDx: -2.0, hipDy: 0.5,  torsoRot: 7.5,   headRot: -3.0, ffX: OX + 15.2, ffLift: 0,   bfX: OX + 37.8, bfLift: 0,   cloakRot: -6,  ribRot: -9,  pauldFarRot: 26,  pauldNearRot: -20, pauldDy: -1.5, tsubaX: -5.8,  tsubaY: -24.8, bladeDeg: 142, farMode: 'high_front',     nearMode: 'high_front' },
+    crossLow:     { hipDx: -5.5, hipDy: 2.4,  torsoRot: -14.0, headRot: 6.0,  ffX: OX + 11.2, ffLift: 0,   bfX: OX + 35.5, bfLift: 0,   cloakRot: -28, ribRot: -37, pauldFarRot: -14, pauldNearRot: 12,  pauldDy: 0,    tsubaX: -14.2, tsubaY: -4.8,  bladeDeg: -22, farMode: 'lunge_below',    nearMode: 'lunge_below' },
+    crossHold:    { hipDx: -5.8, hipDy: 2.6,  torsoRot: -13.2, headRot: 5.5,  ffX: OX + 10.8, ffLift: 0,   bfX: OX + 35.2, bfLift: 0,   cloakRot: -11, ribRot: -15, pauldFarRot: -12, pauldNearRot: 10,  pauldDy: 0.2,  tsubaX: -13.8, tsubaY: -4.0,  bladeDeg: -25, farMode: 'lunge_below',    nearMode: 'lunge_below' },
+    airApex:      { hipDx: 0.8,  hipDy: -0.4, torsoRot: 8.0,   headRot: -3.2, ffX: OX + 19.5, ffLift: 2.8, bfX: OX + 38.2, bfLift: 1.8, shinRotF: 6, shinRotB: -7, cloakRot: -18, ribRot: -25, pauldFarRot: 26, pauldNearRot: -20, pauldDy: -1.5, tsubaX: -5.2, tsubaY: -24.2, bladeDeg: 144, farMode: 'high_front', nearMode: 'high_front' },
+    finisherLow:  { hipDx: -6.4, hipDy: 2.7,  torsoRot: -15.5, headRot: 6.8,  ffX: OX + 9.8,  ffLift: 0,   bfX: OX + 34.8, bfLift: 0,   cloakRot: -32, ribRot: -41, pauldFarRot: -16, pauldNearRot: 14,  pauldDy: 0,    tsubaX: -14.8, tsubaY: -4.6,  bladeDeg: -24, farMode: 'lunge_below',    nearMode: 'lunge_below' },
+    finisherHold: { hipDx: -6.4, hipDy: 2.8,  torsoRot: -14.2, headRot: 6.0,  ffX: OX + 9.8,  ffLift: 0,   bfX: OX + 34.8, bfLift: 0,   cloakRot: -8,  ribRot: -12, pauldFarRot: -14, pauldNearRot: 10,  pauldDy: 0.2,  tsubaX: -14.2, tsubaY: -4.0,  bladeDeg: -27, farMode: 'lunge_below',    nearMode: 'lunge_below' },
+    retreatAir:   { hipDx: -1.5, hipDy: 0.3,  torsoRot: -3.5,  headRot: 1.8,  ffX: OX + 17.8, ffLift: 2.6, bfX: OX + 37.2, bfLift: 1.6, shinRotF: 5, shinRotB: -6, cloakRot: 8, ribRot: 11, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0, tsubaX: -6.2, tsubaY: -6.8, bladeDeg: 15, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
   kneel: {
     hipDx: 1.0, hipDy: 6.2, torsoRot: -9.5, headRot: 5.5,
@@ -149,6 +177,15 @@ export const POSE_TEMPLATES = {
     tsubaX: -5.2, tsubaY: -4.6, bladeDeg: 32,
     farMode: 'far_outer_down', nearMode: 'near_back_down',
     kneeDropF: 1.2, kneeDropB: 5.5,
+  },
+  staffKneel: {
+    hipDx: 1.2, hipDy: 5.4, torsoRot: -8.0, headRot: 4.5,
+    ffX: OX + 18.5, ffLift: 0, bfX: OX + 37.5, bfLift: 0,
+    cloakRot: 8, ribRot: 10, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0.3,
+    tsubaX: -9.5, tsubaY: -9.5, bladeDeg: 78,
+    handUpperOff: 3.0, handLowerOff: -3.2,
+    farMode: 'far_outer_down', nearMode: 'near_back_down',
+    kneeDropF: 1.0, kneeDropB: 5.0,
   },
   ko: {
     stagger: {
@@ -215,6 +252,12 @@ export const HEAD_PART_MAP = {
   paladin_helm: 'head_paladin_helm',
   bald: 'head_bald',
 };
+
+export function getHeroWeaponGlowRGB(unit) {
+  const loadout = resolveHeroRigLoadout(unit);
+  const wMeta = WEAPON_META[loadout.weapon] || WEAPON_META.cobalt_sword;
+  return wMeta.glowRGB;
+}
 
 const partBoundsCache = new WeakMap();
 function getAlphaBounds(img) {
@@ -608,7 +651,7 @@ function fillPolyColor(color, light, cw, ch, pts, col, alpha, glowRGB, glowK, ma
 
 function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, rotDeg = 0, opts = {}) {
   if (!epx || epx.x1 < 0) return;
-  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveOrb = null, extraPad = 4, maxClipY = FOOT_Y } = opts;
+  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveOrb = null, extraPad = 4, maxClipY = FOOT_Y + 2 } = opts;
 
   // Fast exact 1:1 native-pixel copy when unrotated & non-waving (zero EPX blur on faces, helms, armor & boots!)
   if (!wave && Math.abs(rotDeg) < 0.85 && epx.raw) {
@@ -1084,6 +1127,10 @@ function blendPose(a, b, t) {
   for (const k of keys) {
     if (k === 'farMode' || k === 'nearMode') {
       out[k] = t >= 0.5 ? (b[k] ?? a[k]) : (a[k] ?? b[k]);
+    } else if (k === 'nearHandPos' || k === 'farHandPos') {
+      if (a[k] && b[k]) out[k] = [lerp(a[k][0], b[k][0], t), lerp(a[k][1], b[k][1], t)];
+      else if (t >= 0.5 && b[k]) out[k] = b[k];
+      else if (t < 0.5 && a[k]) out[k] = a[k];
     } else {
       out[k] = lerp(a[k] ?? 0, b[k] ?? 0, t);
     }
@@ -1091,19 +1138,283 @@ function blendPose(a, b, t) {
   return out;
 }
 
-function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restDeg = 25.5) {
+function sampleUniqueVictory(heroId, weaponKind, clipTime, dur, wallT, phaseShift, BASE) {
+  const style = heroId || (weaponKind === 'halberd' ? 'kael' : weaponKind === 'arcane_staff' ? 'sera' : weaponKind === 'lunar_staff' ? 'lyra' : 'alden');
+  const uRaw = Math.max(0, clipTime) / dur;
+  const holdPhaseOf = (introFrac) => {
+    const span = Math.max(0.1, 1 - introFrac);
+    return (((uRaw - introFrac) % span) + span) % span / span;
+  };
+
+  // 1) ALDEN — Knight's Noble Salute (raises sword upright across front, gleaming blade, cape billowing)
+  if (style === 'alden') {
+    const salute = {
+      ...BASE,
+      hipDx: -0.6, hipDy: -0.6, torsoRot: -1.5, headRot: 1.2,
+      ffX: OX + 21.0, ffLift: 0, bfX: OX + 36.8, bfLift: 0,
+      cloakRot: -15, ribRot: -20, pauldFarRot: 16, pauldNearRot: -12, pauldDy: -0.9,
+      tsubaX: -10.5, tsubaY: -13.5, bladeDeg: 89,
+      farMode: 'high_front', nearMode: 'near_back_down',
+    };
+    const introEnd = 0.28;
+    const holdU = holdPhaseOf(introEnd);
+    const s = Math.sin(holdU * TAU);
+    const p = uRaw < introEnd ? blendPose(BASE, salute, smoothstep(0.0, introEnd, uRaw)) : {
+      ...salute,
+      hipDy: salute.hipDy + s * 0.45,
+      torsoRot: salute.torsoRot + s * 0.7,
+      cloakRot: salute.cloakRot + s * 4.5,
+      ribRot: salute.ribRot + s * 6.0,
+      tsubaY: salute.tsubaY + s * 0.55,
+      bladeDeg: salute.bladeDeg + s * 1.4,
+    };
+    return {
+      ...p,
+      wave: { amp: 1.75, phase: wallT * 9.5 + phaseShift * TAU, gustX: -1.55, gustY: -0.65 },
+      ribWave: { amp: 2.0, phase: wallT * 12.0 + phaseShift * TAU, gustX: -1.8, gustY: -0.8 },
+      glintPhase: (uRaw * 1.8) % 1, glintBoost: uRaw > 0.24 ? 1.45 : 0.7,
+      star: uRaw > 0.24 ? (0.45 + 0.55 * Math.pow(Math.max(0, Math.sin(holdU * TAU * 1.5)), 2)) : 0,
+      flash: 0, shakeX: 0, shakeY: 0,
+    };
+  }
+
+  // 2) SERA — Arcane Starlight Flourish (sweeps sapphire staff aloft, free hand raised conducting orbiting starlight)
+  if (style === 'sera') {
+    const flourish = {
+      ...BASE,
+      hipDx: 0.8, hipDy: -0.9, torsoRot: 5.0, headRot: -3.2,
+      ffX: OX + 22.0, ffLift: 0, bfX: OX + 35.8, bfLift: 0,
+      cloakRot: -18, ribRot: -22, pauldFarRot: 16, pauldNearRot: -14, pauldDy: -0.8,
+      tsubaX: -8.6, tsubaY: -15.6, bladeDeg: 64,
+      handUpperOff: 3.4, handLowerOff: -4.0,
+      nearHandPos: [7.2, -16.5],
+      farMode: 'high_front', nearMode: 'high_front',
+    };
+    const introEnd = 0.30;
+    const holdU = holdPhaseOf(introEnd);
+    const s = Math.sin(holdU * TAU);
+    const p = uRaw < introEnd ? blendPose(BASE, flourish, smoothstep(0.0, introEnd, uRaw)) : {
+      ...flourish,
+      hipDy: flourish.hipDy + s * 0.55,
+      torsoRot: flourish.torsoRot + s * 1.1,
+      headRot: flourish.headRot - s * 0.6,
+      cloakRot: flourish.cloakRot + s * 5.0,
+      tsubaY: flourish.tsubaY + s * 0.75,
+      bladeDeg: flourish.bladeDeg + s * 2.4,
+      nearHandPos: [7.2 + Math.cos(holdU * TAU) * 0.9, -16.5 + s * 1.2],
+    };
+    return {
+      ...p,
+      wave: { amp: 1.85, phase: wallT * 10.5 + phaseShift * TAU, gustX: -1.45, gustY: -0.75 },
+      ribWave: { amp: 2.0, phase: wallT * 13.0 + phaseShift * TAU, gustX: -1.7, gustY: -0.85 },
+      glintPhase: (uRaw * 2.0) % 1, glintBoost: 1.35,
+      star: uRaw > 0.25 ? (0.55 + 0.45 * Math.sin(holdU * TAU * 2)) : 0,
+      victoryFx: uRaw > 0.24 ? { type: 'arcane_orbit', phase: wallT * 3.8 } : null,
+      flash: 0, shakeX: 0, shakeY: 0,
+    };
+  }
+
+  // 3) KAEL — Dragoon Halberd Ground-Plant (plants tall halberd beside boot with emerald sparks, hand on hip)
+  if (style === 'kael') {
+    const raise = {
+      ...BASE,
+      hipDx: -0.5, hipDy: -1.4, torsoRot: 2.5, headRot: -1.5,
+      ffX: OX + 21.0, ffLift: 0, bfX: OX + 37.5, bfLift: 0,
+      cloakRot: -14, ribRot: -22, pauldFarRot: 12, pauldNearRot: -8, pauldDy: -0.8,
+      tsubaX: -11.2, tsubaY: -17.5, bladeDeg: 85,
+      handUpperOff: 3.5, handLowerOff: -4.0,
+      farMode: 'high_front', nearMode: 'near_back_down',
+    };
+    const plant = {
+      ...BASE,
+      hipDx: 0.4, hipDy: -0.5, torsoRot: -1.2, headRot: 1.0,
+      ffX: OX + 21.5, ffLift: 0, bfX: OX + 37.0, bfLift: 0,
+      cloakRot: -17, ribRot: -26, pauldFarRot: 8, pauldNearRot: -4, pauldDy: -0.4,
+      tsubaX: -11.4, tsubaY: -14.0, bladeDeg: 87.5,
+      handUpperOff: 3.2, handLowerOff: -4.0,
+      nearHandPos: [4.2, -3.2],
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    };
+    const introEnd = 0.28;
+    const holdU = holdPhaseOf(introEnd);
+    let p, shakeY = 0, victoryFx = null;
+    if (uRaw < 0.16) {
+      p = blendPose(BASE, raise, smoothstep(0.0, 0.16, uRaw));
+    } else if (uRaw < introEnd) {
+      const t = seg(uRaw, 0.16, introEnd);
+      const snap = 1 - Math.pow(1 - t, 3);
+      p = blendPose(raise, plant, snap);
+      if (t > 0.65) {
+        shakeY = Math.sin((t - 0.65) * 28) * 0.9 * (1 - t);
+        victoryFx = { type: 'ground_plant', prog: seg(t, 0.65, 1.0) * 0.45, x: OX + 28 - 11.4 + 1.5 };
+      }
+    } else {
+      const s = Math.sin(holdU * TAU);
+      p = {
+        ...plant,
+        hipDy: plant.hipDy + s * 0.45,
+        cloakRot: plant.cloakRot + s * 5.0,
+        ribRot: plant.ribRot + s * 7.5,
+        tsubaY: plant.tsubaY + s * 0.15,
+      };
+      if (uRaw < introEnd + 0.18) {
+        victoryFx = { type: 'ground_plant', prog: 0.45 + ((uRaw - introEnd) / 0.18) * 0.55, x: OX + 28 - 11.4 + 1.5 };
+      }
+    }
+    return {
+      ...p,
+      wave: { amp: 1.8, phase: wallT * 10.5 + phaseShift * TAU, gustX: -1.7, gustY: -0.75 },
+      ribWave: { amp: 2.2, phase: wallT * 13.5 + phaseShift * TAU, gustX: -2.2, gustY: -1.0 },
+      glintPhase: (uRaw * 1.5) % 1, glintBoost: uRaw > introEnd ? 1.35 : 0.7,
+      star: uRaw > 0.34 ? (0.4 + 0.5 * Math.pow(Math.max(0, Math.sin(holdU * TAU)), 2)) : 0,
+      starPosT: 0.76,
+      victoryFx, flash: 0, shakeX: 0, shakeY,
+    };
+  }
+
+  // 4) LYRA — Sanctuary Prayer & Blessing (deep serene bow cradling lunar staff to heart, then lifts into golden motes)
+  if (style === 'lyra') {
+    const bow = {
+      ...BASE,
+      hipDx: 0.6, hipDy: 1.4, torsoRot: -8.5, headRot: -11.5,
+      ffX: OX + 22.0, ffLift: 0, bfX: OX + 35.5, bfLift: 0,
+      cloakRot: -5, ribRot: -7, pauldFarRot: 4, pauldNearRot: -4, pauldDy: 0.3,
+      tsubaX: -6.2, tsubaY: -8.0, bladeDeg: 74,
+      handUpperOff: 2.6, handLowerOff: -3.6,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    };
+    const bless = {
+      ...BASE,
+      hipDx: 0.2, hipDy: -0.8, torsoRot: 3.8, headRot: 4.5,
+      ffX: OX + 22.0, ffLift: 0, bfX: OX + 35.5, bfLift: 0,
+      cloakRot: -14, ribRot: -17, pauldFarRot: 14, pauldNearRot: -11, pauldDy: -0.7,
+      tsubaX: -8.0, tsubaY: -14.8, bladeDeg: 81,
+      handUpperOff: 3.0, handLowerOff: -3.8,
+      farMode: 'high_front', nearMode: 'near_back_down',
+    };
+    const introEnd = 0.50;
+    const holdU = holdPhaseOf(introEnd);
+    let p;
+    if (uRaw < 0.26) {
+      p = blendPose(BASE, bow, smoothstep(0.0, 0.26, uRaw));
+    } else if (uRaw < introEnd) {
+      p = blendPose(bow, bless, smoothstep(0.26, introEnd, uRaw));
+    } else {
+      const s = Math.sin(holdU * TAU);
+      p = {
+        ...bless,
+        hipDy: bless.hipDy + s * 0.45,
+        torsoRot: bless.torsoRot + s * 0.8,
+        headRot: bless.headRot - s * 0.4,
+        cloakRot: bless.cloakRot + s * 3.8,
+        tsubaY: bless.tsubaY + s * 0.6,
+        bladeDeg: bless.bladeDeg + s * 1.2,
+      };
+    }
+    return {
+      ...p,
+      wave: { amp: 1.45, phase: wallT * 8.2 + phaseShift * TAU, gustX: -1.1, gustY: -0.55 },
+      ribWave: { amp: 1.65, phase: wallT * 10.5 + phaseShift * TAU, gustX: -1.2, gustY: -0.6 },
+      glintPhase: (uRaw * 1.5) % 1, glintBoost: uRaw > 0.35 ? 1.35 : 0.75,
+      star: uRaw > 0.44 ? (0.45 + 0.45 * Math.sin(holdU * TAU * 1.5)) : 0,
+      victoryFx: uRaw > 0.34 ? { type: 'sanctuary_motes', phase: wallT * 1.4 } : null,
+      flash: 0, shakeX: 0, shakeY: 0,
+    };
+  }
+
+  // 5) RONIN — Samurai Chiburi (blade flick) & Calm Zanshin (poised low katana rest + streaming ribbons)
+  const prep = {
+    ...BASE,
+    hipDx: 1.4, hipDy: 0.4, torsoRot: 3.5, headRot: -1.5,
+    ffX: OX + 20.0, ffLift: 0, bfX: OX + 38.2, bfLift: 0,
+    cloakRot: -8, ribRot: -14, pauldFarRot: 8, pauldNearRot: -6, pauldDy: -0.4,
+    tsubaX: -7.0, tsubaY: -13.0, bladeDeg: 58,
+    farMode: 'far_outer_down', nearMode: 'near_back_down',
+  };
+  const flick = {
+    ...BASE,
+    hipDx: -1.8, hipDy: 1.2, torsoRot: -6.5, headRot: 3.2,
+    ffX: OX + 19.5, ffLift: 0, bfX: OX + 38.0, bfLift: 0,
+    cloakRot: -24, ribRot: -34, pauldFarRot: -8, pauldNearRot: 6, pauldDy: 0,
+    tsubaX: -10.5, tsubaY: -5.8, bladeDeg: -16,
+    farMode: 'lunge_below', nearMode: 'near_back_down',
+  };
+  const zanshin = {
+    ...BASE,
+    hipDx: 0.6, hipDy: -0.3, torsoRot: 1.5, headRot: -0.8,
+    ffX: OX + 22.0, ffLift: 0, bfX: OX + 36.2, bfLift: 0,
+    cloakRot: -14, ribRot: -22, pauldFarRot: 2, pauldNearRot: -2, pauldDy: 0,
+    tsubaX: -5.8, tsubaY: -3.2, bladeDeg: -15,
+    nearHandPos: [3.2, -3.4],
+    farMode: 'far_outer_down', nearMode: 'near_back_down',
+  };
+  const introEnd = 0.48;
+  const holdU = holdPhaseOf(introEnd);
+  let p, victoryFx = null, star = 0, glintBoost = 0.6;
+  if (uRaw < 0.16) {
+    p = blendPose(BASE, prep, smoothstep(0.0, 0.16, uRaw));
+    glintBoost = 1.1;
+  } else if (uRaw < 0.28) {
+    const t = seg(uRaw, 0.16, 0.28);
+    const snap = 1 - Math.pow(1 - t, 3);
+    p = blendPose(prep, flick, snap);
+    victoryFx = { type: 'chiburi', prog: t };
+    star = Math.sin(t * Math.PI) * 1.1;
+    glintBoost = 1.7;
+  } else if (uRaw < introEnd) {
+    const t = seg(uRaw, 0.28, introEnd);
+    p = blendPose(flick, zanshin, smoothstep(0, 1, t));
+    if (t < 0.35) victoryFx = { type: 'chiburi', prog: 1.0 + t * 1.4 };
+    glintBoost = lerp(1.3, 0.55, t);
+  } else {
+    const s = Math.sin(holdU * TAU);
+    p = {
+      ...zanshin,
+      hipDy: zanshin.hipDy + s * 0.4,
+      cloakRot: zanshin.cloakRot + s * 4.5,
+      ribRot: zanshin.ribRot + s * 8.0,
+      tsubaY: zanshin.tsubaY + s * 0.3,
+      bladeDeg: zanshin.bladeDeg + s * 1.0,
+    };
+    glintBoost = 0.45 + 0.55 * Math.pow(Math.max(0, Math.sin(holdU * TAU)), 3);
+  }
+  return {
+    ...p,
+    wave: { amp: 1.85, phase: wallT * 10.2 + phaseShift * TAU, gustX: -1.75, gustY: -0.7 },
+    ribWave: { amp: 2.35, phase: wallT * 14.2 + phaseShift * TAU, gustX: -2.4, gustY: -1.0 },
+    glintPhase: (uRaw * 2.1) % 1, glintBoost,
+    star, victoryFx, flash: 0, shakeX: 0, shakeY: 0,
+  };
+}
+
+function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restDeg = 25.5, heroId = null) {
   const dur = HERO_CLIP_DURATIONS[clip] ?? HERO_CLIP_DURATIONS.idle;
-  const looping = clip === 'idle' || clip === 'cast' || clip === 'defend' || clip === 'kneel' || clip === 'victory';
+  const looping = clip === 'idle' || clip === 'cast' || clip === 'defend' || clip === 'kneel';
   const u = looping
     ? ((((clipTime % dur) + dur) % dur) / dur)
     : clamp(clipTime / dur, 0, 1);
   const uu = (u + phaseShift) % 1;
+  const isStaff = isStaffKind(weaponKind);
   const isPole = weaponKind !== 'sword';
   const SW = POSE_TEMPLATES.sword;
-  const BASE = { ...(isPole ? POSE_TEMPLATES.poleGuard : SW.guard), bladeDeg: restDeg };
+  const BASE = isStaff
+    ? { ...POSE_TEMPLATES.staffGuard }
+    : { ...(isPole ? POSE_TEMPLATES.poleGuard : SW.guard), bladeDeg: restDeg };
 
   if (clip === 'idle') {
     const s = Math.sin(uu * TAU);
+    if (isStaff) {
+      return {
+        ...BASE,
+        hipDy: BASE.hipDy + s * 0.48, torsoRot: 0, headRot: 0,
+        cloakRot: -3.6 * Math.sin(uu * TAU - 0.35), ribRot: -6.0 * Math.sin(uu * TAU + 0.45),
+        tsubaY: BASE.tsubaY + s * 0.18, bladeDeg: BASE.bladeDeg + s * 0.55,
+        wave: { amp: 1.05, phase: wallT * 4.8 + phaseShift * TAU, gustX: -0.25, gustY: -0.08 },
+        ribWave: { amp: 1.30, phase: wallT * 6.8 + phaseShift * TAU, gustX: -0.30, gustY: -0.14 },
+        glintPhase: (uu * 1.3) % 1, glintBoost: uu < 0.45 ? Math.sin((uu / 0.45) * Math.PI) * 0.78 : 0.18,
+        flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
     return {
       ...BASE,
       hipDy: s * 0.55, torsoRot: 0, headRot: 0,
@@ -1118,6 +1429,23 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
 
   if (clip === 'kneel') {
     const s = Math.sin(uu * TAU);
+    if (isStaff) {
+      const kn = POSE_TEMPLATES.staffKneel;
+      return {
+        ...kn,
+        hipDy: kn.hipDy + s * 0.55,
+        torsoRot: kn.torsoRot + s * 1.1,
+        headRot: kn.headRot - s * 0.6,
+        cloakRot: kn.cloakRot + s * 2.0,
+        ribRot: kn.ribRot + s * 2.5,
+        tsubaY: kn.tsubaY + s * 0.2,
+        bladeDeg: kn.bladeDeg + s * 0.8,
+        wave: { amp: 0.70, phase: wallT * 4.0 + phaseShift * TAU, gustX: -0.12, gustY: 0.05 },
+        ribWave: { amp: 0.90, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.18, gustY: 0.05 },
+        glintPhase: 0.4, glintBoost: 0.14,
+        flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
     const kn = POSE_TEMPLATES.kneel;
     return {
       ...kn,
@@ -1160,6 +1488,131 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     };
   }
 
+  if (clip === 'triple_slash') {
+    const T = POSE_TEMPLATES.tripleSlash;
+    const lowClamp = (pose) => isPole
+      ? { ...pose, bladeDeg: Math.max(pose.bladeDeg, -13), tsubaY: Math.min(pose.tsubaY, -5.2) }
+      : pose;
+    const highClamp = (pose) => isPole
+      ? { ...pose, tsubaY: Math.max(pose.tsubaY, -20.5) }
+      : pose;
+    const iaido = lowClamp(T.iaidoLow);
+    const riseA = highClamp(T.riseApex);
+    const riseH = highClamp(T.riseHold);
+    const crossL = lowClamp(T.crossLow);
+    const crossH = lowClamp(T.crossHold);
+    const airA = highClamp(T.airApex);
+    const finL = lowClamp(T.finisherLow);
+    const finH = lowClamp(T.finisherHold);
+
+    let p = BASE, smear = null, star = 0, glintBoost = 0.4, glintPhase = 0.5, shakeX = 0, shakeY = 0;
+    let gust = 0, retreatGust = 0;
+
+    if (u < 0.14) {
+      const k = smoothstep(0.0, 0.14, u);
+      p = blendPose(BASE, iaido, k);
+      gust = 0.75 * k;
+      glintBoost = 0.5 + 0.5 * k;
+      glintPhase = lerp(0.2, 0.75, k);
+    } else if (u < 0.195) {
+      const t = seg(u, 0.14, 0.195);
+      const snap = 1 - Math.pow(1 - t, 3);
+      p = blendPose(iaido, riseA, snap);
+      gust = 1.0;
+      const tail = lerp(iaido.bladeDeg, 36, Math.pow(t, 1.35));
+      smear = { startDeg: tail, endDeg: p.bladeDeg + 2, thick: lerp(8.8, 4.8, t), intensity: lerp(1.0, 0.75, t), sparks: true, seed: 1.0 };
+      glintBoost = 1.55; glintPhase = lerp(0.1, 0.95, t);
+      shakeX = Math.sin(u * 480) * 0.8 * (1 - t);
+    } else if (u < 0.285) {
+      const t = seg(u, 0.195, 0.285);
+      p = blendPose(riseA, riseH, smoothstep(0, 1, t));
+      gust = (1 - t) * 0.55;
+      if (t < 0.24) {
+        const ft = t / 0.24;
+        smear = { startDeg: lerp(36, 72, ft), endDeg: riseA.bladeDeg + 2, thick: lerp(4.6, 1.8, ft), intensity: 0.65 * (1 - ft), sparks: false, seed: 1.4 };
+      }
+      glintBoost = lerp(1.1, 0.55, t); glintPhase = 0.88;
+    } else if (u < 0.31) {
+      const t = seg(u, 0.285, 0.31);
+      p = { ...riseH, hipDx: riseH.hipDx + t * 1.4, bladeDeg: riseH.bladeDeg + t * 3.5, cloakRot: riseH.cloakRot + t * 4 };
+      glintBoost = 1.15; glintPhase = 0.92;
+    } else if (u < 0.365) {
+      const t = seg(u, 0.31, 0.365);
+      const snap = 1 - Math.pow(1 - t, 3);
+      p = blendPose(riseH, crossL, snap);
+      gust = 1.15;
+      const tail = lerp(140, 48, Math.pow(t, 1.3));
+      smear = { startDeg: tail, endDeg: p.bladeDeg - 3, thick: lerp(9.8, 5.4, t), intensity: lerp(1.0, 0.82, t), sparks: true, seed: 2.1 };
+      glintBoost = 1.65; glintPhase = lerp(0.15, 0.96, t);
+      shakeX = Math.sin(u * 520) * 1.1 * (1 - t); shakeY = Math.cos(u * 480) * 0.5 * (1 - t);
+    } else if (u < 0.47) {
+      const t = seg(u, 0.365, 0.47);
+      p = blendPose(crossL, crossH, smoothstep(0, 1, t));
+      gust = (1 - t) * 0.55;
+      if (t < 0.22) {
+        const ft = t / 0.22;
+        smear = { startDeg: lerp(48, 22, ft), endDeg: crossL.bladeDeg - 3, thick: lerp(5.0, 1.8, ft), intensity: 0.68 * (1 - ft), sparks: false, seed: 2.5 };
+      }
+      glintBoost = lerp(1.0, 0.45, t);
+    } else if (u < 0.545) {
+      const t = seg(u, 0.47, 0.545);
+      p = blendPose(crossH, airA, smoothstep(0, 1, t));
+      gust = 0.65;
+      if (t > 0.35) {
+        const st = seg(t, 0.35, 1.0);
+        star = Math.sin(st * Math.PI) * 1.18;
+      }
+      glintBoost = 1.0 + star * 0.8; glintPhase = 0.92;
+    } else if (u < 0.61) {
+      const t = seg(u, 0.545, 0.61);
+      const snap = 1 - Math.pow(1 - t, 3.2);
+      p = blendPose(airA, finL, snap);
+      gust = 1.45;
+      const tail = lerp(146, 32, Math.pow(t, 1.3));
+      smear = { startDeg: tail, endDeg: p.bladeDeg - 4, thick: lerp(11.6, 6.4, t), intensity: 1.0, sparks: true, seed: 3.3 };
+      glintBoost = 1.85; glintPhase = lerp(0.1, 0.99, t);
+      shakeX = Math.sin(u * 560) * 1.4 * (1 - t); shakeY = Math.cos(u * 520) * 0.7 * (1 - t);
+    } else if (u < 0.77) {
+      const t = seg(u, 0.61, 0.77);
+      p = blendPose(finL, finH, smoothstep(0, 0.55, t));
+      gust = (1 - t) * 0.75;
+      if (t < 0.18) {
+        const ft = t / 0.18;
+        smear = { startDeg: lerp(32, 12, ft), endDeg: finL.bladeDeg - 4, thick: lerp(5.8, 2.0, ft), intensity: 0.74 * (1 - ft), sparks: false, seed: 3.8 };
+      }
+      glintBoost = lerp(1.2, 0.45, t);
+    } else if (u < 0.93) {
+      const t = seg(u, 0.77, 0.93);
+      p = t < 0.42
+        ? blendPose(finH, T.retreatAir, smoothstep(0, 0.42, t))
+        : blendPose(T.retreatAir, BASE, smoothstep(0.42, 1.0, t));
+      retreatGust = Math.sin(t * Math.PI);
+      glintBoost = 0.35;
+    } else {
+      const t = seg(u, 0.93, 1.0);
+      const cushion = Math.sin(t * Math.PI) * 1.1;
+      p = { ...BASE, hipDy: BASE.hipDy + cushion, cloakRot: 2.5 * Math.sin(t * Math.PI) };
+      glintBoost = 0.25;
+    }
+
+    return {
+      ...p,
+      wave: {
+        amp: 1.2 + gust * 1.6 + retreatGust * 1.1,
+        phase: wallT * (10.5 + gust * 4.0),
+        gustX: retreatGust > 0.05 ? 1.5 * retreatGust : (-0.35 - gust * 2.4),
+        gustY: -0.15 - gust * 1.0,
+      },
+      ribWave: {
+        amp: 1.5 + gust * 1.9 + retreatGust * 1.3,
+        phase: wallT * (13.0 + gust * 4.5),
+        gustX: retreatGust > 0.05 ? 1.8 * retreatGust : (-0.45 - gust * 2.9),
+        gustY: -0.2 - gust * 1.2,
+      },
+      smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
+    };
+  }
+
   if (clip === 'attack') {
     if (weaponKind === 'halberd') {
       const H = POSE_TEMPLATES.halberd;
@@ -1195,7 +1648,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       const A = POSE_TEMPLATES.arcaneStaff;
       let p, shakeX = 0, shakeY = 0, boltFx = null, star = 0, castMotes = false, glintBoost = 0.4, glintPhase = 0.85;
       if (u < 0.30) {
-        p = blendPose(POSE_TEMPLATES.poleGuard, A.charge, smoothstep(0, 0.30, u));
+        p = blendPose(BASE, A.charge, smoothstep(0, 0.30, u));
         castMotes = u > 0.12; glintBoost = 0.9;
       } else if (u < 0.44) {
         const t = seg(u, 0.30, 0.44);
@@ -1215,7 +1668,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         p = blendPose(A.fire, A.settle, smoothstep(0, 1, t));
         if (t < 0.78) boltFx = { intensity: 0.88 * (1 - t / 0.78), prog: 0.48 + (t / 0.78) * 0.52 };
         glintBoost = lerp(1.1, 0.4, t);
-      } else p = blendPose(A.settle, POSE_TEMPLATES.poleGuard, smoothstep(0.74, 1.0, u));
+      } else p = blendPose(A.settle, BASE, smoothstep(0.74, 1.0, u));
       const gust = u >= 0.25 && u <= 0.68 ? Math.sin(seg(u, 0.25, 0.68) * Math.PI) : 0;
       return {
         ...p,
@@ -1229,7 +1682,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       const L = POSE_TEMPLATES.lunarStaff;
       let p, shakeX = 0, shakeY = 0, lunarFx = null, star = 0, castMotes = false, glintBoost = 0.45, glintPhase = 0.9;
       if (u < 0.32) {
-        p = blendPose(POSE_TEMPLATES.poleGuard, L.raise, smoothstep(0, 0.32, u));
+        p = blendPose(BASE, L.raise, smoothstep(0, 0.32, u));
         castMotes = u > 0.14; glintBoost = 0.95;
       } else if (u < 0.46) {
         const t = seg(u, 0.32, 0.46);
@@ -1248,7 +1701,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         p = blendPose(L.pulse, L.serene, smoothstep(0, 1, t));
         if (t < 0.80) lunarFx = { intensity: 0.90 * (1 - t / 0.80), prog: 0.46 + (t / 0.80) * 0.54 };
         glintBoost = lerp(1.1, 0.45, t);
-      } else p = blendPose(L.serene, POSE_TEMPLATES.poleGuard, smoothstep(0.78, 1.0, u));
+      } else p = blendPose(L.serene, BASE, smoothstep(0.78, 1.0, u));
       const gust = u >= 0.28 && u <= 0.70 ? Math.sin(seg(u, 0.28, 0.70) * Math.PI) : 0;
       return {
         ...p,
@@ -1292,29 +1745,107 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     };
   }
 
+  // BEFORE ATTACK / READY-TO-STRIKE ('cast') — Weapon-Specific!
+  // Swords (Alden & Ronin) share 1 sharp sword-ready coil; Halberd, Arcane Staff, and Lunar Staff each have their own!
   if (clip === 'cast') {
     const s = Math.sin(uu * TAU);
+    if (weaponKind === 'sword') {
+      const R = POSE_TEMPLATES.sword.ready;
+      return {
+        ...R,
+        hipDy: R.hipDy + s * 0.45,
+        torsoRot: R.torsoRot + s * 0.9,
+        headRot: R.headRot - s * 0.4,
+        cloakRot: R.cloakRot + s * 4.2,
+        ribRot: R.ribRot + s * 6.5,
+        tsubaY: R.tsubaY + s * 0.5,
+        bladeDeg: R.bladeDeg + s * 1.8,
+        wave: { amp: 1.65, phase: wallT * 10.5 + phaseShift * TAU, gustX: -1.25, gustY: -0.55 },
+        ribWave: { amp: 2.0, phase: wallT * 13.5 + phaseShift * TAU, gustX: -1.65, gustY: -0.75 },
+        glintPhase: (uu * 1.8) % 1, glintBoost: 1.40,
+        star: 0.30 + 0.55 * Math.pow(Math.max(0, Math.sin(uu * TAU * 1.5)), 2),
+        castMotes: false, flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
+    if (weaponKind === 'halberd') {
+      const R = POSE_TEMPLATES.halberd.ready;
+      return {
+        ...R,
+        hipDx: R.hipDx + s * 0.55,
+        hipDy: R.hipDy + s * 0.4,
+        torsoRot: R.torsoRot + s * 0.85,
+        headRot: R.headRot - s * 0.4,
+        cloakRot: R.cloakRot + s * 4.5,
+        ribRot: R.ribRot + s * 7.2,
+        tsubaX: R.tsubaX + s * 0.7,
+        bladeDeg: R.bladeDeg + s * 1.4,
+        wave: { amp: 1.75, phase: wallT * 11.5 + phaseShift * TAU, gustX: -1.55, gustY: -0.65 },
+        ribWave: { amp: 2.15, phase: wallT * 14.5 + phaseShift * TAU, gustX: -2.0, gustY: -0.85 },
+        glintPhase: (uu * 1.9) % 1, glintBoost: 1.45,
+        star: 0.35 + 0.50 * Math.pow(Math.max(0, Math.sin(uu * TAU * 1.5)), 2),
+        castMotes: false, flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
+    if (weaponKind === 'arcane_staff') {
+      const R = POSE_TEMPLATES.arcaneStaff.ready;
+      return {
+        ...R,
+        hipDy: R.hipDy + s * 0.5,
+        torsoRot: R.torsoRot + s * 1.2,
+        headRot: R.headRot - s * 0.6,
+        cloakRot: R.cloakRot + s * 4.8,
+        ribRot: R.ribRot + s * 7.0,
+        tsubaY: R.tsubaY + s * 0.85,
+        bladeDeg: R.bladeDeg + s * 2.4,
+        wave: { amp: 1.9, phase: wallT * 12.2 + phaseShift * TAU, gustX: -1.5, gustY: -0.85 },
+        ribWave: { amp: 2.2, phase: wallT * 15.0 + phaseShift * TAU, gustX: -1.8, gustY: -1.0 },
+        glintPhase: (uu * 2.0) % 1, glintBoost: 1.45, castMotes: true,
+        star: 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(uu * TAU * 2)),
+        flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
+    const R = POSE_TEMPLATES.lunarStaff.ready;
     return {
-      ...BASE,
-      hipDx: 1.0, hipDy: 0.3 + s * 0.5, torsoRot: 3.5 + s * 1.2, headRot: -1.8 - s * 0.6,
-      cloakRot: -12 + s * 4.5, ribRot: -17 + s * 7.5, pauldFarRot: 14, pauldNearRot: -10, pauldDy: -0.8,
-      tsubaX: isPole ? -5.5 : -7.5, tsubaY: isPole ? -12.0 + s * 0.8 : -19.5 + s * 0.9, bladeDeg: (isPole ? 72 : 88) + s * 2.2,
-      farMode: 'high_front', nearMode: 'near_back_down',
-      wave: { amp: 1.85, phase: wallT * 12.0, gustX: -1.4, gustY: -0.8 },
-      ribWave: { amp: 2.2, phase: wallT * 15.0, gustX: -1.7, gustY: -1.1 },
-      glintPhase: (uu * 2) % 1, glintBoost: 1.35, castMotes: true,
-      star: 0.45 + 0.35 * (0.5 + 0.5 * Math.sin(uu * TAU * 2)), flash: 0, shakeX: 0, shakeY: 0,
+      ...R,
+      hipDy: R.hipDy + s * 0.45,
+      torsoRot: R.torsoRot + s * 0.9,
+      headRot: R.headRot - s * 0.45,
+      cloakRot: R.cloakRot + s * 4.0,
+      ribRot: R.ribRot + s * 6.0,
+      tsubaY: R.tsubaY + s * 0.7,
+      bladeDeg: R.bladeDeg + s * 1.8,
+      wave: { amp: 1.65, phase: wallT * 10.2 + phaseShift * TAU, gustX: -1.25, gustY: -0.7 },
+      ribWave: { amp: 1.9, phase: wallT * 12.8 + phaseShift * TAU, gustX: -1.5, gustY: -0.85 },
+      glintPhase: (uu * 1.8) % 1, glintBoost: 1.40, castMotes: true,
+      star: 0.50 + 0.35 * (0.5 + 0.5 * Math.sin(uu * TAU * 2)),
+      flash: 0, shakeX: 0, shakeY: 0,
     };
   }
 
   if (clip === 'defend') {
     const s = Math.sin(uu * TAU);
+    if (isStaff) {
+      return {
+        ...BASE,
+        hipDx: 1.2, hipDy: 1.2 + s * 0.3, torsoRot: -4.2, headRot: 2.0,
+        ffX: OX + 19.8, bfX: OX + 36.8, cloakRot: 6 + s * 1.5, ribRot: 5 + s * 2.2,
+        pauldFarRot: -4, pauldNearRot: 3, pauldDy: 0.2,
+        tsubaX: -10.8, tsubaY: -9.5 + s * 0.3, bladeDeg: 85,
+        handUpperOff: 3.2, handLowerOff: -4.0,
+        farMode: 'far_outer_down', nearMode: 'near_back_down',
+        wave: { amp: 0.85, phase: wallT * 5.2, gustX: 0.1, gustY: 0.1 },
+        ribWave: { amp: 1.0, phase: wallT * 6.5, gustX: 0.1, gustY: 0.08 },
+        glintPhase: 0.65, glintBoost: 0.95, star: 0.32 + 0.18 * (0.5 + 0.5 * s),
+        wardArc: 0.72 + 0.22 * (0.5 + 0.5 * s),
+        flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
     return {
       ...BASE,
       hipDx: 1.4, hipDy: 1.7 + s * 0.3, torsoRot: -5.5, headRot: 2.5,
       ffX: OX + 17.5, bfX: OX + 38.5, cloakRot: 7 + s * 1.5, ribRot: 6 + s * 2.5,
       pauldFarRot: -5, pauldNearRot: 4, pauldDy: 0.3,
-      tsubaX: isPole ? -6.5 : -9.8, tsubaY: isPole ? -9.5 + s * 0.3 : -10.5 + s * 0.3, bladeDeg: isPole ? 64 : 68,
+      tsubaX: isPole ? -7.2 : -9.8, tsubaY: isPole ? -10.0 + s * 0.3 : -10.5 + s * 0.3, bladeDeg: isPole ? 62 : 68,
       farMode: 'far_outer_down', nearMode: 'near_back_down',
       wave: { amp: 0.8, phase: wallT * 5.0, gustX: 0.15, gustY: 0.15 },
       ribWave: { amp: 1.0, phase: wallT * 6.5, gustX: 0.15, gustY: 0.08 },
@@ -1327,9 +1858,10 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     return {
       ...BASE,
       hipDx: 4.2 * k, hipDy: 0.9 * k, torsoRot: 12.5 * k, headRot: -5.0 * k,
-      ffX: OX + 20.5 + 1.8 * k, bfX: OX + 39.5 + 1.2 * k,
+      ffX: (isStaff ? OX + 22.5 : OX + 20.5) + 1.8 * k, bfX: (isStaff ? OX + 36.5 : OX + 39.5) + 1.2 * k,
       cloakRot: 18 * k, ribRot: 26 * k, pauldFarRot: 10 * k, pauldNearRot: -6 * k, pauldDy: -0.5 * k,
-      tsubaX: BASE.tsubaX + 1.8 * k, tsubaY: BASE.tsubaY + 1.8 * k, bladeDeg: 14 - 14 * k,
+      tsubaX: BASE.tsubaX + 2.2 * k, tsubaY: BASE.tsubaY + 1.4 * k,
+      bladeDeg: isStaff ? (BASE.bladeDeg - 16 * k) : (14 - 14 * k),
       wave: { amp: 1.6, phase: wallT * 14.0, gustX: 1.8 * k, gustY: -0.4 * k },
       ribWave: { amp: 1.9, phase: wallT * 16.0, gustX: 2.2 * k, gustY: -0.6 * k },
       glintPhase: 0.4, glintBoost: 0.15,
@@ -1338,19 +1870,8 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     };
   }
 
-  // VICTORY
-  const s = Math.sin(uu * TAU);
-  return {
-    ...BASE,
-    hipDx: -1.0, hipDy: -0.3 + s * 0.5, torsoRot: -3.0 + s * 1.0, headRot: 1.5,
-    cloakRot: -14 + s * 5.0, ribRot: -20 + s * 7.5, pauldFarRot: 20, pauldNearRot: -16, pauldDy: -1.2,
-    tsubaX: isPole ? -5.8 : -8.5, tsubaY: isPole ? -14.5 + s * 0.9 : -22.5 + s * 0.9, bladeDeg: (isPole ? 82 : 102) + s * 2.5,
-    farMode: 'high_front', nearMode: 'near_back_down',
-    wave: { amp: 1.75, phase: wallT * 9.5, gustX: -1.5, gustY: -0.7 },
-    ribWave: { amp: 2.0, phase: wallT * 12.5, gustX: -1.9, gustY: -0.9 },
-    glintPhase: (uu * 1.6) % 1, glintBoost: 1.25,
-    star: 0.55 + 0.45 * Math.sin(uu * TAU * 2), flash: 0, shakeX: 0, shakeY: 0,
-  };
+  // UNIQUE VICTORY POSES (all 5 heroes!)
+  return sampleUniqueVictory(heroId, weaponKind, clipTime, dur, wallT, phaseShift, BASE);
 }
 
 // ============================================================================
@@ -1376,7 +1897,7 @@ export function renderHeroPixelFx({
   const wMeta = WEAPON_META[loadout.weapon] || WEAPON_META.cobalt_sword;
   const isPole = wMeta.kind !== 'sword';
   const restDeg = wMeta.restDeg ?? (isPole ? 24.5 : 25.5);
-  const sp = sampleClipPose(clipName, clipTime, wallTime, wMeta.kind, phaseShift, restDeg);
+  const sp = sampleClipPose(clipName, clipTime, wallTime, wMeta.kind, phaseShift, restDeg, unit?.id ?? null);
 
   const hipX = OX + 28 + sp.hipDx + (sp.shakeX || 0);
   const hipY = OY + 33 + sp.hipDy + (sp.shakeY || 0);
@@ -1436,27 +1957,29 @@ export function renderHeroPixelFx({
   // 3. Grounded authentic multi-part legs + flowing mage/cleric robe skirts
   drawGroundedLegs(buf, fxOn ? light : null, hipX, hipY, sp, loadout, getPart, fxOn);
 
-  // 4. Solve Weapon Pivot + Both Hand Grips
+  // 4. Solve Weapon Pivot + Both Hand Grips (supports free-hand overrides for unique victory poses!)
   let wPivot = [hipX + sp.tsubaX, Math.min(FOOT_Y - 2, hipY + sp.tsubaY)];
   const radB = sp.bladeDeg * Math.PI / 180;
   const bx = -Math.cos(radB), by = -Math.sin(radB);
-  let handUpper, handLower;
-  if (isPole) {
-    handUpper = [wPivot[0] + bx * 5.8, wPivot[1] + by * 5.8];
-    handLower = [wPivot[0] - bx * 6.2, wPivot[1] - by * 6.2];
-  } else {
-    handUpper = [wPivot[0] - bx * 2.1, wPivot[1] - by * 2.1];
-    handLower = [wPivot[0] - bx * 5.4, wPivot[1] - by * 5.4];
-  }
+  const upOff = sp.handUpperOff != null ? sp.handUpperOff : (isPole ? 5.8 : -2.1);
+  const loOff = sp.handLowerOff != null ? sp.handLowerOff : (isPole ? -6.2 : -5.4);
+
+  let handUpper = sp.farHandPos
+    ? [hipX + sp.farHandPos[0], hipY + sp.farHandPos[1]]
+    : [wPivot[0] + bx * upOff, wPivot[1] + by * upOff];
+  let handLower = sp.nearHandPos
+    ? [hipX + sp.nearHandPos[0], hipY + sp.nearHandPos[1]]
+    : [wPivot[0] + bx * loOff, wPivot[1] + by * loOff];
+
   const distFar = Math.hypot(handUpper[0] - shFar[0], handUpper[1] - shFar[1]);
   const maxReach = isPole ? 13.4 : 13.0;
   if (distFar > maxReach) {
     const k = maxReach / distFar;
     const sx = shFar[0] + (handUpper[0] - shFar[0]) * k - handUpper[0];
     const sy = shFar[1] + (handUpper[1] - shFar[1]) * k - handUpper[1];
-    wPivot = [wPivot[0] + sx, wPivot[1] + sy];
+    if (!sp.farHandPos) wPivot = [wPivot[0] + sx, wPivot[1] + sy];
     handUpper = [handUpper[0] + sx, handUpper[1] + sy];
-    handLower = [handLower[0] + sx, handLower[1] + sy];
+    if (!sp.nearHandPos) handLower = [handLower[0] + sx, handLower[1] + sy];
   }
   const distNear = Math.hypot(handLower[0] - shNear[0], handLower[1] - shNear[1]);
   if (distNear > 13.2) {
@@ -1497,7 +2020,7 @@ export function renderHeroPixelFx({
   if (fxOn && sp.smear) {
     const sCenter = [hipX - 11, hipY - 7.5];
     const rTip = Math.hypot((wPivot[0] + bx * wMeta.bladeLen) - sCenter[0], (wPivot[1] + by * wMeta.bladeLen) - sCenter[1]);
-    drawSwordSlashFX(color, light, sCenter, rTip + 1.0, sp.smear.thick, sp.smear.startDeg, sp.smear.endDeg, sp.smear.intensity, wMeta, sp.smear.sparks, sp.smear.seed);
+    drawSwordSlashFX(color, light, sCenter, Math.min(rTip + 1.0, sCenter[1] - 2.5), sp.smear.thick, sp.smear.startDeg, sp.smear.endDeg, sp.smear.intensity, wMeta, sp.smear.sparks, sp.smear.seed);
   }
 
   // 9. Authentic Original Weapon (zero-rotation 1:1 verbatim pixels at idle, EPX 4× during swings!)
@@ -1513,7 +2036,7 @@ export function renderHeroPixelFx({
   // 10. Near/right camera-facing arm + upper hand grip wrap + near shoulder guard
   drawSleekArm(buf, shNear, elNear, handLower, true, loadout.armor, sp.flash);
   const pal = ARM_PALETTES[loadout.armor] || ARM_PALETTES.alden_plate;
-  if (handUpper[1] <= FOOT_Y) {
+  if (!sp.farHandPos && handUpper[1] <= FOOT_Y) {
     putPx(color, FW, FH, Math.round(handUpper[0]), Math.round(handUpper[1]), pal.skFL);
     putPx(color, FW, FH, Math.round(handUpper[0]) + 1, Math.round(handUpper[1]), pal.skFM);
   }
@@ -1528,11 +2051,91 @@ export function renderHeroPixelFx({
   if (fxOn && sp.boltFx   && tipPos) drawArcaneBoltFX(color, light, tipPos, sp.bladeDeg, sp.boltFx.intensity, sp.boltFx.prog, wMeta);
   if (fxOn && sp.lunarFx  && tipPos) drawLunarWaveFX(color, light, tipPos, sp.lunarFx.intensity, sp.lunarFx.prog, wMeta);
 
+  // 11.5. Unique Character Victory PixelFX (orbiting arcane starlight, halberd ground-plant sparks, sanctuary motes, chiburi flick)
+  if (fxOn && sp.victoryFx && tipPos) {
+    const vf = sp.victoryFx;
+    if (vf.type === 'arcane_orbit') {
+      for (let i = 0; i < 6; i++) {
+        const ang = vf.phase + (i / 6) * TAU;
+        const px = tipPos[0] + Math.cos(ang) * 9.5;
+        const py = tipPos[1] + Math.sin(ang) * 4.2;
+        if (px >= 1 && px < FW - 1 && py >= 1 && py <= FOOT_Y) {
+          putPx(color, FW, FH, px, py, i % 2 ? wMeta.sparkA : wMeta.sparkB);
+          drawGlow(light, FW, FH, px, py, 2.8, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.45);
+        }
+      }
+    } else if (vf.type === 'ground_plant') {
+      const a = 1 - clamp(vf.prog, 0, 1);
+      if (a > 0.05) {
+        const gx = vf.x;
+        const spread = 3 + vf.prog * 11;
+        for (const dir of [-1, 1]) {
+          const sx = gx + dir * spread;
+          const sy = FOOT_Y - 1 - Math.sin(clamp(vf.prog, 0, 1) * Math.PI) * 4.5;
+          putPx(color, FW, FH, sx, sy, wMeta.sparkA);
+          putPx(color, FW, FH, sx - dir * 2, FOOT_Y - 1, wMeta.sparkB);
+          drawGlow(light, FW, FH, sx, sy, 3.0, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.52 * a);
+        }
+        drawGlow(light, FW, FH, gx, FOOT_Y - 1, 5.5, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.42 * a);
+      }
+    } else if (vf.type === 'sanctuary_motes') {
+      for (let i = 0; i < 7; i++) {
+        const ph = (vf.phase + i * 0.147) % 1;
+        const px = hipX - 3 + Math.sin(ph * TAU + i * 1.9) * 13;
+        const py = FOOT_Y - 3 - ph * 44;
+        const fade = Math.sin(ph * Math.PI);
+        if (fade > 0.2 && px >= 1 && px < FW - 1 && py >= 1 && py <= FOOT_Y) {
+          putPx(color, FW, FH, px, py, fade > 0.65 ? wMeta.sparkA : wMeta.sparkB);
+          drawGlow(light, FW, FH, px, py, 2.6, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.40 * fade);
+        }
+      }
+    } else if (vf.type === 'chiburi') {
+      const p = clamp(vf.prog, 0, 1.5);
+      const a = p < 1 ? Math.sin(p * Math.PI) : Math.max(0, 1 - (p - 1) * 2);
+      if (a > 0.05) {
+        for (let i = 0; i < 4; i++) {
+          const d = 2 + p * (7 + i * 3);
+          const px = tipPos[0] - d * 0.9 - i * 1.2;
+          const py = tipPos[1] + d * 0.45 + (i % 2 ? -1 : 1.5);
+          if (px >= 1 && px < FW - 1 && py >= 1 && py <= FOOT_Y) {
+            putPx(color, FW, FH, px, py, i < 2 ? wMeta.sparkA : wMeta.sparkB);
+            drawGlow(light, FW, FH, px, py, 2.5, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.50 * a);
+          }
+        }
+      }
+    }
+  }
+
+  // 11.7. Staff Mystic Ward Barrier Arc (Guard / Parry for Sera & Lyra)
+  if (fxOn && sp.wardArc > 0.05) {
+    const wa = sp.wardArc;
+    const wx = hipX - 18.0, wy = hipY - 10;
+    const rx = 5.5, ry = 18.0;
+    const steps = 14;
+    let prev = null;
+    for (let i = 0; i <= steps; i++) {
+      const f = i / steps;
+      const ang = lerp(-1.08, 1.08, f);
+      const px = wx - Math.cos(ang) * rx;
+      const py = wy + Math.sin(ang) * ry;
+      const edgeA = Math.sin(f * Math.PI);
+      if (prev && edgeA > 0.08) {
+        drawPxLine(color, light, FW, FH, prev[0] + 1, prev[1], px + 1, py, wMeta.outer, 0.50 * wa * edgeA, wMeta.coolRGB, 0.22 * wa * edgeA);
+        drawPxLine(color, light, FW, FH, prev[0], prev[1], px, py, edgeA > 0.55 ? wMeta.core : wMeta.mid, 0.85 * wa * edgeA, wMeta.glowRGB, 0.34 * wa * edgeA);
+      }
+      prev = [px, py];
+    }
+  }
+
   // 12. High-apex / Charge / Cast cross-star glint + ambient orb glow
   if (fxOn && sp.star > 0.08 && tipPos) {
-    const gx = isPole ? tipPos[0] : lerp(wPivot[0], tipPos[0], 0.68);
-    const gy = isPole ? tipPos[1] : lerp(wPivot[1], tipPos[1], 0.68);
-    drawCrossStar(color, light, gx, gy, 5.2, wMeta.glowRGB, sp.star);
+    const stT = sp.starPosT != null ? sp.starPosT : (isPole ? 1.0 : 0.68);
+    const gx = lerp(wPivot[0], tipPos[0], stT);
+    const gy = Math.max(6, lerp(wPivot[1], tipPos[1], stT));
+    drawCrossStar(color, light, gx, gy, 5.0, wMeta.glowRGB, sp.star);
+  }
+  if (fxOn && sp.victoryFx?.type === 'arcane_orbit' && sp.nearHandPos) {
+    drawCrossStar(color, light, handLower[0], handLower[1] - 2, 3.4, wMeta.glowRGB, 0.78);
   }
   if (fxOn && !sp.isKo && wMeta.emissiveOrb && tipPos) {
     const pulse = 0.72 + 0.28 * Math.sin(wallTime * 6.5);

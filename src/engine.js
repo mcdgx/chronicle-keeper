@@ -71,10 +71,15 @@ export class Battle {
     this.nextWave = 0;
     this.waveClearedAt = -10;
     this.roundEnteredAt = -10;
+    this.victoryAt = -10;
     this.nextWaveCurtain = null;
     this.cutIn = null;
     this.spellFreeze = null;
     this.pendingEvents = [];
+    for (const hero of this.heroes ?? []) {
+      hero.actClip = null;
+      hero.actTargetId = null;
+    }
     this.banner = { name: 'Citadel of Ash', until: 0 };
     this.stats = { actions: 0, damage: 0, bossIce: 0 };
     this.loot = 0;
@@ -118,6 +123,10 @@ export class Battle {
     this.nextWave = 0;
     this.roundEnteredAt = this.now;
     this.pendingEvents = [];
+    for (const hero of this.heroes ?? []) {
+      hero.actClip = null;
+      hero.actTargetId = null;
+    }
     this.enemies = ROUNDS[round - 1].enemies.map((spec, index) => ({
       ...makeUnit(spec, spec.boss ? .28 : .16 + index * .19),
       id: 'enemy-' + index, turn: 0, enraged: false, breatheNext: false,
@@ -384,8 +393,11 @@ export class Battle {
       waveTimes: action.waveTimes,
       delay: action.effectDelay ?? action.delay ?? 0,
       group: action.party || action.target === 'party' || action.target === 'allEnemies',
+      color: action.color,
+      tintStrength: action.tintStrength ?? 0,
+      hueShift: action.hueShift ?? 0,
     });
-    if (action.sound) this.emit({ type: 'sound', name: action.sound });
+    if (action.sound && !(action.clip && action.waveTimes?.length)) this.emit({ type: 'sound', name: action.sound });
   }
 
   heal(target, amount, tag = '') {
@@ -615,7 +627,7 @@ export class Battle {
                 target: states.find((st) => st.hits > 0)?.enemy ?? targets[0],
               });
             }
-            if (move.sound && wi > 0) this.emit({ type: 'sound', name: move.sound });
+            if (move.sound && (wi > 0 || move.clip)) this.emit({ type: 'sound', name: move.sound });
             if (weakness && wi === 0) this.gain(hero, 19);
             this.updateOutcome();
             if (this.mode === 'battle') this.checkEnrage();
@@ -651,6 +663,8 @@ export class Battle {
     }
     hero.cast = null;
     hero.actAt = this.now;
+    hero.actClip = move.clip ?? null;
+    hero.actTargetId = null;
     hero.jumped = move.jump ?? false;
     this.stats.actions++;
     this.setBanner(move.name);
@@ -680,6 +694,7 @@ export class Battle {
       const target = enemies.find((enemy) => enemy.id === targetId) ??
         enemies.find((enemy) => enemy.id === this.targetId) ?? enemies[0];
       targets = move.target === 'allEnemies' ? enemies : target ? [target] : [];
+      hero.actTargetId = targets[0]?.id ?? null;
       const action = key === 'attack' ? { ...move, effect: basicAttackEffect(hero, move.effect) } : move;
       resolvedAction = action;
       if (targets.length) this.showEffect(hero, targets, action);
@@ -889,7 +904,7 @@ export class Battle {
                 target: states.find((st) => st.hits > 0)?.hero ?? targets[0],
               });
             }
-            if (move.sound && wi > 0) this.emit({ type: 'sound', name: move.sound });
+            if (move.sound && (wi > 0 || move.clip)) this.emit({ type: 'sound', name: move.sound });
             this.updateOutcome();
           }
         },
@@ -1027,6 +1042,7 @@ export class Battle {
       if (this.round < ROUNDS.length) this.enterRound(this.round + 1);
       else {
         this.mode = 'victory';
+        this.victoryAt = this.now;
         this.emit({ type: 'sound', name: 'victory' });
       }
       return;

@@ -99,7 +99,7 @@ const exportsByModule = {
   hd2d: 'Hd2dStage, wavePulse',
   pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',
   'mob-pixelfx': 'renderMobPixelFx',
-  'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',
+  'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',
   renderer: 'Renderer, getEffectAcceleration, getEffectBloom',
 };
 

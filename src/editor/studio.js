@@ -1,5 +1,7 @@
-import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, SOUND_CUES, STATUS_NAMES, VFX,
-  applyMobEdits, exportGameData, mergeGameUpdate, mergeMobUpdate, moveKind, validateGameData } from '../data.js';
+import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MONSTER_CLASSIFICATIONS,
+  SKILL_CLASSIFICATIONS, SOUND_CUES, STATUS_NAMES, VFX, applyMobEdits, classificationColor,
+  exportGameData, inferMonsterClassification, inferSkillClassification, mergeGameUpdate,
+  mergeMobUpdate, moveKind, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
   readStudioDraft } from '../assets.js';
 import { Hd2dStage } from '../hd2d.js';
@@ -14,10 +16,11 @@ const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum
 const heroPoseNames = {
   idle: 'Idle',
   attack: 'Attack',
-  cast: 'Cast',
-  defend: 'Defend',
-  hurt: 'Hurt',
-  kneel: 'Low HP (Kneel)',
+  triple_slash: 'Triple Slash',
+  cast: 'Before Attack / Cast',
+  defend: 'Guard / Parry',
+  hurt: 'Hit Flinch',
+  kneel: 'Low-HP Kneel',
   victory: 'Victory',
   ko: 'KO',
 };
@@ -51,6 +54,7 @@ let tab = tabs[0], gear = 'weapon', heroPane = 'Party', mobPane = 'Stats';
 let heroView = 'Vs Dummy', mobView = 'Vs Dummy', battleTesting = false;
 let dragEntry = null;
 let paletteQuery = '';
+let queuedAutoPlay = null;
 let heroIndex = 0, mobId, skillKey, itemId, zoneId = 'forest', roundIndex = 0, placementIndex = 0;
 let pose = 'idle', clip = 'idle', bone, showBones = false, showEmbers = true, speed = 1;
 let visible = {};
@@ -181,9 +185,173 @@ function segments(label, choices, current, onPick) {
   node.setAttribute('role', 'group');
   return node;
 }
-function row(title, detail, art, active, action) {
-  return button([art, el('span', '', liveText('strong', '', title), liveText('small', '', detail))].filter(Boolean),
+function classDot(color, title = '') {
+  const dot = el('span', 'class-dot');
+  dot.style.setProperty('--cls', color);
+  if (title) dot.title = title;
+  dot.setAttribute('aria-hidden', 'true');
+  return dot;
+}
+function row(title, detail, art, active, action, accentColor = '') {
+  const titleNode = accentColor
+    ? el('span', 'row-title', classDot(accentColor), liveText('strong', '', title))
+    : liveText('strong', '', title);
+  const node = button([art, el('span', '', titleNode, liveText('small', '', detail))].filter(Boolean),
     action, 'list-row' + (art ? '' : ' text-row'), active);
+  if (accentColor) node.style.setProperty('--row-cls', accentColor);
+  return node;
+}
+function classificationSection(type, target, { onColorChange, onPreview } = {}) {
+  const presets = type === 'monster' ? MONSTER_CLASSIFICATIONS : SKILL_CLASSIFICATIONS;
+  const infer = type === 'monster' ? inferMonsterClassification : inferSkillClassification;
+  const currentClass = infer(target);
+  const currentColor = classificationColor(type, currentClass, target.color);
+  const presetKeys = Object.keys(presets);
+  const isPreset = Object.hasOwn(presets, currentClass);
+
+  const classSelect = select(isPreset ? currentClass : '__custom__', [
+    ...presetKeys.map((k) => [k, k]),
+    ['__custom__', 'Custom…'],
+  ], (value) => {
+    if (value === '__custom__') {
+      target.classification = target.classification || 'Custom';
+      customInput.hidden = false;
+      customInput.focus();
+    } else {
+      target.classification = value;
+      target.color = presets[value];
+      if (!target.tintStrength && target.tintStrength !== 0) target.tintStrength = 0.6;
+      customInput.hidden = true;
+    }
+    syncUi();
+    commit();
+    onColorChange?.();
+    onPreview?.();
+  });
+
+  const customInput = el('input');
+  customInput.type = 'text';
+  customInput.maxLength = 32;
+  customInput.placeholder = 'Custom classification';
+  customInput.value = target.classification ?? '';
+  customInput.hidden = isPreset;
+  customInput.addEventListener('input', () => {
+    const v = customInput.value.trim();
+    if (v) target.classification = v;
+    else delete target.classification;
+    commit();
+    onColorChange?.();
+  });
+
+  const colorPicker = el('input');
+  colorPicker.type = 'color';
+  colorPicker.className = 'color-input';
+  colorPicker.value = currentColor;
+  colorPicker.setAttribute('aria-label', 'Classification color');
+  colorPicker.addEventListener('input', () => {
+    target.color = colorPicker.value;
+    if (!(target.tintStrength > 0)) target.tintStrength = 0.65;
+    syncUi();
+    commit();
+    onColorChange?.();
+  });
+  colorPicker.addEventListener('change', () => onPreview?.());
+
+  const hexLabel = el('span', 'color-hex', currentColor.toUpperCase());
+
+  const tintSlider = el('input');
+  tintSlider.type = 'range';
+  tintSlider.min = 0;
+  tintSlider.max = 100;
+  tintSlider.step = 1;
+  tintSlider.value = Math.round((target.tintStrength ?? 0) * 100);
+  const tintOut = el('output', 'slider-val', tintSlider.value + '%');
+  tintSlider.addEventListener('input', () => {
+    const pct = tintSlider.valueAsNumber;
+    target.tintStrength = pct / 100;
+    if (pct > 0 && !target.color) target.color = classificationColor(type, infer(target), target.color);
+    tintOut.value = pct + '%';
+    commit();
+    onColorChange?.();
+  });
+  tintSlider.addEventListener('change', () => onPreview?.());
+
+  const hueSlider = el('input');
+  hueSlider.type = 'range';
+  hueSlider.min = -180;
+  hueSlider.max = 180;
+  hueSlider.step = 1;
+  hueSlider.value = Math.round(target.hueShift ?? 0);
+  const hueOut = el('output', 'slider-val', (hueSlider.valueAsNumber > 0 ? '+' : '') + hueSlider.value + '°');
+  hueSlider.addEventListener('input', () => {
+    const deg = hueSlider.valueAsNumber;
+    if (deg === 0) delete target.hueShift;
+    else target.hueShift = deg;
+    hueOut.value = (deg > 0 ? '+' : '') + deg + '°';
+    commit();
+    onColorChange?.();
+  });
+  hueSlider.addEventListener('change', () => onPreview?.());
+
+  const swatches = el('div', 'swatch-row', ...Object.entries(presets).map(([cls, hex]) => {
+    const sw = button('', () => {
+      target.classification = cls;
+      target.color = hex;
+      if (!(target.tintStrength > 0)) target.tintStrength = 0.65;
+      syncUi();
+      commit();
+      onColorChange?.();
+      onPreview?.();
+    }, 'swatch');
+    sw.style.setProperty('--swatch', hex);
+    sw.title = cls + ' (' + hex + ')';
+    sw.setAttribute('aria-label', cls + ' color');
+    sw.dataset.cls = cls;
+    return sw;
+  }));
+
+  const resetBtn = button('Reset', () => {
+    delete target.color;
+    delete target.tintStrength;
+    delete target.hueShift;
+    syncUi();
+    commit();
+    onColorChange?.();
+    onPreview?.();
+  }, 'swatch-reset');
+
+  function syncUi() {
+    const cls = infer(target);
+    const hex = classificationColor(type, cls, target.color);
+    colorPicker.value = hex;
+    hexLabel.textContent = hex.toUpperCase();
+    const pct = Math.round((target.tintStrength ?? 0) * 100);
+    tintSlider.value = pct;
+    tintOut.value = pct + '%';
+    const deg = Math.round(target.hueShift ?? 0);
+    hueSlider.value = deg;
+    hueOut.value = (deg > 0 ? '+' : '') + deg + '°';
+    if (Object.hasOwn(presets, cls)) {
+      classSelect.value = cls;
+      customInput.hidden = true;
+    } else {
+      classSelect.value = '__custom__';
+      customInput.hidden = false;
+      customInput.value = target.classification ?? '';
+    }
+    for (const sw of swatches.children) {
+      sw.setAttribute('aria-pressed', String(sw.dataset.cls === cls));
+    }
+  }
+  syncUi();
+
+  return section('Classification & Color',
+    field('Classification', classSelect),
+    customInput,
+    el('div', 'color-row', colorPicker, hexLabel, resetBtn),
+    swatches,
+    el('label', 'slider-field', el('span', '', type === 'monster' ? 'Colorize sprite' : 'Colorize FX'), tintSlider, tintOut),
+    el('label', 'slider-field', el('span', '', 'Hue shift'), hueSlider, hueOut));
 }
 function inspector(...fields) {
   return el('section', 'inspector', el('div', 'panel-head', el('h2', '', 'Inspector')), ...fields);
@@ -667,17 +835,22 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
       active.released = true;
       actor.actAt = active.release;
       actor.actClip = move.clip ?? 'attack';
+      actor.actTargetId = target?.id ?? null;
+      const moveColor = classificationColor('skill', inferSkillClassification(move), move.color);
       if (move.effect) painter.handle({ type: 'effect', actor, targets: [target],
         effect: move.effect, extra: move.extra, delay: move.effectDelay, waveTimes: move.waveTimes,
-        group: move.party || ['party', 'allEnemies'].includes(move.target) }, active.release, battle);
+        group: move.party || ['party', 'allEnemies'].includes(move.target),
+        color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0 }, active.release, battle);
       if (move.sound) sound.play(move.sound);
       actionStatus.textContent = active.name + ' / Impact';
     }
     while (active.nextImpact < active.impacts.length && now >= active.release + active.impacts[active.nextImpact]) {
       const hit = active.nextImpact++;
+      const moveColor = classificationColor('skill', inferSkillClassification(move), move.color);
       if (!active.supportive) target.hitAt = active.release + active.impacts[hit];
       if (move.hitFx?.length) painter.handle({ type: 'hitEffect', target,
-        effect: move.hitFx[hit % move.hitFx.length] }, now, battle);
+        effect: move.hitFx[hit % move.hitFx.length],
+        color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0 }, now, battle);
       if (hit && move.sound) sound.play(move.sound);
     }
     if (now >= active.end) {
@@ -688,6 +861,10 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
 
   animate((time, dt) => {
     zoom.step(dt);
+    actor.color = unit.color;
+    actor.tintStrength = unit.tintStrength;
+    actor.hueShift = unit.hueShift;
+    if (!enemy && unit.loadout) actor.loadout = unit.loadout;
     battle.now = battle.combatTime = time;
     advanceMove(time);
     const foreground = paintBackdrop(painter, enemy ? 'bridge' : 'forest');
@@ -714,11 +891,20 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
 }
 
 function moveCard(key, move, playMove, edit, remove, picker) {
+  const cls = inferSkillClassification(move);
+  const color = classificationColor('skill', cls, move.color);
   const icon = image(moveIcon(key, move));
-  const title = picker ?? el('span', 'move-name', move.name ?? key);
-  const play = button('\u25b6 Play', () => playMove(move, move.name ?? key), 'cue');
+  const trigger = () => playMove(move, move.name ?? key);
+  const iconBtn = button([icon], trigger, 'move-icon-btn');
+  iconBtn.setAttribute('aria-label', 'Play ' + (move.name ?? key));
+  const title = picker
+    ? el('div', 'move-picker-wrap', classDot(color, cls), picker)
+    : button([classDot(color, cls), el('span', 'move-name', move.name ?? key), el('span', 'class-tag', cls)], trigger, 'move-trigger');
+  const play = button('\u25b6 Play', trigger, 'cue');
   play.setAttribute('aria-label', 'Play ' + (move.name ?? key));
-  return el('div', 'move-row', icon, title, play, button('Edit', edit), ...(remove ? [remove] : []));
+  const rowEl = el('div', 'move-row', iconBtn, title, play, button('Edit', edit), ...(remove ? [remove] : []));
+  rowEl.style.setProperty('--row-cls', color);
+  return rowEl;
 }
 
 function heroesTab() {
@@ -781,13 +967,18 @@ function heroesTab() {
     return { name: pose, time: Math.min(offset, duration), phase: 0 };
   });
   const selectedSkill = heroPane === 'Skills' ? draft.ABILITIES[skillKey] : null;
+  if (queuedAutoPlay?.tab === 'Heroes & Skills' && draft.ABILITIES[queuedAutoPlay.key]) {
+    const moveToPlay = draft.ABILITIES[queuedAutoPlay.key];
+    queuedAutoPlay = null;
+    queueMicrotask(() => bench.playMove(moveToPlay, moveToPlay.name));
+  }
   const controls = toolbar(bench.viewChoices, field('Pose', select(pose, options(heroPoseNames), (value) => {
     pose = value; elapsed = 0; bench.cancelMove();
   })), bench.zoom.control, bench.canPlay);
   const selectHero = field('Preview hero', select(hero.id, heroes.map(({ id, name }) => [id, name]),
     (id) => { heroIndex = heroes.findIndex((h) => h.id === id); elapsed = 0; render(); }));
   const center = bench.zoom.attachStage(preview(() => selectedSkill?.name ?? hero.name,
-    () => selectedSkill ? hero.name + ' / ' + (selectedSkill.cost ? 'Soul Break' : 'Hero skill') :
+    () => selectedSkill ? hero.name + ' / ' + inferSkillClassification(selectedSkill) :
       hero.job + ' / ' + hero.row + ' row', bench.stage, controls,
     [bench.actionStatus, ...(selectedSkill ? [selectHero, button('\u25b6 Play Selected',
       () => bench.playMove(selectedSkill, selectedSkill.name), 'cue')] : [])], 'duel-preview'));
@@ -805,7 +996,12 @@ function heroesTab() {
   });
   const cards = equipped.map((key) => {
     const move = draft.ABILITIES[key];
-    return moveCard(key, move, bench.playMove, () => { heroPane = 'Skills'; skillKey = key; render(); },
+    return moveCard(key, move, bench.playMove, () => {
+      heroPane = 'Skills';
+      skillKey = key;
+      queuedAutoPlay = { tab: 'Heroes & Skills', key };
+      render();
+    },
       destructive('Unequip', 'Unequip Skill?', 'Remove ' + move.name + ' from ' + hero.name + '\u2019s loadout?', () => {
         const list = move.cost ? hero.souls : hero.skills;
         list.splice(list.indexOf(key), 1);
@@ -825,7 +1021,9 @@ function heroesTab() {
     render();
   });
   removeHero.disabled = heroes.length <= 1;
-  const fields = selectedSkill ? moveInspector(skillKey, selectedSkill, false, roster) : [
+  const fields = selectedSkill
+    ? moveInspector(skillKey, selectedSkill, false, roster, null, () => bench.playMove(selectedSkill, selectedSkill.name))
+    : [
     section('Identity', grid(textField(hero, 'name', 'Name'), textField(hero, 'job', 'Job')),
       folderField(hero, 'folder', roster.datalistId, roster.refresh), choice(hero, 'row', 'Row', options(['Front', 'Back']))),
     section('Combat stats', grid(numberField(hero, 'hp', 'HP', 1, 1000000),
@@ -852,27 +1050,41 @@ function monstersTab() {
   const selected = rig.clips[clip];
   bone = rig.layers.includes(bone) ? bone : rig.layers[0];
   const entries = Object.entries(templates).map(([key, unit], order) => ({ key, unit, order }));
+  const mobThumbPainters = new Map();
+  const paintMobThumb = (key, unit, art, painter) => {
+    const [width, height] = assets.mobs.manifest[unit.sprite].size;
+    const ratio = Math.min(1, 42 / Math.max(width, height));
+    painter.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    painter.ctx.clearRect(0, 0, art.width, art.height);
+    painter.ctx.translate(Math.round((48 - width * ratio) / 2), Math.round((48 - height * ratio) / 2));
+    painter.ctx.scale(ratio, ratio);
+    painter.drawMobRig(unit, { now: 0 }, 0, 0, { clip: { name: 'idle', time: 0 } });
+  };
   const roster = organizerRail({
     title: 'Monsters', sectionKey: 'Monsters', items: entries,
     getFolder: ({ unit }) => unit.folder,
     setFolder: ({ unit }, folder) => assignFolder(unit, folder),
-    getSearch: ({ key, unit }) => [key, unit.name, unit.level, unit.folder, ...unit.weak, ...unit.resist].filter(Boolean).join(' '),
+    getSearch: ({ key, unit }) => [key, unit.name, unit.level, unit.folder, inferMonsterClassification(unit), ...unit.weak, ...unit.resist].filter(Boolean).join(' '),
     extraFilter: {
-      label: 'Filter monsters by type', choices: [['all', 'All types'], ['boss', 'Bosses'], ['regular', 'Regular']],
-      match: ({ unit }, value) => Boolean(unit.boss) === (value === 'boss'),
+      label: 'Filter monsters by classification',
+      choices: [['all', 'All types'], ['boss', 'Bosses'], ['regular', 'Regular'],
+        ...Object.keys(MONSTER_CLASSIFICATIONS).map((c) => ['cls:' + c, c])],
+      match: ({ unit }, value) => value.startsWith('cls:')
+        ? inferMonsterClassification(unit) === value.slice(4)
+        : Boolean(unit.boss) === (value === 'boss'),
     },
     sortChoices: [['manual', 'Default order'], ['name', 'Name'], ['hp', 'HP']],
     compare: (mode, a, b) => mode === 'hp' ? b.unit.hp - a.unit.hp : byText(a.unit.name, b.unit.name),
+    onListRefresh: () => { mobThumbPainters.clear(); },
     renderRow: ({ key, unit }) => {
       const art = canvas(48, 48, unit.name);
       const painter = new Renderer(art, assets);
-      const [width, height] = assets.mobs.manifest[unit.sprite].size;
-      const ratio = Math.min(1, 42 / Math.max(width, height));
-      painter.ctx.translate(Math.round((48 - width * ratio) / 2), Math.round((48 - height * ratio) / 2));
-      painter.ctx.scale(ratio, ratio);
-      painter.drawMobRig(unit, { now: 0 }, 0, 0, { clip: { name: 'idle', time: 0 } });
-      return row(() => unit.name, () => [unit.level, format(unit.hp) + ' HP'].filter(Boolean).join(' / '),
-        art, key === mobId, restartPreview(() => { mobId = key; visible = {}; }));
+      paintMobThumb(key, unit, art, painter);
+      mobThumbPainters.set(key, () => paintMobThumb(key, unit, art, painter));
+      const cls = inferMonsterClassification(unit);
+      const color = classificationColor('monster', cls, unit.color);
+      return row(() => unit.name, () => [inferMonsterClassification(unit), unit.level, format(unit.hp) + ' HP'].filter(Boolean).join(' / '),
+        art, key === mobId, restartPreview(() => { mobId = key; visible = {}; }), color);
     },
   });
   const position = (time) => selected.loop && playing ? time % selected.duration : Math.min(time, selected.duration);
@@ -917,7 +1129,19 @@ function monstersTab() {
 
   const catalog = draft.ENEMY_MOVES;
   const moveChoices = Object.entries(catalog).map(([id, move]) => [id, move.name ?? id]);
-  const editMove = (key) => { skillKey = key; mobPane = 'Move FX'; elapsed = 0; render(); };
+  const editMove = (key) => {
+    skillKey = key;
+    mobPane = 'Move FX';
+    queuedAutoPlay = { tab: 'Monsters', key };
+    elapsed = 0;
+    render();
+  };
+  if (queuedAutoPlay?.tab === 'Monsters' && catalog[queuedAutoPlay.key]) {
+    const moveToPlay = catalog[queuedAutoPlay.key];
+    const playName = moveToPlay.name ?? queuedAutoPlay.key;
+    queuedAutoPlay = null;
+    queueMicrotask(() => bench.playMove(moveToPlay, playName));
+  }
   const aiCards = monster.ai.map((key, index) => {
     const moveSelect = select(key, moveChoices, (value) => { set(monster.ai, index, value); render(); });
     moveSelect.setAttribute('aria-label', 'AI move ' + (index + 1));
@@ -948,15 +1172,23 @@ function monstersTab() {
   });
   const moveId = Object.hasOwn(catalog, skillKey) ? skillKey : monster.ai[0];
   const panes = {
-    Stats: () => [section('Monster', textField(monster, 'name', 'Name'),
-      folderField(monster, 'folder', roster.datalistId, roster.refresh), unitStats(monster),
-      grid(numberField(monster, 'loot', 'Loot', 0, 999),
-        check('Boss', monster.boss, (value) => { set(monster, 'boss', value); render(); })),
-      input('Weaknesses', listText(monster.weak), (value) => set(monster, 'weak', parseList(value))),
-      input('Resistances', listText(monster.resist), (value) => set(monster, 'resist', parseList(value))))],
+    Stats: () => [
+      section('Monster', textField(monster, 'name', 'Name'),
+        folderField(monster, 'folder', roster.datalistId, roster.refresh), unitStats(monster),
+        grid(numberField(monster, 'loot', 'Loot', 0, 999),
+          check('Boss', monster.boss, (value) => { set(monster, 'boss', value); render(); })),
+        input('Weaknesses', listText(monster.weak), (value) => set(monster, 'weak', parseList(value))),
+        input('Resistances', listText(monster.resist), (value) => set(monster, 'resist', parseList(value)))),
+      classificationSection('monster', monster, {
+        onColorChange: () => {
+          mobThumbPainters.get(mobId)?.();
+          roster.refresh();
+        },
+      }),
+    ],
     'Move FX': () => [field('Move', select(moveId, moveChoices, editMove)),
       button('\u25b6 Play Selected', () => bench.playMove(catalog[moveId], catalog[moveId].name ?? moveId), 'cue'),
-      ...moveInspector(moveId, catalog[moveId], true, null, rig)],
+      ...moveInspector(moveId, catalog[moveId], true, null, rig, () => bench.playMove(catalog[moveId], catalog[moveId].name ?? moveId))],
     Rig: () => [section('Animation', numberField(selected, 'duration', 'Clip duration (s)', .05, 30, .01),
       check('Show bone pivots', showBones, (value) => { showBones = value; }),
       check('Show embers', showEmbers, (value) => { showEmbers = value; }),
@@ -969,7 +1201,7 @@ function monstersTab() {
     clip = value; elapsed = 0; render();
   })), bench.zoom.control, bench.canPlay);
   const previewNode = bench.zoom.attachStage(preview(() => monster.name,
-    () => monster.boss ? 'Boss' : (monster.level ?? 'Monster'),
+    () => [inferMonsterClassification(monster), monster.level].filter(Boolean).join(' / '),
     bench.stage, controls, [field('Timeline', timeline), stamp, field('Speed', speedRange), speedLabel, bench.actionStatus], 'duel-preview'));
   return workbench(roster.aside, el('div', 'center-column', previewNode, dock), inspector(nav, ...panes[mobPane]()));
 }
@@ -1004,16 +1236,29 @@ function skillRail(top) {
     title: 'Skills', sectionKey: 'Skills', top, items: entries,
     getFolder: ({ move }) => move.folder,
     setFolder: ({ move }, folder) => assignFolder(move, folder),
-    getSearch: ({ key, move }) => [key, move.name, move.label, move.folder, ...(move.elements ?? [])].filter(Boolean).join(' '),
+    getSearch: ({ key, move }) => [key, move.name, move.label, move.folder, inferSkillClassification(move), ...(move.elements ?? [])].filter(Boolean).join(' '),
     extraFilter: {
-      label: 'Filter skills by type', choices: [['all', 'All skills'], ['skill', 'Hero skills'], ['soul', 'Soul Breaks']],
-      match: ({ move }, value) => Boolean(move.cost) === (value === 'soul'),
+      label: 'Filter skills by classification',
+      choices: [['all', 'All skills'], ['skill', 'Hero skills'], ['soul', 'Soul Breaks'],
+        ...Object.keys(SKILL_CLASSIFICATIONS).map((c) => ['cls:' + c, c])],
+      match: ({ move }, value) => value.startsWith('cls:')
+        ? inferSkillClassification(move) === value.slice(4)
+        : Boolean(move.cost) === (value === 'soul'),
     },
     sortChoices: [['manual', 'Default order'], ['name', 'Name'], ['cast', 'Cast time']],
     compare: (mode, a, b) => mode === 'cast' ? a.move.cast - b.move.cast : byText(a.move.name, b.move.name),
-    renderRow: ({ key, move }) => row(() => move.name, () => move.cost ? move.cost + ' SB' :
-      (move.elements?.join(' / ') || moveKind(move)), image(moveIcon(key, move)), key === skillKey,
-    restartPreview(() => { skillKey = key; })),
+    renderRow: ({ key, move }) => {
+      const cls = inferSkillClassification(move);
+      const color = classificationColor('skill', cls, move.color);
+      return row(() => move.name, () => [inferSkillClassification(move), move.cost ? move.cost + ' SB' : (move.uses !== undefined ? move.uses + ' uses' : 'Unlimited')].join(' / '),
+        image(moveIcon(key, move)), key === skillKey,
+        () => {
+          skillKey = key;
+          queuedAutoPlay = { tab: 'Heroes & Skills', key };
+          elapsed = 0;
+          render();
+        }, color);
+    },
     add: el('div', 'toolbar rail-add', button('+ New Skill', () => createMove(false), 'add'),
       button('+ Soul Break', () => createMove(false, true), 'add')),
   });
@@ -1049,7 +1294,7 @@ function boundedValue(text, max) {
   return text.trim() && Number.isFinite(value) && value >= 0 && value <= max ? value : null;
 }
 
-function moveInspector(key, move, enemy, roster, rig) {
+function moveInspector(key, move, enemy, roster, rig, onPreview) {
   const soul = Boolean(move.cost);
   const basic = ['attack', 'defend'].includes(key);
   const kind = moveKind(move);
@@ -1113,6 +1358,10 @@ function moveInspector(key, move, enemy, roster, rig) {
       ...(roster ? [folderField(move, 'folder', roster.datalistId, roster.refresh)] : []),
       ...(!enemy && !basic ? [field('Category', select(soul ? 'soul' : 'skill',
         [['skill', 'Hero Skill'], ['soul', 'Soul Break']], changeCategory))] : [])),
+    classificationSection('skill', move, {
+      onColorChange: () => roster?.refresh(),
+      onPreview,
+    }),
     section('Combat', grid(kindField, targetField),
       grid(kind === 'heal' ? numberField(move, 'heal', 'Heal', 0, 100000) :
         numberField(move, 'power', 'Power', 0, 100000, .01, !['damage', 'magic'].includes(kind)),
@@ -1432,7 +1681,9 @@ function roundsTab() {
   function refreshPalette() {
     palette.replaceChildren(...Object.entries(templates).filter(([, mob]) =>
       mob.name.toLowerCase().includes(paletteQuery.trim().toLowerCase())).map(([key, mob]) => {
-      const entry = button(mob.name, () => addEnemy(key));
+      const cls = inferMonsterClassification(mob);
+      const color = classificationColor('monster', cls, mob.color);
+      const entry = button([classDot(color, cls), mob.name], () => addEnemy(key), 'palette-chip');
       entry.disabled = round.enemies.length >= 12;
       return entry.disabled ? entry : dragSource(entry, 'monster-palette', key);
     }));

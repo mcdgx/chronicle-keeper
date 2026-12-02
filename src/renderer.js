@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { HERO_CLIP_DURATIONS, renderHeroPixelFx } from './hero-pixelfx.js';
+import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js';
 
 const AOE_MOOD = {
   'eclipse-cataclysm': { tint: [0.46, 0.14, 0.44], dimBoost: 0.42, side: 'enemy' },
@@ -27,6 +27,7 @@ const ACCELERATION = {
   'blaze-burst': 2, 'volt-surge': 2, 'glacier-spike': 2, 'tempest-cyclone': 2, 'quake-pillar': 2,
   'radiant-lance': 2, 'umbral-rend': 2, 'verdant-grace': 2, 'tidal-surge': 2,
   'earthsplitter': 2,
+  'triple-slash-fx': 2,
   'hit-fire-1': 2, 'hit-fire-2': 2, 'hit-fire-3': 2,
   'hit-lightning-1': 2, 'hit-lightning-2': 2, 'hit-lightning-3': 2,
   'hit-frost-1': 2, 'hit-frost-2': 2, 'hit-frost-3': 2,
@@ -85,6 +86,7 @@ const FX_BLOOM = {
   'blossom-canopy':    { rgb: [0.98, 0.54, 0.78], bloom: 0.84, floor: 0.50, radius: 0.34, peak: 0.58, flare: 0.42, yOff: -32 },
   'moonlit-rain':      { rgb: [0.36, 0.92, 0.86], bloom: 0.86, floor: 0.52, radius: 0.34, peak: 0.55, flare: 0.44, yOff: -32 },
   'earthsplitter':     { rgb: [0.18, 0.94, 0.84], bloom: 0.96, floor: 0.66, radius: 0.42, peak: 0.72, flare: 0.74, yOff: -32 },
+  'triple-slash-fx':   { rgb: [0.58, 0.84, 1.00], bloom: 0.90, floor: 0.52, radius: 0.30, peak: 0.62, flare: 0.60, yOff: -26 },
   // 27 Randomized On-Hit & On-Heal Bursts
   'hit-fire-1':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
   'hit-fire-2':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
@@ -122,6 +124,114 @@ const hexToRgb = (hex) => {
   const v = parseInt(s.length === 3 ? s.replace(/(.)/g, '$1$1') : s.slice(0, 6), 16);
   return [(v >> 16) & 255, (v >> 8) & 255, v & 255];
 };
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, s, l];
+}
+
+function hslToRgb(h, s, l) {
+  if (s === 0) {
+    const v = Math.round(l * 255);
+    return [v, v, v];
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const hue2rgb = (t) => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1 / 6) return p + (q - p) * 6 * t;
+    if (t < 1 / 2) return q;
+    if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+    return p;
+  };
+  return [
+    Math.round(hue2rgb(h + 1 / 3) * 255),
+    Math.round(hue2rgb(h) * 255),
+    Math.round(hue2rgb(h - 1 / 3) * 255),
+  ];
+}
+
+function colorizeRegion(renderer, slot, source, sx, sy, sw, sh, {
+  color, tintStrength = 0, hueShift = 0, preserveDarkOutline = false, preserveHotCore = false,
+}) {
+  if (!sw || !sh) return null;
+  let c = renderer[slot];
+  if (!c) {
+    c = document.createElement('canvas');
+    renderer[slot] = c;
+    renderer[slot + 'Ctx'] = c.getContext('2d', { willReadFrequently: true });
+  }
+  if (c.width !== sw || c.height !== sh) {
+    c.width = sw;
+    c.height = sh;
+  }
+  const g = renderer[slot + 'Ctx'];
+  g.imageSmoothingEnabled = false;
+  g.clearRect(0, 0, sw, sh);
+  g.drawImage(source, sx, sy, sw, sh, 0, 0, sw, sh);
+  const imgData = g.getImageData(0, 0, sw, sh);
+  const d = imgData.data;
+  const strength = clamp(tintStrength ?? 0, 0, 1);
+  const hasTint = Boolean(color) && strength > 0.005;
+  const hasHue = Math.abs(hueShift ?? 0) >= 1;
+  const [tr, tg, tb] = hasTint ? hexToRgb(color) : [255, 255, 255];
+  const [th, ts] = hasTint ? rgbToHsl(tr, tg, tb) : [0, 0];
+  const hueDelta = ((hueShift ?? 0) / 360) % 1;
+
+  for (let i = 0; i < d.length; i += 4) {
+    const a = d[i + 3];
+    if (a < 8) continue;
+    let r = d[i], gr = d[i + 1], b = d[i + 2];
+    if (preserveDarkOutline && Math.max(r, gr, b) < 34) continue;
+    if (preserveHotCore && Math.min(r, gr, b) > 236) continue;
+    if (hasHue) {
+      const [h, s, l] = rgbToHsl(r, gr, b);
+      if (s > 0.04) {
+        [r, gr, b] = hslToRgb((h + hueDelta + 1) % 1, s, l);
+      }
+    }
+    if (hasTint) {
+      const [, s, l] = rgbToHsl(r, gr, b);
+      const targetSat = preserveHotCore ? Math.max(ts, s) : Math.min(1, ts * 0.72 + s * 0.45);
+      const [cr, cg, cb] = hslToRgb(th, targetSat, l);
+      r = Math.round(r + (cr - r) * strength);
+      gr = Math.round(gr + (cg - gr) * strength);
+      b = Math.round(b + (cb - b) * strength);
+    }
+    d[i] = r;
+    d[i + 1] = gr;
+    d[i + 2] = b;
+  }
+  g.putImageData(imgData, 0, 0);
+  return c;
+}
+
+function tintBloomColor(baseBloom, color, tintStrength = 0, hueShift = 0) {
+  const strength = clamp(tintStrength ?? 0, 0, 1);
+  const hasTint = Boolean(color) && strength > 0.005;
+  const hasHue = Math.abs(hueShift ?? 0) >= 1;
+  if (!hasTint && !hasHue) return baseBloom;
+  let [r, g, b] = baseBloom.rgb.map((v) => Math.round(clamp(v, 0, 1) * 255));
+  if (hasHue) {
+    const [h, s, l] = rgbToHsl(r, g, b);
+    [r, g, b] = hslToRgb((h + (hueShift / 360) + 1) % 1, s, l);
+  }
+  if (hasTint) {
+    const [tr, tg, tb] = hexToRgb(color);
+    r = Math.round(r + (tr - r) * strength);
+    g = Math.round(g + (tg - g) * strength);
+    b = Math.round(b + (tb - b) * strength);
+  }
+  return { ...baseBloom, rgb: [r / 255, g / 255, b / 255] };
+}
 const PALETTE = {
   hp: ['#36b2f8', '#a6eaff'], atb: ['#f29b34', '#ffd876'],
   cast: ['#a674fa', '#e6d2ff'], ready: ['#e6efff', '#fff'],
@@ -517,8 +627,9 @@ export class Renderer {
     };
     const main = Math.max(...this.effectSheets(action.effect).map(durOf));
     const extra = action.extra ? .17 + durOf(action.extra) : 0;
+    const clipDur = action.clip && HERO_CLIP_DURATIONS[action.clip] ? HERO_CLIP_DURATIONS[action.clip] * GAME_TIME_SCALE : 0;
     const delay = action.effectDelay ?? action.delay ?? 0;
-    const base = Math.max(main, extra);
+    const base = Math.max(main, extra, clipDur);
     return base > 0 ? base + delay : 0;
   }
 
@@ -572,12 +683,16 @@ export class Renderer {
         y: ty - midY + (event.oy ?? 0),
         flip: Boolean(event.flip),
         start: now,
+        color: event.color,
+        tintStrength: event.tintStrength ?? 0,
+        hueShift: event.hueShift ?? 0,
       });
       return;
     }
     if (event.type !== 'effect') return;
 
-    const { actor, targets, effect, extra, group, delay = 0 } = event;
+    const { actor, targets, effect, extra, group, delay = 0, color, tintStrength = 0, hueShift = 0 } = event;
+    const fxTint = { color, tintStrength, hueShift };
     if (AOE_SPELLS.has(effect)) {
       const mood = AOE_MOOD[effect];
       const [x, y] = AOE_ANCHORS[mood.side];
@@ -586,7 +701,7 @@ export class Renderer {
       const primary = front && sheets[front].duration >= sheets[first].duration ? front : first;
       const pushLayer = (name, layer) => this.effects.push({
         name, baseName: effect, layer, x, y, flip: false, start: now + delay,
-        waveTimes: event.waveTimes, mood, primary: name === primary,
+        waveTimes: event.waveTimes, mood, primary: name === primary, ...fxTint,
       });
       if (front) {
         pushLayer(first, 'back');
@@ -598,7 +713,7 @@ export class Renderer {
     }
 
     const push = (name, x, y, d = 0, flip = false, waveTimes) =>
-      this.effects.push({ name, x, y, flip, start: now + d, waveTimes });
+      this.effects.push({ name, x, y, flip, start: now + d, waveTimes, ...fxTint });
     if (group) {
       if (effect === 'earthsplitter') {
         // Full right half-screen sweep: 320px wide from Moss Golem's buried sword slam (x~176) to far right edge (x~496)
@@ -624,6 +739,7 @@ export class Renderer {
         'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
         'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
         'quake-pillar', 'radiant-lance', 'umbral-rend', 'verdant-grace', 'tidal-surge',
+        'triple-slash-fx',
       ]);
       push(effect, tx + (slash ? (flip ? shift : -shift) : 0),
         ty - (groundOrigin.has(effect) ? 0 : 11), 0, flip, event.waveTimes);
@@ -750,7 +866,10 @@ export class Renderer {
       return { name: 'ko', time: koElapsed, phase: 0 };
     }
     if (battle.mode === 'victory') {
-      return { name: 'victory', time: now * realScale, phase: ((unit.x * 0.011) % 1 + 1) % 1 };
+      const vicElapsed = battle.victoryAt != null && battle.victoryAt >= 0
+        ? Math.max(0, (now - battle.victoryAt) * realScale)
+        : now * realScale;
+      return { name: 'victory', time: vicElapsed, phase: ((unit.x * 0.011) % 1 + 1) % 1 };
     }
     const sinceHit = now - unit.hitAt;
     const hurtWindowBattle = HERO_CLIP_DURATIONS.hurt * GAME_TIME_SCALE;
@@ -759,9 +878,10 @@ export class Renderer {
       return { name: 'hurt', time: sinceHit * realScale, phase: 0 };
     }
     const sinceAct = now - unit.actAt;
-    const atkDurBattle = HERO_CLIP_DURATIONS.attack * GAME_TIME_SCALE;
-    if (sinceAct >= 0 && sinceAct < atkDurBattle) {
-      return { name: 'attack', time: sinceAct * realScale, phase: 0 };
+    const actClipName = unit.actClip && HERO_CLIP_DURATIONS[unit.actClip] ? unit.actClip : 'attack';
+    const actDurBattle = HERO_CLIP_DURATIONS[actClipName] * GAME_TIME_SCALE;
+    if (sinceAct >= 0 && sinceAct < actDurBattle) {
+      return { name: actClipName, time: sinceAct * realScale, phase: 0 };
     }
     if (unit.cast) {
       return { name: 'cast', time: now * realScale, phase: ((unit.x * 0.009) % 1 + 1) % 1 };
@@ -773,6 +893,83 @@ export class Renderer {
       return { name: 'kneel', time: now * realScale, phase: ((unit.x * 0.015) % 1 + 1) % 1 };
     }
     return { name: 'idle', time: now * realScale, phase: ((unit.x * 0.013) % 1 + 1) % 1 };
+  }
+
+  sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
+    if (unit.actClip !== 'triple_slash') return null;
+    const dur = HERO_CLIP_DURATIONS.triple_slash;
+    if (realT < 0 || realT >= dur) return null;
+    const target = battle.enemies.find((e) => e.id === unit.actTargetId) ?? battle.enemies[0];
+    const [tx, ty] = target ? this.unitPos(target, battle) : [ux - 140, uy];
+    const strikeX = tx + (target?.boss ? 72 : 54);
+    const strikeY = ty;
+    const u = clamp(realT / dur, 0, 1);
+    const smooth = (a, b, x) => {
+      const k = clamp((x - a) / (b - a), 0, 1);
+      return k * k * (3 - 2 * k);
+    };
+    let x = ux, y = uy, jumpY = 0;
+    if (u < 0.14) {
+      const k = 1 - Math.pow(1 - smooth(0.0, 0.14, u), 2.2);
+      x = ux + (strikeX - ux) * k;
+      y = uy + (strikeY - uy) * k;
+    } else if (u < 0.47) {
+      const step1 = smooth(0.14, 0.195, u) * 3;
+      const step2 = u > 0.31 ? smooth(0.31, 0.365, u) * 8 : 0;
+      x = strikeX - step1 - step2;
+      y = strikeY;
+    } else if (u < 0.61) {
+      const lt = clamp((u - 0.47) / 0.14, 0, 1);
+      jumpY = -Math.sin(lt * Math.PI) * 10.5;
+      x = strikeX - 11 + (lt < 0.5 ? lt * 8 : (1 - lt) * 8) - (lt > 0.5 ? clamp((lt - 0.5) / 0.5, 0, 1) * 7 : 0);
+      y = strikeY;
+    } else if (u < 0.77) {
+      x = strikeX - 18;
+      y = strikeY;
+    } else if (u < 0.94) {
+      const rt = clamp((u - 0.77) / 0.17, 0, 1);
+      const easeR = smooth(0, 1, rt);
+      x = (strikeX - 18) + (ux - (strikeX - 18)) * easeR;
+      y = strikeY + (uy - strikeY) * easeR;
+      jumpY = -Math.sin(rt * Math.PI) * 7.5;
+    }
+    return { x, y, jumpY, ghost: (realT > 0.03 && realT < 0.30) || (realT > 1.52 && realT < 1.88) };
+  }
+
+  drawHeroAfterimages(unit, battle, ux, uy, realT, depthShift) {
+    const heroRig = this.assets.heroRig;
+    if (!heroRig?.parts) return;
+    const isDash = realT < 0.5;
+    const offsets = isDash ? [0.06, 0.035] : [0.055, 0.028];
+    const rgb = getHeroWeaponGlowRGB(unit);
+    if (!this._heroGhostC) {
+      this._heroGhostC = document.createElement('canvas');
+      this._heroGhostC.width = 124;
+      this._heroGhostC.height = 80;
+      this._heroGhostG = this._heroGhostC.getContext('2d');
+    }
+    const gc = this._heroGhostC, gg = this._heroGhostG;
+    for (let i = 0; i < offsets.length; i++) {
+      const gt = Math.max(0, realT - offsets[i]);
+      const gloc = this.sampleHeroSkillLocomotion(unit, battle, ux, uy, gt);
+      if (!gloc) continue;
+      const gRes = renderHeroPixelFx({
+        renderer: this, rigParts: heroRig.parts, unit,
+        clipName: unit.actClip, clipTime: gt, wallTime: gt, phaseShift: 0, fxOn: false,
+      });
+      gg.clearRect(0, 0, gc.width, gc.height);
+      gg.globalCompositeOperation = 'source-over';
+      gg.drawImage(gRes.colorCanvas, 0, 0);
+      gg.globalCompositeOperation = 'source-atop';
+      gg.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
+      gg.fillRect(0, 0, gc.width, gc.height);
+      gg.globalCompositeOperation = 'source-over';
+      this.ctx.save();
+      this.ctx.globalAlpha = i === 0 ? 0.22 : 0.36;
+      this.ctx.imageSmoothingEnabled = false;
+      this.ctx.drawImage(gc, Math.round(gloc.x + depthShift - gRes.pivotX), Math.round(gloc.y + gloc.jumpY - gRes.footY));
+      this.ctx.restore();
+    }
   }
 
   drawHeroRig(unit, battle, x, y, clip, motion = true) {
@@ -1066,16 +1263,33 @@ export class Renderer {
 
     const drawX = Math.round(left - RIG_PAD);
     const drawY = Math.round(top - RIG_PAD);
+    const tintMob = (Boolean(unit.color) && (unit.tintStrength ?? 0) > 0.005) || Math.abs(unit.hueShift ?? 0) >= 1;
+    const finalPose = tintMob
+      ? colorizeRegion(this, '_mobTintCanvas', poseCanvas, 0, 0, poseCanvas.width, poseCanvas.height, {
+        color: unit.color,
+        tintStrength: unit.tintStrength ?? 0,
+        hueShift: unit.hueShift ?? 0,
+        preserveDarkOutline: true,
+      }) ?? poseCanvas
+      : poseCanvas;
+    const finalLight = (tintMob && lightCanvas)
+      ? colorizeRegion(this, '_mobGlowTintCanvas', lightCanvas, 0, 0, lightCanvas.width, lightCanvas.height, {
+        color: unit.color,
+        tintStrength: unit.tintStrength ?? 0,
+        hueShift: unit.hueShift ?? 0,
+        preserveHotCore: true,
+      }) ?? lightCanvas
+      : lightCanvas;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(poseCanvas, drawX, drawY);
-    if (lightCanvas && !deferGlow) {
+    ctx.drawImage(finalPose, drawX, drawY);
+    if (finalLight && !deferGlow) {
       ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(lightCanvas, drawX, drawY);
+      ctx.drawImage(finalLight, drawX, drawY);
     }
     ctx.restore();
     if (deferGlow) {
-      this.pendingMobGlow = lightCanvas ? { canvas: lightCanvas, x: drawX, y: drawY } : null;
+      this.pendingMobGlow = finalLight ? { canvas: finalLight, x: drawX, y: drawY } : null;
     }
     // Live rising PixelFX-style crisp pixel embers spawned directly from bone-tracked weapon/core points!
     if (unit.hp > 0 && cfg.embers?.length && (embers ?? !this.reduceMotion.matches)) {
@@ -1497,9 +1711,12 @@ export class Renderer {
       const rattle = Math.sin(sinceHit * 64) * Math.exp(-sinceHit * 14) * (unit.hitHeavy ? 1.8 : 0.9);
       recoil = hDir * push + rattle;
     }
-    // Crisp anticipation pull-back -> explosive snap lunge -> firm follow-through
+    const [ux, uy] = this.unitPos(unit, battle);
+    const skillRealT = hero && motion && alive && unit.actClip && sinceAct >= 0 ? sinceAct * (1 / GAME_TIME_SCALE) : -1;
+    const skillLoc = skillRealT >= 0 ? this.sampleHeroSkillLocomotion(unit, battle, ux, uy, skillRealT) : null;
+    // Crisp anticipation pull-back -> explosive snap lunge -> firm follow-through (skipped during full custom skill choreography)
     let attack = 0;
-    if (motion && sinceAct >= 0 && sinceAct < .34) {
+    if (!skillLoc && motion && sinceAct >= 0 && sinceAct < .34) {
       const u = sinceAct / .34;
       const reach = useHeroRig ? (unit.jumped ? -18 : -5) : hero ? (unit.jumped ? -24 : -13) : 9;
       if (u < 0.16) attack = -reach * 0.22 * (u / 0.16);
@@ -1511,12 +1728,15 @@ export class Renderer {
         attack = reach * (1 - t * t * (3 - 2 * t));
       }
     }
-    const [ux, uy] = this.unitPos(unit, battle);
     const bob = motion && alive && !(useHeroRig || useDoll || useMobRig) ? Math.round(Math.sin(now * 3.5 + ux)) : 0;
     const hd = this.usesHd2d(battle);
-    const depthShift = hd && this.hd2d ? this.hd2d.spriteShift(uy) : 0;
-    const x = Math.round(ux + depthShift + step + recoil + attack);
-    const y = uy + bob - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0);
+    const groundY = skillLoc ? skillLoc.y : uy;
+    const depthShift = hd && this.hd2d ? this.hd2d.spriteShift(groundY) : 0;
+    const x = skillLoc ? Math.round(skillLoc.x + depthShift) : Math.round(ux + depthShift + step + recoil + attack);
+    const y = skillLoc ? Math.round(skillLoc.y + skillLoc.jumpY) : (uy + bob - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0));
+    if (skillLoc?.ghost && useHeroRig) {
+      this.drawHeroAfterimages(unit, battle, ux, uy, skillRealT, depthShift);
+    }
     const heroRigH = useHeroRig ? (this.assets.heroRig.manifest.heroHeights?.[unit.id] ?? 50) : null;
     const mobSize = useMobRig ? this.assets.mobs.manifest[unit.sprite].size : null;
     const width = useHeroRig ? 48 : useDoll ? 36 : mobSize ? mobSize[0] : image.width;
@@ -1673,16 +1893,16 @@ export class Renderer {
     const shadowAlpha = koDissolve > 0
       ? (unit.boss ? Math.max(0, 1 - Math.max(0, koDissolve - 0.10) / 0.45) : Math.max(0, 1 - koDissolve * 1.45))
       : actorAlpha;
-    this.drawCastShadow(drawX, uy, Math.max(0, uy - drawY), height, footOffset, light, shadowAlpha, hd, width);
+    this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, footOffset, light, shadowAlpha, hd, width);
 
     // 2) Black-preserving multiply + soft-light character lighting + crisp specular hit-flash / KO dissolve
     let finalSprite = this.actorBuf;
     const lightW = useHeroRig ? 86 : width;
     const lightH = useHeroRig ? 74 : height;
     const koOpts = koDissolve > 0 ? { boss: Boolean(unit.boss), stage: battle.stage } : null;
-    if (hd) finalSprite = this.applyActorLighting(drawX, uy, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
+    if (hd) finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
     else if (koDissolve > 0) {
-      finalSprite = this.applyActorLighting(drawX, uy, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
+      finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
     } else if (hitFlashSpec || hitFlash) {
       this.actorCtx.save();
       this.actorCtx.globalCompositeOperation = 'source-atop';
@@ -1948,11 +2168,22 @@ export class Renderer {
       if (!frame) return false;
       const [px, py] = sheet.pivot;
       const drawX = effect.x + (!effect.mood && hd && this.hd2d ? this.hd2d.spriteShift(effect.y) : 0);
+      const hasTint = (Boolean(effect.color) && (effect.tintStrength ?? 0) > 0.005) || Math.abs(effect.hueShift ?? 0) >= 1;
+      const tinted = hasTint
+        ? colorizeRegion(this, '_fxTintCanvas', sheet.image, frame.x, frame.y, frame.w, frame.h, {
+          color: effect.color,
+          tintStrength: effect.tintStrength ?? 0,
+          hueShift: effect.hueShift ?? 0,
+          preserveHotCore: true,
+        })
+        : null;
       ctx.save();
       ctx.translate(Math.round(drawX), Math.round(effect.y));
       if (effect.flip) ctx.scale(-1, 1);
-      ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, -px, -py, frame.w, frame.h);
+      if (tinted) ctx.drawImage(tinted, -px, -py);
+      else ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, -px, -py, frame.w, frame.h);
       ctx.restore();
+      const baseBloom = FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM;
       active.push({
         sheet,
         frame,
@@ -1964,7 +2195,7 @@ export class Renderer {
         waveTimes: effect.waveTimes,
         area: Boolean(effect.mood),
         primary: effect.primary ?? true,
-        bloom: FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM,
+        bloom: tintBloomColor(baseBloom, effect.color, effect.tintStrength, effect.hueShift),
       });
       return true;
     });

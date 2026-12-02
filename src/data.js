@@ -221,6 +221,16 @@ export let ABILITIES = {
     waveWeights: [.28, .32, .40],
     hitFx: ['hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3'],
   },
+  // Reusable Soul Arts (hero-agnostic & gear-agnostic motion + synced slash FX)
+  triple_slash: {
+    name: 'Triple Slash', label: 'Triple Slash', folder: 'Soul Arts',
+    uses: 6, cast: .55, power: 2.35, target: 'enemy',
+    elements: [], effect: 'triple-slash-fx', sound: 'slash',
+    clip: 'triple_slash',
+    waveTimes: [0.33, 0.66, 1.12],
+    waveWeights: [0.26, 0.29, 0.45],
+    shakes: [[0.33, 1.5], [0.66, 2.2], [1.12, 3.4]],
+  },
 };
 
 export const DOLL_CATALOG = {
@@ -267,7 +277,7 @@ const ORIGINAL_HERO_SKILLS = new Set([
   'armor_break', 'aegis_guard', 'blizzara', 'thundara',
   'frost_jump', 'power_break', 'curaga', 'haste',
 ]);
-const FOLDER_ORDER = { AoE: 0, Medium: 1, Weapon: 2, 'Low-Level': 3 };
+const FOLDER_ORDER = { 'Soul Arts': 0, AoE: 1, Medium: 2, Weapon: 3, 'Low-Level': 4 };
 const sharedNewSkills = Object.keys(ABILITIES)
   .filter((key) => !['attack', 'defend'].includes(key) && !ABILITIES[key].cost && !ORIGINAL_HERO_SKILLS.has(key))
   .sort((a, b) => (FOLDER_ORDER[ABILITIES[a].folder] ?? 9) - (FOLDER_ORDER[ABILITIES[b].folder] ?? 9));
@@ -526,6 +536,7 @@ export const VFX = [
   'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
   'quake-pillar', 'radiant-lance', 'umbral-rend', 'verdant-grace', 'tidal-surge',
   ...LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']),
+  'triple-slash-fx',
   'earthsplitter',
   'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
   'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3',
@@ -556,6 +567,69 @@ export const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite
 export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard'];
 export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis'];
 export const moveKind = (move) => move.kind ?? (move.magic ? 'magic' : 'damage');
+
+export const SKILL_CLASSIFICATIONS = {
+  Fire: '#f06a38',
+  Ice: '#4fc3f7',
+  Lightning: '#f4c842',
+  Wind: '#3dd697',
+  Earth: '#d19a52',
+  Light: '#ffe27a',
+  Dark: '#a970ff',
+  Water: '#39b4f0',
+  Healing: '#4be08a',
+  Support: '#7fa6ff',
+  Physical: '#c9d2e3',
+  'Soul Break': '#e4c17a',
+  Boss: '#f25c6b',
+};
+
+export const MONSTER_CLASSIFICATIONS = {
+  Woodland: '#52c47a',
+  Beast: '#d98c4a',
+  Slime: '#4bd49c',
+  Construct: '#68c8c0',
+  Fiend: '#e85d4a',
+  Undead: '#a478f0',
+  Sentinel: '#8aa6cc',
+  Elite: '#e4b856',
+  Boss: '#f25c6b',
+};
+
+const HEX_COLOR_RE = /^#[0-9a-f]{6}$/i;
+export const isHexColor = (value) => typeof value === 'string' && HEX_COLOR_RE.test(value);
+
+export function inferSkillClassification(move) {
+  if (move?.classification) return move.classification;
+  if (move?.cost) return 'Soul Break';
+  const el = move?.elements?.[0];
+  if (el && Object.hasOwn(SKILL_CLASSIFICATIONS, el)) return el;
+  const kind = moveKind(move ?? {});
+  if (kind === 'heal') return 'Healing';
+  if (kind === 'buff' || kind === 'guard') return 'Support';
+  if (move?.party) return 'Boss';
+  return 'Physical';
+}
+
+export function inferMonsterClassification(monster) {
+  if (monster?.classification) return monster.classification;
+  if (monster?.boss) return 'Boss';
+  const s = String(monster?.sprite ?? '');
+  if (s.includes('slime')) return 'Slime';
+  if (s.includes('wraith')) return 'Undead';
+  if (s.includes('golem') || s.includes('mimic')) return 'Construct';
+  if (s.includes('sentinel')) return 'Sentinel';
+  if (s.includes('imp') || s.includes('hound')) return 'Fiend';
+  if (s.includes('wolf') || s.includes('bat') || s.includes('toad') || s.includes('snail') || s.includes('mantis') || s.includes('tortoise')) return 'Beast';
+  return 'Woodland';
+}
+
+export function classificationColor(type, classification, customColor) {
+  if (isHexColor(customColor)) return customColor;
+  const map = type === 'monster' ? MONSTER_CLASSIFICATIONS : SKILL_CLASSIFICATIONS;
+  return map[classification] ?? '#c9d2e3';
+}
+
 export let GEAR_FOLDERS = {};
 let FOLDERS = {};
 let STUDIO_REMOVED = {};
@@ -821,16 +895,20 @@ function checkMove(key, move, enemy) {
     optional(move.waveWeights, (v) => Array.isArray(v) && v.length <= 20 && v.every((w) => inRange(w, 0, 10))) &&
     optional(move.shakes, (v) => Array.isArray(v) && v.length <= 20 && v.every((s) => Array.isArray(s) && s.length === 2 && inRange(s[0], 0, 15) && inRange(s[1], 0, 12))) &&
     optional(move.sound, (v) => SOUND_CUES.includes(v)) && optional(move.icon, (v) => ICONS.includes(v)) &&
-    optional(move.clip, (v) => enemy && words(v, 48)) && optional(move.effectDelay, (v) => inRange(v, 0, 5)) &&
+    optional(move.clip, (v) => words(v, 48)) && optional(move.effectDelay, (v) => inRange(v, 0, 5)) &&
     optional(move.jump, (v) => typeof v === 'boolean') && optional(move.magic, (v) => typeof v === 'boolean') &&
-    optional(move.party, (v) => typeof v === 'boolean') && optional(move.folder, (v) => words(v, 48)),
+    optional(move.party, (v) => typeof v === 'boolean') && optional(move.folder, (v) => words(v, 48)) &&
+    optional(move.classification, (v) => words(v, 32)) && optional(move.color, isHexColor) &&
+    optional(move.tintStrength, (v) => inRange(v, 0, 1)) && optional(move.hueShift, (v) => inRange(v, -180, 180)),
   label + ' has an invalid name, effect, target or value.');
 }
 
 function checkUnit(unit) {
   return isRecord(unit) && name(unit.name) && whole(unit.hp, 1, 1000000) &&
     inRange(unit.def, 0, 1) && inRange(unit.res, 0, 1) && inRange(unit.rate, .05, 10) &&
-    optional(unit.folder, (v) => words(v, 48));
+    optional(unit.folder, (v) => words(v, 48)) &&
+    optional(unit.classification, (v) => words(v, 32)) && optional(unit.color, isHexColor) &&
+    optional(unit.tintStrength, (v) => inRange(v, 0, 1)) && optional(unit.hueShift, (v) => inRange(v, -180, 180));
 }
 
 export function validateGameData(overrides = {}) {
