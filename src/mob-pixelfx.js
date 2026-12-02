@@ -220,66 +220,6 @@ function blitMossPart(color, light, cw, ch, pad, epx, mat, opts = {}) {
   const [a, b, c, d, tx0, ty0] = mat;
   const tx = tx0 + pad + offX;
   const ty = ty0 + pad + offY;
-
-  // Lossless 1:1 raw pixel-copy fast path (zero EPX resampling / zero geometric ripple)
-  if (!capeWave && Math.abs(a - 1) < 0.015 && Math.abs(b) < 0.015 && Math.abs(c) < 0.015 && Math.abs(d - 1) < 0.015) {
-    const ix = Math.round(tx);
-    const iy = Math.round(ty);
-    const { w: pw, h: ph, raw, x0, y0, x1, y1, cyanMask } = epx;
-    const py0 = Math.max(y0, -iy);
-    const py1 = Math.min(y1, Math.min(maxClipY, ch - 1) - iy);
-    const px0 = Math.max(x0, -ix);
-    const px1 = Math.min(x1, cw - 1 - ix);
-    for (let ly = py0; ly <= py1; ly++) {
-      const sy = ly + iy;
-      const sRow = ly * pw;
-      const dRow = sy * cw;
-      for (let lx = px0; lx <= px1; lx++) {
-        const col = raw[sRow + lx];
-        if ((col >>> 24) < 128) continue;
-        const sx = lx + ix;
-        const isCyan = cyanMask[sRow + lx] === 1;
-        let r = col & 255;
-        let g = (col >>> 8) & 255;
-        let bl = (col >>> 16) & 255;
-
-        if (glint) {
-          const bu = ((lx - 36) * 70 + (ly - 72) * 32) / (70 * 70 + 32 * 32);
-          if (bu >= 0 && bu <= 1.05) {
-            const dGlint = Math.abs(bu - glint.u);
-            if (dGlint < glint.width) {
-              const gk = 1 - dGlint / glint.width;
-              const boost = gk * gk * glint.boost * (isCyan ? 1.45 : 0.34);
-              r = Math.min(255, r + boost * 135) | 0;
-              g = Math.min(255, g + boost * 220) | 0;
-              bl = Math.min(255, bl + boost * 210) | 0;
-              if (boost > 0.32 && light) {
-                addLight(light, cw, ch, sx, sy, 85, 250, 230, boost * (isCyan ? 0.42 : 0.22));
-              }
-            }
-          }
-        }
-
-        if (isCyan && runePulse > 0) {
-          r = Math.min(255, r + runePulse * 145) | 0;
-          g = Math.min(255, g + runePulse * 90) | 0;
-          bl = Math.min(255, bl + runePulse * 95) | 0;
-        }
-        if (isCyan && emissiveLight > 0 && light) {
-          addLight(light, cw, ch, sx, sy, 60, 245, 220, emissiveLight);
-        }
-        if (flash > 0.01) {
-          r = lerp(r, 255, flash) | 0;
-          g = lerp(g, 255, flash) | 0;
-          bl = lerp(bl, 255, flash) | 0;
-        }
-
-        color[dRow + sx] = 0xff000000 | (bl << 16) | (g << 8) | r;
-      }
-    }
-    return;
-  }
-
   const det = a * d - b * c;
   if (Math.abs(det) < 1e-6) return;
   const invDet = 1 / det;
@@ -514,8 +454,28 @@ export function renderMobPixelFx({
     }
   }
 
-  // 2) Cape wave disabled to keep pixel art 100% lossless (no sinusoidal UV pixel ripple)
-  const capeWave = null;
+  // 2) Cape wind-wave parameters (anchored cleanly at shoulders)
+  const capeWave = fxOn
+    ? isCharge
+      ? { phase: wallTime * 11.5, amp: 2.75, gustX: -2.4, gustY: -1.1 }
+      : isSpecial
+        ? {
+            phase: wallTime * 13.5,
+            amp: 2.0 + 2.4 * smooth(0.28, 0.58, u) * (1 - smooth(0.78, 1, u)),
+            gustX: u > 0.45 && u < 0.78 ? -3.8 * Math.sin(seg(u, 0.45, 0.78) * Math.PI) : 1.1 * Math.sin(u * Math.PI),
+            gustY: u > 0.45 && u < 0.78 ? -1.8 * Math.sin(seg(u, 0.45, 0.78) * Math.PI) : 0,
+          }
+        : isAttack
+          ? {
+              phase: wallTime * 13.0,
+              amp: 2.2 + 1.8 * smooth(0.25, 0.55, u) * (1 - smooth(0.7, 1, u)),
+              gustX: u > 0.34 && u < 0.7 ? -3.0 * Math.sin(seg(u, 0.34, 0.7) * Math.PI) : 0.8 * Math.sin(u * Math.PI),
+              gustY: u > 0.34 && u < 0.7 ? -1.4 * Math.sin(seg(u, 0.34, 0.7) * Math.PI) : 0,
+            }
+          : isHurt
+            ? { phase: wallTime * 14.0, amp: 2.6 * (1 - u * 0.6), gustX: 2.6 * Math.sin(u * Math.PI), gustY: -0.6 }
+            : { phase: wallTime * 4.4, amp: 1.55, gustX: -0.55, gustY: -0.2 }
+    : null;
 
   // 3) Blade traveling rune glint
   let swordGlint = null;
