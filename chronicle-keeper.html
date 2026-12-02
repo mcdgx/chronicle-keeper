@@ -1178,7 +1178,7 @@ dialog::backdrop {background:#07080c9c}
     <section class="stage" data-layout="wide" aria-label="Battle screen">
       <canvas id="hd2d-bg" width="960" height="540" aria-hidden="true"></canvas>
       <canvas id="hd2d-shadow" width="960" height="540" aria-hidden="true"></canvas>
-      <canvas id="arena" width="480" height="270" tabindex="0" aria-label="Battlefield. Click a foe or ally to target. Press T to switch enemies."></canvas>
+      <canvas id="arena" width="960" height="540" tabindex="0" aria-label="Battlefield. Click a foe or ally to target. Press T to switch enemies."></canvas>
       <canvas id="hd2d-frame" width="960" height="540" aria-hidden="true"></canvas>
       <canvas id="hd2d-fg" width="960" height="540" aria-hidden="true"></canvas>
 
@@ -5232,9 +5232,9 @@ function drawAnimatedPopup(ctx, popup, elapsed, x, y, reduceMotion = false) {
 return { POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup };
 })();
 const { renderMobPixelFx } = (() => {
-// Per-body-part PixelFX renderer for Chronicle Keeper articulated monsters.
-// Renders all body parts into two crisp native-pixel buffers (color + additive light)
-// at continuous 120fps with zero Bayer dithering and zero per-frame allocations.
+// Per-body-part High-Res Crisp PixelFX renderer for Chronicle Keeper articulated monsters.
+// Draws original crisp pixel-art parts directly at display resolution (zero EPX ripple),
+// with silky high-res wavy cape cloth, additive cyan rune glow, slash arcs, and slam VFX at 120fps.
 
 const TAU = Math.PI * 2;
 
@@ -5256,305 +5256,213 @@ function hash1(n) {
   return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
 }
 
-function packRGBA(r, g, b, a = 255) {
-  return ((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
-}
-
 function applyMat(m, x, y) {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
 
-const CYAN_DARK = packRGBA(18, 128, 126, 255);
-const CYAN_MID = packRGBA(44, 224, 200, 255);
-const CYAN_HI = packRGBA(168, 255, 244, 255);
-const WHITE_HOT = packRGBA(248, 255, 253, 255);
-const STONE_DK = packRGBA(36, 44, 48, 255);
-const STONE_MD = packRGBA(78, 92, 96, 255);
-const STONE_LT = packRGBA(138, 156, 154, 255);
-const MOSS_COL = packRGBA(72, 148, 76, 255);
-const DUST_COL = packRGBA(120, 134, 128, 255);
+const C_CYAN_DARK = '#12807e';
+const C_CYAN_MID = '#2ce0c8';
+const C_CYAN_HI = '#a8fff4';
+const C_WHITE_HOT = '#f8fffd';
+const C_STONE_DK = '#242c30';
+const C_STONE_MD = '#4e5c60';
+const C_STONE_LT = '#8a9c9a';
+const C_MOSS = '#48944c';
+const C_DUST = '#788680';
 
-function putPx(color, cw, ch, x, y, col) {
-  const ix = x | 0;
-  const iy = y | 0;
-  if (!col || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
-  color[iy * cw + ix] = col;
-}
-
-function blendPx(color, cw, ch, x, y, col, a) {
-  const ix = x | 0;
-  const iy = y | 0;
-  if (!col || a <= 0.004 || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
-  if (a >= 0.995) {
-    color[iy * cw + ix] = col;
-    return;
-  }
-  const idx = iy * cw + ix;
-  const d = color[idx];
-  const da = (d >>> 24) / 255;
-  const oa = a + da * (1 - a);
-  const k = a / oa;
-  const r = ((col & 255) * k + (d & 255) * (1 - k)) | 0;
-  const g = (((col >>> 8) & 255) * k + ((d >>> 8) & 255) * (1 - k)) | 0;
-  const b = (((col >>> 16) & 255) * k + ((d >>> 16) & 255) * (1 - k)) | 0;
-  color[idx] = (((oa * 255) & 255) << 24) | (b << 16) | (g << 8) | r;
-}
-
-function addLight(light, cw, ch, x, y, r, g, b, k) {
-  const ix = x | 0;
-  const iy = y | 0;
-  if (k <= 0.004 || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
-  const idx = iy * cw + ix;
-  const d = light[idx];
-  const nr = Math.min(255, (d & 255) + r * k) | 0;
-  const ng = Math.min(255, ((d >>> 8) & 255) + g * k) | 0;
-  const nb = Math.min(255, ((d >>> 16) & 255) + b * k) | 0;
-  const na = Math.max(nr, ng, nb);
-  light[idx] = (na << 24) | (nb << 16) | (ng << 8) | nr;
-}
-
-function drawGlow(light, cw, ch, cx, cy, rad, r, g, b, k) {
-  if (rad <= 0.5 || k <= 0.004) return;
-  const x0 = Math.max(0, Math.floor(cx - rad));
-  const x1 = Math.min(cw - 1, Math.ceil(cx + rad));
-  const y0 = Math.max(0, Math.floor(cy - rad));
-  const y1 = Math.min(ch - 1, Math.ceil(cy + rad));
-  const invR = 1 / rad;
-  for (let y = y0; y <= y1; y++) {
-    const dy = (y + 0.5 - cy) * invR;
-    const dy2 = dy * dy;
-    for (let x = x0; x <= x1; x++) {
-      const dx = (x + 0.5 - cx) * invR;
-      const d2 = dx * dx + dy2;
-      if (d2 >= 1) continue;
-      const fall = 1 - d2;
-      addLight(light, cw, ch, x, y, r, g, b, k * fall * fall);
+function getCyanOverlay(renderer, img) {
+  if (!renderer._mobCyanCache) renderer._mobCyanCache = new WeakMap();
+  let cached = renderer._mobCyanCache.get(img);
+  if (cached !== undefined) return cached;
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(img, 0, 0);
+  const src = new Uint32Array(g.getImageData(0, 0, w, h).data.buffer);
+  const outImg = g.createImageData(w, h);
+  const dst = new Uint32Array(outImg.data.buffer);
+  let hasCyan = false;
+  for (let i = 0; i < src.length; i++) {
+    const col = src[i];
+    if ((col >>> 24) < 128) continue;
+    const r = col & 255;
+    const gr = (col >>> 8) & 255;
+    const bl = (col >>> 16) & 255;
+    if (gr > 155 && bl > 135 && r < 145) {
+      dst[i] = 0xffeedd66;
+      hasCyan = true;
     }
   }
+  if (!hasCyan) {
+    renderer._mobCyanCache.set(img, null);
+    return null;
+  }
+  g.putImageData(outImg, 0, 0);
+  renderer._mobCyanCache.set(img, c);
+  return c;
 }
 
-function drawGlowLine(light, cw, ch, x0, y0, x1, y1, rad, r, g, b, k) {
+function drawGlow(lctx, cx, cy, rad, r, g, b, k) {
+  if (!lctx || rad <= 0.5 || k <= 0.004) return;
+  const grad = lctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+  grad.addColorStop(0, `rgba(${r},${g},${b},${clamp(k, 0, 1).toFixed(3)})`);
+  grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
+  lctx.fillStyle = grad;
+  lctx.beginPath();
+  lctx.arc(cx, cy, rad, 0, TAU);
+  lctx.fill();
+}
+
+function drawGlowLine(lctx, x0, y0, x1, y1, rad, r, g, b, k) {
+  if (!lctx || rad <= 0.5 || k <= 0.004) return;
   const dist = Math.hypot(x1 - x0, y1 - y0);
-  const steps = Math.max(1, Math.ceil(dist / Math.max(1.5, rad * 0.45)));
+  const steps = Math.max(1, Math.ceil(dist / Math.max(2, rad * 0.55)));
   for (let i = 0; i <= steps; i++) {
     const u = i / steps;
-    drawGlow(light, cw, ch, lerp(x0, x1, u), lerp(y0, y1, u), rad, r, g, b, k);
+    drawGlow(lctx, lerp(x0, x1, u), lerp(y0, y1, u), rad, r, g, b, k);
   }
 }
 
-function drawDisc(color, cw, ch, cx, cy, rad, col, alpha) {
+function putPx(ctx, x, y, col, alpha = 1, sz = 1) {
+  if (alpha <= 0.01) return;
+  ctx.fillStyle = col;
+  ctx.globalAlpha = clamp(alpha, 0, 1);
+  ctx.fillRect(Math.round(x), Math.round(y), sz, sz);
+  ctx.globalAlpha = 1;
+}
+
+function drawDisc(ctx, cx, cy, rad, col, alpha) {
   if (rad < 0.4 || alpha <= 0.01) return;
-  const x0 = Math.max(0, Math.floor(cx - rad));
-  const x1 = Math.min(cw - 1, Math.ceil(cx + rad));
-  const y0 = Math.max(0, Math.floor(cy - rad));
-  const y1 = Math.min(ch - 1, Math.ceil(cy + rad));
-  const r2 = rad * rad;
-  for (let y = y0; y <= y1; y++) {
-    const dy = y + 0.5 - cy;
-    for (let x = x0; x <= x1; x++) {
-      const dx = x + 0.5 - cx;
-      if (dx * dx + dy * dy <= r2) blendPx(color, cw, ch, x, y, col, alpha);
-    }
-  }
+  ctx.save();
+  ctx.globalAlpha = clamp(alpha, 0, 1);
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rad, 0, TAU);
+  ctx.fill();
+  ctx.restore();
 }
 
-function fillPoly(color, cw, ch, pts, col, alpha = 1, maxClipY = ch - 1) {
-  let minY = ch;
-  let maxY = -1;
-  for (let i = 0; i < pts.length; i++) {
-    const y = pts[i][1];
-    if (y < minY) minY = y;
-    if (y > maxY) maxY = y;
+function fillPoly(ctx, pts, col, alpha = 1, maxClipY = null) {
+  if (!pts.length || alpha <= 0.01) return;
+  ctx.save();
+  if (maxClipY !== null) {
+    ctx.beginPath();
+    ctx.rect(0, 0, 9999, maxClipY + 1);
+    ctx.clip();
   }
-  const y0 = Math.max(0, Math.floor(minY));
-  const y1 = Math.min(maxClipY, Math.min(ch - 1, Math.ceil(maxY)));
-  const n = pts.length;
-  for (let y = y0; y <= y1; y++) {
-    const py = y + 0.5;
-    const xs = [];
-    for (let i = 0, j = n - 1; i < n; j = i++) {
-      const yi = pts[i][1];
-      const yj = pts[j][1];
-      if ((yi <= py && yj > py) || (yj <= py && yi > py)) {
-        xs.push(pts[i][0] + ((py - yi) / (yj - yi)) * (pts[j][0] - pts[i][0]));
-      }
-    }
-    xs.sort((a, b) => a - b);
-    for (let k = 0; k + 1 < xs.length; k += 2) {
-      const xa = Math.max(0, Math.ceil(xs[k] - 0.5));
-      const xb = Math.min(cw - 1, Math.floor(xs[k + 1] - 0.5));
-      for (let x = xa; x <= xb; x++) {
-        if (alpha >= 0.995) color[y * cw + x] = col;
-        else blendPx(color, cw, ch, x, y, col, alpha);
-      }
-    }
-  }
+  ctx.globalAlpha = clamp(alpha, 0, 1);
+  ctx.fillStyle = col;
+  ctx.beginPath();
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
 }
 
-function drawPxLine(color, cw, ch, x0, y0, x1, y1, col, alpha = 1) {
-  let ix0 = Math.round(x0);
-  let iy0 = Math.round(y0);
-  const ix1 = Math.round(x1);
-  const iy1 = Math.round(y1);
-  const dx = Math.abs(ix1 - ix0);
-  const dy = Math.abs(iy1 - iy0);
-  const sx = ix0 < ix1 ? 1 : -1;
-  const sy = iy0 < iy1 ? 1 : -1;
-  let err = dx - dy;
-  for (let s = 0; s < 400; s++) {
-    if (alpha >= 0.995) putPx(color, cw, ch, ix0, iy0, col);
-    else blendPx(color, cw, ch, ix0, iy0, col, alpha);
-    if (ix0 === ix1 && iy0 === iy1) break;
-    const e2 = err * 2;
-    if (e2 > -dy) { err -= dy; ix0 += sx; }
-    if (e2 < dx) { err += dx; iy0 += sy; }
-  }
-}
-
-function drawImpactStar(color, cw, ch, cx, cy, rad, k, maxClipY = ch - 1) {
+function drawImpactStar(ctx, cx, cy, rad, k, maxClipY) {
   const lenH = Math.round(rad * 1.45 * k);
   const lenV = Math.round(rad * 1.15 * k);
   const lenD = Math.round(rad * 0.72 * k);
   for (let d = -lenH; d <= lenH; d++) {
     const frac = Math.abs(d) / Math.max(1, lenH);
-    const col = frac < 0.35 ? WHITE_HOT : frac < 0.72 ? CYAN_HI : CYAN_MID;
-    if (cy <= maxClipY) blendPx(color, cw, ch, cx + d, cy, col, (1 - frac * 0.4) * k);
-    if (frac < 0.45 && cy - 1 <= maxClipY) blendPx(color, cw, ch, cx + d, cy - 1, CYAN_HI, 0.7 * k);
+    const col = frac < 0.35 ? C_WHITE_HOT : frac < 0.72 ? C_CYAN_HI : C_CYAN_MID;
+    if (cy <= maxClipY) putPx(ctx, cx + d, cy, col, (1 - frac * 0.4) * k);
+    if (frac < 0.45 && cy - 1 <= maxClipY) putPx(ctx, cx + d, cy - 1, C_CYAN_HI, 0.7 * k);
   }
   for (let d = -lenV; d <= Math.min(lenV, Math.round(maxClipY - cy)); d++) {
     const frac = Math.abs(d) / Math.max(1, lenV);
-    const col = frac < 0.35 ? WHITE_HOT : frac < 0.72 ? CYAN_HI : CYAN_MID;
-    blendPx(color, cw, ch, cx, cy + d, col, (1 - frac * 0.4) * k);
+    const col = frac < 0.35 ? C_WHITE_HOT : frac < 0.72 ? C_CYAN_HI : C_CYAN_MID;
+    putPx(ctx, cx, cy + d, col, (1 - frac * 0.4) * k);
     if (frac < 0.4) {
-      blendPx(color, cw, ch, cx - 1, cy + d, CYAN_HI, 0.65 * k);
-      blendPx(color, cw, ch, cx + 1, cy + d, CYAN_HI, 0.65 * k);
+      putPx(ctx, cx - 1, cy + d, C_CYAN_HI, 0.65 * k);
+      putPx(ctx, cx + 1, cy + d, C_CYAN_HI, 0.65 * k);
     }
   }
   for (let d = -lenD; d <= lenD; d++) {
     const frac = Math.abs(d) / Math.max(1, lenD);
-    const col = frac < 0.45 ? WHITE_HOT : CYAN_HI;
-    if (cy + d <= maxClipY) blendPx(color, cw, ch, cx + d, cy + d, col, (1 - frac * 0.45) * k);
-    if (cy - d <= maxClipY) blendPx(color, cw, ch, cx + d, cy - d, col, (1 - frac * 0.45) * k);
+    const col = frac < 0.45 ? C_WHITE_HOT : C_CYAN_HI;
+    if (cy + d <= maxClipY) putPx(ctx, cx + d, cy + d, col, (1 - frac * 0.45) * k);
+    if (cy - d <= maxClipY) putPx(ctx, cx + d, cy - d, col, (1 - frac * 0.45) * k);
   }
 }
 
-function blitMossPart(color, light, cw, ch, pad, epx, mat, opts = {}) {
-  const {
-    offX = 0,
-    offY = 0,
-    capeWave = null,
-    runePulse = 0,
-    glint = null,
-    flash = 0,
-    emissiveLight = 0,
-    extraPad = 4,
-    maxClipY = ch - 1,
-  } = opts;
-
+function drawHighResCape(ctx, img, mat, scale, pad, offX, offY, capeWave) {
   const [a, b, c, d, tx0, ty0] = mat;
   const tx = tx0 + pad + offX;
   const ty = ty0 + pad + offY;
-  const det = a * d - b * c;
-  if (Math.abs(det) < 1e-6) return;
-  const invDet = 1 / det;
-  const ia = d * invDet;
-  const ib = -b * invDet;
-  const ic = -c * invDet;
-  const id = a * invDet;
-
-  const { w: pw, h: ph, epx4, w4: ew, h4: eh, x0, y0, x1, y1, cyanMask } = epx;
-  const bx0 = x0 - extraPad;
-  const bx1 = x1 + extraPad;
-  const by0 = y0 - extraPad;
-  const by1 = y1 + extraPad;
-  const cxs = [
-    a * bx0 + c * by0 + tx,
-    a * bx1 + c * by0 + tx,
-    a * bx0 + c * by1 + tx,
-    a * bx1 + c * by1 + tx,
-  ];
-  const cys = [
-    b * bx0 + d * by0 + ty,
-    b * bx1 + d * by0 + ty,
-    b * bx0 + d * by1 + ty,
-    b * bx1 + d * by1 + ty,
-  ];
-  const sx0 = Math.max(0, Math.floor(Math.min(...cxs)));
-  const sx1 = Math.min(cw - 1, Math.ceil(Math.max(...cxs)));
-  const sy0 = Math.max(0, Math.floor(Math.min(...cys)));
-  const sy1 = Math.min(maxClipY, Math.min(ch - 1, Math.ceil(Math.max(...cys))));
-
-  for (let sy = sy0; sy <= sy1; sy++) {
-    const dy = sy + 0.5 - ty;
-    const dRow = sy * cw;
-    for (let sx = sx0; sx <= sx1; sx++) {
-      const dx = sx + 0.5 - tx;
-      let lx = ia * dx + ic * dy;
-      let ly = ib * dx + id * dy;
-
-      if (capeWave) {
-        const distY = Math.max(0, ly - 46);
-        const distSide = lx < 34 ? 34 - lx : lx > 70 ? lx - 70 : 0;
-        const freeDist = Math.hypot(distSide * 1.15, distY * 0.95);
-        const wMask = smooth(5, 44, freeDist);
-        if (wMask > 0.001) {
-          const sideDir = lx < 52 ? -1 : 1;
-          const travel = ly * 0.14 - sideDir * lx * 0.09;
-          const wave1 = Math.sin(capeWave.phase - travel);
-          const wave2 = Math.sin(capeWave.phase * 1.73 - travel * 1.55 + 1.1) * 0.45;
-          const wAmp = capeWave.amp * wMask;
-          lx -= (wave1 * 0.95 + wave2 * 0.55) * wAmp + capeWave.gustX * wMask;
-          ly -= (wave1 * 0.42 - wave2 * 0.35) * wAmp + capeWave.gustY * wMask;
-        }
-      }
-
-      const ex = Math.floor(lx * 4);
-      const ey = Math.floor(ly * 4);
-      if (ex < 0 || ey < 0 || ex >= ew || ey >= eh) continue;
-      const col = epx4[ey * ew + ex];
-      if ((col >>> 24) < 128) continue;
-
-      const ipx = clamp(lx | 0, 0, pw - 1);
-      const ipy = clamp(ly | 0, 0, ph - 1);
-      const isCyan = cyanMask[ipy * pw + ipx] === 1;
-
-      let r = col & 255;
-      let g = (col >>> 8) & 255;
-      let bl = (col >>> 16) & 255;
-
-      if (glint) {
-        const bu = ((lx - 36) * 70 + (ly - 72) * 32) / (70 * 70 + 32 * 32);
-        if (bu >= 0 && bu <= 1.05) {
-          const dGlint = Math.abs(bu - glint.u);
-          if (dGlint < glint.width) {
-            const gk = 1 - dGlint / glint.width;
-            const boost = gk * gk * glint.boost * (isCyan ? 1.45 : 0.34);
-            r = Math.min(255, r + boost * 135) | 0;
-            g = Math.min(255, g + boost * 220) | 0;
-            bl = Math.min(255, bl + boost * 210) | 0;
-            if (boost > 0.32 && light) {
-              addLight(light, cw, ch, sx, sy, 85, 250, 230, boost * (isCyan ? 0.42 : 0.22));
-            }
-          }
-        }
-      }
-
-      if (isCyan && runePulse > 0) {
-        r = Math.min(255, r + runePulse * 145) | 0;
-        g = Math.min(255, g + runePulse * 90) | 0;
-        bl = Math.min(255, bl + runePulse * 95) | 0;
-      }
-      if (isCyan && emissiveLight > 0 && light) {
-        addLight(light, cw, ch, sx, sy, 60, 245, 220, emissiveLight);
-      }
-      if (flash > 0.01) {
-        r = lerp(r, 255, flash) | 0;
-        g = lerp(g, 255, flash) | 0;
-        bl = lerp(bl, 255, flash) | 0;
-      }
-
-      color[dRow + sx] = 0xff000000 | (bl << 16) | (g << 8) | r;
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(a * scale, b * scale, c * scale, d * scale, tx * scale, ty * scale);
+  for (let ly = 0; ly < h; ly++) {
+    const distY = Math.max(0, ly - 46);
+    const wMask = smooth(4, 42, distY);
+    let dx = 0;
+    let dy = 0;
+    if (capeWave && wMask > 0.001) {
+      const travel = ly * 0.14;
+      const w1 = Math.sin(capeWave.phase - travel);
+      const w2 = Math.sin(capeWave.phase * 1.73 - travel * 1.55 + 1.1) * 0.45;
+      dx = (w1 * 0.95 + w2 * 0.55) * capeWave.amp * wMask + capeWave.gustX * wMask;
+      dy = (w1 * 0.25) * capeWave.amp * wMask + capeWave.gustY * wMask * 0.5;
     }
+    ctx.drawImage(img, 0, ly, w, 1, dx, ly + dy, w, 1.04);
+  }
+  ctx.restore();
+}
+
+function drawHighResPart(ctx, lctx, renderer, img, mat, scale, pad, opts = {}) {
+  const {
+    offX = 0,
+    offY = 0,
+    runePulse = 0,
+    emissiveLight = 0,
+    maxClipY = null,
+  } = opts;
+  const [a, b, c, d, tx0, ty0] = mat;
+  const tx = tx0 + pad + offX;
+  const ty = ty0 + pad + offY;
+
+  ctx.save();
+  if (maxClipY !== null) {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.beginPath();
+    ctx.rect(0, 0, 9999, maxClipY + 1);
+    ctx.clip();
+  }
+  ctx.imageSmoothingEnabled = false;
+  ctx.setTransform(a * scale, b * scale, c * scale, d * scale, tx * scale, ty * scale);
+  ctx.drawImage(img, 0, 0);
+
+  const cyanOverlay = (runePulse > 0.02 || emissiveLight > 0.02) ? getCyanOverlay(renderer, img) : null;
+  if (cyanOverlay && runePulse > 0.02) {
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = clamp(runePulse * 0.55, 0, 0.85);
+    ctx.drawImage(cyanOverlay, 0, 0);
+  }
+  ctx.restore();
+
+  if (lctx && cyanOverlay && emissiveLight > 0.02) {
+    lctx.save();
+    if (maxClipY !== null) {
+      lctx.setTransform(scale, 0, 0, scale, 0, 0);
+      lctx.beginPath();
+      lctx.rect(0, 0, 9999, maxClipY + 1);
+      lctx.clip();
+    }
+    lctx.imageSmoothingEnabled = false;
+    lctx.globalCompositeOperation = 'lighter';
+    lctx.globalAlpha = clamp(emissiveLight * 0.7, 0, 0.75);
+    lctx.setTransform(a * scale, b * scale, c * scale, d * scale, tx * scale, ty * scale);
+    lctx.drawImage(cyanOverlay, 0, 0);
+    lctx.restore();
   }
 }
 
@@ -5570,12 +5478,15 @@ function renderMobPixelFx({
   pad,
   left,
   top,
+  scale = 1,
 }) {
   if (cfg.pixelfx !== 'moss_golem') return null;
 
   const [w, h] = cfg.size;
   const cw = w + pad * 2;
   const ch = h + pad * 2;
+  const pw = cw * scale;
+  const ph = ch * scale;
 
   if (!renderer.rigWorkCanvas) {
     renderer.rigWorkCanvas = document.createElement('canvas');
@@ -5585,23 +5496,25 @@ function renderMobPixelFx({
     renderer.rigLightCanvas = document.createElement('canvas');
     renderer.rigLightCtx = renderer.rigLightCanvas.getContext('2d', { willReadFrequently: true });
   }
-  if (renderer.rigWorkCanvas.width !== cw || renderer.rigWorkCanvas.height !== ch) {
-    renderer.rigWorkCanvas.width = cw;
-    renderer.rigWorkCanvas.height = ch;
-    renderer.rigWorkImg = renderer.rigWorkCtx.createImageData(cw, ch);
-    renderer.rigWorkDst = new Uint32Array(renderer.rigWorkImg.data.buffer);
+  if (renderer.rigWorkCanvas.width !== pw || renderer.rigWorkCanvas.height !== ph) {
+    renderer.rigWorkCanvas.width = pw;
+    renderer.rigWorkCanvas.height = ph;
   }
-  if (renderer.rigLightCanvas.width !== cw || renderer.rigLightCanvas.height !== ch) {
-    renderer.rigLightCanvas.width = cw;
-    renderer.rigLightCanvas.height = ch;
-    renderer.rigLightImg = renderer.rigLightCtx.createImageData(cw, ch);
-    renderer.rigLightDst = new Uint32Array(renderer.rigLightImg.data.buffer);
+  if (renderer.rigLightCanvas.width !== pw || renderer.rigLightCanvas.height !== ph) {
+    renderer.rigLightCanvas.width = pw;
+    renderer.rigLightCanvas.height = ph;
   }
 
-  const color = renderer.rigWorkDst;
-  const light = renderer.rigLightDst;
-  color.fill(0);
-  light.fill(0);
+  const ctx = renderer.rigWorkCtx;
+  const lctx = fxOn ? renderer.rigLightCtx : null;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, pw, ph);
+  ctx.imageSmoothingEnabled = false;
+  if (lctx) {
+    lctx.setTransform(1, 0, 0, 1, 0, 0);
+    lctx.clearRect(0, 0, pw, ph);
+    lctx.imageSmoothingEnabled = false;
+  }
 
   const clip = cfg.clips[clipName] ?? cfg.clips.idle;
   const dur = Math.max(0.05, clip.duration || 1);
@@ -5620,8 +5533,8 @@ function renderMobPixelFx({
     if (u >= 0.43 && u < 0.48) {
       animU = 0.43 + (u - 0.43) * 0.35;
       const k = 1 - (u - 0.43) / 0.05;
-      shakeX = Math.round(Math.sin(wallTime * 190) * 2.2 * k);
-      shakeY = Math.round(Math.cos(wallTime * 230) * 1.4 * k);
+      shakeX = Math.sin(wallTime * 190) * 2.2 * k;
+      shakeY = Math.cos(wallTime * 230) * 1.4 * k;
     } else if (u >= 0.48) {
       animU = lerp(0.4475, 1.0, (u - 0.48) / 0.52);
     }
@@ -5629,14 +5542,14 @@ function renderMobPixelFx({
     if (u >= 0.53 && u < 0.61) {
       animU = 0.53 + (u - 0.53) * 0.35;
       const k = 1 - (u - 0.53) / 0.08;
-      shakeX = Math.round(Math.sin(wallTime * 210) * 2.6 * k);
-      shakeY = Math.round(Math.cos(wallTime * 250) * 1.8 * k);
+      shakeX = Math.sin(wallTime * 210) * 2.6 * k;
+      shakeY = Math.cos(wallTime * 250) * 1.8 * k;
     } else if (u >= 0.61) {
       animU = lerp(0.558, 1.0, (u - 0.61) / 0.39);
     }
   } else if (isHurt) {
     if (u < 0.14) hitFlash = (1 - u / 0.14) * 0.52;
-    if (u < 0.28) shakeX = Math.round(Math.sin(u * 45) * 2.0 * (1 - u / 0.28));
+    if (u < 0.28) shakeX = Math.sin(u * 45) * 2.0 * (1 - u / 0.28);
   }
 
   const mats = renderer.solveMobBones(cfg, clipName, animU * dur);
@@ -5672,6 +5585,11 @@ function renderMobPixelFx({
 
   // 1) Floating forest moss & cyan rune motes behind body
   if (fxOn) {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    if (lctx) {
+      lctx.setTransform(scale, 0, 0, scale, 0, 0);
+      lctx.globalCompositeOperation = 'lighter';
+    }
     const moteCount = isCharge ? 12 : isSpecial ? 12 : 7;
     for (let i = 0; i < moteCount; i++) {
       const life = isCharge || isSpecial ? 0.92 : 2.2;
@@ -5682,13 +5600,13 @@ function renderMobPixelFx({
       const fade = Math.sin(phase * Math.PI);
       if (fade > 0.25) {
         const isRune = i % 3 !== 0;
-        putPx(color, cw, ch, mx, my, isRune ? (fade > 0.65 ? CYAN_HI : CYAN_MID) : MOSS_COL);
-        if (isRune) drawGlow(light, cw, ch, mx, my, 3.2, 55, 240, 215, 0.28 * fade);
+        putPx(ctx, mx, my, isRune ? (fade > 0.65 ? C_CYAN_HI : C_CYAN_MID) : C_MOSS, 1);
+        if (isRune) drawGlow(lctx, mx, my, 3.2, 55, 240, 215, 0.28 * fade);
       }
     }
   }
 
-  // 2) Cape wind-wave parameters (anchored cleanly at shoulders)
+  // 2) Cape wind-wave parameters (silky high-res horizontal ribbons, zero EPX ripple)
   const capeWave = fxOn
     ? isCharge
       ? { phase: wallTime * 11.5, amp: 2.75, gustX: -2.4, gustY: -1.1 }
@@ -5711,58 +5629,44 @@ function renderMobPixelFx({
             : { phase: wallTime * 4.4, amp: 1.55, gustX: -0.55, gustY: -0.2 }
     : null;
 
-  // 3) Blade traveling rune glint
-  let swordGlint = null;
-  if (fxOn) {
-    if (clipName === 'idle') {
-      const gu = (wallTime % 2.4) / 2.4;
-      if (gu < 0.42) swordGlint = { u: gu / 0.42, width: 0.22, boost: 0.95 };
-    } else if (isCharge) {
-      swordGlint = { u: (wallTime * 1.6) % 1.0, width: 0.34, boost: 1.35 };
-    } else if (isSpecial && u >= 0.16 && u <= 0.76) {
-      swordGlint = { u: u < 0.46 ? seg(u, 0.16, 0.46) : ((u - 0.46) * 4) % 1, width: 0.42, boost: 1.8 };
-    } else if (isAttack && u >= 0.2 && u <= 0.65) {
-      swordGlint = { u: seg(u, 0.2, 0.55), width: 0.45, boost: 1.65 };
-    }
-  }
-
-  // 4) Blit parts in strict depth order with crescent slash smear behind sword
+  // 3) Draw crisp high-res layers in strict depth order
   const drawLayer = (name, opts) => {
     const img = parts[name];
     if (!img || visible?.[name] === false) return;
-    const epx = renderer.getPartEpx(img);
-    if (!epx) return;
-    blitMossPart(color, fxOn ? light : null, cw, ch, pad, epx, mats[name] ?? [1, 0, 0, 1, 0, 0], opts);
+    drawHighResPart(ctx, lctx, renderer, img, mats[name] ?? [1, 0, 0, 1, 0, 0], scale, pad, opts);
   };
 
-  drawLayer('cape', { offX: shakeX, offY: shakeY, capeWave, flash: hitFlash, extraPad: 7 });
-  drawLayer('legs', { offX: shakeX, offY: shakeY, flash: hitFlash, extraPad: 2 });
+  if (parts.cape && visible?.cape !== false) {
+    drawHighResCape(ctx, parts.cape, mats.cape ?? [1, 0, 0, 1, 0, 0], scale, pad, shakeX, shakeY, capeWave);
+  }
+  drawLayer('legs', { offX: shakeX, offY: shakeY });
   drawLayer('torso', {
     offX: shakeX,
     offY: shakeY,
     runePulse: fxOn ? runeIntensity * 0.9 : 0,
     emissiveLight: fxOn ? 0.16 + runeIntensity * 0.36 : 0,
-    flash: hitFlash,
-    extraPad: 3,
   });
   drawLayer('head', {
     offX: shakeX,
     offY: shakeY,
     runePulse: fxOn ? runeIntensity * 1.15 : 0,
     emissiveLight: fxOn ? 0.22 + runeIntensity * 0.45 : 0,
-    flash: hitFlash,
-    extraPad: 3,
   });
 
-  // 5) Tapered 3-tone pixel crescent slash smear kissing the greatsword tip!
+  // Switch back to logical coordinates for FX overlays
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  if (lctx) {
+    lctx.setTransform(scale, 0, 0, scale, 0, 0);
+    lctx.globalCompositeOperation = 'lighter';
+  }
+
+  // 4) Tapered 3-tone crescent slash smear kissing the greatsword tip!
   if (fxOn && isAttack && u >= 0.3 && u <= 0.48 && visible?.sword !== false) {
     const steps = 14;
     const span = 0.105;
     const outer = [];
     const inner = [];
-    const coreO = [];
     const coreI = [];
-    const hotO = [];
     const hotI = [];
     for (let i = 0; i <= steps; i++) {
       const frac = i / steps;
@@ -5771,40 +5675,25 @@ function renderMobPixelFx({
       const wt = Math.pow(frac, 1.85);
       outer.push(sp.tip);
       inner.push([lerp(sp.tip[0], sp.base[0], 0.01 + 0.56 * wt), lerp(sp.tip[1], sp.base[1], 0.01 + 0.56 * wt)]);
-      coreO.push(sp.tip);
       coreI.push([lerp(sp.tip[0], sp.base[0], 0.005 + 0.25 * wt), lerp(sp.tip[1], sp.base[1], 0.005 + 0.25 * wt)]);
-      hotO.push(sp.tip);
       hotI.push([lerp(sp.tip[0], sp.base[0], 0.002 + 0.08 * wt), lerp(sp.tip[1], sp.base[1], 0.002 + 0.08 * wt)]);
     }
     const smearFade = u > 0.435 ? 1 - seg(u, 0.435, 0.48) : smooth(0.3, 0.335, u);
-    fillPoly(color, cw, ch, outer.concat(inner.slice().reverse()), CYAN_MID, 0.68 * smearFade);
-    fillPoly(color, cw, ch, coreO.concat(coreI.slice().reverse()), CYAN_HI, 0.88 * smearFade);
-    fillPoly(color, cw, ch, hotO.concat(hotI.slice().reverse()), WHITE_HOT, 0.94 * smearFade);
+    fillPoly(ctx, outer.concat(inner.slice().reverse()), C_CYAN_MID, 0.68 * smearFade);
+    fillPoly(ctx, outer.concat(coreI.slice().reverse()), C_CYAN_HI, 0.88 * smearFade);
+    fillPoly(ctx, outer.concat(hotI.slice().reverse()), C_WHITE_HOT, 0.94 * smearFade);
     for (let i = 1; i <= steps; i++) {
       const frac = i / steps;
-      drawGlowLine(
-        light,
-        cw,
-        ch,
-        outer[i - 1][0],
-        outer[i - 1][1],
-        outer[i][0],
-        outer[i][1],
-        5 + frac * 5.5,
-        65,
-        248,
-        225,
-        0.22 * frac * smearFade,
-      );
+      drawGlowLine(lctx, outer[i - 1][0], outer[i - 1][1], outer[i][0], outer[i][1], 5 + frac * 5.5, 65, 248, 225, 0.22 * frac * smearFade);
       if (i % 3 === 0 && smearFade > 0.35) {
         const spX = outer[i][0] + (hash1(i * 19 + Math.floor(u * 40)) - 0.3) * 8;
         const spY = outer[i][1] + (hash1(i * 29 + Math.floor(u * 40)) - 0.5) * 6;
-        putPx(color, cw, ch, spX, spY, i > steps * 0.6 ? WHITE_HOT : CYAN_HI);
+        putPx(ctx, spX, spY, i > steps * 0.6 ? C_WHITE_HOT : C_CYAN_HI, 1);
       }
     }
   }
 
-  // 5b) Earthsplitter Special: high-density 28-step overhead tapered crescent smear (clipped cleanly at footY!)
+  // 4b) Earthsplitter Special: high-density 28-step overhead tapered crescent smear
   if (fxOn && isSpecial && u >= 0.43 && u <= 0.58 && visible?.sword !== false) {
     const steps = 28;
     const span = 0.088;
@@ -5823,37 +5712,40 @@ function renderMobPixelFx({
       hotI.push([lerp(sp.tip[0], sp.base[0], 0.002 + 0.11 * wt), lerp(sp.tip[1], sp.base[1], 0.002 + 0.11 * wt)]);
     }
     const smearFade = u > 0.535 ? 1 - seg(u, 0.535, 0.58) : smooth(0.43, 0.46, u);
-    fillPoly(color, cw, ch, outer.concat(inner.slice().reverse()), CYAN_MID, 0.72 * smearFade, footY);
-    fillPoly(color, cw, ch, outer.concat(coreI.slice().reverse()), CYAN_HI, 0.90 * smearFade, footY);
-    fillPoly(color, cw, ch, outer.concat(hotI.slice().reverse()), WHITE_HOT, 0.96 * smearFade, footY);
+    fillPoly(ctx, outer.concat(inner.slice().reverse()), C_CYAN_MID, 0.72 * smearFade, footY);
+    fillPoly(ctx, outer.concat(coreI.slice().reverse()), C_CYAN_HI, 0.90 * smearFade, footY);
+    fillPoly(ctx, outer.concat(hotI.slice().reverse()), C_WHITE_HOT, 0.96 * smearFade, footY);
     for (let i = 1; i <= steps; i++) {
       const frac = i / steps;
       const yA = Math.min(footY, outer[i - 1][1]);
       const yB = Math.min(footY, outer[i][1]);
-      drawGlowLine(light, cw, ch, outer[i - 1][0], yA, outer[i][0], yB, 6 + frac * 6, 70, 250, 230, 0.22 * frac * smearFade);
+      drawGlowLine(lctx, outer[i - 1][0], yA, outer[i][0], yB, 6 + frac * 6, 70, 250, 230, 0.22 * frac * smearFade);
     }
   }
 
-  const swordClipY = isSpecial && u >= 0.525 && u <= 0.80 ? footY + 1 : ch - 1;
+  const swordClipY = isSpecial && u >= 0.525 && u <= 0.80 ? footY + 1 : null;
   drawLayer('sword', {
     offX: shakeX,
     offY: shakeY,
     runePulse: fxOn ? runeIntensity * (isSpecial ? 1.15 : 0.95) : 0,
-    glint: swordGlint,
     emissiveLight: fxOn ? (isSpecial ? 0.20 + runeIntensity * 0.44 : 0.14 + runeIntensity * 0.35) : 0,
-    flash: hitFlash,
-    extraPad: 3,
     maxClipY: swordClipY,
   });
-  drawLayer('arm', { offX: shakeX, offY: shakeY, flash: hitFlash, extraPad: 2 });
+  drawLayer('arm', { offX: shakeX, offY: shakeY });
 
-  // 6) Live additive lighting, spiraling charge sparks, slam burst & hurt debris
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  if (lctx) {
+    lctx.setTransform(scale, 0, 0, scale, 0, 0);
+    lctx.globalCompositeOperation = 'lighter';
+  }
+
+  // 5) Live additive lighting, spiraling charge sparks, slam burst & hurt debris
   if (fxOn) {
     const corePt = applyMat(mats.torso, 55.5, 38.5);
     const cx = corePt[0] + pad + shakeX;
     const cy = corePt[1] + pad + shakeY;
     if (visible?.torso !== false) {
-      drawGlow(light, cw, ch, cx, cy, 16 + runeIntensity * 12, 48, 240, 215, 0.24 + runeIntensity * 0.34);
+      drawGlow(lctx, cx, cy, 16 + runeIntensity * 12, 48, 240, 215, 0.24 + runeIntensity * 0.34);
       if (renderer.actorGlows) {
         renderer.actorGlows.push({
           x: left + corePt[0] + shakeX,
@@ -5869,7 +5761,7 @@ function renderMobPixelFx({
       const eyeL = applyMat(mats.head, 58, 21);
       const eyeR = applyMat(mats.head, 63, 21);
       for (const [ex0, ey0] of [eyeL, eyeR]) {
-        drawGlow(light, cw, ch, ex0 + pad + shakeX, ey0 + pad + shakeY, 3.8 + runeIntensity * 2.4, 70, 250, 230, 0.22 + runeIntensity * 0.24);
+        drawGlow(lctx, ex0 + pad + shakeX, ey0 + pad + shakeY, 3.8 + runeIntensity * 2.4, 70, 250, 230, 0.22 + runeIntensity * 0.24);
       }
       if (isCharge || (isAttack && u > 0.22 && u < 0.48)) {
         const ex = eyeR[0] + pad + shakeX;
@@ -5878,10 +5770,10 @@ function renderMobPixelFx({
         const armLen = Math.round(2 + flare * 3);
         for (let k = -armLen; k <= armLen; k++) {
           const wt = 1 - Math.abs(k) / (armLen + 1);
-          if (wt > 0.35) putPx(color, cw, ch, ex + k, ey, Math.abs(k) <= 1 ? WHITE_HOT : CYAN_HI);
+          if (wt > 0.35) putPx(ctx, ex + k, ey, Math.abs(k) <= 1 ? C_WHITE_HOT : C_CYAN_HI, 1);
         }
-        putPx(color, cw, ch, ex, ey - 1, CYAN_HI);
-        putPx(color, cw, ch, ex, ey + 1, CYAN_HI);
+        putPx(ctx, ex, ey - 1, C_CYAN_HI, 1);
+        putPx(ctx, ex, ey + 1, C_CYAN_HI, 1);
       }
     }
 
@@ -5896,17 +5788,17 @@ function renderMobPixelFx({
       const stY = t0[1] + pad + shakeY;
       const midX = lerp(cx, m0[0] + pad + shakeX, 0.55);
       const midY = lerp(cy, m0[1] + pad + shakeY, 0.55);
-      drawGlowLine(light, cw, ch, sbX, sbY, stX, stY, 5.5, 48, 238, 212, 0.14 + 0.1 * chargePulse);
+      drawGlowLine(lctx, sbX, sbY, stX, stY, 5.5, 48, 238, 212, 0.14 + 0.1 * chargePulse);
       for (let i = 0; i < 14; i++) {
         const p = ((wallTime * 1.45) + hash1(i * 43 + 11)) % 1;
         const ang = hash1(i * 19 + 5) * TAU + p * 2.4;
         const rad = lerp(42, 3, easeInCubic(p));
         const px = midX + Math.cos(ang) * rad * 1.15;
         const py = midY + Math.sin(ang) * rad * 0.85;
-        const col = p > 0.65 ? WHITE_HOT : p > 0.3 ? CYAN_HI : CYAN_MID;
-        putPx(color, cw, ch, px, py, col);
-        if (p > 0.35) putPx(color, cw, ch, px - Math.cos(ang) * 1.5, py - Math.sin(ang) * 1.2, CYAN_DARK);
-        drawGlow(light, cw, ch, px, py, 3.6, 55, 245, 225, 0.28 * (1 - Math.abs(p - 0.55)));
+        const col = p > 0.65 ? C_WHITE_HOT : p > 0.3 ? C_CYAN_HI : C_CYAN_MID;
+        putPx(ctx, px, py, col, 1);
+        if (p > 0.35) putPx(ctx, px - Math.cos(ang) * 1.5, py - Math.sin(ang) * 1.2, C_CYAN_DARK, 1);
+        drawGlow(lctx, px, py, 3.6, 55, 245, 225, 0.28 * (1 - Math.abs(p - 0.55)));
       }
     }
 
@@ -5918,12 +5810,12 @@ function renderMobPixelFx({
 
       if (age < 0.085) {
         const fk = 1 - age / 0.085;
-        drawGlow(light, cw, ch, impX, impY - 2, 28 * (0.65 + 0.5 * fk), 140, 255, 245, 0.78 * fk);
-        drawDisc(color, cw, ch, impX, impY - 2, 9 * fk, WHITE_HOT, 0.92 * fk);
+        drawGlow(lctx, impX, impY - 2, 28 * (0.65 + 0.5 * fk), 140, 255, 245, 0.78 * fk);
+        drawDisc(ctx, impX, impY - 2, 9 * fk, C_WHITE_HOT, 0.92 * fk);
         const spanX = Math.round(24 * fk);
         for (let dx = -spanX; dx <= spanX; dx++) {
           const wt = 1 - Math.abs(dx) / (spanX + 1);
-          if (wt > 0.25) putPx(color, cw, ch, impX + dx, impY - 1, wt > 0.6 ? WHITE_HOT : CYAN_HI);
+          if (wt > 0.25) putPx(ctx, impX + dx, impY - 1, wt > 0.6 ? C_WHITE_HOT : C_CYAN_HI, 1);
         }
         if (renderer.actorGlows) {
           renderer.actorGlows.push({
@@ -5945,7 +5837,7 @@ function renderMobPixelFx({
         const dx = impX + side * easeOutCubic(p) * sp * 0.75 + (hash1(i * 7) - 0.5) * 10;
         const dy = impY - 2 - easeOutQuart(p) * (10 + hash1(i * 29) * 14);
         const rad = lerp(2.6, 6.8, easeOutCubic(p)) * (1 - p * 0.35);
-        drawDisc(color, cw, ch, dx, dy, rad, DUST_COL, (1 - p) * 0.52);
+        drawDisc(ctx, dx, dy, rad, C_DUST, (1 - p) * 0.52);
       }
 
       for (let i = 0; i < 12; i++) {
@@ -5953,38 +5845,34 @@ function renderMobPixelFx({
         if (age > life) continue;
         const vx = (hash1(i * 11 + 9) - 0.32) * 135;
         const vy0 = -(55 + hash1(i * 17 + 4) * 95);
-        let sx = impX + vx * age;
+        const sx = impX + vx * age;
         let sy = impY - 3 + vy0 * age + 0.5 * 390 * age * age;
         if (sy > footY) sy = footY - (sy - footY) * 0.35;
-        const col = i % 4 === 0 ? CYAN_HI : i % 3 === 0 ? STONE_LT : i % 2 === 0 ? STONE_MD : STONE_DK;
+        const col = i % 4 === 0 ? C_CYAN_HI : i % 3 === 0 ? C_STONE_LT : i % 2 === 0 ? C_STONE_MD : C_STONE_DK;
         const sz = i % 3 === 0 && age < life * 0.75 ? 2 : 1;
-        for (let yy = 0; yy < sz; yy++) {
-          for (let xx = 0; xx < sz; xx++) putPx(color, cw, ch, sx + xx, sy + yy, col);
-        }
-        if (i % 4 === 0) drawGlow(light, cw, ch, sx, sy, 3.5, 70, 250, 230, 0.38 * (1 - age / life));
+        putPx(ctx, sx, sy, col, 1, sz);
+        if (i % 4 === 0) drawGlow(lctx, sx, sy, 3.5, 70, 250, 230, 0.38 * (1 - age / life));
       }
 
       if (age < 0.28) {
         const p = age / 0.28;
-        drawDisc(color, cw, ch, footX - 20 - p * 12, footY - 2 - p * 5, lerp(2, 4.5, p), DUST_COL, (1 - p) * 0.42);
-        drawDisc(color, cw, ch, footX + 14 + p * 10, footY - 2 - p * 4, lerp(2, 4.0, p), DUST_COL, (1 - p) * 0.38);
+        drawDisc(ctx, footX - 20 - p * 12, footY - 2 - p * 5, lerp(2, 4.5, p), C_DUST, (1 - p) * 0.42);
+        drawDisc(ctx, footX + 14 + p * 10, footY - 2 - p * 4, lerp(2, 4.0, p), C_DUST, (1 - p) * 0.38);
       }
     }
 
-    // Earthsplitter Special: apex 4-point blade star flash (u: 0.33..0.46)
     if (isSpecial && u >= 0.33 && u <= 0.46 && visible?.sword !== false) {
       const tip = getSwordPts(animU, shakeX, shakeY, 'special').tip;
       const k = Math.sin(seg(u, 0.33, 0.46) * Math.PI);
       const len = Math.round(4 + 9 * k);
       for (let d = -len; d <= len; d++) {
-        const col = Math.abs(d) <= 2 ? WHITE_HOT : Math.abs(d) <= len * 0.55 ? CYAN_HI : CYAN_MID;
-        putPx(color, cw, ch, tip[0] + d, tip[1], col);
-        putPx(color, cw, ch, tip[0], tip[1] + d, col);
+        const col = Math.abs(d) <= 2 ? C_WHITE_HOT : Math.abs(d) <= len * 0.55 ? C_CYAN_HI : C_CYAN_MID;
+        putPx(ctx, tip[0] + d, tip[1], col, 1);
+        putPx(ctx, tip[0], tip[1] + d, col, 1);
       }
-      drawGlow(light, cw, ch, tip[0], tip[1], 18 * k + 6, 120, 255, 245, 0.65 * k);
+      drawGlow(lctx, tip[0], tip[1], 18 * k + 6, 120, 255, 245, 0.65 * k);
     }
 
-    // Earthsplitter Special: ground-pierce impact star, tapered floor shock-crack, dust & stone chips
     if (isSpecial && u >= 0.53) {
       const age = (u - 0.53) * dur;
       const slamPts = getSwordPts(0.55, shakeX, shakeY, 'special');
@@ -5995,8 +5883,8 @@ function renderMobPixelFx({
 
       if (age < 0.16) {
         const fk = 1 - age / 0.16;
-        drawGlow(light, cw, ch, impX, impY - 2, 34 * (0.65 + 0.5 * fk), 145, 255, 245, 0.85 * fk);
-        drawImpactStar(color, cw, ch, impX, impY - 2, 16, fk, footY);
+        drawGlow(lctx, impX, impY - 2, 34 * (0.65 + 0.5 * fk), 145, 255, 245, 0.85 * fk);
+        drawImpactStar(ctx, impX, impY - 2, 16, fk, footY);
         if (renderer.actorGlows) {
           renderer.actorGlows.push({
             x: left + impX - pad,
@@ -6011,10 +5899,9 @@ function renderMobPixelFx({
       if (u <= 0.82) {
         const ck = smooth(0.53, 0.56, u) * (1 - smooth(0.75, 0.82, u));
         for (let dx = -6; dx <= 6; dx++) {
-          putPx(color, cw, ch, impX + dx, impY + 1, STONE_DK);
-          if (Math.abs(dx) <= 4) putPx(color, cw, ch, impX + dx, impY, ck > 0.5 ? WHITE_HOT : CYAN_HI);
+          putPx(ctx, impX + dx, impY + 1, C_STONE_DK, 1);
+          if (Math.abs(dx) <= 4) putPx(ctx, impX + dx, impY, ck > 0.5 ? C_WHITE_HOT : C_CYAN_HI, 1);
         }
-        // Tapered horizontal cyan shock-crack fading gently before canvas edge (zero hard border cut!)
         const maxSpan = Math.max(8, cw - 8 - impX);
         const reach = easeOutCubic(seg(u, 0.53, 0.64)) * maxSpan;
         if (reach > 3 && ck > 0.05) {
@@ -6025,9 +5912,16 @@ function renderMobPixelFx({
             const edgeFade = f > 0.72 ? 1 - (f - 0.72) / 0.28 : 1;
             const nx = impX + reach * f;
             const ny = impY + (step % 2 ? -1.4 : 1.4);
-            drawPxLine(color, cw, ch, px, py + 1, nx, ny + 1, STONE_DK, edgeFade * ck);
-            drawPxLine(color, cw, ch, px, py, nx, ny, ck > 0.55 && f < 0.7 ? WHITE_HOT : CYAN_HI, edgeFade * ck);
-            drawGlowLine(light, cw, ch, px, py, nx, ny, 7 * edgeFade, 55, 248, 225, 0.34 * ck * edgeFade);
+            ctx.save();
+            ctx.globalAlpha = edgeFade * ck;
+            ctx.strokeStyle = C_STONE_DK;
+            ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(px, py + 1); ctx.lineTo(nx, ny + 1); ctx.stroke();
+            ctx.strokeStyle = ck > 0.55 && f < 0.7 ? C_WHITE_HOT : C_CYAN_HI;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(nx, ny); ctx.stroke();
+            ctx.restore();
+            drawGlowLine(lctx, px, py, nx, ny, 7 * edgeFade, 55, 248, 225, 0.34 * ck * edgeFade);
             px = nx;
             py = ny;
           }
@@ -6041,7 +5935,7 @@ function renderMobPixelFx({
         const p = age / life;
         const dx = impX + side * easeOutCubic(p) * (24 + hash1(i * 23 + 1) * 44);
         const dy = impY - 2 - easeOutQuart(p) * (10 + hash1(i * 29) * 16);
-        drawDisc(color, cw, ch, dx, dy, lerp(2.8, 7.2, easeOutCubic(p)) * (1 - p * 0.35), DUST_COL, (1 - p) * 0.52);
+        drawDisc(ctx, dx, dy, lerp(2.8, 7.2, easeOutCubic(p)) * (1 - p * 0.35), C_DUST, (1 - p) * 0.52);
       }
 
       for (let i = 0; i < 14; i++) {
@@ -6049,13 +5943,12 @@ function renderMobPixelFx({
         if (age > life) continue;
         const vx = (hash1(i * 11 + 9) - 0.24) * 155;
         const vy0 = -(68 + hash1(i * 17 + 4) * 105);
-        let sx = impX + vx * age;
+        const sx = impX + vx * age;
         let sy = impY - 3 + vy0 * age + 0.5 * 410 * age * age;
         if (sy > footY) sy = footY - (sy - footY) * 0.3;
-        const col = i % 3 === 0 ? CYAN_HI : i % 2 === 0 ? STONE_LT : STONE_MD;
-        putPx(color, cw, ch, sx, sy, col);
-        putPx(color, cw, ch, sx + 1, sy, col);
-        if (i % 3 === 0) drawGlow(light, cw, ch, sx, sy, 4, 70, 250, 230, 0.42 * (1 - age / life));
+        const col = i % 3 === 0 ? C_CYAN_HI : i % 2 === 0 ? C_STONE_LT : C_STONE_MD;
+        putPx(ctx, sx, sy, col, 1, 2);
+        if (i % 3 === 0) drawGlow(lctx, sx, sy, 4, 70, 250, 230, 0.42 * (1 - age / life));
       }
     }
 
@@ -6066,13 +5959,22 @@ function renderMobPixelFx({
         const vy = -(35 + hash1(i * 31 + 5) * 65);
         const sx = cx - 4 + vx * age;
         const sy = cy + vy * age + 180 * age * age;
-        putPx(color, cw, ch, sx, sy, i % 3 === 0 ? CYAN_HI : i % 2 === 0 ? STONE_LT : MOSS_COL);
+        putPx(ctx, sx, sy, i % 3 === 0 ? C_CYAN_HI : i % 2 === 0 ? C_STONE_LT : C_MOSS, 1);
       }
     }
   }
 
-  renderer.rigWorkCtx.putImageData(renderer.rigWorkImg, 0, 0);
-  if (fxOn) renderer.rigLightCtx.putImageData(renderer.rigLightImg, 0, 0);
+  if (hitFlash > 0.01) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.fillStyle = `rgba(255,255,255,${hitFlash.toFixed(3)})`;
+    ctx.fillRect(0, 0, pw, ph);
+    ctx.restore();
+  }
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  if (lctx) lctx.setTransform(1, 0, 0, 1, 0, 0);
   return {
     colorCanvas: renderer.rigWorkCanvas,
     lightCanvas: fxOn ? renderer.rigLightCanvas : null,
@@ -9010,12 +8912,14 @@ class Renderer {
     this.epxCache = new WeakMap();
     this.rigPoseCache = new WeakMap();
     const isStage = Boolean(bgCanvas || shadowCanvas || frameCanvas || fgCanvas);
+    const isHiResPreview = !isStage && canvas.width === 960 && canvas.height === 540;
+    this.arenaScale = (isStage || isHiResPreview) ? 2 : 1;
     this.wide = true;
-    this.viewW = isStage ? 480 : canvas.width;
-    this.viewH = isStage ? 270 : canvas.height;
+    this.viewW = (isStage || isHiResPreview) ? 480 : canvas.width;
+    this.viewH = (isStage || isHiResPreview) ? 270 : canvas.height;
     if (isStage) {
-      this.canvas.width = 480;
-      this.canvas.height = 270;
+      this.canvas.width = 480 * this.arenaScale;
+      this.canvas.height = 270 * this.arenaScale;
     }
     this.ctx.imageSmoothingEnabled = false;
     this.hd2dEnabled = Boolean(bgCanvas && (assets.stages?.woodlands?.ground || assets.stages?.citadel_bridge?.ground));
@@ -9029,9 +8933,11 @@ class Renderer {
     this.wide = true;
     this.viewW = 480;
     this.viewH = 270;
-    if (this.canvas.width !== 480 || this.canvas.height !== 270) {
-      this.canvas.width = 480;
-      this.canvas.height = 270;
+    const bw = 480 * this.arenaScale;
+    const bh = 270 * this.arenaScale;
+    if (this.canvas.width !== bw || this.canvas.height !== bh) {
+      this.canvas.width = bw;
+      this.canvas.height = bh;
       this.ctx.imageSmoothingEnabled = false;
     }
     if (this.shadowCanvas && (this.shadowCanvas.width !== 320 || this.shadowCanvas.height !== 180)) {
@@ -9723,86 +9629,42 @@ class Renderer {
     return mats;
   }
 
-  renderMobPoseCanvas(cfg, parts, mats, visible) {
+  renderMobPoseCanvas(cfg, parts, mats, visible, scale = 1) {
     const [w, h] = cfg.size;
     const cw = w + RIG_PAD * 2;
     const ch = h + RIG_PAD * 2;
+    const pw = cw * scale;
+    const ph = ch * scale;
     if (!this.rigWorkCanvas) {
       this.rigWorkCanvas = document.createElement('canvas');
       this.rigWorkCtx = this.rigWorkCanvas.getContext('2d', { willReadFrequently: true });
     }
     const outCanvas = this.rigWorkCanvas;
     const g = this.rigWorkCtx;
-    if (outCanvas.width !== cw || outCanvas.height !== ch) {
-      outCanvas.width = cw;
-      outCanvas.height = ch;
-      this.rigWorkImg = g.createImageData(cw, ch);
-      this.rigWorkDst = new Uint32Array(this.rigWorkImg.data.buffer);
+    if (outCanvas.width !== pw || outCanvas.height !== ph) {
+      outCanvas.width = pw;
+      outCanvas.height = ph;
     }
-    const imgData = this.rigWorkImg;
-    const dst32 = this.rigWorkDst;
-    dst32.fill(0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, pw, ph);
+    g.imageSmoothingEnabled = false;
 
+    // Direct high-res crisp pixel blitting (zero EPX resampling / zero geometric ripple!)
     for (const partName of cfg.layers) {
       const img = parts[partName];
       if (!img || visible?.[partName] === false) continue;
-      const epx = this.getPartEpx(img);
-      if (!epx) continue;
-      const m = mats[partName] ?? [1, 0, 0, 1, 0, 0];
-      const [a, b, c, d, tx, ty] = m;
-      const ox = tx + RIG_PAD;
-      const oy = ty + RIG_PAD;
-
-      // Fast exact-pixel copy when unrotated/tiny-angle (<0.85 deg) & unscaled (zero EPX face blur!)
-      if (Math.abs(a - 1) < 0.015 && Math.abs(b) < 0.015 && Math.abs(c) < 0.015 && Math.abs(d - 1) < 0.015) {
-        const ix = Math.round(ox);
-        const iy = Math.round(oy);
-        const { w: sw, h: sh, raw } = epx;
-        const yStart = Math.max(0, -iy);
-        const yEnd = Math.min(sh, ch - iy);
-        const xStart = Math.max(0, -ix);
-        const xEnd = Math.min(sw, cw - ix);
-        for (let sy = yStart; sy < yEnd; sy++) {
-          const sRow = sy * sw;
-          const dRow = (sy + iy) * cw + ix;
-          for (let sx = xStart; sx < xEnd; sx++) {
-            const px = raw[sRow + sx];
-            if ((px >>> 24) >= 128) dst32[dRow + sx] = px | 0xff000000;
-          }
-        }
-        continue;
-      }
-
-      // RotSprite 4x EPX inverse-mapped pixel-art transform (eliminates diagonal shear-lines & broken 1px outlines!)
-      const det = a * d - b * c;
-      if (Math.abs(det) < 1e-6) continue;
-      const ia = d / det;
-      const ib = -b / det;
-      const ic = -c / det;
-      const id = a / det;
-      const { w: sw, h: sh, epx4, w4, h4 } = epx;
-      const xs = [ox, ox + a * sw, ox + c * sh, ox + a * sw + c * sh];
-      const ys = [oy, oy + b * sw, oy + d * sh, oy + b * sw + d * sh];
-      const minX = Math.max(0, Math.floor(Math.min(...xs)) - 1);
-      const maxX = Math.min(cw - 1, Math.ceil(Math.max(...xs)) + 1);
-      const minY = Math.max(0, Math.floor(Math.min(...ys)) - 1);
-      const maxY = Math.min(ch - 1, Math.ceil(Math.max(...ys)) + 1);
-
-      for (let y = minY; y <= maxY; y++) {
-        const dy = y + 0.5 - oy;
-        const dRow = y * cw;
-        for (let x = minX; x <= maxX; x++) {
-          const dx = x + 0.5 - ox;
-          const ex = Math.floor((ia * dx + ic * dy) * 4);
-          const ey = Math.floor((ib * dx + id * dy) * 4);
-          if (ex < 0 || ex >= w4 || ey < 0 || ey >= h4) continue;
-          const px = epx4[ey * w4 + ex];
-          if ((px >>> 24) >= 128) dst32[dRow + x] = px | 0xff000000;
-        }
-      }
+      const [a, b, c, d, tx, ty] = mats[partName] ?? [1, 0, 0, 1, 0, 0];
+      g.setTransform(
+        a * scale,
+        b * scale,
+        c * scale,
+        d * scale,
+        (tx + RIG_PAD) * scale,
+        (ty + RIG_PAD) * scale,
+      );
+      g.drawImage(img, 0, 0);
     }
-
-    g.putImageData(imgData, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
     return outCanvas;
   }
 
@@ -9840,6 +9702,7 @@ class Renderer {
     let poseCanvas;
     let lightCanvas = null;
 
+    const mobScale = this.arenaScale;
     if (cfg.pixelfx) {
       const wallTime = selectedClip ? clip.time : (battle.now * 2 + (unit.x || 0) * 0.037);
       const res = renderMobPixelFx({
@@ -9854,6 +9717,7 @@ class Renderer {
         pad: RIG_PAD,
         left,
         top,
+        scale: mobScale,
       });
       if (res) {
         poseCanvas = res.colorCanvas;
@@ -9863,9 +9727,12 @@ class Renderer {
     }
     if (!poseCanvas) {
       mats = this.solveMobBones(cfg, clip.name, steppedTime);
-      poseCanvas = this.renderMobPoseCanvas(cfg, parts, mats, visible ?? null);
+      poseCanvas = this.renderMobPoseCanvas(cfg, parts, mats, visible ?? null, mobScale);
     }
 
+    const [mw, mh] = cfg.size;
+    const logicalW = mw + RIG_PAD * 2;
+    const logicalH = mh + RIG_PAD * 2;
     const drawX = Math.round(left - RIG_PAD);
     const drawY = Math.round(top - RIG_PAD);
     const tintMob = (Boolean(unit.color) && (unit.tintStrength ?? 0) > 0.005) || Math.abs(unit.hueShift ?? 0) >= 1;
@@ -9887,14 +9754,14 @@ class Renderer {
       : lightCanvas;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(finalPose, drawX, drawY);
+    ctx.drawImage(finalPose, 0, 0, finalPose.width, finalPose.height, drawX, drawY, logicalW, logicalH);
     if (finalLight && !deferGlow) {
       ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(finalLight, drawX, drawY);
+      ctx.drawImage(finalLight, 0, 0, finalLight.width, finalLight.height, drawX, drawY, logicalW, logicalH);
     }
     ctx.restore();
     if (deferGlow) {
-      this.pendingMobGlow = finalLight ? { canvas: finalLight, x: drawX, y: drawY } : null;
+      this.pendingMobGlow = finalLight ? { canvas: finalLight, x: drawX, y: drawY, w: logicalW, h: logicalH } : null;
     }
     // Live rising PixelFX-style crisp pixel embers spawned directly from bone-tracked weapon/core points!
     if (unit.hp > 0 && cfg.embers?.length && (embers ?? !this.reduceMotion.matches)) {
@@ -9941,11 +9808,14 @@ class Renderer {
   }
 
   ensureLightBuffers() {
-    if (this.actorBuf) return;
+    const s = this.arenaScale;
+    const bw = BUF_W * s;
+    const bh = BUF_H * s;
+    if (this.actorBuf && this.actorBuf.width === bw && this.actorBuf.height === bh) return;
     const make = () => {
       const c = document.createElement('canvas');
-      c.width = BUF_W;
-      c.height = BUF_H;
+      c.width = bw;
+      c.height = bh;
       const g = c.getContext('2d', { willReadFrequently: true });
       g.imageSmoothingEnabled = false;
       return [c, g];
@@ -9961,13 +9831,16 @@ class Renderer {
 
   measureFootOffset(cacheKey) {
     if (this.footCache.has(cacheKey)) return this.footCache.get(cacheKey);
-    const data = this.actorCtx.getImageData(0, 0, BUF_W, BUF_H).data;
+    const s = this.arenaScale;
+    const bw = BUF_W * s;
+    const bh = BUF_H * s;
+    const data = this.actorCtx.getImageData(0, 0, bw, bh).data;
     let bottom = BUF_AY;
-    outer: for (let row = BUF_H - 1; row >= 0; row--) {
-      const base = row * BUF_W * 4;
-      for (let col = 0; col < BUF_W; col++) {
+    outer: for (let row = bh - 1; row >= 0; row--) {
+      const base = row * bw * 4;
+      for (let col = 0; col < bw; col++) {
         if (data[base + col * 4 + 3] > 24) {
-          bottom = row;
+          bottom = row / s;
           break outer;
         }
       }
@@ -9979,6 +9852,7 @@ class Renderer {
 
   drawCastShadow(x, uy, lift, height, footOffset, light, alphaScale = 1, hd = false, width = 32) {
     const { ctx, sctx, shadowCanvas, shadowBuf, shadowCtx, actorBuf } = this;
+    const s = this.arenaScale;
     const footBufY = BUF_AY + footOffset;
     const groundY = uy + footOffset;
     const fadeSpan = Math.min(Math.max(24, height * 0.72), 48);
@@ -9987,9 +9861,10 @@ class Renderer {
 
     // Single-pass silhouette tint + vertical distance fade using source-in gradient (half the GPU flushes!)
     shadowCtx.save();
+    shadowCtx.setTransform(s, 0, 0, s, 0, 0);
     shadowCtx.globalCompositeOperation = 'source-over';
     shadowCtx.clearRect(0, topY, BUF_W, hBox);
-    shadowCtx.drawImage(actorBuf, 0, topY, BUF_W, hBox, 0, topY, BUF_W, hBox);
+    shadowCtx.drawImage(actorBuf, 0, topY * s, BUF_W * s, hBox * s, 0, topY, BUF_W, hBox);
     shadowCtx.globalCompositeOperation = 'source-in';
     const [sr, sg, sb] = hexToRgb(light.shadowColor);
     const fade = shadowCtx.createLinearGradient(0, footBufY - fadeSpan, 0, footBufY + 2);
@@ -10033,7 +9908,7 @@ class Renderer {
       sctx.globalAlpha = light.shadowAlpha * alphaScale;
       sctx.translate(gx, gy + 0.4 * sy);
       sctx.transform(airScale * sx, 0, -light.shadowShear * airScale * sx, light.shadowSquash * airScale * sy, 0, 0);
-      sctx.drawImage(shadowBuf, 0, topY, BUF_W, hBox, -BUF_AX, topY - footBufY, BUF_W, hBox);
+      sctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
       sctx.restore();
       return;
     }
@@ -10042,13 +9917,14 @@ class Renderer {
     ctx.globalAlpha = light.shadowAlpha * 0.8 * alphaScale;
     ctx.translate(x + shiftX, groundY);
     ctx.transform(airScale, 0, -light.shadowShear * airScale, light.shadowSquash * airScale, 0, 0);
-    ctx.drawImage(shadowBuf, 0, topY, BUF_W, hBox, -BUF_AX, topY - footBufY, BUF_W, hBox);
+    ctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
     ctx.restore();
   }
 
   applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null) {
     // Tight-box black-preserving lighting (minimizes Skia GPU raster flushes & fill area!)
     const { actorBuf, rimCtx: r, rimBuf } = this;
+    const s = this.arenaScale;
     const padX = Math.max(28, Math.round(width * 0.9));
     const bx = Math.max(0, BUF_AX - padX);
     const bw = Math.min(BUF_W - bx, padX * 2);
@@ -10058,10 +9934,11 @@ class Renderer {
     const midY = BUF_AY - height * 0.5;
 
     r.save();
+    r.setTransform(s, 0, 0, s, 0, 0);
     r.imageSmoothingEnabled = false;
     r.globalCompositeOperation = 'source-over';
     r.clearRect(bx, topY, bw, bh);
-    r.drawImage(actorBuf, bx, topY, bw, bh, bx, topY, bw, bh);
+    r.drawImage(actorBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
 
     // 1) Multiply ambient sky-to-ground grading
     r.globalCompositeOperation = 'multiply';
@@ -10098,7 +9975,11 @@ class Renderer {
     if (koDissolve > 0) {
       const isBoss = Boolean(koOpts?.boss);
       const isForest = koOpts?.stage === 'forest';
-      const imgData = r.getImageData(bx, topY, bw, bh);
+      const pbX = bx * s;
+      const pbY = topY * s;
+      const pbW = bw * s;
+      const pbH = bh * s;
+      const imgData = r.getImageData(pbX, pbY, pbW, pbH);
       const data = imgData.data;
       const effH = Math.max(16, height);
       const effW = Math.max(16, width);
@@ -10111,12 +9992,13 @@ class Renderer {
         // Measure exact opaque top/bottom rows so the 8s burn spans strictly from feet (ny=0) to actual crown (ny=1)!
         let minOpaqueRow = bh;
         let maxOpaqueRow = 0;
-        for (let row = 0; row < bh; row++) {
-          const rowOff = row * bw * 4;
-          for (let col = 0; col < bw; col++) {
+        for (let row = 0; row < pbH; row++) {
+          const rowOff = row * pbW * 4;
+          for (let col = 0; col < pbW; col++) {
             if (data[rowOff + col * 4 + 3] >= 24) {
-              if (row < minOpaqueRow) minOpaqueRow = row;
-              if (row > maxOpaqueRow) maxOpaqueRow = row;
+              const lRow = row / s;
+              if (lRow < minOpaqueRow) minOpaqueRow = lRow;
+              if (lRow > maxOpaqueRow) maxOpaqueRow = lRow;
               break;
             }
           }
@@ -10134,19 +10016,21 @@ class Renderer {
         const phaseWave = koDissolve * 26;
         const bodyCenterRow = (minOpaqueRow + maxOpaqueRow) * 0.5;
 
-        for (let row = 0; row < bh; row++) {
-          const ny = clamp((maxOpaqueRow - row) / opaqueSpan, 0, 1); // 0 = actual feet, 1 = actual crown
-          const rowOff = row * bw * 4;
-          const nRow = ((row + topY) & 127) * 128;
-          const dy = row - bodyCenterRow;
-          for (let col = 0; col < bw; col++) {
+        for (let row = 0; row < pbH; row++) {
+          const lRow = row / s;
+          const ny = clamp((maxOpaqueRow - lRow) / opaqueSpan, 0, 1); // 0 = actual feet, 1 = actual crown
+          const rowOff = row * pbW * 4;
+          const nRow = ((Math.floor(lRow) + topY) & 127) * 128;
+          const dy = lRow - bodyCenterRow;
+          for (let col = 0; col < pbW; col++) {
             const idx = rowOff + col * 4;
             const a = data[idx + 3];
             if (a < 24) continue;
+            const lCol = col / s;
 
-            const nVal = DISSOLVE_NOISE[nRow + ((col + bx) & 127)];
+            const nVal = DISSOLVE_NOISE[nRow + ((Math.floor(lCol) + bx) & 127)];
             // Strictly bottom-to-top ascending frontier with undulating organic pixel-fire wave
-            const wave = (nVal - 0.5) * 0.18 + Math.sin(col * 0.13 + phaseWave) * 0.022;
+            const wave = (nVal - 0.5) * 0.18 + Math.sin(lCol * 0.13 + phaseWave) * 0.022;
             const diff = (ny + wave) - sweep;
             if (erodeP > 0 && diff < 0) {
               data[idx + 3] = 0;
@@ -10165,7 +10049,7 @@ class Renderer {
 
             // Razor-sharp glowing fracture fissures across the boss's core
             if (crackP > 0.02) {
-              const dx = col - centerCol;
+              const dx = lCol - centerCol;
               const distC = Math.hypot(dx, dy);
               if (distC < crackMaxR) {
                 const ang = Math.atan2(dy, dx);
@@ -10224,19 +10108,21 @@ class Renderer {
         const charWidth = 0.30;
         const sweep = erodeP * (1.06 + rimWidth * 0.25);
 
-        for (let row = 0; row < bh; row++) {
-          const ny = clamp((footRow - row) / effH, 0, 1);
-          const rowOff = row * bw * 4;
-          const nRow = ((row + topY) & 127) * 128;
-          const ry = (row - centerRow) / Math.max(1, effH * 0.5);
-          for (let col = 0; col < bw; col++) {
+        for (let row = 0; row < pbH; row++) {
+          const lRow = row / s;
+          const ny = clamp((footRow - lRow) / effH, 0, 1);
+          const rowOff = row * pbW * 4;
+          const nRow = ((Math.floor(lRow) + topY) & 127) * 128;
+          const ry = (lRow - centerRow) / Math.max(1, effH * 0.5);
+          for (let col = 0; col < pbW; col++) {
             const idx = rowOff + col * 4;
             const a = data[idx + 3];
             if (a < 24) continue;
+            const lCol = col / s;
 
-            const rx = (col - centerCol) / Math.max(1, effW * 0.5);
+            const rx = (lCol - centerCol) / Math.max(1, effW * 0.5);
             const rNorm = Math.min(1.15, Math.hypot(rx, ry));
-            const nVal = DISSOLVE_NOISE[nRow + ((col + bx) & 127)];
+            const nVal = DISSOLVE_NOISE[nRow + ((Math.floor(lCol) + bx) & 127)];
             const field = ny * 0.48 + (1 - Math.min(1, rNorm)) * 0.18 + nVal * 0.42;
             const diff = field - sweep;
             if (erodeP > 0 && diff < 0) {
@@ -10281,12 +10167,12 @@ class Renderer {
           }
         }
       }
-      r.putImageData(imgData, bx, topY);
+      r.putImageData(imgData, pbX, pbY);
     }
 
     // 3) Clip strictly back to exact sprite alpha
     r.globalCompositeOperation = 'destination-in';
-    r.drawImage(actorBuf, bx, topY, bw, bh, bx, topY, bw, bh);
+    r.drawImage(actorBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
     r.restore();
     return rimBuf;
   }
@@ -10453,10 +10339,12 @@ class Renderer {
 
     // Render crisp actor into scratch buffer so we can project its real silhouette shadow + apply HD-2D rim/air lighting
     this.ensureLightBuffers();
+    const s = this.arenaScale;
     const light = this.stageLight(battle);
     const prevCtx = this.ctx;
     const glowStart = this.actorGlows?.length ?? 0;
     this.actorCtx.save();
+    this.actorCtx.setTransform(s, 0, 0, s, 0, 0);
     this.actorCtx.globalCompositeOperation = 'source-over';
     this.actorCtx.clearRect(0, 0, BUF_W, BUF_H);
     this.actorCtx.imageSmoothingEnabled = false;
@@ -10511,6 +10399,7 @@ class Renderer {
       finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
     } else if (hitFlashSpec || hitFlash) {
       this.actorCtx.save();
+      this.actorCtx.setTransform(s, 0, 0, s, 0, 0);
       this.actorCtx.globalCompositeOperation = 'source-atop';
       this.actorCtx.fillStyle = hitFlashSpec ? 'rgba(255, 248, 218, 0.85)' : 'rgba(255, 104, 76, 0.55)';
       this.actorCtx.fillRect(0, 0, BUF_W, BUF_H);
@@ -10548,7 +10437,7 @@ class Renderer {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = actorAlpha;
-    ctx.drawImage(finalSprite, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY));
+    ctx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY), BUF_W, BUF_H);
     if (this.pendingHeroGlow && alive) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(
@@ -10559,10 +10448,14 @@ class Renderer {
     }
     if (this.pendingMobGlow && alive) {
       ctx.globalCompositeOperation = 'lighter';
+      const mg = this.pendingMobGlow;
       ctx.drawImage(
-        this.pendingMobGlow.canvas,
-        Math.round(drawX - BUF_AX + this.pendingMobGlow.x),
-        Math.round(drawY - BUF_AY + this.pendingMobGlow.y),
+        mg.canvas,
+        0, 0, mg.canvas.width, mg.canvas.height,
+        Math.round(drawX - BUF_AX + mg.x),
+        Math.round(drawY - BUF_AY + mg.y),
+        mg.w ?? mg.canvas.width,
+        mg.h ?? mg.canvas.height,
       );
     }
 
@@ -11190,6 +11083,8 @@ class Renderer {
 
   draw(battle) {
     const { ctx } = this;
+    ctx.setTransform(this.arenaScale, 0, 0, this.arenaScale, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     const hd = this.usesHd2d(battle);
     const curtain = this.curtainState(battle);
     this.frameCurtainAlpha = curtain?.alpha ?? 0;

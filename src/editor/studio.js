@@ -744,6 +744,9 @@ function assignFolder(entry, name) {
 
 function paintBackdrop(painter, stage) {
   const { ctx } = painter;
+  const s = painter.arenaScale ?? 1;
+  ctx.setTransform(s, 0, 0, s, 0, 0);
+  ctx.imageSmoothingEnabled = false;
   ctx.clearRect(0, 0, 480, 270);
   if (stage === 'classic') {
     ctx.drawImage(assets.sprites.battle_bg_vertical, 0, 28, 270, 250, 0, 0, 480, 270);
@@ -759,7 +762,7 @@ function paintBackdrop(painter, stage) {
 
 function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rigOptions) {
   const enemy = sectionKey === 'Monsters';
-  const art = canvas(480, 270, unit.name + ' combat preview');
+  const art = canvas(960, 540, unit.name + ' combat preview');
   const glow = canvas(960, 540, 'Effect bloom');
   glow.setAttribute('aria-hidden', 'true');
   const stage = el('div', 'duel-stage', art, glow);

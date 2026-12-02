@@ -418,12 +418,14 @@ export class Renderer {
     this.epxCache = new WeakMap();
     this.rigPoseCache = new WeakMap();
     const isStage = Boolean(bgCanvas || shadowCanvas || frameCanvas || fgCanvas);
+    const isHiResPreview = !isStage && canvas.width === 960 && canvas.height === 540;
+    this.arenaScale = (isStage || isHiResPreview) ? 2 : 1;
     this.wide = true;
-    this.viewW = isStage ? 480 : canvas.width;
-    this.viewH = isStage ? 270 : canvas.height;
+    this.viewW = (isStage || isHiResPreview) ? 480 : canvas.width;
+    this.viewH = (isStage || isHiResPreview) ? 270 : canvas.height;
     if (isStage) {
-      this.canvas.width = 480;
-      this.canvas.height = 270;
+      this.canvas.width = 480 * this.arenaScale;
+      this.canvas.height = 270 * this.arenaScale;
     }
     this.ctx.imageSmoothingEnabled = false;
     this.hd2dEnabled = Boolean(bgCanvas && (assets.stages?.woodlands?.ground || assets.stages?.citadel_bridge?.ground));
@@ -437,9 +439,11 @@ export class Renderer {
     this.wide = true;
     this.viewW = 480;
     this.viewH = 270;
-    if (this.canvas.width !== 480 || this.canvas.height !== 270) {
-      this.canvas.width = 480;
-      this.canvas.height = 270;
+    const bw = 480 * this.arenaScale;
+    const bh = 270 * this.arenaScale;
+    if (this.canvas.width !== bw || this.canvas.height !== bh) {
+      this.canvas.width = bw;
+      this.canvas.height = bh;
       this.ctx.imageSmoothingEnabled = false;
     }
     if (this.shadowCanvas && (this.shadowCanvas.width !== 320 || this.shadowCanvas.height !== 180)) {
@@ -1131,86 +1135,42 @@ export class Renderer {
     return mats;
   }
 
-  renderMobPoseCanvas(cfg, parts, mats, visible) {
+  renderMobPoseCanvas(cfg, parts, mats, visible, scale = 1) {
     const [w, h] = cfg.size;
     const cw = w + RIG_PAD * 2;
     const ch = h + RIG_PAD * 2;
+    const pw = cw * scale;
+    const ph = ch * scale;
     if (!this.rigWorkCanvas) {
       this.rigWorkCanvas = document.createElement('canvas');
       this.rigWorkCtx = this.rigWorkCanvas.getContext('2d', { willReadFrequently: true });
     }
     const outCanvas = this.rigWorkCanvas;
     const g = this.rigWorkCtx;
-    if (outCanvas.width !== cw || outCanvas.height !== ch) {
-      outCanvas.width = cw;
-      outCanvas.height = ch;
-      this.rigWorkImg = g.createImageData(cw, ch);
-      this.rigWorkDst = new Uint32Array(this.rigWorkImg.data.buffer);
+    if (outCanvas.width !== pw || outCanvas.height !== ph) {
+      outCanvas.width = pw;
+      outCanvas.height = ph;
     }
-    const imgData = this.rigWorkImg;
-    const dst32 = this.rigWorkDst;
-    dst32.fill(0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, pw, ph);
+    g.imageSmoothingEnabled = false;
 
+    // Direct high-res crisp pixel blitting (zero EPX resampling / zero geometric ripple!)
     for (const partName of cfg.layers) {
       const img = parts[partName];
       if (!img || visible?.[partName] === false) continue;
-      const epx = this.getPartEpx(img);
-      if (!epx) continue;
-      const m = mats[partName] ?? [1, 0, 0, 1, 0, 0];
-      const [a, b, c, d, tx, ty] = m;
-      const ox = tx + RIG_PAD;
-      const oy = ty + RIG_PAD;
-
-      // Fast exact-pixel copy when unrotated/tiny-angle (<0.85 deg) & unscaled (zero EPX face blur!)
-      if (Math.abs(a - 1) < 0.015 && Math.abs(b) < 0.015 && Math.abs(c) < 0.015 && Math.abs(d - 1) < 0.015) {
-        const ix = Math.round(ox);
-        const iy = Math.round(oy);
-        const { w: sw, h: sh, raw } = epx;
-        const yStart = Math.max(0, -iy);
-        const yEnd = Math.min(sh, ch - iy);
-        const xStart = Math.max(0, -ix);
-        const xEnd = Math.min(sw, cw - ix);
-        for (let sy = yStart; sy < yEnd; sy++) {
-          const sRow = sy * sw;
-          const dRow = (sy + iy) * cw + ix;
-          for (let sx = xStart; sx < xEnd; sx++) {
-            const px = raw[sRow + sx];
-            if ((px >>> 24) >= 128) dst32[dRow + sx] = px | 0xff000000;
-          }
-        }
-        continue;
-      }
-
-      // RotSprite 4x EPX inverse-mapped pixel-art transform (eliminates diagonal shear-lines & broken 1px outlines!)
-      const det = a * d - b * c;
-      if (Math.abs(det) < 1e-6) continue;
-      const ia = d / det;
-      const ib = -b / det;
-      const ic = -c / det;
-      const id = a / det;
-      const { w: sw, h: sh, epx4, w4, h4 } = epx;
-      const xs = [ox, ox + a * sw, ox + c * sh, ox + a * sw + c * sh];
-      const ys = [oy, oy + b * sw, oy + d * sh, oy + b * sw + d * sh];
-      const minX = Math.max(0, Math.floor(Math.min(...xs)) - 1);
-      const maxX = Math.min(cw - 1, Math.ceil(Math.max(...xs)) + 1);
-      const minY = Math.max(0, Math.floor(Math.min(...ys)) - 1);
-      const maxY = Math.min(ch - 1, Math.ceil(Math.max(...ys)) + 1);
-
-      for (let y = minY; y <= maxY; y++) {
-        const dy = y + 0.5 - oy;
-        const dRow = y * cw;
-        for (let x = minX; x <= maxX; x++) {
-          const dx = x + 0.5 - ox;
-          const ex = Math.floor((ia * dx + ic * dy) * 4);
-          const ey = Math.floor((ib * dx + id * dy) * 4);
-          if (ex < 0 || ex >= w4 || ey < 0 || ey >= h4) continue;
-          const px = epx4[ey * w4 + ex];
-          if ((px >>> 24) >= 128) dst32[dRow + x] = px | 0xff000000;
-        }
-      }
+      const [a, b, c, d, tx, ty] = mats[partName] ?? [1, 0, 0, 1, 0, 0];
+      g.setTransform(
+        a * scale,
+        b * scale,
+        c * scale,
+        d * scale,
+        (tx + RIG_PAD) * scale,
+        (ty + RIG_PAD) * scale,
+      );
+      g.drawImage(img, 0, 0);
     }
-
-    g.putImageData(imgData, 0, 0);
+    g.setTransform(1, 0, 0, 1, 0, 0);
     return outCanvas;
   }
 
@@ -1248,6 +1208,7 @@ export class Renderer {
     let poseCanvas;
     let lightCanvas = null;
 
+    const mobScale = this.arenaScale;
     if (cfg.pixelfx) {
       const wallTime = selectedClip ? clip.time : (battle.now * 2 + (unit.x || 0) * 0.037);
       const res = renderMobPixelFx({
@@ -1262,6 +1223,7 @@ export class Renderer {
         pad: RIG_PAD,
         left,
         top,
+        scale: mobScale,
       });
       if (res) {
         poseCanvas = res.colorCanvas;
@@ -1271,9 +1233,12 @@ export class Renderer {
     }
     if (!poseCanvas) {
       mats = this.solveMobBones(cfg, clip.name, steppedTime);
-      poseCanvas = this.renderMobPoseCanvas(cfg, parts, mats, visible ?? null);
+      poseCanvas = this.renderMobPoseCanvas(cfg, parts, mats, visible ?? null, mobScale);
     }
 
+    const [mw, mh] = cfg.size;
+    const logicalW = mw + RIG_PAD * 2;
+    const logicalH = mh + RIG_PAD * 2;
     const drawX = Math.round(left - RIG_PAD);
     const drawY = Math.round(top - RIG_PAD);
     const tintMob = (Boolean(unit.color) && (unit.tintStrength ?? 0) > 0.005) || Math.abs(unit.hueShift ?? 0) >= 1;
@@ -1295,14 +1260,14 @@ export class Renderer {
       : lightCanvas;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(finalPose, drawX, drawY);
+    ctx.drawImage(finalPose, 0, 0, finalPose.width, finalPose.height, drawX, drawY, logicalW, logicalH);
     if (finalLight && !deferGlow) {
       ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(finalLight, drawX, drawY);
+      ctx.drawImage(finalLight, 0, 0, finalLight.width, finalLight.height, drawX, drawY, logicalW, logicalH);
     }
     ctx.restore();
     if (deferGlow) {
-      this.pendingMobGlow = finalLight ? { canvas: finalLight, x: drawX, y: drawY } : null;
+      this.pendingMobGlow = finalLight ? { canvas: finalLight, x: drawX, y: drawY, w: logicalW, h: logicalH } : null;
     }
     // Live rising PixelFX-style crisp pixel embers spawned directly from bone-tracked weapon/core points!
     if (unit.hp > 0 && cfg.embers?.length && (embers ?? !this.reduceMotion.matches)) {
@@ -1349,11 +1314,14 @@ export class Renderer {
   }
 
   ensureLightBuffers() {
-    if (this.actorBuf) return;
+    const s = this.arenaScale;
+    const bw = BUF_W * s;
+    const bh = BUF_H * s;
+    if (this.actorBuf && this.actorBuf.width === bw && this.actorBuf.height === bh) return;
     const make = () => {
       const c = document.createElement('canvas');
-      c.width = BUF_W;
-      c.height = BUF_H;
+      c.width = bw;
+      c.height = bh;
       const g = c.getContext('2d', { willReadFrequently: true });
       g.imageSmoothingEnabled = false;
       return [c, g];
@@ -1369,13 +1337,16 @@ export class Renderer {
 
   measureFootOffset(cacheKey) {
     if (this.footCache.has(cacheKey)) return this.footCache.get(cacheKey);
-    const data = this.actorCtx.getImageData(0, 0, BUF_W, BUF_H).data;
+    const s = this.arenaScale;
+    const bw = BUF_W * s;
+    const bh = BUF_H * s;
+    const data = this.actorCtx.getImageData(0, 0, bw, bh).data;
     let bottom = BUF_AY;
-    outer: for (let row = BUF_H - 1; row >= 0; row--) {
-      const base = row * BUF_W * 4;
-      for (let col = 0; col < BUF_W; col++) {
+    outer: for (let row = bh - 1; row >= 0; row--) {
+      const base = row * bw * 4;
+      for (let col = 0; col < bw; col++) {
         if (data[base + col * 4 + 3] > 24) {
-          bottom = row;
+          bottom = row / s;
           break outer;
         }
       }
@@ -1387,6 +1358,7 @@ export class Renderer {
 
   drawCastShadow(x, uy, lift, height, footOffset, light, alphaScale = 1, hd = false, width = 32) {
     const { ctx, sctx, shadowCanvas, shadowBuf, shadowCtx, actorBuf } = this;
+    const s = this.arenaScale;
     const footBufY = BUF_AY + footOffset;
     const groundY = uy + footOffset;
     const fadeSpan = Math.min(Math.max(24, height * 0.72), 48);
@@ -1395,9 +1367,10 @@ export class Renderer {
 
     // Single-pass silhouette tint + vertical distance fade using source-in gradient (half the GPU flushes!)
     shadowCtx.save();
+    shadowCtx.setTransform(s, 0, 0, s, 0, 0);
     shadowCtx.globalCompositeOperation = 'source-over';
     shadowCtx.clearRect(0, topY, BUF_W, hBox);
-    shadowCtx.drawImage(actorBuf, 0, topY, BUF_W, hBox, 0, topY, BUF_W, hBox);
+    shadowCtx.drawImage(actorBuf, 0, topY * s, BUF_W * s, hBox * s, 0, topY, BUF_W, hBox);
     shadowCtx.globalCompositeOperation = 'source-in';
     const [sr, sg, sb] = hexToRgb(light.shadowColor);
     const fade = shadowCtx.createLinearGradient(0, footBufY - fadeSpan, 0, footBufY + 2);
@@ -1441,7 +1414,7 @@ export class Renderer {
       sctx.globalAlpha = light.shadowAlpha * alphaScale;
       sctx.translate(gx, gy + 0.4 * sy);
       sctx.transform(airScale * sx, 0, -light.shadowShear * airScale * sx, light.shadowSquash * airScale * sy, 0, 0);
-      sctx.drawImage(shadowBuf, 0, topY, BUF_W, hBox, -BUF_AX, topY - footBufY, BUF_W, hBox);
+      sctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
       sctx.restore();
       return;
     }
@@ -1450,13 +1423,14 @@ export class Renderer {
     ctx.globalAlpha = light.shadowAlpha * 0.8 * alphaScale;
     ctx.translate(x + shiftX, groundY);
     ctx.transform(airScale, 0, -light.shadowShear * airScale, light.shadowSquash * airScale, 0, 0);
-    ctx.drawImage(shadowBuf, 0, topY, BUF_W, hBox, -BUF_AX, topY - footBufY, BUF_W, hBox);
+    ctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
     ctx.restore();
   }
 
   applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null) {
     // Tight-box black-preserving lighting (minimizes Skia GPU raster flushes & fill area!)
     const { actorBuf, rimCtx: r, rimBuf } = this;
+    const s = this.arenaScale;
     const padX = Math.max(28, Math.round(width * 0.9));
     const bx = Math.max(0, BUF_AX - padX);
     const bw = Math.min(BUF_W - bx, padX * 2);
@@ -1466,10 +1440,11 @@ export class Renderer {
     const midY = BUF_AY - height * 0.5;
 
     r.save();
+    r.setTransform(s, 0, 0, s, 0, 0);
     r.imageSmoothingEnabled = false;
     r.globalCompositeOperation = 'source-over';
     r.clearRect(bx, topY, bw, bh);
-    r.drawImage(actorBuf, bx, topY, bw, bh, bx, topY, bw, bh);
+    r.drawImage(actorBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
 
     // 1) Multiply ambient sky-to-ground grading
     r.globalCompositeOperation = 'multiply';
@@ -1506,7 +1481,11 @@ export class Renderer {
     if (koDissolve > 0) {
       const isBoss = Boolean(koOpts?.boss);
       const isForest = koOpts?.stage === 'forest';
-      const imgData = r.getImageData(bx, topY, bw, bh);
+      const pbX = bx * s;
+      const pbY = topY * s;
+      const pbW = bw * s;
+      const pbH = bh * s;
+      const imgData = r.getImageData(pbX, pbY, pbW, pbH);
       const data = imgData.data;
       const effH = Math.max(16, height);
       const effW = Math.max(16, width);
@@ -1519,12 +1498,13 @@ export class Renderer {
         // Measure exact opaque top/bottom rows so the 8s burn spans strictly from feet (ny=0) to actual crown (ny=1)!
         let minOpaqueRow = bh;
         let maxOpaqueRow = 0;
-        for (let row = 0; row < bh; row++) {
-          const rowOff = row * bw * 4;
-          for (let col = 0; col < bw; col++) {
+        for (let row = 0; row < pbH; row++) {
+          const rowOff = row * pbW * 4;
+          for (let col = 0; col < pbW; col++) {
             if (data[rowOff + col * 4 + 3] >= 24) {
-              if (row < minOpaqueRow) minOpaqueRow = row;
-              if (row > maxOpaqueRow) maxOpaqueRow = row;
+              const lRow = row / s;
+              if (lRow < minOpaqueRow) minOpaqueRow = lRow;
+              if (lRow > maxOpaqueRow) maxOpaqueRow = lRow;
               break;
             }
           }
@@ -1542,19 +1522,21 @@ export class Renderer {
         const phaseWave = koDissolve * 26;
         const bodyCenterRow = (minOpaqueRow + maxOpaqueRow) * 0.5;
 
-        for (let row = 0; row < bh; row++) {
-          const ny = clamp((maxOpaqueRow - row) / opaqueSpan, 0, 1); // 0 = actual feet, 1 = actual crown
-          const rowOff = row * bw * 4;
-          const nRow = ((row + topY) & 127) * 128;
-          const dy = row - bodyCenterRow;
-          for (let col = 0; col < bw; col++) {
+        for (let row = 0; row < pbH; row++) {
+          const lRow = row / s;
+          const ny = clamp((maxOpaqueRow - lRow) / opaqueSpan, 0, 1); // 0 = actual feet, 1 = actual crown
+          const rowOff = row * pbW * 4;
+          const nRow = ((Math.floor(lRow) + topY) & 127) * 128;
+          const dy = lRow - bodyCenterRow;
+          for (let col = 0; col < pbW; col++) {
             const idx = rowOff + col * 4;
             const a = data[idx + 3];
             if (a < 24) continue;
+            const lCol = col / s;
 
-            const nVal = DISSOLVE_NOISE[nRow + ((col + bx) & 127)];
+            const nVal = DISSOLVE_NOISE[nRow + ((Math.floor(lCol) + bx) & 127)];
             // Strictly bottom-to-top ascending frontier with undulating organic pixel-fire wave
-            const wave = (nVal - 0.5) * 0.18 + Math.sin(col * 0.13 + phaseWave) * 0.022;
+            const wave = (nVal - 0.5) * 0.18 + Math.sin(lCol * 0.13 + phaseWave) * 0.022;
             const diff = (ny + wave) - sweep;
             if (erodeP > 0 && diff < 0) {
               data[idx + 3] = 0;
@@ -1573,7 +1555,7 @@ export class Renderer {
 
             // Razor-sharp glowing fracture fissures across the boss's core
             if (crackP > 0.02) {
-              const dx = col - centerCol;
+              const dx = lCol - centerCol;
               const distC = Math.hypot(dx, dy);
               if (distC < crackMaxR) {
                 const ang = Math.atan2(dy, dx);
@@ -1632,19 +1614,21 @@ export class Renderer {
         const charWidth = 0.30;
         const sweep = erodeP * (1.06 + rimWidth * 0.25);
 
-        for (let row = 0; row < bh; row++) {
-          const ny = clamp((footRow - row) / effH, 0, 1);
-          const rowOff = row * bw * 4;
-          const nRow = ((row + topY) & 127) * 128;
-          const ry = (row - centerRow) / Math.max(1, effH * 0.5);
-          for (let col = 0; col < bw; col++) {
+        for (let row = 0; row < pbH; row++) {
+          const lRow = row / s;
+          const ny = clamp((footRow - lRow) / effH, 0, 1);
+          const rowOff = row * pbW * 4;
+          const nRow = ((Math.floor(lRow) + topY) & 127) * 128;
+          const ry = (lRow - centerRow) / Math.max(1, effH * 0.5);
+          for (let col = 0; col < pbW; col++) {
             const idx = rowOff + col * 4;
             const a = data[idx + 3];
             if (a < 24) continue;
+            const lCol = col / s;
 
-            const rx = (col - centerCol) / Math.max(1, effW * 0.5);
+            const rx = (lCol - centerCol) / Math.max(1, effW * 0.5);
             const rNorm = Math.min(1.15, Math.hypot(rx, ry));
-            const nVal = DISSOLVE_NOISE[nRow + ((col + bx) & 127)];
+            const nVal = DISSOLVE_NOISE[nRow + ((Math.floor(lCol) + bx) & 127)];
             const field = ny * 0.48 + (1 - Math.min(1, rNorm)) * 0.18 + nVal * 0.42;
             const diff = field - sweep;
             if (erodeP > 0 && diff < 0) {
@@ -1689,12 +1673,12 @@ export class Renderer {
           }
         }
       }
-      r.putImageData(imgData, bx, topY);
+      r.putImageData(imgData, pbX, pbY);
     }
 
     // 3) Clip strictly back to exact sprite alpha
     r.globalCompositeOperation = 'destination-in';
-    r.drawImage(actorBuf, bx, topY, bw, bh, bx, topY, bw, bh);
+    r.drawImage(actorBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
     r.restore();
     return rimBuf;
   }
@@ -1861,10 +1845,12 @@ export class Renderer {
 
     // Render crisp actor into scratch buffer so we can project its real silhouette shadow + apply HD-2D rim/air lighting
     this.ensureLightBuffers();
+    const s = this.arenaScale;
     const light = this.stageLight(battle);
     const prevCtx = this.ctx;
     const glowStart = this.actorGlows?.length ?? 0;
     this.actorCtx.save();
+    this.actorCtx.setTransform(s, 0, 0, s, 0, 0);
     this.actorCtx.globalCompositeOperation = 'source-over';
     this.actorCtx.clearRect(0, 0, BUF_W, BUF_H);
     this.actorCtx.imageSmoothingEnabled = false;
@@ -1919,6 +1905,7 @@ export class Renderer {
       finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
     } else if (hitFlashSpec || hitFlash) {
       this.actorCtx.save();
+      this.actorCtx.setTransform(s, 0, 0, s, 0, 0);
       this.actorCtx.globalCompositeOperation = 'source-atop';
       this.actorCtx.fillStyle = hitFlashSpec ? 'rgba(255, 248, 218, 0.85)' : 'rgba(255, 104, 76, 0.55)';
       this.actorCtx.fillRect(0, 0, BUF_W, BUF_H);
@@ -1956,7 +1943,7 @@ export class Renderer {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = actorAlpha;
-    ctx.drawImage(finalSprite, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY));
+    ctx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY), BUF_W, BUF_H);
     if (this.pendingHeroGlow && alive) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(
@@ -1967,10 +1954,14 @@ export class Renderer {
     }
     if (this.pendingMobGlow && alive) {
       ctx.globalCompositeOperation = 'lighter';
+      const mg = this.pendingMobGlow;
       ctx.drawImage(
-        this.pendingMobGlow.canvas,
-        Math.round(drawX - BUF_AX + this.pendingMobGlow.x),
-        Math.round(drawY - BUF_AY + this.pendingMobGlow.y),
+        mg.canvas,
+        0, 0, mg.canvas.width, mg.canvas.height,
+        Math.round(drawX - BUF_AX + mg.x),
+        Math.round(drawY - BUF_AY + mg.y),
+        mg.w ?? mg.canvas.width,
+        mg.h ?? mg.canvas.height,
       );
     }
 
@@ -2598,6 +2589,8 @@ export class Renderer {
 
   draw(battle) {
     const { ctx } = this;
+    ctx.setTransform(this.arenaScale, 0, 0, this.arenaScale, 0, 0);
+    ctx.imageSmoothingEnabled = false;
     const hd = this.usesHd2d(battle);
     const curtain = this.curtainState(battle);
     this.frameCurtainAlpha = curtain?.alpha ?? 0;

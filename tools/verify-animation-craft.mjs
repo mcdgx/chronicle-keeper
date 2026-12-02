@@ -242,6 +242,7 @@ else ok(`Checked ${hChecked} Chronicle-48 hero rig parts (0 semi-alpha, 0 chroma
 
 // 3) Rendering & Anti-Blur Engine Invariants
 const rendererSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer.js'), 'utf8');
+const mobFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'mob-pixelfx.js'), 'utf8');
 const hd2dSrc = fs.readFileSync(path.join(ROOT, 'src', 'hd2d.js'), 'utf8');
 const heroFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'hero-pixelfx.js'), 'utf8');
 const cssSrc = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
@@ -281,6 +282,12 @@ if (/\*\s*0\.94\s*\+\s*0\.5/.test(hd2dSrc) || /texture2D\(\s*u_mid\b/.test(hd2dS
   fail('src/hd2d.js: fractional 0.94 UV squeeze or unsnapped texture2D(u_mid) causes background mixels');
 } else {
   ok('src/hd2d.js: background sky/far/mid/ground all use crisp 1:1 pixel snapping');
+}
+
+if (/epx4/.test(mobFxSrc) || /renderMobPoseCanvas[\s\S]{0,1600}epx4/.test(rendererSrc)) {
+  fail('Mob renderer must draw crisp high-res original pixels directly (zero EPX4 resampling / zero geometric ripple)');
+} else {
+  ok('Mob renderer draws all 19 monsters directly at high-res crisp resolution (zero EPX4 geometric ripple)');
 }
 
 if (!/Math\.abs\(rotDeg\)\s*<\s*0\.85\s*&&\s*epx\.raw/.test(heroFxSrc) || !/sp\.bladeDeg\s*-\s*restDeg/.test(heroFxSrc)) {
