@@ -556,38 +556,70 @@ function getHeroPartEpx(cache, img) {
       }
     }
   }
-  const e2 = epx2x(src, w, h);
-  entry = { w, h, raw: src, w4: w * 4, h4: h * 4, epx4: epx2x(e2, w * 2, h * 2), x0, y0, x1, y1 };
+  entry = { img, w, h, raw: src, x0, y0, x1, y1 };
   cache.set(img, entry);
   return entry;
 }
 
-function ensureRigBuffers(renderer) {
-  if (renderer._heroRigBuf) return renderer._heroRigBuf;
-  const wc = document.createElement('canvas');
-  wc.width = FW;
-  wc.height = FH;
-  const wg = wc.getContext('2d');
-  wg.imageSmoothingEnabled = false;
-  const wi = wg.createImageData(FW, FH);
+function ensureRigBuffers(renderer, scale = 1) {
+  let buf = renderer._heroRigBuf;
+  if (!buf) {
+    const wc = document.createElement('canvas');
+    wc.width = FW;
+    wc.height = FH;
+    const wg = wc.getContext('2d');
+    wg.imageSmoothingEnabled = false;
+    const wi = wg.createImageData(FW, FH);
 
-  const lc = document.createElement('canvas');
-  lc.width = FW;
-  lc.height = FH;
-  const lg = lc.getContext('2d');
-  lg.imageSmoothingEnabled = false;
-  const li = lg.createImageData(FW, FH);
+    const lc = document.createElement('canvas');
+    lc.width = FW;
+    lc.height = FH;
+    const lg = lc.getContext('2d');
+    lg.imageSmoothingEnabled = false;
+    const li = lg.createImageData(FW, FH);
 
-  renderer._heroRigBuf = {
-    wc, wg, wi, color: new Uint32Array(wi.data.buffer),
-    lc, lg, li, light: new Uint32Array(li.data.buffer),
-    maskA: new Uint8Array(FW * FH),
-    maskB: new Uint8Array(FW * FH),
-    maskC: new Uint8Array(FW * FH),
-    maskD: new Uint8Array(FW * FH),
-    epxCache: new WeakMap(),
-  };
-  return renderer._heroRigBuf;
+    const hiC = document.createElement('canvas');
+    hiC.width = FW * scale;
+    hiC.height = FH * scale;
+    const hiG = hiC.getContext('2d');
+    hiG.imageSmoothingEnabled = false;
+
+    buf = {
+      wc, wg, wi, color: new Uint32Array(wi.data.buffer),
+      lc, lg, li, light: new Uint32Array(li.data.buffer),
+      hiC, hiG, hiScale: scale,
+      maskA: new Uint8Array(FW * FH),
+      maskB: new Uint8Array(FW * FH),
+      maskC: new Uint8Array(FW * FH),
+      maskD: new Uint8Array(FW * FH),
+      epxCache: new WeakMap(),
+    };
+    renderer._heroRigBuf = buf;
+  }
+  const pw = FW * scale;
+  const ph = FH * scale;
+  if (buf.hiC.width !== pw || buf.hiC.height !== ph) {
+    buf.hiC.width = pw;
+    buf.hiC.height = ph;
+    buf.hiG.imageSmoothingEnabled = false;
+  }
+  buf.hiScale = scale;
+  return buf;
+}
+
+let _activeHeroBuf = null;
+let _heroPxDirty = false;
+
+function flushHeroPx() {
+  if (!_activeHeroBuf || !_heroPxDirty) return;
+  const buf = _activeHeroBuf;
+  const s = buf.hiScale;
+  buf.wg.putImageData(buf.wi, 0, 0);
+  buf.hiG.setTransform(s, 0, 0, s, 0, 0);
+  buf.hiG.imageSmoothingEnabled = false;
+  buf.hiG.drawImage(buf.wc, 0, 0);
+  buf.color.fill(0);
+  _heroPxDirty = false;
 }
 
 function putPx(color, cw, ch, x, y, col) {
@@ -595,12 +627,14 @@ function putPx(color, cw, ch, x, y, col) {
   const iy = y | 0;
   if (!col || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
   color[iy * cw + ix] = col;
+  _heroPxDirty = true;
 }
 
 function blendPx(color, cw, ch, x, y, col, a) {
   const ix = x | 0;
   const iy = y | 0;
   if (!col || a <= 0.004 || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
+  _heroPxDirty = true;
   if (a >= 0.995) {
     color[iy * cw + ix] = col;
     return;
@@ -724,34 +758,75 @@ function fillPolyColor(color, light, cw, ch, pts, col, alpha, glowRGB, glowK, ma
 }
 
 function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, rotDeg = 0, opts = {}) {
-  if (!epx || epx.x1 < 0) return;
-  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveOrb = null, extraPad = 4, maxClipY = FOOT_Y + 2 } = opts;
+  if (!epx || epx.x1 < 0 || !epx.img) return;
+  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveOrb = null, maxClipY = FOOT_Y + 2 } = opts;
 
-  // Fast exact 1:1 native-pixel copy when unrotated & non-waving (zero EPX blur on faces, helms, armor & boots!)
-  if (!wave && Math.abs(rotDeg) < 0.85 && epx.raw) {
-    const ox = Math.round(destX - pivotX);
-    const oy = Math.round(destY - pivotY);
+  // Flush any procedural 1x layer (arms/smears/motes) drawn behind this body part
+  flushHeroPx();
+
+  const buf = _activeHeroBuf;
+  const s = buf.hiScale;
+  const g = buf.hiG;
+  const rad = rotDeg * Math.PI / 180;
+  const cosA = Math.cos(rad);
+  const sinA = Math.sin(rad);
+
+  // Draw crisp original pixel-art part directly at high display resolution (zero EPX4 geometric ripple!)
+  g.save();
+  if (maxClipY < ch - 1) {
+    g.setTransform(s, 0, 0, s, 0, 0);
+    g.beginPath();
+    g.rect(0, 0, cw, maxClipY + 1);
+    g.clip();
+  }
+  g.imageSmoothingEnabled = false;
+  const tx = destX - (pivotX * cosA - pivotY * sinA);
+  const ty = destY - (pivotX * sinA + pivotY * cosA);
+  g.setTransform(cosA * s, sinA * s, -sinA * s, cosA * s, tx * s, ty * s);
+
+  if (wave) {
+    const w = epx.w;
+    const midX = (epx.x0 + epx.x1) * 0.5;
+    for (let ly = epx.y0; ly <= epx.y1; ly++) {
+      const dist = Math.hypot((midX - wave.ax) * wave.sx, (ly - wave.ay) * wave.sy);
+      const wMask = smoothstep(wave.minD, wave.maxD, dist);
+      let dx = 0;
+      let dy = 0;
+      if (wMask > 0.001) {
+        const travel = (midX - wave.ax) * wave.freqX + (ly - wave.ay) * wave.freqY;
+        const w1 = Math.sin(wave.phase - travel);
+        const w2 = Math.sin(wave.phase * 1.72 - travel * 1.48 + 1.1) * 0.40;
+        const amp = wave.amp * wMask;
+        dx = (w1 * 0.42 + w2 * 0.22) * amp + wave.gustX * wMask;
+        dy = (w1 * 0.52 + w2 * 0.24) * amp + wave.gustY * wMask * 0.6;
+      }
+      g.drawImage(epx.img, 0, ly, w, 1, dx, ly + dy, w, 1.05);
+    }
+  } else {
+    g.drawImage(epx.img, 0, 0);
+  }
+  g.restore();
+
+  // Feed additive emissive light (fire/sapphire/lunar orbs & weapon glint) into light buffer
+  if (light && (emissiveFire || emissiveOrb || glint)) {
     const { w: sw, raw, x0, y0, x1, y1 } = epx;
-    const ly0 = Math.max(y0, -oy);
-    const ly1 = Math.min(y1, Math.min(maxClipY, ch - 1) - oy);
-    const lx0 = Math.max(x0, -ox);
-    const lx1 = Math.min(x1, cw - 1 - ox);
-    for (let ly = ly0; ly <= ly1; ly++) {
+    for (let ly = y0; ly <= y1; ly++) {
       const sRow = ly * sw;
-      const dRow = (ly + oy) * cw + ox;
-      for (let lx = lx0; lx <= lx1; lx++) {
+      for (let lx = x0; lx <= x1; lx++) {
         const col = raw[sRow + lx];
         if ((col >>> 24) < 128) continue;
-        let r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
-        const sx = lx + ox;
-        const sy = ly + oy;
-        if (emissiveFire && light && r > 200 && g > 90 && b < 110) {
+        const r = col & 255, gr = (col >>> 8) & 255, b = (col >>> 16) & 255;
+        const dx = lx - pivotX;
+        const dy = ly - pivotY;
+        const sx = dx * cosA - dy * sinA + destX;
+        const sy = dx * sinA + dy * cosA + destY;
+        if (emissiveFire && r > 200 && gr > 90 && b < 110) {
           addLight(light, cw, ch, sx, sy, 255, 130, 38, 0.44);
         }
-        if (emissiveOrb === 'sapphire' && light && b > 160 && b > r + 40) {
+        if (emissiveOrb === 'sapphire' && b > 160 && b > r + 40) {
           addLight(light, cw, ch, sx, sy, 90, 188, 255, 0.52);
         }
-        if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 18 && ly < 20) {
+        if (emissiveOrb === 'lunar' && r > 210 && gr > 170 && lx < 18 && ly < 20) {
           addLight(light, cw, ch, sx, sy, 255, 218, 120, 0.48);
         }
         if (glint) {
@@ -761,95 +836,11 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
             if (dg < glint.width) {
               const gk = 1 - dg / glint.width;
               const boost = gk * gk * glint.boost;
-              r = Math.min(255, r + boost * glint.rgb[0] * 0.65) | 0;
-              g = Math.min(255, g + boost * glint.rgb[1] * 0.65) | 0;
-              b = Math.min(255, b + boost * glint.rgb[2] * 0.65) | 0;
-              if (light && boost > 0.25) addLight(light, cw, ch, sx, sy, glint.rgb[0], glint.rgb[1], glint.rgb[2], boost * 0.46);
+              if (boost > 0.25) addLight(light, cw, ch, sx, sy, glint.rgb[0], glint.rgb[1], glint.rgb[2], boost * 0.46);
             }
           }
         }
-        if (flash > 0.01) {
-          r = lerp(r, 255, flash) | 0;
-          g = lerp(g, 255, flash) | 0;
-          b = lerp(b, 255, flash) | 0;
-        }
-        color[dRow + lx] = 0xff000000 | (b << 16) | (g << 8) | r;
       }
-    }
-    return;
-  }
-
-  const rad = rotDeg * Math.PI / 180;
-  const cosA = Math.cos(rad), sinA = Math.sin(rad);
-  const bx0 = epx.x0 - extraPad, bx1 = epx.x1 + extraPad, by0 = epx.y0 - extraPad, by1 = epx.y1 + extraPad;
-  const corners = [[bx0, by0], [bx1, by0], [bx0, by1], [bx1, by1]];
-  let sx0 = cw, sx1 = -1, sy0 = ch, sy1 = -1;
-  for (const [cx, cy] of corners) {
-    const lx = cx - pivotX, ly = cy - pivotY;
-    const dx = lx * cosA - ly * sinA + destX;
-    const dy = lx * sinA + ly * cosA + destY;
-    if (dx < sx0) sx0 = dx; if (dx > sx1) sx1 = dx;
-    if (dy < sy0) sy0 = dy; if (dy > sy1) sy1 = dy;
-  }
-  sx0 = Math.max(0, Math.floor(sx0)); sx1 = Math.min(cw - 1, Math.ceil(sx1));
-  sy0 = Math.max(0, Math.floor(sy0)); sy1 = Math.min(maxClipY, Math.min(ch - 1, Math.ceil(sy1)));
-
-  const { epx4, w4, h4 } = epx;
-  for (let sy = sy0; sy <= sy1; sy++) {
-    const dy = sy + 0.5 - destY;
-    const dRow = sy * cw;
-    for (let sx = sx0; sx <= sx1; sx++) {
-      const dx = sx + 0.5 - destX;
-      let lx = dx * cosA + dy * sinA + pivotX;
-      let ly = -dx * sinA + dy * cosA + pivotY;
-      if (wave) {
-        const dist = Math.hypot((lx - wave.ax) * wave.sx, (ly - wave.ay) * wave.sy);
-        const wMask = smoothstep(wave.minD, wave.maxD, dist);
-        if (wMask > 0.001) {
-          const travel = (lx - wave.ax) * wave.freqX + (ly - wave.ay) * wave.freqY;
-          const w1 = Math.sin(wave.phase - travel);
-          const w2 = Math.sin(wave.phase * 1.72 - travel * 1.48 + 1.1) * 0.40;
-          const amp = wave.amp * wMask;
-          lx -= (w1 * 0.42 + w2 * 0.22) * amp + wave.gustX * wMask;
-          ly -= (w1 * 0.98 + w2 * 0.48) * amp + wave.gustY * wMask;
-        }
-      }
-      const ex = Math.floor(lx * 4);
-      const ey = Math.floor(ly * 4);
-      if (ex < 0 || ey < 0 || ex >= w4 || ey >= h4) continue;
-      const col = epx4[ey * w4 + ex];
-      if ((col >>> 24) < 128) continue;
-
-      let r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
-      if (emissiveFire && light && r > 200 && g > 90 && b < 110) {
-        addLight(light, cw, ch, sx, sy, 255, 130, 38, 0.44);
-      }
-      if (emissiveOrb === 'sapphire' && light && b > 160 && b > r + 40) {
-        addLight(light, cw, ch, sx, sy, 90, 188, 255, 0.52);
-      }
-      if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 18 && ly < 20) {
-        addLight(light, cw, ch, sx, sy, 255, 218, 120, 0.48);
-      }
-      if (glint) {
-        const bu = ((glint.pivotX - lx) * (glint.ax ?? 1) + (glint.pivotY - ly) * (glint.ay ?? 0)) / glint.len;
-        if (bu >= 0 && bu <= 1.05) {
-          const dg = Math.abs(bu - glint.u);
-          if (dg < glint.width) {
-            const gk = 1 - dg / glint.width;
-            const boost = gk * gk * glint.boost;
-            r = Math.min(255, r + boost * glint.rgb[0] * 0.65) | 0;
-            g = Math.min(255, g + boost * glint.rgb[1] * 0.65) | 0;
-            b = Math.min(255, b + boost * glint.rgb[2] * 0.65) | 0;
-            if (light && boost > 0.25) addLight(light, cw, ch, sx, sy, glint.rgb[0], glint.rgb[1], glint.rgb[2], boost * 0.46);
-          }
-        }
-      }
-      if (flash > 0.01) {
-        r = lerp(r, 255, flash) | 0;
-        g = lerp(g, 255, flash) | 0;
-        b = lerp(b, 255, flash) | 0;
-      }
-      color[dRow + sx] = 0xff000000 | (b << 16) | (g << 8) | r;
     }
   }
 }
@@ -2172,11 +2163,16 @@ export function renderHeroPixelFx({
   wallTime = 0,
   phaseShift = 0,
   fxOn = true,
+  scale = 1,
 }) {
-  const buf = ensureRigBuffers(renderer);
+  const buf = ensureRigBuffers(renderer, scale);
   const { color, light, epxCache } = buf;
   color.fill(0);
   light.fill(0);
+  buf.hiG.setTransform(1, 0, 0, 1, 0, 0);
+  buf.hiG.clearRect(0, 0, buf.hiC.width, buf.hiC.height);
+  _activeHeroBuf = buf;
+  _heroPxDirty = false;
 
   const getPart = (name) => getHeroPartEpx(epxCache, rigParts?.[name]);
   const loadout = resolveHeroRigLoadout(unit);
@@ -2476,7 +2472,16 @@ export function renderHeroPixelFx({
     drawGlow(light, FW, FH, tipPos[0], tipPos[1], 6.0, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.32 * pulse);
   }
 
-  buf.wg.putImageData(buf.wi, 0, 0);
+  flushHeroPx();
+  if (sp.flash > 0.01) {
+    buf.hiG.save();
+    buf.hiG.setTransform(1, 0, 0, 1, 0, 0);
+    buf.hiG.globalCompositeOperation = 'source-atop';
+    buf.hiG.fillStyle = `rgba(255,255,255,${sp.flash.toFixed(3)})`;
+    buf.hiG.fillRect(0, 0, buf.hiC.width, buf.hiC.height);
+    buf.hiG.restore();
+  }
+  _activeHeroBuf = null;
   buf.lg.putImageData(buf.li, 0, 0);
 
   let bloom = null;
@@ -2493,7 +2498,7 @@ export function renderHeroPixelFx({
   }
 
   return {
-    colorCanvas: buf.wc,
+    colorCanvas: buf.hiC,
     lightCanvas: buf.lc,
     width: FW,
     height: FH,

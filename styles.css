@@ -87,7 +87,7 @@ img, canvas { image-rendering: pixelated; }
 #hd2d-fg {
   pointer-events: none;
 }
-#arena { display: block; touch-action: manipulation; image-rendering: pixelated; }
+#arena { display: block; touch-action: manipulation; image-rendering: auto; }
 #arena:focus-visible { outline-offset: -2px; }
 
 .overlay {

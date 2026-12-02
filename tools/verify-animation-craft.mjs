@@ -290,10 +290,10 @@ if (/epx4/.test(mobFxSrc) || /renderMobPoseCanvas[\s\S]{0,1600}epx4/.test(render
   ok('Mob renderer draws all 19 monsters directly at high-res crisp resolution (zero EPX4 geometric ripple)');
 }
 
-if (!/Math\.abs\(rotDeg\)\s*<\s*0\.85\s*&&\s*epx\.raw/.test(heroFxSrc) || !/sp\.bladeDeg\s*-\s*restDeg/.test(heroFxSrc)) {
-  fail('src/hero-pixelfx.js: missing exact 1:1 raw pixel-copy fast path or zero-rotation idle weapon delta (prevents double-rotated jagged blades)');
+if (/epx4/.test(heroFxSrc) || !/sp\.bladeDeg\s*-\s*restDeg/.test(heroFxSrc) || !/buf\.hiC/.test(heroFxSrc)) {
+  fail('src/hero-pixelfx.js: must draw crisp high-res original pixels directly (zero EPX4 ripple) with zero-rotation idle weapons');
 } else {
-  ok('src/hero-pixelfx.js: exact 1:1 raw pixel copy & zero-rotation idle weapons enabled');
+  ok('src/hero-pixelfx.js: crisp 4x high-res direct rendering & zero-rotation idle weapons enabled (zero EPX4 ripple)');
 }
 
 if (/1160px/.test(cssSrc) || !/width:\s*960px/.test(cssSrc) || !/#hd2d-bg,\s*#hd2d-frame\s*\{[^}]*image-rendering:\s*pixelated/.test(cssSrc)) {

@@ -420,9 +420,10 @@ export class Renderer {
     const isStage = Boolean(bgCanvas || shadowCanvas || frameCanvas || fgCanvas);
     const isHiResPreview = !isStage && (
       (canvas.width === 960 && canvas.height === 540) ||
-      (canvas.width === 1440 && canvas.height === 810)
+      (canvas.width === 1440 && canvas.height === 810) ||
+      (canvas.width === 1920 && canvas.height === 1080)
     );
-    this.arenaScale = isStage ? 2 : (isHiResPreview ? Math.round(canvas.width / 480) : 1);
+    this.arenaScale = isStage ? 4 : (isHiResPreview ? Math.round(canvas.width / 480) : 1);
     this.wide = true;
     this.viewW = (isStage || isHiResPreview) ? 480 : canvas.width;
     this.viewH = (isStage || isHiResPreview) ? 270 : canvas.height;
@@ -975,11 +976,11 @@ export class Renderer {
       if (!gloc) continue;
       const gRes = renderHeroPixelFx({
         renderer: this, rigParts: heroRig.parts, unit,
-        clipName: unit.actClip, clipTime: gt, wallTime: gt, phaseShift: 0, fxOn: false,
+        clipName: unit.actClip, clipTime: gt, wallTime: gt, phaseShift: 0, fxOn: false, scale: 1,
       });
       gg.clearRect(0, 0, gc.width, gc.height);
       gg.globalCompositeOperation = 'source-over';
-      gg.drawImage(gRes.colorCanvas, 0, 0);
+      gg.drawImage(gRes.colorCanvas, 0, 0, gRes.colorCanvas.width, gRes.colorCanvas.height, 0, 0, gc.width, gc.height);
       gg.globalCompositeOperation = 'source-atop';
       gg.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
       gg.fillRect(0, 0, gc.width, gc.height);
@@ -1004,10 +1005,11 @@ export class Renderer {
       wallTime: motion ? battle.now * (1 / GAME_TIME_SCALE) : 0,
       phaseShift: clip.phase ?? 0,
       fxOn: motion,
+      scale: this.arenaScale,
     });
     const dx = Math.round(x - res.pivotX);
     const dy = Math.round(y - res.footY);
-    this.ctx.drawImage(res.colorCanvas, dx, dy);
+    this.ctx.drawImage(res.colorCanvas, 0, 0, res.colorCanvas.width, res.colorCanvas.height, dx, dy, res.width, res.height);
     this.pendingHeroGlow = motion ? { canvas: res.lightCanvas, x: dx, y: dy } : null;
     if (this.actorGlows && res.bloom && unit.hp > 0) {
       this.actorGlows.push({
@@ -1345,9 +1347,9 @@ export class Renderer {
     const bh = BUF_H * s;
     const data = this.actorCtx.getImageData(0, 0, bw, bh).data;
     let bottom = BUF_AY;
-    outer: for (let row = bh - 1; row >= 0; row--) {
+    outer: for (let row = bh - 1; row >= 0; row -= s) {
       const base = row * bw * 4;
-      for (let col = 0; col < bw; col++) {
+      for (let col = 0; col < bw; col += s) {
         if (data[base + col * 4 + 3] > 24) {
           bottom = row / s;
           break outer;
