@@ -217,6 +217,30 @@ for (const [mobId, cfg] of Object.entries(mobManifest).sort()) {
 }
 ok(`Checked ${Object.keys(mobManifest).length} mobs (${mobPartCount} modular part PNGs)`);
 
+// 1b) Verify ALL mob animation keyframes are 100% lossless pure-translation (rot === 0, sx === 1, sy === 1)
+//     Prevents geometric ripple / diagonal shear / row-doubling artifacts from EPX resampling.
+let rippleKeyframes = 0;
+for (const [mobId, cfg] of Object.entries(mobManifest)) {
+  for (const [clipName, clip] of Object.entries(cfg.clips || {})) {
+    for (const [boneId, track] of Object.entries(clip.tracks || {})) {
+      for (const kf of track) {
+        const rot = kf[3] ?? 0;
+        const sx = kf[4] ?? 1;
+        const sy = kf[5] ?? 1;
+        if (Math.abs(rot) > 1e-6 || Math.abs(sx - 1) > 1e-6 || Math.abs(sy - 1) > 1e-6) {
+          rippleKeyframes++;
+          if (rippleKeyframes <= 5) {
+            fail(`Mob ${mobId} (${clipName}/${boneId}): non-lossless transform rot=${rot} sx=${sx} sy=${sy} causes geometric ripple`);
+          }
+        }
+      }
+    }
+  }
+}
+if (!rippleKeyframes) {
+  ok(`All ${Object.keys(mobManifest).length} mobs use 100% lossless pure-translation keyframes (0 rotation/scale ripple)`);
+}
+
 // 2) Verify ALL hero modular rig parts in assets/hero-rig/
 const heroDir = path.join(ROOT, 'assets', 'hero-rig');
 const heroManifest = JSON.parse(fs.readFileSync(path.join(heroDir, 'manifest.json'), 'utf8'));
@@ -242,6 +266,7 @@ else ok(`Checked ${hChecked} Chronicle-48 hero rig parts (0 semi-alpha, 0 chroma
 
 // 3) Rendering & Anti-Blur Engine Invariants
 const rendererSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer.js'), 'utf8');
+const mobFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'mob-pixelfx.js'), 'utf8');
 const hd2dSrc = fs.readFileSync(path.join(ROOT, 'src', 'hd2d.js'), 'utf8');
 const heroFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'hero-pixelfx.js'), 'utf8');
 const cssSrc = fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8');
@@ -281,6 +306,12 @@ if (/\*\s*0\.94\s*\+\s*0\.5/.test(hd2dSrc) || /texture2D\(\s*u_mid\b/.test(hd2dS
   fail('src/hd2d.js: fractional 0.94 UV squeeze or unsnapped texture2D(u_mid) causes background mixels');
 } else {
   ok('src/hd2d.js: background sky/far/mid/ground all use crisp 1:1 pixel snapping');
+}
+
+if (!/const capeWave = null;/.test(mobFxSrc) || !/raw\[sRow \+ lx\]/.test(mobFxSrc)) {
+  fail('src/mob-pixelfx.js: must use lossless 1:1 raw pixel copy with capeWave = null (no UV pixel ripple)');
+} else {
+  ok('src/mob-pixelfx.js: lossless 1:1 raw pixel copy & zero UV ripple enabled');
 }
 
 if (!/Math\.abs\(rotDeg\)\s*<\s*0\.85\s*&&\s*epx\.raw/.test(heroFxSrc) || !/sp\.bladeDeg\s*-\s*restDeg/.test(heroFxSrc)) {
