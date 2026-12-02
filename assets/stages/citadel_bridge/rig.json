@@ -1,0 +1,246 @@
+{
+  "id": "citadel_bridge",
+  "size": [
+    480,
+    270
+  ],
+  "horizonY": 140,
+  "skyRig": {
+    "backdrop": "sky_backdrop",
+    "layers": [],
+    "bones": {},
+    "duration": 10.0,
+    "tracks": {}
+  },
+  "midRig": {
+    "layers": [
+      "mid_base",
+      "banner_left",
+      "banner_right"
+    ],
+    "bones": {
+      "mid_base": {
+        "parent": null,
+        "pivot": [
+          240,
+          140
+        ]
+      },
+      "banner_left": {
+        "parent": "mid_base",
+        "pivot": [
+          65,
+          39
+        ]
+      },
+      "banner_right": {
+        "parent": "mid_base",
+        "pivot": [
+          415,
+          39
+        ]
+      }
+    },
+    "duration": 2.9,
+    "tracks": {
+      "mid_base": [
+        [
+          0.0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          1.0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "banner_left": [
+        [
+          0.0,
+          0,
+          0,
+          -2.5,
+          1.0,
+          1.0
+        ],
+        [
+          0.28,
+          0.8,
+          0,
+          5.8,
+          1.03,
+          0.98
+        ],
+        [
+          0.56,
+          0.2,
+          0,
+          1.6,
+          0.99,
+          1.01
+        ],
+        [
+          0.8,
+          0.9,
+          0,
+          6.4,
+          1.04,
+          0.97
+        ],
+        [
+          1.0,
+          0,
+          0,
+          -2.5,
+          1.0,
+          1.0
+        ]
+      ],
+      "banner_right": [
+        [
+          0.0,
+          0,
+          0,
+          1.8,
+          1.0,
+          1.0
+        ],
+        [
+          0.24,
+          0.7,
+          0,
+          6.5,
+          1.03,
+          0.98
+        ],
+        [
+          0.52,
+          -0.3,
+          0,
+          -2.2,
+          0.99,
+          1.01
+        ],
+        [
+          0.78,
+          0.6,
+          0,
+          5.2,
+          1.02,
+          0.98
+        ],
+        [
+          1.0,
+          0,
+          0,
+          1.8,
+          1.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "fgRig": {
+    "layers": [
+      "fg_frame"
+    ],
+    "bones": {
+      "fg_frame": {
+        "parent": null,
+        "pivot": [
+          240,
+          270
+        ]
+      }
+    },
+    "duration": 4.0,
+    "tracks": {
+      "fg_frame": [
+        [
+          0.0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          1.0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ]
+      ]
+    }
+  },
+  "pixelfx": [
+    {
+      "effect": "stage-citadel-mist",
+      "layer": "behind_mid",
+      "x": 240,
+      "y": 144,
+      "scale": 1.0,
+      "phase": 0.0,
+      "alpha": 0.62
+    },
+    {
+      "effect": "stage-brazier-flame",
+      "layer": "mid",
+      "x": 140,
+      "y": 82,
+      "scale": 0.92,
+      "phase": 0.0,
+      "bloom": {
+        "rgb": [
+          1.0,
+          0.56,
+          0.16
+        ],
+        "power": 0.82
+      }
+    },
+    {
+      "effect": "stage-brazier-flame",
+      "layer": "mid",
+      "x": 338,
+      "y": 82,
+      "scale": 0.92,
+      "phase": 0.43,
+      "bloom": {
+        "rgb": [
+          1.0,
+          0.56,
+          0.16
+        ],
+        "power": 0.82
+      }
+    },
+    {
+      "effect": "stage-puddle-ripple",
+      "layer": "ground",
+      "x": 88,
+      "y": 174,
+      "scale": 1.0,
+      "phase": 0.0,
+      "alpha": 0.82
+    },
+    {
+      "effect": "stage-puddle-ripple",
+      "layer": "ground",
+      "x": 402,
+      "y": 200,
+      "scale": 1.0,
+      "phase": 0.47,
+      "alpha": 0.82
+    }
+  ]
+}

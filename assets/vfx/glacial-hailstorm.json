@@ -1,0 +1,2767 @@
+{
+ "frames": [
+  {
+   "filename": "glacial-hailstorm 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 1",
+   "frame": {
+    "x": 260,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 2",
+   "frame": {
+    "x": 520,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 3",
+   "frame": {
+    "x": 780,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 4",
+   "frame": {
+    "x": 1040,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 5",
+   "frame": {
+    "x": 1300,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 6",
+   "frame": {
+    "x": 1560,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 7",
+   "frame": {
+    "x": 1820,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 8",
+   "frame": {
+    "x": 2080,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 9",
+   "frame": {
+    "x": 2340,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 10",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 11",
+   "frame": {
+    "x": 260,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 12",
+   "frame": {
+    "x": 520,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 13",
+   "frame": {
+    "x": 780,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 14",
+   "frame": {
+    "x": 1040,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 15",
+   "frame": {
+    "x": 1300,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 16",
+   "frame": {
+    "x": 1560,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 17",
+   "frame": {
+    "x": 1820,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 18",
+   "frame": {
+    "x": 2080,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 19",
+   "frame": {
+    "x": 2340,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 20",
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 21",
+   "frame": {
+    "x": 260,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 22",
+   "frame": {
+    "x": 520,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 23",
+   "frame": {
+    "x": 780,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 24",
+   "frame": {
+    "x": 1040,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 25",
+   "frame": {
+    "x": 1300,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 26",
+   "frame": {
+    "x": 1560,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 27",
+   "frame": {
+    "x": 1820,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 28",
+   "frame": {
+    "x": 2080,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 29",
+   "frame": {
+    "x": 2340,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 30",
+   "frame": {
+    "x": 0,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 31",
+   "frame": {
+    "x": 260,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 32",
+   "frame": {
+    "x": 520,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 33",
+   "frame": {
+    "x": 780,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 34",
+   "frame": {
+    "x": 1040,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 35",
+   "frame": {
+    "x": 1300,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 36",
+   "frame": {
+    "x": 1560,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 37",
+   "frame": {
+    "x": 1820,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 38",
+   "frame": {
+    "x": 2080,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 39",
+   "frame": {
+    "x": 2340,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 40",
+   "frame": {
+    "x": 0,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 41",
+   "frame": {
+    "x": 260,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 42",
+   "frame": {
+    "x": 520,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 43",
+   "frame": {
+    "x": 780,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 44",
+   "frame": {
+    "x": 1040,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 45",
+   "frame": {
+    "x": 1300,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 46",
+   "frame": {
+    "x": 1560,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 47",
+   "frame": {
+    "x": 1820,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 48",
+   "frame": {
+    "x": 2080,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 49",
+   "frame": {
+    "x": 2340,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 50",
+   "frame": {
+    "x": 0,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 51",
+   "frame": {
+    "x": 260,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 52",
+   "frame": {
+    "x": 520,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 53",
+   "frame": {
+    "x": 780,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 54",
+   "frame": {
+    "x": 1040,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 55",
+   "frame": {
+    "x": 1300,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 56",
+   "frame": {
+    "x": 1560,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 57",
+   "frame": {
+    "x": 1820,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 58",
+   "frame": {
+    "x": 2080,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 59",
+   "frame": {
+    "x": 2340,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 60",
+   "frame": {
+    "x": 0,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 61",
+   "frame": {
+    "x": 260,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 62",
+   "frame": {
+    "x": 520,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 63",
+   "frame": {
+    "x": 780,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 64",
+   "frame": {
+    "x": 1040,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 65",
+   "frame": {
+    "x": 1300,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 66",
+   "frame": {
+    "x": 1560,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 67",
+   "frame": {
+    "x": 1820,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 68",
+   "frame": {
+    "x": 2080,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 69",
+   "frame": {
+    "x": 2340,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 70",
+   "frame": {
+    "x": 0,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 71",
+   "frame": {
+    "x": 260,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 72",
+   "frame": {
+    "x": 520,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 73",
+   "frame": {
+    "x": 780,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 74",
+   "frame": {
+    "x": 1040,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 75",
+   "frame": {
+    "x": 1300,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 76",
+   "frame": {
+    "x": 1560,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 77",
+   "frame": {
+    "x": 1820,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 78",
+   "frame": {
+    "x": 2080,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 79",
+   "frame": {
+    "x": 2340,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 80",
+   "frame": {
+    "x": 0,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 81",
+   "frame": {
+    "x": 260,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 82",
+   "frame": {
+    "x": 520,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 83",
+   "frame": {
+    "x": 780,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 84",
+   "frame": {
+    "x": 1040,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 85",
+   "frame": {
+    "x": 1300,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 86",
+   "frame": {
+    "x": 1560,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 87",
+   "frame": {
+    "x": 1820,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 88",
+   "frame": {
+    "x": 2080,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 89",
+   "frame": {
+    "x": 2340,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 90",
+   "frame": {
+    "x": 0,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 91",
+   "frame": {
+    "x": 260,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 92",
+   "frame": {
+    "x": 520,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 93",
+   "frame": {
+    "x": 780,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 94",
+   "frame": {
+    "x": 1040,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 95",
+   "frame": {
+    "x": 1300,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 96",
+   "frame": {
+    "x": 1560,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 97",
+   "frame": {
+    "x": 1820,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 98",
+   "frame": {
+    "x": 2080,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 99",
+   "frame": {
+    "x": 2340,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 100",
+   "frame": {
+    "x": 0,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 101",
+   "frame": {
+    "x": 260,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 102",
+   "frame": {
+    "x": 520,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 103",
+   "frame": {
+    "x": 780,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 104",
+   "frame": {
+    "x": 1040,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 105",
+   "frame": {
+    "x": 1300,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 106",
+   "frame": {
+    "x": 1560,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 107",
+   "frame": {
+    "x": 1820,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 108",
+   "frame": {
+    "x": 2080,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 109",
+   "frame": {
+    "x": 2340,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 110",
+   "frame": {
+    "x": 0,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 111",
+   "frame": {
+    "x": 260,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 112",
+   "frame": {
+    "x": 520,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 113",
+   "frame": {
+    "x": 780,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 114",
+   "frame": {
+    "x": 1040,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 115",
+   "frame": {
+    "x": 1300,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 116",
+   "frame": {
+    "x": 1560,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 117",
+   "frame": {
+    "x": 1820,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 118",
+   "frame": {
+    "x": 2080,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 119",
+   "frame": {
+    "x": 2340,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 120",
+   "frame": {
+    "x": 0,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 121",
+   "frame": {
+    "x": 260,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 122",
+   "frame": {
+    "x": 520,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "glacial-hailstorm 123",
+   "frame": {
+    "x": 780,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "glacial-hailstorm.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2600,
+   "h": 2496
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "glacial-hailstorm",
+    "from": 0,
+    "to": 123,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/glacial-hailstorm",
+   "name": "Glacial hailstorm",
+   "fps": 30,
+   "loop": false,
+   "frames": 124,
+   "frameSize": [
+    260,
+    192
+   ],
+   "pivot": [
+    130,
+    152
+   ],
+   "columns": 10
+  }
+ }
+}

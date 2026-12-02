@@ -5,8 +5,17 @@ const sprites = ['battle_bg_vertical', ...HERO_ART, ...MOB_ART];
 export const spritePath = (name) => embedded?.sprites[name] ?? './assets/sprites/' + name + '.png';
 export const iconPath = (name) => embedded?.icons[name] ?? './assets/icons/' + name + '.png';
 export const moveIcon = (key, move) => iconPath(move.icon ?? (ICONS.includes(key) ? key :
-  ({ 'frost-nova': 'blizzara', thunderclap: 'thundara', meteor: 'sb_sera', 'flame-pillar': 'sb_sera',
-    'double-slash': 'armor_break', heal: 'curaga', 'heal-aoe': 'sb_lyra' })[move.effect] ??
+  ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara',
+    thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara',
+    meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera',
+    'double-slash': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael',
+    'stone-jab': 'power_break', 'quake-pillar': 'power_break',
+    'glimmer-ray': 'aegis_guard', 'radiant-lance': 'aegis_guard',
+    'shadow-needle': 'armor_break', 'umbral-rend': 'armor_break',
+    'spear-pierce': 'frost_jump', 'staff-hit': 'haste', 'blunt-strike': 'power_break',
+    'knife-slice': 'armor_break', 'guard-block': 'defend',
+    heal: 'curaga', 'mend-dew': 'curaga', 'verdant-grace': 'curaga',
+    'heal-aoe': 'sb_lyra', 'spring-mist': 'sb_lyra', 'tidal-surge': 'sb_lyra' })[move.effect] ??
   (move.kind === 'guard' || move.kind === 'buff' ? 'defend' : 'attack')));
 const dollPath = (group, name) => embedded?.doll[group][name] ?? './assets/doll/' + group + '/' + name + '.png';
 const mobPath = (mob, part) => embedded?.mobs.parts[mob][part] ?? './assets/mobs/' + mob + '/' + part + '.png';
@@ -77,31 +86,79 @@ async function sheet(name) {
   return { image: art, frames, duration, pivot };
 }
 
+async function stageSheet(name) {
+  const path = './assets/stages/fx/' + name;
+  const [art, data] = await Promise.all([
+    image(embedded?.stageFxPng?.[name] ?? path + '.png'),
+    embedded?.stageFxJson?.[name] ? embedded.stageFxJson[name] : json(path + '.json'),
+  ]);
+  const { fps, pivot } = data.meta.pixelfx;
+  let duration = 0;
+  const frames = data.frames.map(({ frame, duration: milliseconds }) => {
+    duration += milliseconds ?? 1000 / fps;
+    return { ...frame, until: duration };
+  });
+  if (!frames.length || pivot.length !== 2 || !duration) throw new Error('Invalid stage effect: ' + name);
+  return { image: art, frames, duration, pivot };
+}
+
 export async function loadAssets(report = () => {}, mobEdits = null) {
+  const STAGE_IDS = ['woodlands', 'citadel_bridge', 'citadel_sanctum'];
+  const STAGE_LAYERS = ['sky', 'bg_far', 'bg_mid', 'ground', 'ground_normal', 'fg_frame'];
+  const STAGE_FX = [
+    'stage-brazier-flame', 'stage-woodlands-ambient', 'stage-woodlands-lantern',
+    'stage-citadel-mist', 'stage-sanctum-embers', 'stage-puddle-ripple',
+  ];
   const results = {
     sprites: {},
     icons: {},
     effects: {},
+    stageFx: {},
     doll: { manifest: null, body: {}, capes: {}, outfits: {}, hair: {}, headgear: {}, weapons: {} },
+    heroRig: { manifest: null, parts: {} },
     mobs: { manifest: null, parts: {} },
-    hd2d: { a: {}, b: {}, aw: {}, bw: {} },
+    stages: Object.fromEntries(STAGE_IDS.map((id) => [id, { parts: {} }])),
   };
-  const mobManifest = embedded?.mobs.manifest ?? await json('./assets/mobs/manifest.json');
+  const [mobManifest, heroRigManifest, ...stageRigs] = await Promise.all([
+    embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json'),
+    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json'),
+    ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
+  ]);
   results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
+  results.heroRig.manifest = heroRigManifest;
   for (const mobId of Object.keys(mobManifest)) results.mobs.parts[mobId] = {};
+  STAGE_IDS.forEach((id, idx) => { results.stages[id].rig = stageRigs[idx]; });
+
+  const stagePartTasks = STAGE_IDS.flatMap((id) => {
+    const rig = results.stages[id].rig;
+    const partNames = [...new Set([...(rig?.midRig?.layers ?? []), ...(rig?.fgRig?.layers ?? [])])];
+    return partNames.map((part) => [
+      results.stages[id].parts, part,
+      () => image(embedded?.stages?.[id]?.parts?.[part] ?? './assets/stages/' + id + '/parts/' + part + '.png'),
+    ]);
+  });
 
   const tasks = [
     ...sprites.map((name) => [results.sprites, name, () => image(spritePath(name))]),
     ...ICONS.map((name) => [results.icons, name, () => image(iconPath(name))]),
     ...VFX.map((name) => [results.effects, name, () => sheet(name)]),
-    ...Object.entries({ a: 'a', b: 'b', aw: 'a_wide', bw: 'b_wide' }).flatMap(([key, stage]) => [
-      [results.hd2d[key], 'rgb', () => image(embedded?.hd2d[key].rgb ?? './assets/hd2d/stage_' + stage + '.png')],
-      [results.hd2d[key], 'depth', () => image(embedded?.hd2d[key].depth ?? './assets/hd2d/stage_' + stage + '_depth.png')],
+    ...STAGE_FX.map((name) => [results.stageFx, name, () => stageSheet(name)]),
+    ...STAGE_IDS.flatMap((id) => [
+      [results.stages[id], 'manifest', () => embedded?.stages?.[id]?.manifest ?? json('./assets/stages/' + id + '/stage.json')],
+      ...STAGE_LAYERS.map((layer) => [
+        results.stages[id], layer,
+        () => image(embedded?.stages?.[id]?.[layer] ?? './assets/stages/' + id + '/' + layer + '.png'),
+      ]),
     ]),
+    ...stagePartTasks,
     [results.doll, 'manifest', () => embedded?.doll.manifest ?? json('./assets/doll/manifest.json')],
     [results.doll.body, 'base', () => image(dollPath('body', 'base'))],
     ...DOLL_GROUPS.flatMap(([group, items]) =>
       items.map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
+    ...(heroRigManifest?.parts ?? []).map((part) => [
+      results.heroRig.parts, part,
+      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png'),
+    ]),
     ...Object.entries(mobManifest).flatMap(([mobId, cfg]) =>
       cfg.layers.map((part) => [results.mobs.parts[mobId], part, () => image(mobPath(mobId, part))])),
   ];

@@ -1,0 +1,699 @@
+{
+ "frames": [
+  {
+   "filename": "stage-woodlands-lantern 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 1",
+   "frame": {
+    "x": 44,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 2",
+   "frame": {
+    "x": 88,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 3",
+   "frame": {
+    "x": 132,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 4",
+   "frame": {
+    "x": 176,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 5",
+   "frame": {
+    "x": 220,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 6",
+   "frame": {
+    "x": 264,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 7",
+   "frame": {
+    "x": 0,
+    "y": 56,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 8",
+   "frame": {
+    "x": 44,
+    "y": 56,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 9",
+   "frame": {
+    "x": 88,
+    "y": 56,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 10",
+   "frame": {
+    "x": 132,
+    "y": 56,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 11",
+   "frame": {
+    "x": 176,
+    "y": 56,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 12",
+   "frame": {
+    "x": 220,
+    "y": 56,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 13",
+   "frame": {
+    "x": 264,
+    "y": 56,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 14",
+   "frame": {
+    "x": 0,
+    "y": 112,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 15",
+   "frame": {
+    "x": 44,
+    "y": 112,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 16",
+   "frame": {
+    "x": 88,
+    "y": 112,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 17",
+   "frame": {
+    "x": 132,
+    "y": 112,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 18",
+   "frame": {
+    "x": 176,
+    "y": 112,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 19",
+   "frame": {
+    "x": 220,
+    "y": 112,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 20",
+   "frame": {
+    "x": 264,
+    "y": 112,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 21",
+   "frame": {
+    "x": 0,
+    "y": 168,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 22",
+   "frame": {
+    "x": 44,
+    "y": 168,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 23",
+   "frame": {
+    "x": 88,
+    "y": 168,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 24",
+   "frame": {
+    "x": 132,
+    "y": 168,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 25",
+   "frame": {
+    "x": 176,
+    "y": 168,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 26",
+   "frame": {
+    "x": 220,
+    "y": 168,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 27",
+   "frame": {
+    "x": 264,
+    "y": 168,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 28",
+   "frame": {
+    "x": 0,
+    "y": 224,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-woodlands-lantern 29",
+   "frame": {
+    "x": 44,
+    "y": 224,
+    "w": 44,
+    "h": 56
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 44,
+    "h": 56
+   },
+   "sourceSize": {
+    "w": 44,
+    "h": 56
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "stage-woodlands-lantern.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 308,
+   "h": 280
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "stage-woodlands-lantern",
+    "from": 0,
+    "to": 29,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/stage-woodlands-lantern",
+   "name": "Stage woodlands lantern",
+   "fps": 15,
+   "loop": true,
+   "frames": 30,
+   "frameSize": [
+    44,
+    56
+   ],
+   "pivot": [
+    22,
+    34
+   ],
+   "columns": 7
+  }
+ }
+}

@@ -1,4 +1,4 @@
-import { DOLL_CATALOG, ITEM_KINDS, SOUND_CUES, STATUS_NAMES, VFX,
+import { DOLL_CATALOG, GAME_TIME_SCALE, ITEM_KINDS, SOUND_CUES, STATUS_NAMES, VFX,
   applyMobEdits, exportGameData, moveKind, validateGameData } from '../data.js';
 import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
   readStudioDraft, spritePath } from '../assets.js';
@@ -8,7 +8,7 @@ import { BattleAudio } from '../audio.js';
 const tabs = ['Heroes', 'Monsters', 'Skills & FX', 'Gear & Items', 'Rounds', 'Battle Test'];
 const slots = { weapon: 'Weapons', outfit: 'Outfits', headgear: 'Headgear', cape: 'Capes', hair: 'Hair' };
 const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)' };
-const stageNames = { bridge: 'Bridge', sanctum: 'Sanctum', classic: 'Classic 2D' };
+const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum', classic: 'Classic 2D' };
 const poses = {
   idle: ['idle_0', 'idle_1', 'idle_2', 'idle_1'],
   atk_windup: ['atk_windup'], atk_swing: ['atk_swing'], atk_follow: ['atk_follow'],
@@ -17,7 +17,7 @@ const poses = {
 };
 const poseNames = { idle: 'Idle', atk_windup: 'Attack windup', atk_swing: 'Attack swing', atk_follow: 'Attack follow-through',
   cast: 'Cast', defend: 'Defend', hurt: 'Hurt', kneel: 'Kneel', victory: 'Victory', ko: 'KO' };
-const viewports = { wide: [1280, 720], portrait: [390, 844], landscape: [844, 390] };
+const viewports = { wide: [1280, 720], landscape: [844, 390] };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const sound = new BattleAudio();
 
@@ -32,13 +32,24 @@ if (new URLSearchParams(location.search).get('theme') === 'light') document.docu
 let assets, draft, savedData, savedMobs;
 let tab = 'Heroes', gear = 'weapon', filter = 'All';
 let heroIndex = 0, mobId, skillKey, itemId, roundIndex = 0, placementIndex = 0;
-let pose = 'idle', zoom = 4, clip = 'idle', bone, showBones = false, showEmbers = true, speed = 1;
-let visible = {}, loopFx = !reducedMotion.matches;
+let pose = 'idle', clip = 'idle', bone, showBones = false, showEmbers = true, speed = 1;
+let visible = {}, loopFx = !reducedMotion.matches, bloomFx = true;
 let elapsed = 0, playing = !reducedMotion.matches;
 let frameId, observer, labels = [];
 let saving = false, changed = false;
 let viewportMode = 'wide', sandboxStage = 'hd2d', sandboxRound = 0, sandboxAuto = false;
 let sandbox = null;
+const makeZoom = (def, min, max) => ({ def, min, max, target: def, current: def, panX: 0, panY: 0, tx: 0, ty: 0 });
+const zoomState = {
+  Heroes: makeZoom(4, 1, 10),
+  Monsters: makeZoom(3, 0.75, 8),
+  Skills: makeZoom(1.5, 0.5, 6),
+};
+const makeOrg = () => ({ q: '', folder: 'all', extra: 'all', sort: 'manual', grouped: false, collapsed: {} });
+const org = {
+  Heroes: makeOrg(), Monsters: makeOrg(), Skills: makeOrg(),
+  Items: makeOrg(), Gear: makeOrg(), Rounds: makeOrg(),
+};
 
 const format = (value) => Number(value).toLocaleString('en-US');
 const clone = structuredClone;
@@ -47,6 +58,9 @@ const options = (values) => Array.isArray(values) ? values.map((value) => [value
 const unsavedMessage = 'Unsaved edits · available in Battle Test';
 const listText = (values) => values.join(', ');
 const parseList = (value) => value.split(',').map((part) => part.trim()).filter(Boolean);
+const folderName = (value) => typeof value === 'string' ? value.trim() : '';
+const byText = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), undefined, { sensitivity: 'base' });
+const withFolder = (folder, text) => folderName(folder) ? '[' + folderName(folder) + '] · ' + text : text;
 
 function el(tag, className, ...children) {
   const node = document.createElement(tag);
@@ -63,7 +77,7 @@ function button(label, action, className = '', pressed) {
 }
 function liveText(tag, className, getValue) {
   const node = el(tag, className, getValue());
-  labels.push(() => { node.textContent = getValue(); });
+  labels.push({ node, update: () => { node.textContent = getValue(); } });
   return node;
 }
 function image(src) {
@@ -195,7 +209,12 @@ function commit() {
     report('Draft storage is unavailable. Save to Game to keep your edits.', true);
   }
   updateSaveControls();
-  labels.forEach((refresh) => refresh());
+  labels = labels.filter((entry) => {
+    if (typeof entry === 'function') { entry(); return true; }
+    if (!entry.node.isConnected) return false;
+    entry.update();
+    return true;
+  });
 }
 
 function animate(draw, multiplier = () => 1) {
@@ -203,12 +222,102 @@ function animate(draw, multiplier = () => 1) {
   function tick(time) {
     const dt = previous === undefined ? 0 : Math.min(.05, (time - previous) / 1000);
     previous = time;
-    if (playing) elapsed += dt * multiplier();
-    draw(elapsed);
+    if (playing) elapsed += dt * GAME_TIME_SCALE * multiplier();
+    draw(elapsed, dt);
     frameId = requestAnimationFrame(tick);
   }
   frameId = requestAnimationFrame(tick);
 }
+
+function setupZoom(sectionKey, art) {
+  const z = zoomState[sectionKey];
+  art.classList.add('zoom-canvas');
+  art.style.width = art.width + 'px';
+  const clampZ = (v) => Math.max(z.min, Math.min(z.max, v));
+  const slider = el('input');
+  slider.type = 'range';
+  slider.min = z.min;
+  slider.max = z.max;
+  slider.step = 0.05;
+  slider.value = z.target;
+  slider.setAttribute('aria-label', 'Zoom level');
+  const readout = button(z.target.toFixed(2) + '×', () => {
+    z.target = z.def;
+    z.tx = 0;
+    z.ty = 0;
+    sync();
+  }, 'zoom-val');
+  readout.title = 'Click to reset zoom and center (scroll to zoom, drag to pan)';
+  const sync = () => {
+    slider.value = z.target.toFixed(2);
+    readout.textContent = z.target.toFixed(2) + '×';
+  };
+  const setTarget = (next) => {
+    z.target = Math.round(clampZ(next) * 100) / 100;
+    sync();
+  };
+  slider.addEventListener('input', () => setTarget(slider.valueAsNumber));
+  const outBtn = button('−', () => setTarget(z.target / 1.2));
+  const inBtn = button('+', () => setTarget(z.target * 1.2));
+  outBtn.setAttribute('aria-label', 'Zoom out');
+  inBtn.setAttribute('aria-label', 'Zoom in');
+  const control = el('div', 'zoom-bar', outBtn, slider, inBtn, readout);
+
+  const applyTransform = () => {
+    art.style.transform = `translate(${z.panX.toFixed(2)}px, ${z.panY.toFixed(2)}px) scale(${z.current.toFixed(4)})`;
+  };
+  applyTransform();
+
+  const step = (dt) => {
+    const k = reducedMotion.matches || dt <= 0 ? 1 : 1 - Math.exp(-dt * 16);
+    z.current += (z.target - z.current) * k;
+    z.panX += (z.tx - z.panX) * k;
+    z.panY += (z.ty - z.panY) * k;
+    if (Math.abs(z.target - z.current) < 0.0005) z.current = z.target;
+    if (Math.abs(z.tx - z.panX) < 0.05) z.panX = z.tx;
+    if (Math.abs(z.ty - z.panY) < 0.05) z.panY = z.ty;
+    applyTransform();
+  };
+
+  const attachStage = (viewportEl) => {
+    const stage = viewportEl.querySelector('.preview');
+    if (!stage) return viewportEl;
+    stage.classList.add('zoomable');
+    stage.addEventListener('wheel', (event) => {
+      event.preventDefault();
+      const factor = Math.exp(-event.deltaY * 0.0018);
+      setTarget(z.target * factor);
+    }, { passive: false });
+    stage.addEventListener('dblclick', () => {
+      z.target = z.def;
+      z.tx = 0;
+      z.ty = 0;
+      sync();
+    });
+    let drag = null;
+    stage.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0) return;
+      drag = { id: event.pointerId, x: event.clientX, y: event.clientY, sx: z.tx, sy: z.ty };
+      stage.setPointerCapture(event.pointerId);
+      stage.classList.add('dragging');
+    });
+    stage.addEventListener('pointermove', (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      z.tx = clamp(drag.sx + (event.clientX - drag.x), -420, 420);
+      z.ty = clamp(drag.sy + (event.clientY - drag.y), -420, 420);
+    });
+    const endDrag = (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      drag = null;
+      stage.classList.remove('dragging');
+    };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    return viewportEl;
+  };
+  return { control, step, attachStage };
+}
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 function playback() {
   const label = () => playing ? 'Pause' : 'Play';
   const node = button(label(), () => {
@@ -233,34 +342,238 @@ function unitStats(unit) {
     numberField(unit, 'res', 'Resistance', 0, 1, .01));
 }
 
+function collectFolders(items, getFolder) {
+  return [...new Set(items.map((item) => folderName(getFolder(item))).filter(Boolean))].sort(byText);
+}
+
+function syncSelectOptions(node, choices, value) {
+  node.replaceChildren(...choices.map(([id, label]) => {
+    const option = el('option', '', label);
+    option.value = id;
+    return option;
+  }));
+  node.value = choices.some(([id]) => id === value) ? value : choices[0][0];
+  return node.value;
+}
+
+function syncDatalist(node, folders) {
+  node.replaceChildren(...folders.map((name) => {
+    const option = el('option');
+    option.value = name;
+    return option;
+  }));
+}
+
+function folderField(object, key, datalistId, onUpdate) {
+  const node = el('input');
+  node.type = 'text';
+  node.maxLength = 48;
+  node.placeholder = 'Unfiled (type or pick folder)';
+  node.setAttribute('list', datalistId);
+  node.value = object[key] ?? '';
+  node.addEventListener('input', () => {
+    const trimmed = node.value.trim();
+    if (trimmed) object[key] = trimmed;
+    else delete object[key];
+    commit();
+    onUpdate?.();
+  });
+  node.addEventListener('blur', () => {
+    node.value = object[key] ?? '';
+  });
+  return field('Folder', node);
+}
+
+function groupItemsByFolder(items, getFolder) {
+  const groups = new Map();
+  for (const item of items) {
+    const folder = folderName(getFolder(item));
+    if (!groups.has(folder)) groups.set(folder, []);
+    groups.get(folder).push(item);
+  }
+  const names = [...groups.keys()].filter(Boolean).sort(byText);
+  if (groups.has('')) names.push('');
+  return names.map((name) => ({ key: name || '__unfiled__', label: name || 'Unfiled', items: groups.get(name) }));
+}
+
+function filterAndSort(items, state, { getSearch, getFolder, extraFilter, compare }) {
+  const query = state.q.trim().toLowerCase();
+  const filtered = items.filter((item) => {
+    const folder = folderName(getFolder(item));
+    if (state.folder === '__unfiled__' && folder) return false;
+    if (state.folder !== 'all' && state.folder !== '__unfiled__' && folder !== state.folder) return false;
+    if (extraFilter && state.extra !== 'all' && !extraFilter.match(item, state.extra)) return false;
+    if (query && !getSearch(item).toLowerCase().includes(query)) return false;
+    return true;
+  });
+  if (state.sort === 'manual') return filtered;
+  return filtered.slice().sort((a, b) => compare(state.sort, a, b) || a.order - b.order);
+}
+
+function reorderButtons(list, index, onMove, labelsPair = ['↑ Move Up', '↓ Move Down']) {
+  const up = button(labelsPair[0], () => {
+    [list[index - 1], list[index]] = [list[index], list[index - 1]];
+    onMove(index - 1);
+  });
+  const down = button(labelsPair[1], () => {
+    [list[index + 1], list[index]] = [list[index], list[index + 1]];
+    onMove(index + 1);
+  });
+  up.disabled = index <= 0;
+  down.disabled = index >= list.length - 1;
+  return el('div', 'order-row', up, down);
+}
+
+function organizerRail({ title, sectionKey, items, getSearch, getFolder, extraFilter,
+  sortChoices, compare, renderRow, add, onListRefresh }) {
+  const state = org[sectionKey];
+  const datalistId = 'folders-' + sectionKey.toLowerCase();
+  const datalist = el('datalist');
+  datalist.id = datalistId;
+  const count = el('span', '', format(items.length));
+  const search = el('input');
+  search.type = 'search';
+  search.placeholder = 'Search ' + title.toLowerCase() + '…';
+  search.setAttribute('aria-label', 'Search ' + title);
+  search.value = state.q;
+  const folderSelect = el('select');
+  folderSelect.setAttribute('aria-label', 'Filter ' + title + ' by folder');
+  let extraSelect = null;
+  if (extraFilter) {
+    extraSelect = select(state.extra, extraFilter.choices, (value) => { state.extra = value; refresh(); });
+    extraSelect.setAttribute('aria-label', extraFilter.label);
+  }
+  const sortSelect = select(state.sort, sortChoices, (value) => { state.sort = value; refresh(); });
+  sortSelect.setAttribute('aria-label', 'Sort ' + title);
+  const groupBtn = button('Folders', () => {
+    state.grouped = !state.grouped;
+    groupBtn.setAttribute('aria-pressed', state.grouped);
+    refresh();
+  }, '', state.grouped);
+  groupBtn.title = 'Group by folders';
+  const clearBtn = button('Clear filters', () => {
+    state.q = '';
+    state.folder = 'all';
+    state.extra = 'all';
+    state.sort = 'manual';
+    search.value = '';
+    sortSelect.value = 'manual';
+    if (extraSelect) extraSelect.value = 'all';
+    refresh();
+  }, 'org-clear');
+  const listNode = el('div', 'list');
+
+  search.addEventListener('input', () => { state.q = search.value; refresh(); });
+  folderSelect.addEventListener('change', () => { state.folder = folderSelect.value; refresh(); });
+
+  function refresh() {
+    const folders = collectFolders(items, getFolder);
+    syncDatalist(datalist, folders);
+    const folderChoices = [['all', 'All folders'], ['__unfiled__', 'Unfiled'], ...folders.map((name) => [name, name])];
+    state.folder = syncSelectOptions(folderSelect, folderChoices, state.folder);
+    const shown = filterAndSort(items, state, { getSearch, getFolder, extraFilter, compare });
+    count.textContent = shown.length === items.length ? format(items.length) : format(shown.length) + ' / ' + format(items.length);
+    const activeFilters = Boolean(state.q.trim() || state.folder !== 'all' ||
+      (extraFilter && state.extra !== 'all') || state.sort !== 'manual');
+    clearBtn.hidden = !activeFilters;
+    onListRefresh?.();
+    listNode.classList.toggle('is-grouped', state.grouped);
+    if (!shown.length) {
+      listNode.replaceChildren(el('p', 'empty-note', 'No matching items.'));
+      return;
+    }
+    if (!state.grouped) {
+      listNode.replaceChildren(...shown.map(renderRow));
+      return;
+    }
+    const groups = groupItemsByFolder(shown, getFolder).map((group) => {
+      const collapsed = Boolean(state.collapsed[group.key]);
+      const head = button([el('strong', '', (collapsed ? '▸ ' : '▾ ') + group.label), el('span', '', format(group.items.length))], () => {
+        state.collapsed[group.key] = !collapsed;
+        refresh();
+      }, 'folder-head');
+      head.setAttribute('aria-expanded', String(!collapsed));
+      const body = el('div', 'folder-items', ...group.items.map(renderRow));
+      body.hidden = collapsed;
+      return el('div', 'folder-group', head, body);
+    });
+    listNode.replaceChildren(...groups);
+  }
+
+  refresh();
+  const filtersRow = el('div', 'org-grid' + (extraSelect ? '' : ' single'),
+    folderSelect, ...(extraSelect ? [extraSelect] : []));
+  const bar = el('div', 'org-bar', search, filtersRow, el('div', 'org-row', sortSelect, groupBtn), clearBtn);
+  const aside = el('aside', 'rail', el('div', 'panel-head', el('h2', '', title), count),
+    bar, datalist, listNode, ...(add ? [add] : []));
+  return { aside, datalistId, refresh };
+}
+
 function heroesTab() {
   const heroes = draft.HEROES;
   const hero = heroes[heroIndex];
-  const rows = heroes.map((unit, index) => row(() => unit.name, () =>
-    unit.job + ' · ' + format(unit.hp) + ' HP / ' + unit.attack + ' ATK / ' + unit.magic + ' MAG',
-  image(spritePath(unit.portrait)), index === heroIndex, restartPreview(() => { heroIndex = index; })));
+  const entries = heroes.map((unit, index) => ({ unit, index, order: index }));
   const add = button('+ New Hero', () => {
     const index = heroes.length;
     const id = unique('hero_', (key) => heroes.some((unit) => unit.id === key));
+    const allSkills = Object.entries(draft.ABILITIES)
+      .filter(([key, move]) => !['attack', 'defend'].includes(key) && !move.cost)
+      .map(([key]) => key);
     heroes.push({ ...clone(hero), id, name: 'New Hero', x: 168 + (index % 3) * 36,
-      y: 188 + index * 14, skills: [], souls: [] });
+      y: 188 + index * 14, skills: allSkills, souls: [], commands: ['attack', 'defend', ...allSkills] });
     heroIndex = index;
     commit();
     render();
   }, 'add');
   add.disabled = heroes.length >= 12;
-  const art = canvas(128, 100, 'Modular hero preview', zoom);
+  const roster = organizerRail({
+    title: 'Party roster',
+    sectionKey: 'Heroes',
+    items: entries,
+    getFolder: ({ unit }) => unit.folder,
+    getSearch: ({ unit }) => [unit.name, unit.job, unit.id, unit.row, unit.folder,
+      ...unit.skills, ...unit.souls].filter(Boolean).join(' '),
+    extraFilter: {
+      label: 'Filter heroes by row',
+      choices: [['all', 'All rows'], ['Front', 'Front row'], ['Back', 'Back row']],
+      match: ({ unit }, value) => unit.row === value,
+    },
+    sortChoices: [
+      ['manual', 'Sort: Manual order'],
+      ['name-asc', 'Sort: Name A–Z'],
+      ['name-desc', 'Sort: Name Z–A'],
+      ['hp-desc', 'Sort: Highest HP'],
+      ['atk-desc', 'Sort: Highest Attack'],
+      ['mag-desc', 'Sort: Highest Magic'],
+      ['rate-desc', 'Sort: Fastest'],
+      ['folder', 'Sort: Folder'],
+    ],
+    compare: (mode, a, b) => {
+      if (mode === 'name-asc') return byText(a.unit.name, b.unit.name);
+      if (mode === 'name-desc') return byText(b.unit.name, a.unit.name);
+      if (mode === 'hp-desc') return b.unit.hp - a.unit.hp;
+      if (mode === 'atk-desc') return b.unit.attack - a.unit.attack;
+      if (mode === 'mag-desc') return b.unit.magic - a.unit.magic;
+      if (mode === 'rate-desc') return b.unit.rate - a.unit.rate;
+      if (mode === 'folder') return byText(folderName(a.unit.folder) || '\uffff', folderName(b.unit.folder) || '\uffff') || byText(a.unit.name, b.unit.name);
+      return 0;
+    },
+    renderRow: ({ unit, index }) => row(() => unit.name, () =>
+      withFolder(unit.folder, unit.job + ' · ' + format(unit.hp) + ' HP / ' + unit.attack + ' ATK / ' + unit.magic + ' MAG'),
+    image(spritePath(unit.portrait)), index === heroIndex, restartPreview(() => { heroIndex = index; })),
+    add,
+  });
+  const art = canvas(128, 100, 'Modular hero preview', 1);
+  const heroZoom = setupZoom('Heroes', art);
   const painter = new Renderer(art, assets);
   const controls = toolbar(field('Pose', select(pose, options(poseNames), (value) => { pose = value; elapsed = 0; })),
-    field('Zoom', select(String(zoom), [['3', '3×'], ['4', '4×'], ['5', '5×']], (value) => {
-      zoom = Number(value);
-      art.style.width = art.width * zoom + 'px';
-    })), playback());
-  animate((time) => {
+    heroZoom.control, playback());
+  animate((time, dt) => {
+    heroZoom.step(dt);
     const sequence = poses[pose];
     const frame = sequence[Math.floor(time * (pose === 'cast' ? 5.2 : 3.4)) % sequence.length];
     painter.ctx.clearRect(0, 0, art.width, art.height);
-    painter.drawDoll(hero, null, 69, 65, frame);
+    painter.drawDoll(hero, null, 71, 69, frame);
   });
   const assign = (isSoul) => Object.entries(draft.ABILITIES)
     .filter(([key, move]) => !['attack', 'defend'].includes(key) && Boolean(move.cost) === isSoul)
@@ -279,13 +592,16 @@ function heroesTab() {
     render();
   }, 'muted-action');
   removeHero.disabled = heroes.length <= 1;
-  return workbench(rail('Party roster', rows, add),
-    preview(() => hero.name, () => hero.job + ' · ' + hero.row + ' row', art, controls, [
+  return workbench(roster.aside,
+    heroZoom.attachStage(preview(() => hero.name, () => withFolder(hero.folder, hero.job + ' · ' + hero.row + ' row'), art, controls, [
       liveText('span', 'note', () => hero.id),
       liveText('span', 'note', () => hero.skills.length + ' skills · ' + hero.souls.length + ' Soul Breaks'),
-    ]),
+    ])),
     inspector(section('Identity', textField(hero, 'name', 'Name'), textField(hero, 'job', 'Job'),
-      choice(hero, 'row', 'Row', options(['Front', 'Back'])), removeHero),
+      folderField(hero, 'folder', roster.datalistId, roster.refresh),
+      choice(hero, 'row', 'Row', options(['Front', 'Back'])),
+      reorderButtons(heroes, heroIndex, (next) => { heroIndex = next; commit(); render(); }),
+      removeHero),
     section('Combat stats', unitStats(hero), grid(numberField(hero, 'attack', 'Attack', 0, 100000),
       numberField(hero, 'magic', 'Magic', 0, 100000))),
     section('Gear', ...Object.entries(DOLL_CATALOG).map(([key, pieces]) =>
@@ -301,14 +617,48 @@ function monstersTab() {
   const selected = rig.clips[clip];
   bone = rig.layers.includes(bone) ? bone : rig.layers[0];
   const thumbnails = [];
-  const rows = Object.entries(templates).map(([key, unit]) => {
-    const art = canvas(48, 48, unit.name);
-    const painter = new Renderer(art, assets);
-    thumbnails.push({ art, painter, unit });
-    return row(() => unit.name, () => format(unit.hp) + ' HP · ' + (listText(unit.weak) || 'No weakness'),
-      art, key === mobId, restartPreview(() => { mobId = key; visible = {}; }));
+  const entries = Object.entries(templates).map(([key, unit], order) => ({ key, unit, order }));
+  const roster = organizerRail({
+    title: 'Monsters',
+    sectionKey: 'Monsters',
+    items: entries,
+    getFolder: ({ unit }) => unit.folder,
+    getSearch: ({ key, unit }) => [key, unit.name, unit.level, unit.sprite, unit.folder,
+      ...unit.weak, ...unit.resist, unit.boss ? 'boss' : 'regular'].filter(Boolean).join(' '),
+    extraFilter: {
+      label: 'Filter monsters by type',
+      choices: [['all', 'All types'], ['boss', 'Bosses'], ['regular', 'Regular']],
+      match: ({ unit }, value) => value === 'boss' ? Boolean(unit.boss) : !unit.boss,
+    },
+    sortChoices: [
+      ['manual', 'Sort: Manual order'],
+      ['name-asc', 'Sort: Name A–Z'],
+      ['name-desc', 'Sort: Name Z–A'],
+      ['hp-desc', 'Sort: Highest HP'],
+      ['rate-desc', 'Sort: Fastest'],
+      ['boss-first', 'Sort: Bosses first'],
+      ['folder', 'Sort: Folder'],
+    ],
+    compare: (mode, a, b) => {
+      if (mode === 'name-asc') return byText(a.unit.name, b.unit.name);
+      if (mode === 'name-desc') return byText(b.unit.name, a.unit.name);
+      if (mode === 'hp-desc') return b.unit.hp - a.unit.hp;
+      if (mode === 'rate-desc') return b.unit.rate - a.unit.rate;
+      if (mode === 'boss-first') return Number(Boolean(b.unit.boss)) - Number(Boolean(a.unit.boss));
+      if (mode === 'folder') return byText(folderName(a.unit.folder) || '\uffff', folderName(b.unit.folder) || '\uffff') || byText(a.unit.name, b.unit.name);
+      return 0;
+    },
+    onListRefresh: () => { thumbnails.length = 0; },
+    renderRow: ({ key, unit }) => {
+      const art = canvas(48, 48, unit.name);
+      const painter = new Renderer(art, assets);
+      thumbnails.push({ art, painter, unit });
+      return row(() => unit.name, () => withFolder(unit.folder, (unit.level ? unit.level + ' · ' : '') + format(unit.hp) + ' HP · ' + (listText(unit.weak) || 'No weakness')),
+        art, key === mobId, restartPreview(() => { mobId = key; visible = {}; }));
+    },
   });
-  const art = canvas(156, 144, 'Bone-rigged monster preview', rig.size[0] > 100 ? 3 : 4);
+  const art = canvas(184, 184, 'Bone-rigged monster preview', 1);
+  const mobZoom = setupZoom('Monsters', art);
   const painter = new Renderer(art, assets);
   const timeline = el('input');
   timeline.type = 'range';
@@ -335,18 +685,40 @@ function monstersTab() {
     speedLabel.textContent = speed.toFixed(2) + '×';
   });
   const drawRig = (context, unit, name, time, miniature = false) => {
-    const [width, height] = assets.mobs.manifest[unit.sprite].size;
+    const cfg = assets.mobs.manifest[unit.sprite];
+    const [width, height] = cfg.size;
     const { ctx, canvas: target } = context;
     ctx.clearRect(0, 0, target.width, target.height);
     const ratio = miniature ? Math.min(1, 40 / width, 40 / height) : 1;
     ctx.save();
-    ctx.translate(Math.round((target.width - width * ratio) / 2), Math.round((target.height - height * ratio) / 2));
+    ctx.translate(
+      Math.round((target.width - width * ratio) / 2),
+      Math.round((target.height - height * ratio) / 2) + (miniature ? 0 : 2),
+    );
     ctx.scale(ratio, ratio);
+    if (
+      !miniature && showEmbers && cfg.auraFx && assets.effects?.[cfg.auraFx.effect]
+      && (!cfg.auraFx.clips || cfg.auraFx.clips.includes(name))
+    ) {
+      const aura = cfg.auraFx;
+      const fx = assets.effects[aura.effect];
+      const elapsedMs = ((time * 1000) % fx.duration + fx.duration) % fx.duration;
+      const frame = fx.frames.find((f) => elapsedMs < f.until) ?? fx.frames[0];
+      const ax = Math.round(Math.floor(width / 2) + (aura.offset?.[0] ?? 0) - fx.pivot[0]);
+      const ay = Math.round(height + (aura.offset?.[1] ?? 0) - fx.pivot[1]);
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = aura.alpha ?? 0.9;
+      if (aura.additive) ctx.globalCompositeOperation = 'lighter';
+      ctx.drawImage(fx.image, frame.x, frame.y, frame.w, frame.h, ax, ay, frame.w, frame.h);
+      ctx.restore();
+    }
     context.drawMobRig(unit, { now: time }, 0, 0, { clip: { name, time },
       visible: miniature ? undefined : visible, pivots: !miniature && showBones, embers: !miniature && showEmbers });
     ctx.restore();
   };
-  animate((time) => {
+  animate((time, dt) => {
+    mobZoom.step(dt);
     const duration = selected.duration;
     const position = selected.loop && playing ? time % duration : Math.min(time, duration);
     if (playing && !selected.loop && position >= duration) {
@@ -380,14 +752,15 @@ function monstersTab() {
     remove.disabled = monster.ai.length === 1;
     return el('div', 'move-row', moveSelect, up, down, remove);
   });
-  return workbench(rail('Monsters', rows),
-    preview(() => monster.name, () => monster.sprite, art,
+  return workbench(roster.aside,
+    mobZoom.attachStage(preview(() => monster.name, () => withFolder(monster.folder, monster.sprite), art,
       toolbar(field('Clip', select(clip, options(Object.keys(rig.clips)), (value) => {
         clip = value; elapsed = 0; render();
-      })), play), [el('label', 'timeline', 'Timeline', timeline, stamp),
-        el('label', '', 'Speed', speedRange, speedLabel)]),
-    inspector(section('Monster', textField(monster, 'name', 'Name'), unitStats(monster),
-      numberField(monster, 'loot', 'Loot', 0, 999), check('Boss', monster.boss, (value) => set(monster, 'boss', value)),
+      })), mobZoom.control, play), [el('label', 'timeline', 'Timeline', timeline, stamp),
+        el('label', '', 'Speed', speedRange, speedLabel)])),
+    inspector(section('Monster', textField(monster, 'name', 'Name'),
+      folderField(monster, 'folder', roster.datalistId, roster.refresh), unitStats(monster),
+      numberField(monster, 'loot', 'Loot', 0, 999), check('Boss', monster.boss, (value) => { set(monster, 'boss', value); roster.refresh(); }),
       input('Weaknesses (comma-separated)', listText(monster.weak), (value) => set(monster, 'weak', parseList(value))),
       input('Resistances (comma-separated)', listText(monster.resist), (value) => set(monster, 'resist', parseList(value)))),
     section('AI move order', ...aiRows, button('+ Add Move', () => {
@@ -410,53 +783,109 @@ function skillsTab() {
     ...Object.entries(draft.ABILITIES).map(([key, move]) => ({ key, move, id: 'hero:' + key,
       group: move.cost ? 'Soul Breaks' : 'Hero Skills' })),
     ...Object.entries(draft.ENEMY_MOVES).map(([key, move]) => ({ key, move, id: 'enemy:' + key, group: 'Enemy Moves' })),
-  ].filter(({ group }) => filter === 'All' || group === filter);
+  ].filter(({ group }) => filter === 'All' || group === filter).map((entry, order) => ({ ...entry, order }));
   const current = entries.find(({ id }) => id === skillKey) ?? entries[0];
   const picker = segments('Skill filters', options(skillFilters), filter, (value) => {
     filter = value; elapsed = 0; render();
   });
   const add = button('+ New Skill', () => {
     const enemy = filter === 'Enemy Moves';
+    const isSoul = filter === 'Soul Breaks';
     const key = enemy ? unique('New Enemy Move', (id) => Object.hasOwn(draft.ENEMY_MOVES, id))
-      : unique(filter === 'Soul Breaks' ? 'soul_break' : 'skill', (id) => Object.hasOwn(draft.ABILITIES, id));
+      : unique(isSoul ? 'soul_break' : 'skill', (id) => Object.hasOwn(draft.ABILITIES, id));
     const catalog = enemy ? draft.ENEMY_MOVES : draft.ABILITIES;
-    catalog[key] = { name: enemy ? key : filter === 'Soul Breaks' ? 'New Soul Break' : 'New Skill',
+    catalog[key] = { name: enemy ? key : isSoul ? 'New Soul Break' : 'New Skill',
       label: enemy ? 'Strike' : 'New Move', power: enemy ? 400 : 1.3, cast: .8, effect: 'sword-slash', sound: 'slash',
-      ...(filter === 'Soul Breaks' ? { cost: 100 } : { uses: 4 }) };
+      ...(isSoul ? { cost: 100 } : { uses: 4 }) };
+    if (!enemy) {
+      for (const h of draft.HEROES) {
+        const list = isSoul ? h.souls : h.skills;
+        if (!list.includes(key)) list.push(key);
+        h.commands = [...new Set(['attack', 'defend', ...h.skills, ...h.souls])];
+      }
+    }
     skillKey = (enemy ? 'enemy:' : 'hero:') + key;
     elapsed = 0;
     commit();
     render();
   }, 'add');
-  const rows = entries.map(({ key, move, id, group }) =>
-    row(() => move.name ?? key, () => {
-      const value = moveKind(move) === 'heal' ? '+' + move.heal + ' HP' :
-        ['damage', 'magic'].includes(moveKind(move)) ? move.power + (group === 'Enemy Moves' ? ' power' : '× power') : moveKind(move);
-      const limit = move.cost ? move.cost + ' SB' : move.uses !== undefined ? move.uses + ' uses' : 'Unlimited';
-      return value + ' · ' + limit;
-    }, image(moveIcon(key, move)), id === current?.id, restartPreview(() => { skillKey = id; })));
+  const elemList = [...new Set(['Fire', 'Ice', 'Lightning', 'Wind',
+    ...entries.flatMap(({ move }) => move.elements ?? [])])];
+  const roster = organizerRail({
+    title: 'Moves',
+    sectionKey: 'Skills',
+    items: entries,
+    getFolder: ({ move }) => move.folder,
+    getSearch: ({ key, move, group }) => [key, move.name, move.label, move.folder, group,
+      moveKind(move), move.status, move.effect, ...(move.elements ?? [])].filter(Boolean).join(' '),
+    extraFilter: {
+      label: 'Filter moves by element',
+      choices: [['all', 'All elements'], ['__none__', 'Non-elemental'], ...elemList.map((e) => [e, e])],
+      match: ({ move }, value) => value === '__none__' ? !(move.elements?.length) : (move.elements ?? []).includes(value),
+    },
+    sortChoices: [
+      ['manual', 'Sort: Manual order'],
+      ['name-asc', 'Sort: Name A–Z'],
+      ['name-desc', 'Sort: Name Z–A'],
+      ['power-desc', 'Sort: Power / Heal'],
+      ['cast-asc', 'Sort: Fastest cast'],
+      ['folder', 'Sort: Folder'],
+    ],
+    compare: (mode, a, b) => {
+      if (mode === 'name-asc') return byText(a.move.name ?? a.key, b.move.name ?? b.key);
+      if (mode === 'name-desc') return byText(b.move.name ?? b.key, a.move.name ?? a.key);
+      if (mode === 'power-desc') return (b.move.heal ?? b.move.power ?? 0) - (a.move.heal ?? a.move.power ?? 0);
+      if (mode === 'cast-asc') return (a.move.cast ?? .74) - (b.move.cast ?? .74);
+      if (mode === 'folder') return byText(folderName(a.move.folder) || '\uffff', folderName(b.move.folder) || '\uffff') || byText(a.move.name ?? a.key, b.move.name ?? b.key);
+      return 0;
+    },
+    renderRow: ({ key, move, id, group }) =>
+      row(() => move.name ?? key, () => {
+        const value = moveKind(move) === 'heal' ? '+' + move.heal + ' HP' :
+          ['damage', 'magic'].includes(moveKind(move)) ? move.power + (group === 'Enemy Moves' ? ' power' : '× power') : moveKind(move);
+        const limit = move.cost ? move.cost + ' SB' : move.uses !== undefined ? move.uses + ' uses' : 'Unlimited';
+        return withFolder(move.folder, value + ' · ' + limit);
+      }, image(moveIcon(key, move)), id === current?.id, restartPreview(() => { skillKey = id; })),
+    add,
+  });
   const nav = el('div', 'subnav', picker);
-  if (!current) return el('div', '', nav, rail('Moves', rows, add));
+  if (!current) return el('div', '', nav, roster.aside);
   skillKey = current.id;
   const { key, move, group } = current;
   const enemy = group === 'Enemy Moves';
   const soul = group === 'Soul Breaks';
   const basic = ['attack', 'defend'].includes(key);
-  const art = canvas(320, 272, 'Pixel effect sprite sheet preview', 1.5);
+  const art = canvas(320, 272, 'Pixel effect sprite sheet preview', 1);
+  const fxZoom = setupZoom('Skills', art);
   const ctx = art.getContext('2d');
   const counter = el('output', '', 'No effect');
   const soundTest = button('Test Sound', () => { sound.unlock(); sound.play(move.sound); });
   soundTest.disabled = !move.sound;
   const replay = button('Replay', () => { elapsed = 0; playing = true; });
-  animate((time) => {
+  animate((time, dt) => {
+    fxZoom.step(dt);
     ctx.clearRect(0, 0, art.width, art.height);
     const sheet = assets.effects[move.effect];
     if (!sheet) { counter.value = 'No effect'; return; }
     const ms = loopFx ? time * 1000 % sheet.duration : Math.min(time * 1000, sheet.duration);
     const index = sheet.frames.findIndex(({ until }) => until >= ms);
     const frame = sheet.frames[index];
-    ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h,
-      Math.round((art.width - frame.w) / 2), Math.round((art.height - frame.h) / 2), frame.w, frame.h);
+    const dx = Math.round((art.width - frame.w) / 2);
+    const dy = Math.round((art.height - frame.h) / 2);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, dx, dy, frame.w, frame.h);
+    if (bloomFx && 'filter' in ctx) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.imageSmoothingEnabled = true;
+      ctx.globalAlpha = 0.34;
+      ctx.filter = 'blur(3px) brightness(1.08) saturate(1.22)';
+      ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, dx, dy, frame.w, frame.h);
+      ctx.globalAlpha = 0.22;
+      ctx.filter = 'blur(9px) brightness(1.14) saturate(1.34)';
+      ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, dx, dy, frame.w, frame.h);
+      ctx.restore();
+    }
     counter.value = 'Frame ' + (index + 1) + ' / ' + sheet.frames.length;
   });
   const changeCategory = (value) => {
@@ -525,10 +954,12 @@ function skillsTab() {
     render();
   }, 'muted-action');
   removeMove.disabled = basic || key === 'Inferno Breath' || (enemy && Object.keys(draft.ENEMY_MOVES).length <= 1);
-  return el('div', '', nav, workbench(rail('Moves', rows, add),
-    preview(() => move.name ?? key, () => group + ' · ' + key, art, toolbar(replay, soundTest),
-      [check('Loop', loopFx, (value) => { loopFx = value; }), counter]),
-    inspector(section('Identity', input('Name', move.name ?? key, (value) => set(move, 'name', value), { maxLength: 100 }), textField(move, 'label', 'Short label', { maxLength: 48 }),
+  return el('div', '', nav, workbench(roster.aside,
+    fxZoom.attachStage(preview(() => move.name ?? key, () => withFolder(move.folder, group + ' · ' + key), art, toolbar(fxZoom.control, replay, soundTest),
+      [check('Loop', loopFx, (value) => { loopFx = value; }), check('Bloom', bloomFx, (value) => { bloomFx = value; }), counter])),
+    inspector(section('Identity', input('Name', move.name ?? key, (value) => set(move, 'name', value), { maxLength: 100 }),
+      textField(move, 'label', 'Short label', { maxLength: 48 }),
+      folderField(move, 'folder', roster.datalistId, roster.refresh),
       ...(!enemy && !basic ? [field('Category', select(soul ? 'soul' : 'skill',
         [['skill', 'Hero Skill'], ['soul', 'Soul Break']], changeCategory))] : []),
       removeMove),
@@ -539,7 +970,7 @@ function skillsTab() {
       grid(castField, basic ? field('Uses', el('span', 'note', 'Unlimited (basic action)')) :
         soul ? numberField(move, 'cost', 'Soul Break cost', 1, 300) :
           numberField(move, 'uses', 'Uses', 0, 999, 1, true)),
-      input('Elements (comma-separated)', listText(move.elements ?? []), (value) => set(move, 'elements', parseList(value))),
+      input('Elements (comma-separated)', listText(move.elements ?? []), (value) => { set(move, 'elements', parseList(value)); roster.refresh(); }),
       grid(choice(move, 'status', 'Status', [['', 'None'], ...options(STATUS_NAMES)], ''),
         numberField(move, 'duration', 'Duration (seconds)', 0, 300, .01, true))),
     section('Effects', assetChoice('effect', 'VFX sheet', VFX), assetChoice('sound', 'Sound', SOUND_CUES,
@@ -550,6 +981,7 @@ function itemsTab() {
   const items = draft.ITEMS;
   const parts = Object.values(items);
   const selected = items[itemId] ?? parts[0];
+  const entries = parts.map((item, order) => ({ item, order }));
   const add = button('+ Add Item', () => {
     const id = unique('item', (key) => Object.hasOwn(items, key));
     items[id] = { id, name: 'New Item', qty: 1, kind: 'heal', power: 100, desc: 'Restore HP to one ally.' };
@@ -557,11 +989,40 @@ function itemsTab() {
     commit();
     render();
   }, 'add');
-  const rows = parts.map((item) => row(() => item.name, () => item.qty + ' carried · ' + itemKinds[item.kind],
-    image(moveIcon('', { effect: 'heal' })), item === selected, () => { itemId = item.id; render(); }));
-  if (!selected) return rail('Items', rows, add);
+  const roster = organizerRail({
+    title: 'Items',
+    sectionKey: 'Items',
+    items: entries,
+    getFolder: ({ item }) => item.folder,
+    getSearch: ({ item }) => [item.name, item.id, item.desc, item.kind, itemKinds[item.kind], item.folder].filter(Boolean).join(' '),
+    extraFilter: {
+      label: 'Filter items by effect kind',
+      choices: [['all', 'All kinds'], ...options(itemKinds)],
+      match: ({ item }, value) => item.kind === value,
+    },
+    sortChoices: [
+      ['manual', 'Sort: Manual order'],
+      ['name-asc', 'Sort: Name A–Z'],
+      ['name-desc', 'Sort: Name Z–A'],
+      ['qty-desc', 'Sort: Quantity'],
+      ['power-desc', 'Sort: Power'],
+      ['folder', 'Sort: Folder'],
+    ],
+    compare: (mode, a, b) => {
+      if (mode === 'name-asc') return byText(a.item.name, b.item.name);
+      if (mode === 'name-desc') return byText(b.item.name, a.item.name);
+      if (mode === 'qty-desc') return b.item.qty - a.item.qty;
+      if (mode === 'power-desc') return b.item.power - a.item.power;
+      if (mode === 'folder') return byText(folderName(a.item.folder) || '\uffff', folderName(b.item.folder) || '\uffff') || byText(a.item.name, b.item.name);
+      return 0;
+    },
+    renderRow: ({ item }) => row(() => item.name, () => withFolder(item.folder, item.qty + ' carried · ' + itemKinds[item.kind]),
+      image(moveIcon('', { effect: 'heal' })), item === selected, () => { itemId = item.id; render(); }),
+    add,
+  });
+  if (!selected) return roster.aside;
   const name = liveText('h1', '', () => selected.name);
-  const detail = liveText('p', 'note', () => itemKinds[selected.kind] + ' · ' + selected.qty + ' in the starting pouch');
+  const detail = liveText('p', 'note', () => withFolder(selected.folder, itemKinds[selected.kind] + ' · ' + selected.qty + ' in the starting pouch'));
   const icon = image(moveIcon('', { effect: 'heal' }));
   icon.className = 'item-art';
   const removeItem = button('Delete Item', () => {
@@ -570,11 +1031,13 @@ function itemsTab() {
     commit();
     render();
   }, 'muted-action');
-  return workbench(rail('Items', rows, add),
+  return workbench(roster.aside,
     el('section', 'viewport', el('header', 'viewport-header', el('div', '', name, detail)),
       el('div', 'preview item-preview', icon), el('div', 'readout toolbar',
         liveText('span', '', () => selected.desc))),
-    inspector(section('Item', textField(selected, 'name', 'Name'), numberField(selected, 'qty', 'Quantity', 0, 999),
+    inspector(section('Item', textField(selected, 'name', 'Name'),
+      folderField(selected, 'folder', roster.datalistId, roster.refresh),
+      numberField(selected, 'qty', 'Quantity', 0, 999),
       field('Effect kind', select(selected.kind, options(itemKinds), (value) => {
         selected.kind = value;
         if (value === 'revive') selected.power = Math.min(100, selected.power);
@@ -589,18 +1052,135 @@ function gearTab() {
   const menu = segments('Gear groups', [...options(slots), ['items', 'Items']], gear, (value) => { gear = value; render(); });
   const nav = el('div', 'subnav', menu);
   if (gear === 'items') return el('div', '', nav, itemsTab());
+  draft.GEAR_FOLDERS ??= {};
   const doll = assets.doll;
   const [w, h] = gear === 'weapon' ? doll.manifest.weaponSize : doll.manifest.frameSize;
-  const gallery = DOLL_CATALOG[gear].map(({ id, label }) => {
+  const state = org.Gear;
+  const datalistId = 'folders-gear-' + gear;
+  const datalist = el('datalist');
+  datalist.id = datalistId;
+  const entries = DOLL_CATALOG[gear].map(({ id, label }, order) => ({
+    id, label, order, key: gear + ':' + id,
+    equipped: draft.HEROES.filter(({ loadout }) => loadout[gear] === id).map((hero) => hero.name),
+  }));
+  const getFolder = ({ key }) => draft.GEAR_FOLDERS[key] ?? '';
+  const getSearch = ({ id, label, equipped, key }) => [id, label, ...equipped, getFolder({ key })].filter(Boolean).join(' ');
+  const extraFilter = {
+    label: 'Filter gear by equipped status',
+    choices: [['all', 'All gear'], ['equipped', 'Equipped'], ['unequipped', 'Unequipped']],
+    match: ({ equipped }, value) => value === 'equipped' ? equipped.length > 0 : equipped.length === 0,
+  };
+  const compare = (mode, a, b) => {
+    if (mode === 'name-asc') return byText(a.label, b.label);
+    if (mode === 'name-desc') return byText(b.label, a.label);
+    if (mode === 'equipped-desc') return b.equipped.length - a.equipped.length || byText(a.label, b.label);
+    if (mode === 'folder') return byText(folderName(getFolder(a)) || '\uffff', folderName(getFolder(b)) || '\uffff') || byText(a.label, b.label);
+    return 0;
+  };
+
+  const count = el('span', '', format(entries.length));
+  const search = el('input');
+  search.type = 'search';
+  search.placeholder = 'Search ' + slots[gear].toLowerCase() + '…';
+  search.setAttribute('aria-label', 'Search ' + slots[gear]);
+  search.value = state.q;
+  const folderSelect = el('select');
+  folderSelect.setAttribute('aria-label', 'Filter ' + slots[gear] + ' by folder');
+  const statusSelect = select(state.extra, extraFilter.choices, (value) => { state.extra = value; refresh(); });
+  statusSelect.setAttribute('aria-label', extraFilter.label);
+  const sortSelect = select(state.sort, [
+    ['manual', 'Sort: Default'],
+    ['name-asc', 'Sort: Name A–Z'],
+    ['name-desc', 'Sort: Name Z–A'],
+    ['equipped-desc', 'Sort: Equipped first'],
+    ['folder', 'Sort: Folder'],
+  ], (value) => { state.sort = value; refresh(); });
+  sortSelect.setAttribute('aria-label', 'Sort ' + slots[gear]);
+  const groupBtn = button('Folders', () => {
+    state.grouped = !state.grouped;
+    groupBtn.setAttribute('aria-pressed', state.grouped);
+    refresh();
+  }, '', state.grouped);
+  groupBtn.title = 'Group by folders';
+  const clearBtn = button('Clear', () => {
+    state.q = ''; state.folder = 'all'; state.extra = 'all'; state.sort = 'manual';
+    search.value = ''; statusSelect.value = 'all'; sortSelect.value = 'manual';
+    refresh();
+  }, 'org-clear');
+  const wrap = el('div', 'gallery-wrap');
+
+  function syncFoldersUI() {
+    const folders = collectFolders(entries, getFolder);
+    syncDatalist(datalist, folders);
+    const folderChoices = [['all', 'All folders'], ['__unfiled__', 'Unfiled'], ...folders.map((name) => [name, name])];
+    state.folder = syncSelectOptions(folderSelect, folderChoices, state.folder);
+  }
+
+  function makeCard(entry) {
+    const { id, label, equipped, key } = entry;
     const art = canvas(w, h, label, 3);
     const sheet = doll[slots[gear].toLowerCase()][id];
     art.getContext('2d').drawImage(sheet, 0, 0, w, h, 0, 0, w, h);
-    const equipped = draft.HEROES.filter(({ loadout }) => loadout[gear] === id).map((hero) => hero.name);
+    const folderInput = el('input');
+    folderInput.type = 'text';
+    folderInput.maxLength = 48;
+    folderInput.placeholder = 'Folder…';
+    folderInput.setAttribute('list', datalistId);
+    folderInput.setAttribute('aria-label', 'Folder for ' + label);
+    folderInput.value = getFolder(entry);
+    folderInput.addEventListener('input', () => {
+      const trimmed = folderInput.value.trim();
+      if (trimmed) draft.GEAR_FOLDERS[key] = trimmed;
+      else delete draft.GEAR_FOLDERS[key];
+      commit();
+      syncFoldersUI();
+    });
+    folderInput.addEventListener('change', () => {
+      folderInput.value = getFolder(entry);
+      if (state.grouped || state.folder !== 'all' || state.sort === 'folder') refresh();
+    });
     return el('figure', 'gear-card', el('div', 'gear-art', art), el('figcaption', '',
-      el('strong', '', label), el('code', '', id), el('span', 'note', equipped.length ? equipped.join(' · ') : 'Unequipped')));
-  });
-  return el('section', '', nav, el('header', 'gallery-head', el('h1', '', slots[gear])),
-    el('div', 'gallery', ...gallery));
+      el('strong', '', label), el('code', '', id),
+      el('span', 'note', equipped.length ? equipped.join(' · ') : 'Unequipped'),
+      el('div', 'gear-folder', folderInput)));
+  }
+
+  function refresh() {
+    syncFoldersUI();
+    const shown = filterAndSort(entries, state, { getSearch, getFolder, extraFilter, compare });
+    count.textContent = shown.length === entries.length ? format(entries.length) : format(shown.length) + ' / ' + format(entries.length);
+    clearBtn.hidden = !(state.q.trim() || state.folder !== 'all' || state.extra !== 'all' || state.sort !== 'manual');
+    if (!shown.length) {
+      wrap.replaceChildren(el('p', 'empty-note', 'No matching ' + slots[gear].toLowerCase() + '.'));
+      return;
+    }
+    if (!state.grouped) {
+      wrap.replaceChildren(el('div', 'gallery', ...shown.map(makeCard)));
+      return;
+    }
+    const sections = groupItemsByFolder(shown, getFolder).map((group) => {
+      const collapsed = Boolean(state.collapsed[gear + ':' + group.key]);
+      const head = button([el('strong', '', (collapsed ? '▸ ' : '▾ ') + group.label), el('span', '', format(group.items.length))], () => {
+        state.collapsed[gear + ':' + group.key] = !collapsed;
+        refresh();
+      }, 'folder-head');
+      head.setAttribute('aria-expanded', String(!collapsed));
+      const gridNode = el('div', 'gallery', ...group.items.map(makeCard));
+      gridNode.hidden = collapsed;
+      return el('div', 'folder-section', head, gridNode);
+    });
+    wrap.replaceChildren(...sections);
+  }
+
+  search.addEventListener('input', () => { state.q = search.value; refresh(); });
+  folderSelect.addEventListener('change', () => { state.folder = folderSelect.value; refresh(); });
+  refresh();
+
+  return el('section', '', nav, datalist,
+    el('header', 'gallery-head',
+      el('div', 'gallery-head-title', el('h1', '', slots[gear]), count),
+      el('div', 'org-inline', search, folderSelect, statusSelect, sortSelect, groupBtn, clearBtn)),
+    wrap);
 }
 
 function newPlacement(index) {
@@ -614,9 +1194,7 @@ function roundsTab() {
   const placement = round.enemies[placementIndex];
   const templates = draft.ENEMY_TEMPLATES;
   const selectPlacement = (index) => { placementIndex = index; render(); };
-  const rows = rounds.map((data, index) => row(() => 'R' + (index + 1) + ' · ' + data.name,
-    () => stageNames[data.stage] + ' · ' + data.enemies.length + (data.enemies.length === 1 ? ' enemy' : ' enemies'),
-    null, index === roundIndex, () => { roundIndex = index; placementIndex = 0; render(); }));
+  const entries = rounds.map((data, index) => ({ data, index, order: index }));
   const addRound = button('+ Add Round', () => {
     rounds.push({ name: 'New Round', stage: 'bridge', enemies: [newPlacement(0)] });
     roundIndex = rounds.length - 1;
@@ -624,6 +1202,37 @@ function roundsTab() {
     commit(); render();
   }, 'add');
   addRound.disabled = rounds.length >= 30;
+  const roster = organizerRail({
+    title: 'Rounds',
+    sectionKey: 'Rounds',
+    items: entries,
+    getFolder: ({ data }) => data.folder,
+    getSearch: ({ data, index }) => ['R' + (index + 1), data.name, data.stage, stageNames[data.stage], data.folder,
+      ...data.enemies.map((e) => templates[e.template]?.name ?? e.template)].filter(Boolean).join(' '),
+    extraFilter: {
+      label: 'Filter rounds by stage',
+      choices: [['all', 'All stages'], ...options(stageNames)],
+      match: ({ data }, value) => data.stage === value,
+    },
+    sortChoices: [
+      ['manual', 'Sort: Round order'],
+      ['name-asc', 'Sort: Name A–Z'],
+      ['name-desc', 'Sort: Name Z–A'],
+      ['enemies-desc', 'Sort: Most enemies'],
+      ['folder', 'Sort: Folder'],
+    ],
+    compare: (mode, a, b) => {
+      if (mode === 'name-asc') return byText(a.data.name, b.data.name);
+      if (mode === 'name-desc') return byText(b.data.name, a.data.name);
+      if (mode === 'enemies-desc') return b.data.enemies.length - a.data.enemies.length;
+      if (mode === 'folder') return byText(folderName(a.data.folder) || '\uffff', folderName(b.data.folder) || '\uffff') || a.order - b.order;
+      return 0;
+    },
+    renderRow: ({ data, index }) => row(() => 'R' + (index + 1) + ' · ' + data.name,
+      () => withFolder(data.folder, (stageNames[data.stage] ?? data.stage) + ' · ' + data.enemies.length + (data.enemies.length === 1 ? ' enemy' : ' enemies')),
+      null, index === roundIndex, () => { roundIndex = index; placementIndex = 0; render(); }),
+    add: addRound,
+  });
   const deleteRound = button('Delete Round', () => {
     rounds.splice(roundIndex, 1);
     roundIndex = Math.min(roundIndex, rounds.length - 1);
@@ -648,7 +1257,13 @@ function roundsTab() {
   art.style.height = 'auto';
   const ctx = art.getContext('2d');
   if (round.stage === 'classic') ctx.drawImage(assets.sprites.battle_bg_vertical, 0, 28, 270, 250, 0, 0, 480, 270);
-  else ctx.drawImage(assets.hd2d[round.stage === 'bridge' ? 'aw' : 'bw'].rgb, 0, 0, 480, 270);
+  else {
+    const st = assets.stages[round.stage === 'forest' ? 'woodlands' : round.stage === 'bridge' ? 'citadel_bridge' : 'citadel_sanctum'];
+    ctx.imageSmoothingEnabled = false;
+    for (const k of ['sky', 'bg_far', 'bg_mid', 'ground', 'fg_frame']) {
+      if (st?.[k]) ctx.drawImage(st[k], 0, 0, 480, 270);
+    }
+  }
   const stage = el('div', 'stage-picture', art);
   const markers = round.enemies.map((unit, index) => {
     const marker = button(String(index + 1), () => selectPlacement(index), 'marker', index === placementIndex);
@@ -663,20 +1278,21 @@ function roundsTab() {
     return marker;
   });
   stage.append(...markers);
-  return workbench(rail('Rounds', rows, addRound),
-    preview(() => round.name, () => 'Round ' + (roundIndex + 1) + ' · ' + stageNames[round.stage],
+  return workbench(roster.aside,
+    preview(() => round.name, () => withFolder(round.folder, 'Round ' + (roundIndex + 1) + ' · ' + (stageNames[round.stage] ?? round.stage)),
       stage, null, [liveText('span', 'note', () => templates[placement.template].name + ' · ' +
         format(placement.hp ?? templates[placement.template].hp) + ' HP')], 'stage-preview'),
     inspector(section('Round', textField(round, 'name', 'Name'),
+      folderField(round, 'folder', roster.datalistId, roster.refresh),
       field('Stage backdrop', select(round.stage, options(stageNames), (value) => { set(round, 'stage', value); render(); })),
+      reorderButtons(rounds, roundIndex, (next) => { roundIndex = next; commit(); render(); }, ['↑ Earlier', '↓ Later']),
       deleteRound),
     section('Enemy lineup', field('Enemy slot', select(String(placementIndex), round.enemies.map((unit, index) =>
       [String(index), (index + 1) + ' · ' + templates[unit.template].name]), (index) => selectPlacement(Number(index)))),
     field('Monster template', select(placement.template, Object.entries(templates).map(([key, unit]) => [key, unit.name]),
       (value) => { set(placement, 'template', value); render(); })),
     numberField(placement, 'hp', 'HP override', 1, 1000000, 1, true),
-    grid(numberField(placement, 'wideX', 'Widescreen X', 0, 480), numberField(placement, 'wideY', 'Widescreen Y', 0, 270)),
-    grid(numberField(placement, 'x', 'Portrait X', 0, 270), numberField(placement, 'y', 'Portrait Y', 0, 480)),
+    grid(numberField(placement, 'wideX', 'Stage X', 0, 480), numberField(placement, 'wideY', 'Stage Y', 0, 270)),
     toolbar(addEnemy, removeEnemy))));
 }
 function invokeGame(action) {
@@ -755,8 +1371,8 @@ function battleTestTab() {
     el('div', 'sandbox-toolbar',
       toolbar(button('Reload Edits', reload, 'primary'), ...roundButtons),
       toolbar(...cheats),
-      toolbar(field('Viewport', select(viewportMode, [['wide', 'Widescreen 16:9'], ['portrait', 'Phone Portrait 390×844'],
-        ['landscape', 'Phone Landscape 844×390']], changeViewport)), ...stages)),
+      toolbar(field('Viewport', select(viewportMode, [['wide', 'Widescreen 16:9'],
+        ['landscape', 'Compact Landscape 844×390']], changeViewport)), ...stages)),
     viewport);
 }
 
@@ -864,16 +1480,80 @@ reset.addEventListener('click', () => {
 });
 resetDialog.addEventListener('close', () => { if (resetDialog.returnValue === 'reset') persist('reset'); });
 
+function mergeSafeMobDraft(baseManifest, rawDraft) {
+  if (!rawDraft || typeof rawDraft !== 'object') return baseManifest;
+  const filtered = {};
+  for (const [id, changes] of Object.entries(rawDraft)) {
+    const base = baseManifest[id];
+    if (!base || !changes || typeof changes !== 'object') continue;
+    if (Array.isArray(changes.size) && (changes.size[0] !== base.size[0] || changes.size[1] !== base.size[1])) continue;
+    if (Array.isArray(changes.layers) && changes.layers.join('|') !== base.layers.join('|')) continue;
+    const bones = {};
+    if (changes.bones && typeof changes.bones === 'object') {
+      for (const [bKey, bVal] of Object.entries(changes.bones)) {
+        const pivot = bVal?.pivot;
+        if (Object.hasOwn(base.bones, bKey) && Array.isArray(pivot) && pivot.length === 2 &&
+            pivot.every((v) => Number.isFinite(v) && v >= -256 && v <= 512)) {
+          bones[bKey] = { pivot: pivot.slice() };
+        }
+      }
+    }
+    const clips = {};
+    if (changes.clips && typeof changes.clips === 'object') {
+      for (const [cKey, cVal] of Object.entries(changes.clips)) {
+        if (Object.hasOwn(base.clips, cKey) && Number.isFinite(cVal?.duration) && cVal.duration >= .05 && cVal.duration <= 30) {
+          clips[cKey] = { duration: cVal.duration };
+        }
+      }
+    }
+    filtered[id] = { bones, clips };
+  }
+  try {
+    return applyMobEdits(baseManifest, filtered);
+  } catch {
+    return baseManifest;
+  }
+}
+
 async function startStudio() {
   try {
     const saved = await loadSavedStudio();
-    const artwork = await loadAssets(() => {}, saved?.mobManifest ?? null);
+    let artwork;
+    try {
+      artwork = await loadAssets(() => {}, saved?.mobManifest ?? null);
+    } catch {
+      artwork = await loadAssets(() => {}, null);
+      artwork.mobs.manifest = mergeSafeMobDraft(artwork.mobs.manifest, saved?.mobManifest);
+    }
     assets = artwork;
-    const gameData = validateGameData(saved?.gameData ?? exportGameData());
+    let gameData;
+    try {
+      gameData = validateGameData(saved?.gameData ?? exportGameData());
+    } catch {
+      gameData = validateGameData(exportGameData());
+    }
     trackSaved(gameData, assets.mobs.manifest);
     const stored = readStudioDraft(GAME_DRAFT_KEY);
-    draft = stored && Object.keys(savedData).every((section) => Object.hasOwn(stored, section)) ? stored : clone(savedData);
-    assets.mobs.manifest = applyMobEdits(assets.mobs.manifest, readStudioDraft(MOB_DRAFT_KEY));
+    const required = ['HEROES', 'ABILITIES', 'ENEMY_MOVES', 'ROUNDS', 'ITEMS', 'ENEMY_TEMPLATES'];
+    let nextDraft = stored && required.every((section) => Object.hasOwn(stored, section))
+      ? { GEAR_FOLDERS: {}, ...stored } : clone(savedData);
+    // Bring in newly added built-in low-level skills for older browser drafts without clobbering edits.
+    const lowLevelKeys = ['ember_snap', 'spark_jolt', 'frost_shard', 'gale_slice', 'stone_jab',
+      'glimmer_ray', 'shadow_needle', 'mend_dew', 'spring_mist'];
+    if (stored && !lowLevelKeys.some((k) => Object.hasOwn(nextDraft.ABILITIES, k))) {
+      for (const k of lowLevelKeys) if (savedData.ABILITIES[k]) nextDraft.ABILITIES[k] = clone(savedData.ABILITIES[k]);
+    }
+    try {
+      draft = validateGameData(nextDraft);
+    } catch {
+      draft = clone(savedData);
+      try { localStorage.removeItem(GAME_DRAFT_KEY); } catch {}
+    }
+    const mobDraft = readStudioDraft(MOB_DRAFT_KEY);
+    if (mobDraft) {
+      const merged = mergeSafeMobDraft(assets.mobs.manifest, mobDraft);
+      assets.mobs.manifest = merged;
+    }
     resetSelection();
     commit();
     render();

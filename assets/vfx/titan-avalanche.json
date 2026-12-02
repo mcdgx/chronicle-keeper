@@ -1,0 +1,2877 @@
+{
+ "frames": [
+  {
+   "filename": "titan-avalanche 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 1",
+   "frame": {
+    "x": 260,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 2",
+   "frame": {
+    "x": 520,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 3",
+   "frame": {
+    "x": 780,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 4",
+   "frame": {
+    "x": 1040,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 5",
+   "frame": {
+    "x": 1300,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 6",
+   "frame": {
+    "x": 1560,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 7",
+   "frame": {
+    "x": 1820,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 8",
+   "frame": {
+    "x": 2080,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 9",
+   "frame": {
+    "x": 2340,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 10",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 11",
+   "frame": {
+    "x": 260,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 12",
+   "frame": {
+    "x": 520,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 13",
+   "frame": {
+    "x": 780,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 14",
+   "frame": {
+    "x": 1040,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 15",
+   "frame": {
+    "x": 1300,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 16",
+   "frame": {
+    "x": 1560,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 17",
+   "frame": {
+    "x": 1820,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 18",
+   "frame": {
+    "x": 2080,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 19",
+   "frame": {
+    "x": 2340,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 20",
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 21",
+   "frame": {
+    "x": 260,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 22",
+   "frame": {
+    "x": 520,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 23",
+   "frame": {
+    "x": 780,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 24",
+   "frame": {
+    "x": 1040,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 25",
+   "frame": {
+    "x": 1300,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 26",
+   "frame": {
+    "x": 1560,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 27",
+   "frame": {
+    "x": 1820,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 28",
+   "frame": {
+    "x": 2080,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 29",
+   "frame": {
+    "x": 2340,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 30",
+   "frame": {
+    "x": 0,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 31",
+   "frame": {
+    "x": 260,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 32",
+   "frame": {
+    "x": 520,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 33",
+   "frame": {
+    "x": 780,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 34",
+   "frame": {
+    "x": 1040,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 35",
+   "frame": {
+    "x": 1300,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 36",
+   "frame": {
+    "x": 1560,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 37",
+   "frame": {
+    "x": 1820,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 38",
+   "frame": {
+    "x": 2080,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 39",
+   "frame": {
+    "x": 2340,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 40",
+   "frame": {
+    "x": 0,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 41",
+   "frame": {
+    "x": 260,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 42",
+   "frame": {
+    "x": 520,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 43",
+   "frame": {
+    "x": 780,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 44",
+   "frame": {
+    "x": 1040,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 45",
+   "frame": {
+    "x": 1300,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 46",
+   "frame": {
+    "x": 1560,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 47",
+   "frame": {
+    "x": 1820,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 48",
+   "frame": {
+    "x": 2080,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 49",
+   "frame": {
+    "x": 2340,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 50",
+   "frame": {
+    "x": 0,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 51",
+   "frame": {
+    "x": 260,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 52",
+   "frame": {
+    "x": 520,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 53",
+   "frame": {
+    "x": 780,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 54",
+   "frame": {
+    "x": 1040,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 55",
+   "frame": {
+    "x": 1300,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 56",
+   "frame": {
+    "x": 1560,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 57",
+   "frame": {
+    "x": 1820,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 58",
+   "frame": {
+    "x": 2080,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 59",
+   "frame": {
+    "x": 2340,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 60",
+   "frame": {
+    "x": 0,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 61",
+   "frame": {
+    "x": 260,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 62",
+   "frame": {
+    "x": 520,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 63",
+   "frame": {
+    "x": 780,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 64",
+   "frame": {
+    "x": 1040,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 65",
+   "frame": {
+    "x": 1300,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 66",
+   "frame": {
+    "x": 1560,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 67",
+   "frame": {
+    "x": 1820,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 68",
+   "frame": {
+    "x": 2080,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 69",
+   "frame": {
+    "x": 2340,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 70",
+   "frame": {
+    "x": 0,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 71",
+   "frame": {
+    "x": 260,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 72",
+   "frame": {
+    "x": 520,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 73",
+   "frame": {
+    "x": 780,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 74",
+   "frame": {
+    "x": 1040,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 75",
+   "frame": {
+    "x": 1300,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 76",
+   "frame": {
+    "x": 1560,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 77",
+   "frame": {
+    "x": 1820,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 78",
+   "frame": {
+    "x": 2080,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 79",
+   "frame": {
+    "x": 2340,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 80",
+   "frame": {
+    "x": 0,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 81",
+   "frame": {
+    "x": 260,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 82",
+   "frame": {
+    "x": 520,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 83",
+   "frame": {
+    "x": 780,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 84",
+   "frame": {
+    "x": 1040,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 85",
+   "frame": {
+    "x": 1300,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 86",
+   "frame": {
+    "x": 1560,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 87",
+   "frame": {
+    "x": 1820,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 88",
+   "frame": {
+    "x": 2080,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 89",
+   "frame": {
+    "x": 2340,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 90",
+   "frame": {
+    "x": 0,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 91",
+   "frame": {
+    "x": 260,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 92",
+   "frame": {
+    "x": 520,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 93",
+   "frame": {
+    "x": 780,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 94",
+   "frame": {
+    "x": 1040,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 95",
+   "frame": {
+    "x": 1300,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 96",
+   "frame": {
+    "x": 1560,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 97",
+   "frame": {
+    "x": 1820,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 98",
+   "frame": {
+    "x": 2080,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 99",
+   "frame": {
+    "x": 2340,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 100",
+   "frame": {
+    "x": 0,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 101",
+   "frame": {
+    "x": 260,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 102",
+   "frame": {
+    "x": 520,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 103",
+   "frame": {
+    "x": 780,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 104",
+   "frame": {
+    "x": 1040,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 105",
+   "frame": {
+    "x": 1300,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 106",
+   "frame": {
+    "x": 1560,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 107",
+   "frame": {
+    "x": 1820,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 108",
+   "frame": {
+    "x": 2080,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 109",
+   "frame": {
+    "x": 2340,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 110",
+   "frame": {
+    "x": 0,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 111",
+   "frame": {
+    "x": 260,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 112",
+   "frame": {
+    "x": 520,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 113",
+   "frame": {
+    "x": 780,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 114",
+   "frame": {
+    "x": 1040,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 115",
+   "frame": {
+    "x": 1300,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 116",
+   "frame": {
+    "x": 1560,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 117",
+   "frame": {
+    "x": 1820,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 118",
+   "frame": {
+    "x": 2080,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 119",
+   "frame": {
+    "x": 2340,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 120",
+   "frame": {
+    "x": 0,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 121",
+   "frame": {
+    "x": 260,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 122",
+   "frame": {
+    "x": 520,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 123",
+   "frame": {
+    "x": 780,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 124",
+   "frame": {
+    "x": 1040,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 125",
+   "frame": {
+    "x": 1300,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 126",
+   "frame": {
+    "x": 1560,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 127",
+   "frame": {
+    "x": 1820,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "titan-avalanche 128",
+   "frame": {
+    "x": 2080,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "titan-avalanche.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2600,
+   "h": 2496
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "titan-avalanche",
+    "from": 0,
+    "to": 128,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/titan-avalanche",
+   "name": "Titan avalanche",
+   "fps": 30,
+   "loop": false,
+   "frames": 129,
+   "frameSize": [
+    260,
+    192
+   ],
+   "pivot": [
+    130,
+    152
+   ],
+   "columns": 10
+  }
+ }
+}

@@ -39,6 +39,11 @@ const embeddedMobs = {
   manifest: mobManifest,
   parts: Object.fromEntries(Object.keys(mobManifest).map((mobId) => [mobId, collectDir(`assets/mobs/${mobId}`, '.png')])),
 };
+const heroRigManifest = JSON.parse(readFileSync(join(root, 'assets/hero-rig/manifest.json'), 'utf8'));
+const embeddedHeroRig = {
+  manifest: heroRigManifest,
+  parts: collectDir('assets/hero-rig/parts', '.png'),
+};
 
 let studio = null;
 try {
@@ -65,27 +70,54 @@ const embedded = {
     headgear: collectDir('assets/doll/headgear', '.png'),
     weapons: collectDir('assets/doll/weapons', '.png'),
   },
+  heroRig: embeddedHeroRig,
   mobs: embeddedMobs,
-  hd2d: {
-    a: { rgb: toDataUri(join(root, 'assets/hd2d/stage_a.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_a_depth.png')) },
-    b: { rgb: toDataUri(join(root, 'assets/hd2d/stage_b.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_b_depth.png')) },
-    aw: { rgb: toDataUri(join(root, 'assets/hd2d/stage_a_wide.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_a_wide_depth.png')) },
-    bw: { rgb: toDataUri(join(root, 'assets/hd2d/stage_b_wide.png')), depth: toDataUri(join(root, 'assets/hd2d/stage_b_wide_depth.png')) },
-  },
+  stages: Object.fromEntries(['woodlands', 'citadel_bridge', 'citadel_sanctum'].map((id) => [id, {
+    manifest: JSON.parse(readFileSync(join(root, `assets/stages/${id}/stage.json`), 'utf8')),
+    rig: JSON.parse(readFileSync(join(root, `assets/stages/${id}/rig.json`), 'utf8')),
+    sky: toDataUri(join(root, `assets/stages/${id}/sky.png`)),
+    bg_far: toDataUri(join(root, `assets/stages/${id}/bg_far.png`)),
+    bg_mid: toDataUri(join(root, `assets/stages/${id}/bg_mid.png`)),
+    ground: toDataUri(join(root, `assets/stages/${id}/ground.png`)),
+    ground_normal: toDataUri(join(root, `assets/stages/${id}/ground_normal.png`)),
+    fg_frame: toDataUri(join(root, `assets/stages/${id}/fg_frame.png`)),
+    parts: collectDir(`assets/stages/${id}/parts`, '.png'),
+  }])),
+  stageFxPng: collectDir('assets/stages/fx', '.png'),
+  stageFxJson: collectDir('assets/stages/fx', '.json'),
 };
 
 const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
 const css = readFileSync(join(root, 'styles.css'), 'utf8');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 
-const modules = ['data', 'assets', 'audio', 'engine', 'hd2d', 'renderer', 'main'];
+const modules = ['data', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'renderer', 'main'];
 const exportsByModule = {
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY',
   audio: 'BattleAudio',
   engine: 'Battle',
-  hd2d: 'Hd2dStage',
+  hd2d: 'Hd2dStage, wavePulse',
+  pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',
+  'mob-pixelfx': 'renderMobPixelFx',
+  'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, resolveHeroRigLoadout, renderHeroPixelFx',
   renderer: 'Renderer',
 };
+
+// Verify every named import between local modules is exposed by exportsByModule so the standalone file can never throw ReferenceError.
+for (const name of modules) {
+  const raw = readFileSync(join(root, 'src', name + '.js'), 'utf8');
+  for (const match of raw.matchAll(/^import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)\.js['"];/gm)) {
+    const [, importedList, fromMod] = match;
+    if (fromMod === 'data') continue;
+    const exposed = new Set((exportsByModule[fromMod] ?? '').split(',').map((s) => s.trim()).filter(Boolean));
+    for (const sym of importedList.split(',').map((s) => s.trim()).filter(Boolean)) {
+      const localName = sym.split(/\s+as\s+/)[0].trim();
+      if (!exposed.has(localName)) {
+        throw new Error(`pack-single-file: "${localName}" imported by src/${name}.js is missing from exportsByModule["${fromMod}"]`);
+      }
+    }
+  }
+}
 
 // Keep the data bindings in the enclosing scope so later modules see applied overrides.
 const scopes = modules.map((name) => {

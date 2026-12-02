@@ -1,0 +1,699 @@
+{
+ "frames": [
+  {
+   "filename": "stage-puddle-ripple 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 1",
+   "frame": {
+    "x": 56,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 2",
+   "frame": {
+    "x": 112,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 3",
+   "frame": {
+    "x": 168,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 4",
+   "frame": {
+    "x": 0,
+    "y": 28,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 5",
+   "frame": {
+    "x": 56,
+    "y": 28,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 6",
+   "frame": {
+    "x": 112,
+    "y": 28,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 7",
+   "frame": {
+    "x": 168,
+    "y": 28,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 8",
+   "frame": {
+    "x": 0,
+    "y": 56,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 9",
+   "frame": {
+    "x": 56,
+    "y": 56,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 10",
+   "frame": {
+    "x": 112,
+    "y": 56,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 11",
+   "frame": {
+    "x": 168,
+    "y": 56,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 12",
+   "frame": {
+    "x": 0,
+    "y": 84,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 13",
+   "frame": {
+    "x": 56,
+    "y": 84,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 14",
+   "frame": {
+    "x": 112,
+    "y": 84,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 15",
+   "frame": {
+    "x": 168,
+    "y": 84,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 16",
+   "frame": {
+    "x": 0,
+    "y": 112,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 17",
+   "frame": {
+    "x": 56,
+    "y": 112,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 18",
+   "frame": {
+    "x": 112,
+    "y": 112,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 19",
+   "frame": {
+    "x": 168,
+    "y": 112,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 20",
+   "frame": {
+    "x": 0,
+    "y": 140,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 21",
+   "frame": {
+    "x": 56,
+    "y": 140,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 22",
+   "frame": {
+    "x": 112,
+    "y": 140,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 23",
+   "frame": {
+    "x": 168,
+    "y": 140,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 24",
+   "frame": {
+    "x": 0,
+    "y": 168,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 25",
+   "frame": {
+    "x": 56,
+    "y": 168,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 26",
+   "frame": {
+    "x": 112,
+    "y": 168,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 27",
+   "frame": {
+    "x": 168,
+    "y": 168,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 28",
+   "frame": {
+    "x": 0,
+    "y": 196,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-puddle-ripple 29",
+   "frame": {
+    "x": 56,
+    "y": 196,
+    "w": 56,
+    "h": 28
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 56,
+    "h": 28
+   },
+   "sourceSize": {
+    "w": 56,
+    "h": 28
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "stage-puddle-ripple.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 224,
+   "h": 224
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "stage-puddle-ripple",
+    "from": 0,
+    "to": 29,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/stage-puddle-ripple",
+   "name": "Stage puddle ripple",
+   "fps": 15,
+   "loop": true,
+   "frames": 30,
+   "frameSize": [
+    56,
+    28
+   ],
+   "pivot": [
+    28,
+    14
+   ],
+   "columns": 4
+  }
+ }
+}

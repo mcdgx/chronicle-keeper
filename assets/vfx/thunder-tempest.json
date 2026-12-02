@@ -1,0 +1,2877 @@
+{
+ "frames": [
+  {
+   "filename": "thunder-tempest 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 1",
+   "frame": {
+    "x": 260,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 2",
+   "frame": {
+    "x": 520,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 3",
+   "frame": {
+    "x": 780,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 4",
+   "frame": {
+    "x": 1040,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 5",
+   "frame": {
+    "x": 1300,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 6",
+   "frame": {
+    "x": 1560,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 7",
+   "frame": {
+    "x": 1820,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 8",
+   "frame": {
+    "x": 2080,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 9",
+   "frame": {
+    "x": 2340,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 10",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 11",
+   "frame": {
+    "x": 260,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 12",
+   "frame": {
+    "x": 520,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 13",
+   "frame": {
+    "x": 780,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 14",
+   "frame": {
+    "x": 1040,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 15",
+   "frame": {
+    "x": 1300,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 16",
+   "frame": {
+    "x": 1560,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 17",
+   "frame": {
+    "x": 1820,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 18",
+   "frame": {
+    "x": 2080,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 19",
+   "frame": {
+    "x": 2340,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 20",
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 21",
+   "frame": {
+    "x": 260,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 22",
+   "frame": {
+    "x": 520,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 23",
+   "frame": {
+    "x": 780,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 24",
+   "frame": {
+    "x": 1040,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 25",
+   "frame": {
+    "x": 1300,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 26",
+   "frame": {
+    "x": 1560,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 27",
+   "frame": {
+    "x": 1820,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 28",
+   "frame": {
+    "x": 2080,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 29",
+   "frame": {
+    "x": 2340,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 30",
+   "frame": {
+    "x": 0,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 31",
+   "frame": {
+    "x": 260,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 32",
+   "frame": {
+    "x": 520,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 33",
+   "frame": {
+    "x": 780,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 34",
+   "frame": {
+    "x": 1040,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 35",
+   "frame": {
+    "x": 1300,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 36",
+   "frame": {
+    "x": 1560,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 37",
+   "frame": {
+    "x": 1820,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 38",
+   "frame": {
+    "x": 2080,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 39",
+   "frame": {
+    "x": 2340,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 40",
+   "frame": {
+    "x": 0,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 41",
+   "frame": {
+    "x": 260,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 42",
+   "frame": {
+    "x": 520,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 43",
+   "frame": {
+    "x": 780,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 44",
+   "frame": {
+    "x": 1040,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 45",
+   "frame": {
+    "x": 1300,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 46",
+   "frame": {
+    "x": 1560,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 47",
+   "frame": {
+    "x": 1820,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 48",
+   "frame": {
+    "x": 2080,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 49",
+   "frame": {
+    "x": 2340,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 50",
+   "frame": {
+    "x": 0,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 51",
+   "frame": {
+    "x": 260,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 52",
+   "frame": {
+    "x": 520,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 53",
+   "frame": {
+    "x": 780,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 54",
+   "frame": {
+    "x": 1040,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 55",
+   "frame": {
+    "x": 1300,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 56",
+   "frame": {
+    "x": 1560,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 57",
+   "frame": {
+    "x": 1820,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 58",
+   "frame": {
+    "x": 2080,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 59",
+   "frame": {
+    "x": 2340,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 60",
+   "frame": {
+    "x": 0,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 61",
+   "frame": {
+    "x": 260,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 62",
+   "frame": {
+    "x": 520,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 63",
+   "frame": {
+    "x": 780,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 64",
+   "frame": {
+    "x": 1040,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 65",
+   "frame": {
+    "x": 1300,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 66",
+   "frame": {
+    "x": 1560,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 67",
+   "frame": {
+    "x": 1820,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 68",
+   "frame": {
+    "x": 2080,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 69",
+   "frame": {
+    "x": 2340,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 70",
+   "frame": {
+    "x": 0,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 71",
+   "frame": {
+    "x": 260,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 72",
+   "frame": {
+    "x": 520,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 73",
+   "frame": {
+    "x": 780,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 74",
+   "frame": {
+    "x": 1040,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 75",
+   "frame": {
+    "x": 1300,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 76",
+   "frame": {
+    "x": 1560,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 77",
+   "frame": {
+    "x": 1820,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 78",
+   "frame": {
+    "x": 2080,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 79",
+   "frame": {
+    "x": 2340,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 80",
+   "frame": {
+    "x": 0,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 81",
+   "frame": {
+    "x": 260,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 82",
+   "frame": {
+    "x": 520,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 83",
+   "frame": {
+    "x": 780,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 84",
+   "frame": {
+    "x": 1040,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 85",
+   "frame": {
+    "x": 1300,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 86",
+   "frame": {
+    "x": 1560,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 87",
+   "frame": {
+    "x": 1820,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 88",
+   "frame": {
+    "x": 2080,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 89",
+   "frame": {
+    "x": 2340,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 90",
+   "frame": {
+    "x": 0,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 91",
+   "frame": {
+    "x": 260,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 92",
+   "frame": {
+    "x": 520,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 93",
+   "frame": {
+    "x": 780,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 94",
+   "frame": {
+    "x": 1040,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 95",
+   "frame": {
+    "x": 1300,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 96",
+   "frame": {
+    "x": 1560,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 97",
+   "frame": {
+    "x": 1820,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 98",
+   "frame": {
+    "x": 2080,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 99",
+   "frame": {
+    "x": 2340,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 100",
+   "frame": {
+    "x": 0,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 101",
+   "frame": {
+    "x": 260,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 102",
+   "frame": {
+    "x": 520,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 103",
+   "frame": {
+    "x": 780,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 104",
+   "frame": {
+    "x": 1040,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 105",
+   "frame": {
+    "x": 1300,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 106",
+   "frame": {
+    "x": 1560,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 107",
+   "frame": {
+    "x": 1820,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 108",
+   "frame": {
+    "x": 2080,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 109",
+   "frame": {
+    "x": 2340,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 110",
+   "frame": {
+    "x": 0,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 111",
+   "frame": {
+    "x": 260,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 112",
+   "frame": {
+    "x": 520,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 113",
+   "frame": {
+    "x": 780,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 114",
+   "frame": {
+    "x": 1040,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 115",
+   "frame": {
+    "x": 1300,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 116",
+   "frame": {
+    "x": 1560,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 117",
+   "frame": {
+    "x": 1820,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 118",
+   "frame": {
+    "x": 2080,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 119",
+   "frame": {
+    "x": 2340,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 120",
+   "frame": {
+    "x": 0,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 121",
+   "frame": {
+    "x": 260,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 122",
+   "frame": {
+    "x": 520,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 123",
+   "frame": {
+    "x": 780,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 124",
+   "frame": {
+    "x": 1040,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 125",
+   "frame": {
+    "x": 1300,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 126",
+   "frame": {
+    "x": 1560,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 127",
+   "frame": {
+    "x": 1820,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "thunder-tempest 128",
+   "frame": {
+    "x": 2080,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "thunder-tempest.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2600,
+   "h": 2496
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "thunder-tempest",
+    "from": 0,
+    "to": 128,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/thunder-tempest",
+   "name": "Thunder tempest",
+   "fps": 30,
+   "loop": false,
+   "frames": 129,
+   "frameSize": [
+    260,
+    192
+   ],
+   "pivot": [
+    130,
+    152
+   ],
+   "columns": 10
+  }
+ }
+}

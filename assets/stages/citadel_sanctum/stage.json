@@ -1,0 +1,73 @@
+{
+  "id": "citadel_sanctum",
+  "title": "Shattered Sanctum",
+  "horizonY": 140,
+  "layers": {
+    "sky": {
+      "depth": 0.06,
+      "blur": 0.0
+    },
+    "bg_far": {
+      "depth": 0.2,
+      "blur": 0.0
+    },
+    "bg_mid": {
+      "depth": 0.45,
+      "blur": 0.03
+    },
+    "ground": {
+      "depthStart": 0.58,
+      "depthEnd": 0.88
+    },
+    "fg_frame": {
+      "depth": 0.96,
+      "blur": 0.55
+    }
+  },
+  "lighting": {
+    "braziers": [
+      [
+        0.2705,
+        0.3772
+      ],
+      [
+        0.7252,
+        0.3778
+      ]
+    ],
+    "keyColor": [
+      1.0,
+      0.64,
+      0.34
+    ],
+    "keyDir": [
+      0.4,
+      -0.92
+    ],
+    "godRayColor": [
+      1.0,
+      0.52,
+      0.22
+    ],
+    "godRayStrength": 0.11,
+    "godRayAngle": -1.3,
+    "dappledCanopy": 0.0,
+    "farHazeColor": [
+      0.38,
+      0.14,
+      0.1
+    ],
+    "farHazeStrength": 0.12,
+    "mistColor": [
+      0.92,
+      0.3,
+      0.1
+    ],
+    "mistStrength": 0.28,
+    "volcanicBase": 0.82,
+    "torchBase": 1.35,
+    "puddleStrength": 0.25,
+    "vignetteStrength": 0.26
+  },
+  "particles": "citadel_sanctum"
+}

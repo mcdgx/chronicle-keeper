@@ -1,0 +1,2833 @@
+{
+ "frames": [
+  {
+   "filename": "eclipse-cataclysm 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 1",
+   "frame": {
+    "x": 260,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 2",
+   "frame": {
+    "x": 520,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 3",
+   "frame": {
+    "x": 780,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 4",
+   "frame": {
+    "x": 1040,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 5",
+   "frame": {
+    "x": 1300,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 6",
+   "frame": {
+    "x": 1560,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 7",
+   "frame": {
+    "x": 1820,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 8",
+   "frame": {
+    "x": 2080,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 9",
+   "frame": {
+    "x": 2340,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 10",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 11",
+   "frame": {
+    "x": 260,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 12",
+   "frame": {
+    "x": 520,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 13",
+   "frame": {
+    "x": 780,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 14",
+   "frame": {
+    "x": 1040,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 15",
+   "frame": {
+    "x": 1300,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 16",
+   "frame": {
+    "x": 1560,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 17",
+   "frame": {
+    "x": 1820,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 18",
+   "frame": {
+    "x": 2080,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 19",
+   "frame": {
+    "x": 2340,
+    "y": 192,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 20",
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 21",
+   "frame": {
+    "x": 260,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 22",
+   "frame": {
+    "x": 520,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 23",
+   "frame": {
+    "x": 780,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 24",
+   "frame": {
+    "x": 1040,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 25",
+   "frame": {
+    "x": 1300,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 26",
+   "frame": {
+    "x": 1560,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 27",
+   "frame": {
+    "x": 1820,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 28",
+   "frame": {
+    "x": 2080,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 29",
+   "frame": {
+    "x": 2340,
+    "y": 384,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 30",
+   "frame": {
+    "x": 0,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 31",
+   "frame": {
+    "x": 260,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 32",
+   "frame": {
+    "x": 520,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 33",
+   "frame": {
+    "x": 780,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 34",
+   "frame": {
+    "x": 1040,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 35",
+   "frame": {
+    "x": 1300,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 36",
+   "frame": {
+    "x": 1560,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 37",
+   "frame": {
+    "x": 1820,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 38",
+   "frame": {
+    "x": 2080,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 39",
+   "frame": {
+    "x": 2340,
+    "y": 576,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 40",
+   "frame": {
+    "x": 0,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 41",
+   "frame": {
+    "x": 260,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 42",
+   "frame": {
+    "x": 520,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 43",
+   "frame": {
+    "x": 780,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 44",
+   "frame": {
+    "x": 1040,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 45",
+   "frame": {
+    "x": 1300,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 46",
+   "frame": {
+    "x": 1560,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 47",
+   "frame": {
+    "x": 1820,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 48",
+   "frame": {
+    "x": 2080,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 49",
+   "frame": {
+    "x": 2340,
+    "y": 768,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 50",
+   "frame": {
+    "x": 0,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 51",
+   "frame": {
+    "x": 260,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 52",
+   "frame": {
+    "x": 520,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 53",
+   "frame": {
+    "x": 780,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 54",
+   "frame": {
+    "x": 1040,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 55",
+   "frame": {
+    "x": 1300,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 56",
+   "frame": {
+    "x": 1560,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 57",
+   "frame": {
+    "x": 1820,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 58",
+   "frame": {
+    "x": 2080,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 59",
+   "frame": {
+    "x": 2340,
+    "y": 960,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 60",
+   "frame": {
+    "x": 0,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 61",
+   "frame": {
+    "x": 260,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 62",
+   "frame": {
+    "x": 520,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 63",
+   "frame": {
+    "x": 780,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 64",
+   "frame": {
+    "x": 1040,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 65",
+   "frame": {
+    "x": 1300,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 66",
+   "frame": {
+    "x": 1560,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 67",
+   "frame": {
+    "x": 1820,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 68",
+   "frame": {
+    "x": 2080,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 69",
+   "frame": {
+    "x": 2340,
+    "y": 1152,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 70",
+   "frame": {
+    "x": 0,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 71",
+   "frame": {
+    "x": 260,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 72",
+   "frame": {
+    "x": 520,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 73",
+   "frame": {
+    "x": 780,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 74",
+   "frame": {
+    "x": 1040,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 75",
+   "frame": {
+    "x": 1300,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 76",
+   "frame": {
+    "x": 1560,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 77",
+   "frame": {
+    "x": 1820,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 78",
+   "frame": {
+    "x": 2080,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 79",
+   "frame": {
+    "x": 2340,
+    "y": 1344,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 80",
+   "frame": {
+    "x": 0,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 81",
+   "frame": {
+    "x": 260,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 82",
+   "frame": {
+    "x": 520,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 83",
+   "frame": {
+    "x": 780,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 84",
+   "frame": {
+    "x": 1040,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 85",
+   "frame": {
+    "x": 1300,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 86",
+   "frame": {
+    "x": 1560,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 87",
+   "frame": {
+    "x": 1820,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 88",
+   "frame": {
+    "x": 2080,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 89",
+   "frame": {
+    "x": 2340,
+    "y": 1536,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 90",
+   "frame": {
+    "x": 0,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 91",
+   "frame": {
+    "x": 260,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 92",
+   "frame": {
+    "x": 520,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 93",
+   "frame": {
+    "x": 780,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 94",
+   "frame": {
+    "x": 1040,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 95",
+   "frame": {
+    "x": 1300,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 96",
+   "frame": {
+    "x": 1560,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 97",
+   "frame": {
+    "x": 1820,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 98",
+   "frame": {
+    "x": 2080,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 99",
+   "frame": {
+    "x": 2340,
+    "y": 1728,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 100",
+   "frame": {
+    "x": 0,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 101",
+   "frame": {
+    "x": 260,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 102",
+   "frame": {
+    "x": 520,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 103",
+   "frame": {
+    "x": 780,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 104",
+   "frame": {
+    "x": 1040,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 105",
+   "frame": {
+    "x": 1300,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 106",
+   "frame": {
+    "x": 1560,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 107",
+   "frame": {
+    "x": 1820,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 108",
+   "frame": {
+    "x": 2080,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 109",
+   "frame": {
+    "x": 2340,
+    "y": 1920,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 110",
+   "frame": {
+    "x": 0,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 111",
+   "frame": {
+    "x": 260,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 112",
+   "frame": {
+    "x": 520,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 113",
+   "frame": {
+    "x": 780,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 114",
+   "frame": {
+    "x": 1040,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 115",
+   "frame": {
+    "x": 1300,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 116",
+   "frame": {
+    "x": 1560,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 117",
+   "frame": {
+    "x": 1820,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 118",
+   "frame": {
+    "x": 2080,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 119",
+   "frame": {
+    "x": 2340,
+    "y": 2112,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 120",
+   "frame": {
+    "x": 0,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 121",
+   "frame": {
+    "x": 260,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 122",
+   "frame": {
+    "x": 520,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 123",
+   "frame": {
+    "x": 780,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 124",
+   "frame": {
+    "x": 1040,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 125",
+   "frame": {
+    "x": 1300,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "eclipse-cataclysm 126",
+   "frame": {
+    "x": 1560,
+    "y": 2304,
+    "w": 260,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 260,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 260,
+    "h": 192
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "eclipse-cataclysm.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2600,
+   "h": 2496
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "eclipse-cataclysm",
+    "from": 0,
+    "to": 126,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/eclipse-cataclysm",
+   "name": "Eclipse cataclysm",
+   "fps": 30,
+   "loop": false,
+   "frames": 127,
+   "frameSize": [
+    260,
+    192
+   ],
+   "pivot": [
+    130,
+    152
+   ],
+   "columns": 10
+  }
+ }
+}

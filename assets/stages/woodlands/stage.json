@@ -1,0 +1,64 @@
+{
+  "id": "woodlands",
+  "title": "Sunlit Glade",
+  "horizonY": 140,
+  "layers": {
+    "sky": {
+      "depth": 0.06,
+      "blur": 0.0
+    },
+    "bg_far": {
+      "depth": 0.18,
+      "blur": 0.0
+    },
+    "bg_mid": {
+      "depth": 0.44,
+      "blur": 0.05
+    },
+    "ground": {
+      "depthStart": 0.58,
+      "depthEnd": 0.88
+    },
+    "fg_frame": {
+      "depth": 0.96,
+      "blur": 0.65
+    }
+  },
+  "lighting": {
+    "braziers": [],
+    "keyColor": [
+      1.0,
+      0.93,
+      0.72
+    ],
+    "keyDir": [
+      -0.65,
+      -0.76
+    ],
+    "godRayColor": [
+      1.0,
+      0.95,
+      0.72
+    ],
+    "godRayStrength": 0.13,
+    "godRayAngle": 1.35,
+    "dappledCanopy": 0.22,
+    "farHazeColor": [
+      0.42,
+      0.56,
+      0.52
+    ],
+    "farHazeStrength": 0.1,
+    "mistColor": [
+      0.78,
+      0.92,
+      0.8
+    ],
+    "mistStrength": 0.14,
+    "volcanicBase": 0.0,
+    "torchBase": 0.0,
+    "puddleStrength": 0.0,
+    "vignetteStrength": 0.16
+  },
+  "particles": "woodlands"
+}

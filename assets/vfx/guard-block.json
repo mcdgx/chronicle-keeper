@@ -1,0 +1,479 @@
+{
+ "frames": [
+  {
+   "filename": "guard-block 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 1",
+   "frame": {
+    "x": 144,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 2",
+   "frame": {
+    "x": 288,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 3",
+   "frame": {
+    "x": 432,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 4",
+   "frame": {
+    "x": 576,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 5",
+   "frame": {
+    "x": 0,
+    "y": 128,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 6",
+   "frame": {
+    "x": 144,
+    "y": 128,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 7",
+   "frame": {
+    "x": 288,
+    "y": 128,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 8",
+   "frame": {
+    "x": 432,
+    "y": 128,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 9",
+   "frame": {
+    "x": 576,
+    "y": 128,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 10",
+   "frame": {
+    "x": 0,
+    "y": 256,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 11",
+   "frame": {
+    "x": 144,
+    "y": 256,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 12",
+   "frame": {
+    "x": 288,
+    "y": 256,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 13",
+   "frame": {
+    "x": 432,
+    "y": 256,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 14",
+   "frame": {
+    "x": 576,
+    "y": 256,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 15",
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 16",
+   "frame": {
+    "x": 144,
+    "y": 384,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 17",
+   "frame": {
+    "x": 288,
+    "y": 384,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 18",
+   "frame": {
+    "x": 432,
+    "y": 384,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  },
+  {
+   "filename": "guard-block 19",
+   "frame": {
+    "x": 576,
+    "y": 384,
+    "w": 144,
+    "h": 128
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 144,
+    "h": 128
+   },
+   "sourceSize": {
+    "w": 144,
+    "h": 128
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "guard-block.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 720,
+   "h": 512
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "guard-block",
+    "from": 0,
+    "to": 19,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/guard-block",
+   "name": "Guard block",
+   "fps": 30,
+   "loop": false,
+   "frames": 20,
+   "frameSize": [
+    144,
+    128
+   ],
+   "pivot": [
+    72,
+    98
+   ],
+   "columns": 5
+  }
+ }
+}

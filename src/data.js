@@ -1,4 +1,5 @@
 export const SPEEDS = [1, 2, 3, 5];
+export const GAME_TIME_SCALE = 0.5;
 
 export let ABILITIES = {
   attack: { name: 'Attack', cast: .6, power: 1, effect: 'sword-slash', sound: 'slash' },
@@ -51,6 +52,173 @@ export let ABILITIES = {
     name: 'Sanctuary Hymn', label: 'Sanctuary', cost: 100, cast: 1, kind: 'heal',
     target: 'party', heal: 1400, status: 'regen', duration: 16, effect: 'heal-aoe', sound: 'heal',
   },
+  ember_snap: {
+    name: 'Ember Snap', folder: 'Low-Level', uses: 8, cast: .65, power: 1.35, magic: true,
+    elements: ['Fire'], effect: 'ember-snap', sound: 'thunder', hitDelay: 0.12,
+  },
+  spark_jolt: {
+    name: 'Spark Jolt', folder: 'Low-Level', uses: 8, cast: .6, power: 1.35, magic: true,
+    elements: ['Lightning'], effect: 'spark-jolt', sound: 'thunder', hitDelay: 0.04,
+  },
+  frost_shard: {
+    name: 'Frost Shard', folder: 'Low-Level', uses: 8, cast: .65, power: 1.35, magic: true,
+    elements: ['Ice'], effect: 'frost-shard', sound: 'ice', hitDelay: 0.23,
+  },
+  gale_slice: {
+    name: 'Gale Slice', folder: 'Low-Level', uses: 8, cast: .6, power: 1.35, magic: true,
+    elements: ['Wind'], effect: 'gale-slice', sound: 'slash',
+    waveTimes: [0.09, 0.22], waveWeights: [0.46, 0.54],
+  },
+  stone_jab: {
+    name: 'Stone Jab', folder: 'Low-Level', uses: 8, cast: .7, power: 1.4, magic: true,
+    elements: ['Earth'], effect: 'stone-jab', sound: 'slash', hitDelay: 0.16,
+  },
+  glimmer_ray: {
+    name: 'Glimmer Ray', folder: 'Low-Level', uses: 8, cast: .65, power: 1.35, magic: true,
+    elements: ['Light'], effect: 'glimmer-ray', sound: 'heal', hitDelay: 0.21,
+  },
+  shadow_needle: {
+    name: 'Shadow Needle', folder: 'Low-Level', uses: 8, cast: .6, power: 1.35, magic: true,
+    elements: ['Dark'], effect: 'shadow-needle', sound: 'slash', hitDelay: 0.24,
+  },
+  mend_dew: {
+    name: 'Mend Dew', folder: 'Low-Level', uses: 8, cast: .65, kind: 'heal',
+    target: 'ally', heal: 750, effect: 'mend-dew', sound: 'heal', hitDelay: 0.28,
+  },
+  spring_mist: {
+    name: 'Spring Mist', folder: 'Low-Level', uses: 8, cast: .7, kind: 'heal',
+    target: 'ally', heal: 680, elements: ['Water'], status: 'regen', duration: 12,
+    effect: 'spring-mist', sound: 'heal', hitDelay: 0.26,
+  },
+  spear_pierce: {
+    name: 'Spear Pierce', folder: 'Weapon', uses: 8, cast: .6, power: 1.25,
+    effect: 'spear-pierce', sound: 'slash', hitDelay: 0.05,
+  },
+  staff_hit: {
+    name: 'Staff Hit', folder: 'Weapon', uses: 8, cast: .55, power: .85, magic: true,
+    effect: 'staff-hit', sound: 'buff', hitDelay: 0.02,
+  },
+  blunt_strike: {
+    name: 'Blunt Strike', folder: 'Weapon', uses: 8, cast: .65, power: 1.3,
+    effect: 'blunt-strike', sound: 'slash', hitDelay: 0.03,
+  },
+  knife_slice: {
+    name: 'Knife Slice', folder: 'Weapon', uses: 8, cast: .5, power: 1.15,
+    effect: 'knife-slice', sound: 'slash',
+    waveTimes: [0.035, 0.135], waveWeights: [0.48, 0.52],
+  },
+  blaze_burst: {
+    name: 'Blaze Burst', folder: 'Medium', uses: 6, cast: .85, power: 1.85, magic: true,
+    elements: ['Fire'], effect: 'blaze-burst', sound: 'thunder',
+    waveTimes: [0.10, 0.30, 0.54], waveWeights: [0.28, 0.32, 0.40],
+  },
+  volt_surge: {
+    name: 'Volt Surge', folder: 'Medium', uses: 6, cast: .8, power: 1.85, magic: true,
+    elements: ['Lightning'], effect: 'volt-surge', sound: 'thunder', hitDelay: 0.08,
+  },
+  glacier_spike: {
+    name: 'Glacier Spike', folder: 'Medium', uses: 6, cast: .85, power: 1.85, magic: true,
+    elements: ['Ice'], effect: 'glacier-spike', sound: 'ice',
+    waveTimes: [0.20, 0.62], waveWeights: [0.40, 0.60],
+  },
+  tempest_cyclone: {
+    name: 'Tempest Cyclone', folder: 'Medium', uses: 6, cast: .8, power: 1.85, magic: true,
+    elements: ['Wind'], effect: 'tempest-cyclone', sound: 'slash',
+    waveTimes: [0.16, 0.42, 0.68], waveWeights: [0.28, 0.32, 0.40],
+  },
+  quake_pillar: {
+    name: 'Quake Pillar', folder: 'Medium', uses: 6, cast: .9, power: 1.9, magic: true,
+    elements: ['Earth'], effect: 'quake-pillar', sound: 'thunder',
+    waveTimes: [0.08, 0.54, 0.92], waveWeights: [0.26, 0.30, 0.44],
+  },
+  radiant_lance: {
+    name: 'Radiant Lance', folder: 'Medium', uses: 6, cast: .85, power: 1.85, magic: true,
+    elements: ['Light'], effect: 'radiant-lance', sound: 'heal', hitDelay: 0.18,
+  },
+  umbral_rend: {
+    name: 'Umbral Rend', folder: 'Medium', uses: 6, cast: .8, power: 1.85, magic: true,
+    elements: ['Dark'], effect: 'umbral-rend', sound: 'slash', hitDelay: 0.44,
+  },
+  verdant_grace: {
+    name: 'Verdant Grace', folder: 'Medium', uses: 6, cast: .85, kind: 'heal',
+    target: 'ally', heal: 1250, effect: 'verdant-grace', sound: 'heal', hitDelay: 0.38,
+  },
+  tidal_surge: {
+    name: 'Tidal Surge', folder: 'Medium', uses: 6, cast: .9, kind: 'heal',
+    target: 'ally', heal: 1120, elements: ['Water'], status: 'regen', duration: 15,
+    effect: 'tidal-surge', sound: 'heal', hitDelay: 0.32,
+  },
+  phoenix_sweep: {
+    name: 'Phoenix Sweep', folder: 'AoE', uses: 4, cast: 1.05, power: 2.5, magic: true,
+    target: 'allEnemies', elements: ['Fire'], effect: 'phoenix-sweep', sound: 'thunder',
+    waveTimes: [2.18, 2.52, 2.86, 3.22],
+    waveWeights: [.20, .22, .23, .35],
+    hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[2.18, 3.2], [2.86, 2.2], [3.22, 4.2]],
+  },
+  thunder_tempest: {
+    name: 'Thunder Tempest', folder: 'AoE', uses: 4, cast: 1.05, power: 2.45, magic: true,
+    target: 'allEnemies', elements: ['Lightning'], effect: 'thunder-tempest', sound: 'thunder',
+    waveTimes: [1.24, 1.58, 2.05, 2.45, 2.92],
+    waveWeights: [.15, .16, .17, .18, .34],
+    hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    shakes: [[1.24, 2.0], [1.58, 2.2], [2.45, 2.4], [2.92, 4.5]],
+  },
+  glacial_hailstorm: {
+    name: 'Glacial Hailstorm', folder: 'AoE', uses: 4, cast: 1.05, power: 2.45, magic: true,
+    target: 'allEnemies', elements: ['Ice'], effect: 'glacial-hailstorm', sound: 'ice',
+    waveTimes: [1.28, 1.70, 2.18, 2.62, 3.06],
+    waveWeights: [.16, .16, .18, .18, .32],
+    hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
+    shakes: [[1.28, 1.8], [2.18, 2.2], [3.06, 4.0]],
+  },
+  razor_gale: {
+    name: 'Razor Gale', folder: 'AoE', uses: 4, cast: 1.0, power: 2.4, magic: true,
+    target: 'allEnemies', elements: ['Wind'], effect: 'razor-gale', sound: 'slash',
+    waveTimes: [1.18, 1.56, 1.98, 2.44, 2.96],
+    waveWeights: [.15, .16, .17, .18, .34],
+    hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'],
+    shakes: [[1.18, 1.6], [1.98, 2.0], [2.96, 3.8]],
+  },
+  titan_avalanche: {
+    name: 'Titan Avalanche', folder: 'AoE', uses: 4, cast: 1.1, power: 2.55, magic: true,
+    target: 'allEnemies', elements: ['Earth'], effect: 'titan-avalanche', sound: 'thunder',
+    waveTimes: [1.33, 1.72, 2.20, 2.68, 3.16],
+    waveWeights: [.15, .16, .17, .18, .34],
+    hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'],
+    shakes: [[.30, 1.2], [1.33, 2.6], [2.20, 3.0], [2.68, 3.2], [3.16, 5.0]],
+  },
+  eclipse_cataclysm: {
+    name: 'Eclipse Cataclysm', folder: 'AoE', uses: 4, cast: 1.1, power: 2.55, magic: true,
+    target: 'allEnemies', elements: ['Dark'], effect: 'eclipse-cataclysm', sound: 'thunder',
+    waveTimes: [1.48, 2.05, 2.60, 3.22],
+    waveWeights: [.18, .22, .22, .38],
+    hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
+    shakes: [[1.48, 3.4], [2.60, 2.8], [3.22, 4.8]],
+  },
+  seraph_radiance: {
+    name: 'Seraph Radiance', folder: 'AoE', uses: 4, cast: 1.05, power: 2.45, magic: true,
+    target: 'allEnemies', elements: ['Light'], effect: 'seraph-radiance', sound: 'heal',
+    waveTimes: [1.66, 2.05, 2.44, 2.92],
+    waveWeights: [.20, .22, .24, .34],
+    hitFx: ['hit-light-1', 'hit-light-2', 'hit-light-3'],
+    shakes: [[1.66, 2.0], [2.44, 3.0], [2.92, 3.6]],
+  },
+  blossom_canopy: {
+    name: 'Blossom Canopy', folder: 'AoE', uses: 4, cast: 1.0, kind: 'heal',
+    target: 'party', heal: 1680, effect: 'blossom-canopy', sound: 'heal',
+    waveTimes: [1.15, 1.95, 2.75],
+    waveWeights: [.28, .32, .40],
+    hitFx: ['hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3'],
+  },
+  moonlit_rain: {
+    name: 'Moonlit Rain', folder: 'AoE', uses: 4, cast: 1.0, kind: 'heal',
+    target: 'party', heal: 1500, elements: ['Water'], status: 'regen', duration: 18,
+    effect: 'moonlit-rain', sound: 'heal',
+    waveTimes: [1.10, 1.90, 2.70],
+    waveWeights: [.28, .32, .40],
+    hitFx: ['hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3'],
+  },
 };
 
 export const DOLL_CATALOG = {
@@ -88,6 +256,15 @@ export const DOLL_CATALOG = {
   ],
 };
 
+const ORIGINAL_HERO_SKILLS = new Set([
+  'armor_break', 'aegis_guard', 'blizzara', 'thundara',
+  'frost_jump', 'power_break', 'curaga', 'haste',
+]);
+const FOLDER_ORDER = { AoE: 0, Medium: 1, Weapon: 2, 'Low-Level': 3 };
+const sharedNewSkills = Object.keys(ABILITIES)
+  .filter((key) => !['attack', 'defend'].includes(key) && !ABILITIES[key].cost && !ORIGINAL_HERO_SKILLS.has(key))
+  .sort((a, b) => (FOLDER_ORDER[ABILITIES[a].folder] ?? 9) - (FOLDER_ORDER[ABILITIES[b].folder] ?? 9));
+
 export let HEROES = [
   { id: 'alden', name: 'Alden', job: 'Knight', row: 'Front', hp: 3600, attack: 415,
     magic: 170, def: .22, res: .16, rate: 1, x: 198, y: 224, skills: ['armor_break', 'aegis_guard'],
@@ -101,12 +278,16 @@ export let HEROES = [
   { id: 'lyra', name: 'Lyra', job: 'White Mage', row: 'Back', hp: 2600, attack: 225,
     magic: 400, def: .13, res: .23, rate: 1.04, x: 230, y: 340, skills: ['curaga', 'haste'],
     loadout: { cape: 'none', outfit: 'cleric_ivory', hair: 'lyra_blonde', headgear: 'hood_cathedral_ivory', weapon: 'staff_lunar_crescent' } },
-].map((hero) => ({
-  ...hero,
-  sprite: 'hero_' + hero.id,
-  portrait: 'portrait_' + hero.id,
-  commands: ['attack', 'defend', ...hero.skills, 'sb_' + hero.id],
-}));
+].map((hero) => {
+  const skills = [...new Set([...hero.skills, ...sharedNewSkills])];
+  return {
+    ...hero,
+    skills,
+    sprite: 'hero_' + hero.id,
+    portrait: 'portrait_' + hero.id,
+    commands: ['attack', 'defend', ...skills, 'sb_' + hero.id],
+  };
+});
 
 export let ITEMS = {
   potion: { id: 'potion', name: 'Potion', qty: 5, kind: 'heal', power: 600, desc: 'Restore 600 HP to one ally.' },
@@ -120,6 +301,18 @@ const imp = {
   name: 'Cinder Imp', sprite: 'enemy_imp', hp: 1900, def: .13, res: .10, rate: .77,
   weak: ['Ice'], resist: ['Fire'], loot: 1, ai: ['Claw Swipe', 'Cinder Flame'],
 };
+const cinder_hound = {
+  name: 'Cinder Hellhound', level: 'Lv. 6', sprite: 'enemy_cinder_hound', hp: 2550, def: .18, res: .14, rate: .92,
+  weak: ['Ice'], resist: ['Fire'], loot: 2, ai: ['Magma Fang', 'Cinder Lunge'],
+};
+const gloom_mimic = {
+  name: 'Reliquary Mimic', level: 'Lv. 7', sprite: 'enemy_gloom_mimic', hp: 3100, def: .26, res: .22, rate: .78,
+  weak: ['Light', 'Lightning'], resist: ['Dark'], loot: 3, ai: ['Reliquary Chomp', 'Cursed Lash'],
+};
+const ashen_wraith = {
+  name: 'Ashen Bell-Wraith', level: 'Lv. 8', sprite: 'enemy_ashen_wraith', hp: 2900, def: .15, res: .34, rate: .84,
+  weak: ['Light', 'Fire'], resist: ['Dark'], loot: 3, ai: ['Soul Toll', 'Lantern Wisp'],
+};
 const sentinel = {
   name: 'Iron Sentinel', sprite: 'enemy_sentinel', hp: 3600, def: .43, res: .14, rate: .68,
   weak: ['Lightning'], resist: [], loot: 2, ai: ['Iron Cleave', 'Shield Bash'],
@@ -127,52 +320,227 @@ const sentinel = {
 const boss = {
   name: 'Ignis Rex, the Ashen Overlord', sprite: 'boss_ignis_wyrm', hp: 14500,
   def: .24, res: .18, rate: .91, weak: ['Ice'], resist: ['Fire'], loot: 5, boss: true,
+  ultimate: 'Inferno Breath',
   ai: ['Ashen Cleave', 'Citadel Flame', 'Ashen Cleave'],
 };
 
-export let ENEMY_TEMPLATES = { imp, sentinel, boss };
+const leaf_slime = {
+  name: 'Leaf Slime', level: 'Lv. 1', sprite: 'enemy_leaf_slime', hp: 1150, def: .08, res: .08, rate: .72,
+  weak: ['Fire', 'Ice'], resist: [], loot: 1, ai: ['Leaf Tackle', 'Dew Splash'],
+};
+const mud_snail = {
+  name: 'Mud Snail', level: 'Lv. 2', sprite: 'enemy_mud_snail', hp: 1450, def: .42, res: .08, rate: .60,
+  weak: ['Lightning', 'Ice'], resist: [], loot: 1, ai: ['Shell Ram', 'Mud Spit'],
+};
+const spore_toad = {
+  name: 'Spore Toad', level: 'Lv. 3', sprite: 'enemy_spore_toad', hp: 1650, def: .14, res: .18, rate: .74,
+  weak: ['Ice', 'Fire'], resist: [], loot: 1, ai: ['Tongue Lash', 'Spore Puff'],
+};
+const needle_bat = {
+  name: 'Needle Bat', level: 'Lv. 4', sprite: 'enemy_needle_bat', hp: 1700, def: .10, res: .12, rate: .94,
+  weak: ['Ice', 'Lightning'], resist: [], loot: 1, ai: ['Needle Dive', 'Sonic Screech'],
+};
+const lantern_firefly = {
+  name: 'Lantern Firefly', level: 'Lv. 5', sprite: 'enemy_lantern_firefly', hp: 1800, def: .10, res: .24, rate: .90,
+  weak: ['Ice', 'Wind'], resist: ['Fire'], loot: 2, ai: ['Lantern Flash', 'Sunburst Spark'],
+};
+const forest_wolf = {
+  name: 'Forest Wolf', level: 'Lv. 6', sprite: 'enemy_forest_wolf', hp: 2350, def: .16, res: .12, rate: .95,
+  weak: ['Fire', 'Ice'], resist: [], loot: 2, ai: ['Rending Fang', 'Savage Pounce'],
+};
+const leaf_mantis = {
+  name: 'Leaf Mantis', level: 'Lv. 7', sprite: 'enemy_leaf_mantis', hp: 2450, def: .15, res: .14, rate: .98,
+  weak: ['Fire', 'Ice'], resist: [], loot: 2, ai: ['Leaf Scythe', 'Gale Slash'],
+};
+const elder_rootling = {
+  name: 'Elder Rootling', level: 'Lv. 7', sprite: 'enemy_elder_rootling', hp: 2950, def: .24, res: .18, rate: .72,
+  weak: ['Fire', 'Ice'], resist: [], loot: 2, ai: ['Root Slam', 'Toadstool Mist'],
+};
+const stoneback_tortoise = {
+  name: 'Stoneback Tortoise', level: 'Lv. 8', sprite: 'enemy_stoneback_tortoise', hp: 3400, def: .48, res: .18, rate: .62,
+  weak: ['Lightning', 'Ice'], resist: [], loot: 3, ai: ['Boulder Charge', 'Quake Stomp'],
+};
+const thorn_treant = {
+  name: 'Thorn Treant', level: 'Lv. 9', sprite: 'enemy_thorn_treant', hp: 3600, def: .22, res: .16, rate: .76,
+  weak: ['Fire', 'Ice'], resist: [], loot: 3, ai: ['Thorn Rend', 'Bramble Barrage'],
+};
+const creeping_root = {
+  name: 'Creeping Root', level: 'Lv. 9', sprite: 'enemy_creeping_root', hp: 3450, def: .18, res: .20, rate: .82,
+  weak: ['Fire', 'Ice'], resist: [], loot: 3, ai: ['Maw Chomp', 'Vine Snare'],
+};
+const moss_golem = {
+  name: 'Moss Golem, Glade Guardian', level: 'Lv. 10', sprite: 'enemy_moss_golem', hp: 13200,
+  def: .32, res: .20, rate: .85, weak: ['Ice', 'Lightning'], resist: [], loot: 6, boss: true,
+  ultimate: 'Earthsplitter',
+  ai: ['Granite Crush', 'Runic Tremor', 'Granite Crush'],
+};
 
-let roundSpecs = [
-  { name: 'Cinder Gate', stage: 'bridge', enemies: [
-    { template: 'imp', x: 66, y: 246, wideX: 112, wideY: 174 },
-    { template: 'imp', x: 90, y: 314, wideX: 170, wideY: 204 },
-  ] },
-  { name: 'Iron Rampart', stage: 'bridge', enemies: [
-    { template: 'sentinel', x: 66, y: 258, wideX: 112, wideY: 186 },
-    { template: 'imp', hp: 2000, x: 92, y: 322, wideX: 178, wideY: 206 },
-  ] },
-  { name: 'Ignis Rex', stage: 'sanctum', enemies: [
-    { template: 'boss', x: 76, y: 312, wideX: 136, wideY: 208 },
-  ] },
-];
+export let ENEMY_TEMPLATES = {
+  imp, cinder_hound, gloom_mimic, ashen_wraith, sentinel, boss,
+  leaf_slime, mud_snail, spore_toad, needle_bat, lantern_firefly,
+  forest_wolf, leaf_mantis, elder_rootling, stoneback_tortoise,
+  thorn_treant, creeping_root, moss_golem,
+};
+
+export const ZONES = {
+  forest: {
+    id: 'forest',
+    title: 'Sunlit Glade',
+    tag: 'Lv. 1–10',
+    intro: 'Twelve woodland beasts across six sunlit trails. Stand fast against the Moss Golem.',
+    bossName: 'Moss Golem',
+    victoryTitle: 'Glade secured',
+    victorySummary: 'The Moss Golem slumbers once more.',
+    defeatSummary: 'The Sunlit Glade endures. Regroup and try again.',
+    rounds: [
+      { name: 'Dewy Meadow', stage: 'forest', enemies: [
+        { template: 'leaf_slime', x: 52, y: 244, wideX: 98, wideY: 162 },
+        { template: 'mud_snail', x: 102, y: 288, wideX: 172, wideY: 186 },
+        { template: 'spore_toad', x: 56, y: 342, wideX: 112, wideY: 214 },
+      ] },
+      { name: 'Canopy Trail', stage: 'forest', enemies: [
+        { template: 'needle_bat', x: 62, y: 256, wideX: 112, wideY: 168 },
+        { template: 'lantern_firefly', x: 96, y: 318, wideX: 176, wideY: 204 },
+      ] },
+      { name: 'Bramble Clearing', stage: 'forest', enemies: [
+        { template: 'forest_wolf', x: 64, y: 258, wideX: 112, wideY: 174 },
+        { template: 'leaf_mantis', x: 94, y: 332, wideX: 178, wideY: 208 },
+      ] },
+      { name: 'Ancient Hollow', stage: 'forest', enemies: [
+        { template: 'elder_rootling', x: 60, y: 262, wideX: 108, wideY: 174 },
+        { template: 'stoneback_tortoise', x: 92, y: 336, wideX: 176, wideY: 210 },
+      ] },
+      { name: 'Briar Depths', stage: 'forest', enemies: [
+        { template: 'thorn_treant', x: 60, y: 264, wideX: 106, wideY: 176 },
+        { template: 'creeping_root', x: 94, y: 344, wideX: 178, wideY: 212 },
+      ] },
+      { name: 'Moss Golem', stage: 'forest', enemies: [
+        { template: 'moss_golem', x: 76, y: 320, wideX: 136, wideY: 210 },
+      ] },
+    ],
+  },
+  citadel: {
+    id: 'citadel',
+    title: 'Citadel of Ash',
+    tag: 'Original',
+    intro: 'Four heroes. Four gates. One last stand against Ignis Rex.',
+    bossName: 'Ignis Rex',
+    victoryTitle: 'Citadel secured',
+    victorySummary: 'Ignis Rex has fallen.',
+    defeatSummary: 'The Citadel still stands. Try the battle again.',
+    rounds: [
+      { name: 'Cinder Gate', stage: 'bridge', enemies: [
+        { template: 'cinder_hound', x: 66, y: 248, wideX: 112, wideY: 176 },
+        { template: 'imp', x: 90, y: 314, wideX: 172, wideY: 204 },
+      ] },
+      { name: 'Reliquary Cloister', stage: 'bridge', enemies: [
+        { template: 'ashen_wraith', x: 64, y: 256, wideX: 108, wideY: 184 },
+        { template: 'gloom_mimic', x: 92, y: 324, wideX: 176, wideY: 208 },
+      ] },
+      { name: 'Iron Rampart', stage: 'bridge', enemies: [
+        { template: 'sentinel', x: 66, y: 258, wideX: 112, wideY: 186 },
+        { template: 'cinder_hound', x: 92, y: 322, wideX: 178, wideY: 208 },
+      ] },
+      { name: 'Ignis Rex', stage: 'sanctum', enemies: [
+        { template: 'boss', x: 76, y: 312, wideX: 136, wideY: 208 },
+      ] },
+    ],
+  },
+};
+
+export let activeZoneId = 'forest';
+let roundSpecs = structuredClone(ZONES.forest.rounds);
 
 export let ROUNDS;
 
 export let ENEMY_MOVES = {
   'Claw Swipe': { power: 390, effect: 'sword-slash', sound: 'slash' },
   'Cinder Flame': { power: 490, magic: true, effect: 'flame-pillar', sound: 'thunder' },
+  'Magma Fang': { power: 540, effect: 'double-slash', sound: 'slash' },
+  'Cinder Lunge': { power: 620, magic: true, effect: 'ember-snap', sound: 'thunder' },
+  'Reliquary Chomp': { power: 660, effect: 'double-slash', sound: 'slash' },
+  'Cursed Lash': { power: 610, magic: true, effect: 'umbral-rend', sound: 'slash' },
+  'Soul Toll': { power: 680, magic: true, effect: 'shadow-needle', sound: 'ice' },
+  'Lantern Wisp': { power: 640, magic: true, effect: 'frost-nova', sound: 'ice' },
   'Iron Cleave': { power: 660, effect: 'sword-slash', sound: 'slash' },
   'Shield Bash': { power: 570, effect: 'double-slash', sound: 'slash' },
   'Ashen Cleave': { power: 1020, effect: 'double-slash', sound: 'slash' },
   'Citadel Flame': { power: 1110, magic: true, effect: 'flame-pillar', sound: 'thunder' },
   'Inferno Breath': { power: 1420, magic: true, party: true, effect: 'meteor', sound: 'thunder' },
+  'Leaf Tackle': { power: 240, effect: 'sword-slash', sound: 'slash' },
+  'Dew Splash': { power: 280, magic: true, effect: 'frost-nova', sound: 'ice' },
+  'Shell Ram': { power: 320, effect: 'sword-slash', sound: 'slash' },
+  'Mud Spit': { power: 300, magic: true, effect: 'frost-nova', sound: 'ice' },
+  'Tongue Lash': { power: 340, effect: 'sword-slash', sound: 'slash' },
+  'Spore Puff': { power: 380, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Needle Dive': { power: 370, effect: 'double-slash', sound: 'slash' },
+  'Sonic Screech': { power: 390, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Lantern Flash': { power: 430, magic: true, effect: 'flame-pillar', sound: 'thunder' },
+  'Sunburst Spark': { power: 470, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Rending Fang': { power: 520, effect: 'double-slash', sound: 'slash' },
+  'Savage Pounce': { power: 560, effect: 'sword-slash', sound: 'slash' },
+  'Leaf Scythe': { power: 550, effect: 'double-slash', sound: 'slash' },
+  'Gale Slash': { power: 590, effect: 'sword-slash', sound: 'slash' },
+  'Root Slam': { power: 610, effect: 'sword-slash', sound: 'slash' },
+  'Toadstool Mist': { power: 640, magic: true, effect: 'frost-nova', sound: 'ice' },
+  'Boulder Charge': { power: 680, effect: 'double-slash', sound: 'slash' },
+  'Quake Stomp': { power: 620, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Thorn Rend': { power: 760, effect: 'double-slash', sound: 'slash' },
+  'Bramble Barrage': { power: 790, magic: true, effect: 'flame-pillar', sound: 'slash' },
+  'Maw Chomp': { power: 780, effect: 'double-slash', sound: 'slash' },
+  'Vine Snare': { power: 720, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Granite Crush': { power: 940, effect: 'double-slash', sound: 'slash' },
+  'Runic Tremor': { power: 990, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Earthsplitter': {
+    power: 1320, magic: true, party: true, effect: 'earthsplitter', sound: 'thunder',
+    clip: 'special', effectDelay: 0.42,
+    waveTimes: [2.29, 2.99, 3.59, 3.79],
+    waveWeights: [.18, .22, .24, .36],
+    hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'],
+    shakes: [[.88, 3.6], [2.29, 2.2], [2.99, 2.8], [3.59, 3.4], [3.79, 5.2]],
+  },
 };
 
-export const VFX = ['sword-slash', 'double-slash', 'frost-nova', 'thunderclap',
-  'heal', 'heal-aoe', 'meteor', 'flame-pillar'];
+export const VFX = [
+  'sword-slash', 'double-slash', 'frost-nova', 'thunderclap',
+  'heal', 'heal-aoe', 'meteor', 'flame-pillar',
+  'ember-snap', 'spark-jolt', 'frost-shard', 'gale-slice',
+  'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
+  'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
+  'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
+  'quake-pillar', 'radiant-lance', 'umbral-rend', 'verdant-grace', 'tidal-surge',
+  'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
+  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'blossom-canopy', 'moonlit-rain',
+  'earthsplitter',
+  'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
+  'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3',
+  'hit-frost-1', 'hit-frost-2', 'hit-frost-3',
+  'hit-wind-1', 'hit-wind-2', 'hit-wind-3',
+  'hit-earth-1', 'hit-earth-2', 'hit-earth-3',
+  'hit-dark-1', 'hit-dark-2', 'hit-dark-3',
+  'hit-light-1', 'hit-light-2', 'hit-light-3',
+  'hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3',
+  'hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3',
+  'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
+];
 
-export const SOUND_CUES = ['select', 'slash', 'ice', 'thunder', 'heal', 'buff', 'soul', 'warning', 'victory', 'defeat'];
-export const ICONS = Object.keys(ABILITIES);
+export const SOUND_CUES = ['select', 'slash', 'block', 'ice', 'thunder', 'heal', 'buff', 'soul', 'warning', 'victory', 'defeat'];
+export const ICONS = [
+  'attack', 'defend', 'armor_break', 'aegis_guard', 'blizzara', 'thundara',
+  'frost_jump', 'power_break', 'curaga', 'haste',
+  'sb_alden', 'sb_sera', 'sb_kael', 'sb_lyra',
+];
 export const HERO_ART = [...new Set(HEROES.flatMap(({ sprite, portrait }) => [sprite, portrait]))];
 export const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite);
 export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard'];
 export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis'];
 export const moveKind = (move) => move.kind ?? (move.magic ? 'magic' : 'damage');
+export let GEAR_FOLDERS = {};
 
-const defaults = structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ITEMS, ENEMY_TEMPLATES });
+const defaults = structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS });
 
 export function exportGameData() {
-  return structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ITEMS, ENEMY_TEMPLATES });
+  return structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS });
 }
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -207,21 +575,47 @@ function checkMove(key, move, enemy) {
     optional(move.status, (v) => STATUS_NAMES.includes(v)) &&
     optional(move.duration, (v) => inRange(v, 0, 300)) &&
     optional(move.effect, (v) => VFX.includes(v)) && optional(move.extra, (v) => VFX.includes(v)) &&
+    optional(move.hitFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
+    optional(move.hitDelay, (v) => inRange(v, 0, 5)) &&
+    optional(move.waveTimes, (v) => Array.isArray(v) && v.length <= 20 && v.every((t) => inRange(t, 0, 15))) &&
+    optional(move.waveWeights, (v) => Array.isArray(v) && v.length <= 20 && v.every((w) => inRange(w, 0, 10))) &&
+    optional(move.shakes, (v) => Array.isArray(v) && v.length <= 20 && v.every((s) => Array.isArray(s) && s.length === 2 && inRange(s[0], 0, 15) && inRange(s[1], 0, 12))) &&
     optional(move.sound, (v) => SOUND_CUES.includes(v)) && optional(move.icon, (v) => ICONS.includes(v)) &&
     optional(move.jump, (v) => typeof v === 'boolean') && optional(move.magic, (v) => typeof v === 'boolean') &&
-    optional(move.party, (v) => typeof v === 'boolean'), label + ' has an invalid name, effect, target or value.');
+    optional(move.party, (v) => typeof v === 'boolean') && optional(move.folder, (v) => words(v, 48)),
+  label + ' has an invalid name, effect, target or value.');
 }
 
 function checkUnit(unit) {
   return isRecord(unit) && name(unit.name) && whole(unit.hp, 1, 1000000) &&
-    inRange(unit.def, 0, 1) && inRange(unit.res, 0, 1) && inRange(unit.rate, .05, 10);
+    inRange(unit.def, 0, 1) && inRange(unit.res, 0, 1) && inRange(unit.rate, .05, 10) &&
+    optional(unit.folder, (v) => words(v, 48));
 }
 
 export function validateGameData(overrides = {}) {
   requireData(isRecord(overrides) && Object.keys(overrides).every((key) => known(defaults, key)), 'Unknown game data section.');
   const data = structuredClone({ ...defaults, ...overrides });
+  if (isRecord(overrides.ABILITIES)) {
+    for (const [key, move] of Object.entries(defaults.ABILITIES)) {
+      if (!Object.hasOwn(data.ABILITIES, key)) {
+        data.ABILITIES[key] = structuredClone(move);
+        continue;
+      }
+      const saved = data.ABILITIES[key];
+      // Older Studio saves store whole moves without the new single-target timing fields.
+      if (!isRecord(saved) || saved.effect !== move.effect ||
+          saved.hitDelay !== undefined || saved.waveTimes !== undefined) continue;
+      if (move.hitDelay !== undefined) saved.hitDelay = move.hitDelay;
+      if (move.waveTimes && ['Low-Level', 'Weapon', 'Medium'].includes(move.folder) &&
+          (saved.hits === undefined || (key === 'knife_slice' && saved.hits === 2))) {
+        saved.waveTimes = [...move.waveTimes];
+        saved.waveWeights ??= [...move.waveWeights];
+        if (key === 'knife_slice') delete saved.hits;
+      }
+    }
+  }
   const { HEROES: heroes, ABILITIES: abilities, ENEMY_MOVES: moves, ROUNDS: rounds,
-    ITEMS: items, ENEMY_TEMPLATES: templates } = data;
+    ITEMS: items, ENEMY_TEMPLATES: templates, GEAR_FOLDERS: gearFolders } = data;
 
   requireData(isRecord(abilities) && known(abilities, 'attack') && known(abilities, 'defend') &&
     isRecord(moves) && known(moves, 'Inferno Breath'), 'Basic actions and Inferno Breath are required.');
@@ -243,6 +637,8 @@ export function validateGameData(overrides = {}) {
       Array.isArray(hero.souls ?? []) && (hero.souls ?? []).every((key) => known(abilities, key) && abilities[key].cost),
     'Invalid hero: ' + (hero?.id ?? 'missing ID') + '.');
     hero.souls ??= (Array.isArray(hero.commands) ? hero.commands : []).filter((key) => known(abilities, key) && abilities[key].cost);
+    const missingShared = sharedNewSkills.filter((key) => known(abilities, key) && !abilities[key].cost && !hero.skills.includes(key));
+    if (missingShared.length) hero.skills = [...hero.skills, ...missingShared];
     hero.commands = [...new Set(['attack', 'defend', ...hero.skills, ...hero.souls])];
   }
 
@@ -250,13 +646,16 @@ export function validateGameData(overrides = {}) {
   for (const [key, enemy] of Object.entries(templates)) {
     requireData(idValid(key) && checkUnit(enemy) && MOB_ART.includes(enemy.sprite) && whole(enemy.loot, 0, 999) &&
       textList(enemy.weak) && textList(enemy.resist) && optional(enemy.boss, (v) => typeof v === 'boolean') &&
+      optional(enemy.level, (v) => words(v, 24)) &&
+      optional(enemy.ultimate, (v) => known(moves, v)) &&
       Array.isArray(enemy.ai) && enemy.ai.length > 0 && enemy.ai.length <= 100 &&
       enemy.ai.every((move) => known(moves, move)), 'Invalid monster: ' + key + '. Choose at least one AI move.');
   }
 
   requireData(Array.isArray(rounds) && rounds.length > 0 && rounds.length <= 30, 'Use 1?30 rounds.');
   for (const round of rounds) {
-    requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'classic'].includes(round.stage) &&
+    requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'classic'].includes(round.stage) &&
+      optional(round.folder, (v) => words(v, 48)) &&
       Array.isArray(round.enemies) && round.enemies.length > 0 && round.enemies.length <= 12, 'Each round needs a name, a stage and 1?12 monsters.');
     for (const enemy of round.enemies) {
       requireData(isRecord(enemy) && known(templates, enemy.template) && optional(enemy.hp, (v) => whole(v, 1, 1000000)) &&
@@ -268,21 +667,43 @@ export function validateGameData(overrides = {}) {
   requireData(isRecord(items), 'Items must be an item catalog.');
   for (const [key, item] of Object.entries(items)) {
     requireData(idValid(key) && isRecord(item) && item.id === key && name(item.name) && words(item.desc, 240) &&
+      optional(item.folder, (v) => words(v, 48)) &&
       ITEM_KINDS.includes(item.kind) && whole(item.qty, 0, 999) &&
       whole(item.power, 1, item.kind === 'revive' ? 100 : item.kind === 'aegis' ? 300 : 100000), 'Invalid item: ' + key + '.');
+  }
+
+  requireData(isRecord(gearFolders), 'Gear folders must be a folder map.');
+  for (const [key, folder] of Object.entries(gearFolders)) {
+    const parts = key.split(':');
+    requireData(parts.length === 2 && known(DOLL_CATALOG, parts[0]) &&
+      DOLL_CATALOG[parts[0]].some(({ id }) => id === parts[1]) && words(folder, 48),
+    'Invalid gear folder: ' + key + '.');
   }
   return data;
 }
 
 export function applyGameData(overrides) {
   const data = validateGameData(overrides);
-  ({ HEROES, ABILITIES, ENEMY_MOVES, ITEMS, ENEMY_TEMPLATES, ROUNDS: roundSpecs } = data);
+  ({ HEROES, ABILITIES, ENEMY_MOVES, ITEMS, ENEMY_TEMPLATES, ROUNDS: roundSpecs, GEAR_FOLDERS } = data);
+  rebuildRounds();
+}
+
+function rebuildRounds() {
   ROUNDS = roundSpecs.map((round) => ({
     ...round,
     enemies: round.enemies.map(({ template, hp, x, y, wideX, wideY }) => ({
       ...ENEMY_TEMPLATES[template], ...(hp === undefined ? {} : { hp }), x, y, wideX, wideY,
     })),
   }));
+}
+
+export function selectZone(zoneId) {
+  const zone = ZONES[zoneId];
+  if (!zone) return false;
+  activeZoneId = zone.id;
+  roundSpecs = structuredClone(zone.rounds);
+  rebuildRounds();
+  return true;
 }
 
 applyGameData();
@@ -309,9 +730,10 @@ export function applyMobEdits(source, edits) {
 }
 
 export function rateMedals({ actions, damage, bossIce }) {
+  const scale = Math.max(1, ROUNDS.length / 3);
   return [
-    { label: 'Actions Taken', value: actions, medals: actions <= 27 ? 3 : actions <= 36 ? 2 : 1 },
-    { label: 'Damage Taken', value: damage, medals: damage <= 6500 ? 3 : damage <= 10500 ? 2 : 1 },
+    { label: 'Actions Taken', value: actions, medals: actions <= Math.round(27 * scale) ? 3 : actions <= Math.round(36 * scale) ? 2 : 1 },
+    { label: 'Damage Taken', value: damage, medals: damage <= Math.round(6500 * scale) ? 3 : damage <= Math.round(10500 * scale) ? 2 : 1 },
     { label: 'Boss Ice Weakness', value: bossIce, medals: Math.min(3, bossIce) },
   ];
 }

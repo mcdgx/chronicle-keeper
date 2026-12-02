@@ -1,0 +1,2679 @@
+{
+ "frames": [
+  {
+   "filename": "earthsplitter 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 1",
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 2",
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 3",
+   "frame": {
+    "x": 960,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 4",
+   "frame": {
+    "x": 1280,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 5",
+   "frame": {
+    "x": 1600,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 6",
+   "frame": {
+    "x": 1920,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 7",
+   "frame": {
+    "x": 2240,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 8",
+   "frame": {
+    "x": 2560,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 9",
+   "frame": {
+    "x": 0,
+    "y": 212,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 10",
+   "frame": {
+    "x": 320,
+    "y": 212,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 11",
+   "frame": {
+    "x": 640,
+    "y": 212,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 12",
+   "frame": {
+    "x": 960,
+    "y": 212,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 13",
+   "frame": {
+    "x": 1280,
+    "y": 212,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 14",
+   "frame": {
+    "x": 1600,
+    "y": 212,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 15",
+   "frame": {
+    "x": 1920,
+    "y": 212,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 16",
+   "frame": {
+    "x": 2240,
+    "y": 212,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 17",
+   "frame": {
+    "x": 2560,
+    "y": 212,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 18",
+   "frame": {
+    "x": 0,
+    "y": 424,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 19",
+   "frame": {
+    "x": 320,
+    "y": 424,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 20",
+   "frame": {
+    "x": 640,
+    "y": 424,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 21",
+   "frame": {
+    "x": 960,
+    "y": 424,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 22",
+   "frame": {
+    "x": 1280,
+    "y": 424,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 23",
+   "frame": {
+    "x": 1600,
+    "y": 424,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 24",
+   "frame": {
+    "x": 1920,
+    "y": 424,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 25",
+   "frame": {
+    "x": 2240,
+    "y": 424,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 26",
+   "frame": {
+    "x": 2560,
+    "y": 424,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 27",
+   "frame": {
+    "x": 0,
+    "y": 636,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 28",
+   "frame": {
+    "x": 320,
+    "y": 636,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 29",
+   "frame": {
+    "x": 640,
+    "y": 636,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 30",
+   "frame": {
+    "x": 960,
+    "y": 636,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 31",
+   "frame": {
+    "x": 1280,
+    "y": 636,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 32",
+   "frame": {
+    "x": 1600,
+    "y": 636,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 33",
+   "frame": {
+    "x": 1920,
+    "y": 636,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 34",
+   "frame": {
+    "x": 2240,
+    "y": 636,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 35",
+   "frame": {
+    "x": 2560,
+    "y": 636,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 36",
+   "frame": {
+    "x": 0,
+    "y": 848,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 37",
+   "frame": {
+    "x": 320,
+    "y": 848,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 38",
+   "frame": {
+    "x": 640,
+    "y": 848,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 39",
+   "frame": {
+    "x": 960,
+    "y": 848,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 40",
+   "frame": {
+    "x": 1280,
+    "y": 848,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 41",
+   "frame": {
+    "x": 1600,
+    "y": 848,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 42",
+   "frame": {
+    "x": 1920,
+    "y": 848,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 43",
+   "frame": {
+    "x": 2240,
+    "y": 848,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 44",
+   "frame": {
+    "x": 2560,
+    "y": 848,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 45",
+   "frame": {
+    "x": 0,
+    "y": 1060,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 46",
+   "frame": {
+    "x": 320,
+    "y": 1060,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 47",
+   "frame": {
+    "x": 640,
+    "y": 1060,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 48",
+   "frame": {
+    "x": 960,
+    "y": 1060,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 49",
+   "frame": {
+    "x": 1280,
+    "y": 1060,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 50",
+   "frame": {
+    "x": 1600,
+    "y": 1060,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 51",
+   "frame": {
+    "x": 1920,
+    "y": 1060,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 52",
+   "frame": {
+    "x": 2240,
+    "y": 1060,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 53",
+   "frame": {
+    "x": 2560,
+    "y": 1060,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 54",
+   "frame": {
+    "x": 0,
+    "y": 1272,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 55",
+   "frame": {
+    "x": 320,
+    "y": 1272,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 56",
+   "frame": {
+    "x": 640,
+    "y": 1272,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 57",
+   "frame": {
+    "x": 960,
+    "y": 1272,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 58",
+   "frame": {
+    "x": 1280,
+    "y": 1272,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 59",
+   "frame": {
+    "x": 1600,
+    "y": 1272,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 60",
+   "frame": {
+    "x": 1920,
+    "y": 1272,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 61",
+   "frame": {
+    "x": 2240,
+    "y": 1272,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 62",
+   "frame": {
+    "x": 2560,
+    "y": 1272,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 63",
+   "frame": {
+    "x": 0,
+    "y": 1484,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 64",
+   "frame": {
+    "x": 320,
+    "y": 1484,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 65",
+   "frame": {
+    "x": 640,
+    "y": 1484,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 66",
+   "frame": {
+    "x": 960,
+    "y": 1484,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 67",
+   "frame": {
+    "x": 1280,
+    "y": 1484,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 68",
+   "frame": {
+    "x": 1600,
+    "y": 1484,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 69",
+   "frame": {
+    "x": 1920,
+    "y": 1484,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 70",
+   "frame": {
+    "x": 2240,
+    "y": 1484,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 71",
+   "frame": {
+    "x": 2560,
+    "y": 1484,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 72",
+   "frame": {
+    "x": 0,
+    "y": 1696,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 73",
+   "frame": {
+    "x": 320,
+    "y": 1696,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 74",
+   "frame": {
+    "x": 640,
+    "y": 1696,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 75",
+   "frame": {
+    "x": 960,
+    "y": 1696,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 76",
+   "frame": {
+    "x": 1280,
+    "y": 1696,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 77",
+   "frame": {
+    "x": 1600,
+    "y": 1696,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 78",
+   "frame": {
+    "x": 1920,
+    "y": 1696,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 79",
+   "frame": {
+    "x": 2240,
+    "y": 1696,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 80",
+   "frame": {
+    "x": 2560,
+    "y": 1696,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 81",
+   "frame": {
+    "x": 0,
+    "y": 1908,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 82",
+   "frame": {
+    "x": 320,
+    "y": 1908,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 83",
+   "frame": {
+    "x": 640,
+    "y": 1908,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 84",
+   "frame": {
+    "x": 960,
+    "y": 1908,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 85",
+   "frame": {
+    "x": 1280,
+    "y": 1908,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 86",
+   "frame": {
+    "x": 1600,
+    "y": 1908,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 87",
+   "frame": {
+    "x": 1920,
+    "y": 1908,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 88",
+   "frame": {
+    "x": 2240,
+    "y": 1908,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 89",
+   "frame": {
+    "x": 2560,
+    "y": 1908,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 90",
+   "frame": {
+    "x": 0,
+    "y": 2120,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 91",
+   "frame": {
+    "x": 320,
+    "y": 2120,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 92",
+   "frame": {
+    "x": 640,
+    "y": 2120,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 93",
+   "frame": {
+    "x": 960,
+    "y": 2120,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 94",
+   "frame": {
+    "x": 1280,
+    "y": 2120,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 95",
+   "frame": {
+    "x": 1600,
+    "y": 2120,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 96",
+   "frame": {
+    "x": 1920,
+    "y": 2120,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 97",
+   "frame": {
+    "x": 2240,
+    "y": 2120,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 98",
+   "frame": {
+    "x": 2560,
+    "y": 2120,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 99",
+   "frame": {
+    "x": 0,
+    "y": 2332,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 100",
+   "frame": {
+    "x": 320,
+    "y": 2332,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 101",
+   "frame": {
+    "x": 640,
+    "y": 2332,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 102",
+   "frame": {
+    "x": 960,
+    "y": 2332,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 103",
+   "frame": {
+    "x": 1280,
+    "y": 2332,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 104",
+   "frame": {
+    "x": 1600,
+    "y": 2332,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 105",
+   "frame": {
+    "x": 1920,
+    "y": 2332,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 106",
+   "frame": {
+    "x": 2240,
+    "y": 2332,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 107",
+   "frame": {
+    "x": 2560,
+    "y": 2332,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 108",
+   "frame": {
+    "x": 0,
+    "y": 2544,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 109",
+   "frame": {
+    "x": 320,
+    "y": 2544,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 110",
+   "frame": {
+    "x": 640,
+    "y": 2544,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 111",
+   "frame": {
+    "x": 960,
+    "y": 2544,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 112",
+   "frame": {
+    "x": 1280,
+    "y": 2544,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 113",
+   "frame": {
+    "x": 1600,
+    "y": 2544,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 114",
+   "frame": {
+    "x": 1920,
+    "y": 2544,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 115",
+   "frame": {
+    "x": 2240,
+    "y": 2544,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 116",
+   "frame": {
+    "x": 2560,
+    "y": 2544,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 117",
+   "frame": {
+    "x": 0,
+    "y": 2756,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 118",
+   "frame": {
+    "x": 320,
+    "y": 2756,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  },
+  {
+   "filename": "earthsplitter 119",
+   "frame": {
+    "x": 640,
+    "y": 2756,
+    "w": 320,
+    "h": 212
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 320,
+    "h": 212
+   },
+   "sourceSize": {
+    "w": 320,
+    "h": 212
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "earthsplitter.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2880,
+   "h": 2968
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "earthsplitter",
+    "from": 0,
+    "to": 119,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/earthsplitter",
+   "name": "Earthsplitter",
+   "fps": 30,
+   "loop": false,
+   "frames": 120,
+   "frameSize": [
+    320,
+    212
+   ],
+   "pivot": [
+    160,
+    168
+   ],
+   "columns": 9
+  }
+ }
+}

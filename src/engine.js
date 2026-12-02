@@ -1,4 +1,4 @@
-import { ABILITIES, DOLL_CATALOG, ENEMY_MOVES, HEROES, ITEMS, ROUNDS, SPEEDS, moveKind, rateMedals } from './data.js';
+import { ABILITIES, DOLL_CATALOG, ENEMY_MOVES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, SPEEDS, moveKind, rateMedals } from './data.js';
 
 const live = (units) => units.filter((unit) => unit.hp > 0);
 const ready = (hero) => hero.hp > 0 && hero.atb >= 1 && !hero.cast;
@@ -6,6 +6,36 @@ const health = (unit) => unit.hp / unit.maxHp;
 const weakest = (units) => live(units).reduce((lowest, unit) =>
   !lowest || health(unit) < health(lowest) ? unit : lowest, null);
 const active = (unit, status, time) => (unit.status[status] ?? 0) > time;
+const isAreaOrSoulMove = (move) => Boolean(
+  move && (move.cost > 0 || move.folder === 'AoE' || move.target === 'allEnemies' || move.target === 'party')
+);
+const isEnemyAreaMove = (move) => Boolean(
+  move && (move.party || move.target === 'allEnemies' || move.target === 'party')
+);
+const FALLBACK_EFFECT_DURATION = {
+  'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
+  'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05,
+  'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'earthsplitter': 2.45,
+  meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
+};
+
+function fallbackFreezeDuration(action, move) {
+  const main = FALLBACK_EFFECT_DURATION[action?.effect] ?? 0;
+  const extra = action?.extra ? .17 + (FALLBACK_EFFECT_DURATION[action.extra] ?? 1.1) : 0;
+  const fromEffect = Math.max(main, extra);
+  if (fromEffect > 0) return fromEffect;
+  if (move?.waveTimes?.length) return Math.max((move.waveTimes[move.waveTimes.length - 1] + .85) * GAME_TIME_SCALE, 1.95);
+  return 1.25;
+}
+
+function basicAttackEffect(hero, fallback) {
+  const weapon = hero.loadout?.weapon ?? '';
+  if (weapon.startsWith('spear_')) return 'spear-pierce';
+  if (weapon.startsWith('staff_')) return 'staff-hit';
+  if (weapon.startsWith('blunt_') || weapon.startsWith('mace_') || weapon.startsWith('hammer_')) return 'blunt-strike';
+  if (weapon.startsWith('knife_') || weapon.startsWith('dagger_')) return 'knife-slice';
+  return fallback;
+}
 
 function affinity(move, unit) {
   const elements = move.elements ?? [];
@@ -22,9 +52,10 @@ function makeUnit(spec, initialAtb) {
 }
 
 export class Battle {
-  constructor({ random = Math.random, emit = () => {} } = {}) {
+  constructor({ random = Math.random, emit = () => {}, effectDuration = null } = {}) {
     this.random = random;
     this.emit = emit;
+    this.effectDuration = effectDuration;
     this.speed = 2;
     this.auto = false;
     this.reset();
@@ -39,6 +70,8 @@ export class Battle {
     this.hitStop = 0;
     this.nextWave = 0;
     this.cutIn = null;
+    this.spellFreeze = null;
+    this.pendingEvents = [];
     this.banner = { name: 'Citadel of Ash', until: 0 };
     this.stats = { actions: 0, damage: 0, bossIce: 0 };
     this.loot = 0;
@@ -76,8 +109,10 @@ export class Battle {
     this.mode = 'battle';
     this.paused = false;
     this.cutIn = null;
+    this.spellFreeze = null;
     this.hitStop = 0;
     this.nextWave = 0;
+    this.pendingEvents = [];
     this.enemies = ROUNDS[round - 1].enemies.map((spec, index) => ({
       ...makeUnit(spec, spec.boss ? .28 : .16 + index * .19),
       id: 'enemy-' + index, turn: 0, enraged: false, breatheNext: false,
@@ -146,7 +181,23 @@ export class Battle {
   }
 
   get interactive() {
-    return this.mode === 'battle' && !this.paused && !this.cutIn;
+    return this.mode === 'battle' && !this.paused && !this.cutIn && !this.spellFreeze;
+  }
+
+  startSpellFreeze(action, move) {
+    let measured = 0;
+    if (typeof this.effectDuration === 'function') {
+      try { measured = Number(this.effectDuration(action)) || 0; } catch { measured = 0; }
+    }
+    const base = measured > 0 ? measured : fallbackFreezeDuration(action, move);
+    const waveTail = move?.waveTimes?.length
+      ? (move.waveTimes[move.waveTimes.length - 1] + .35) * GAME_TIME_SCALE
+      : 0;
+    const duration = Math.min(5, Math.max(.4, base, waveTail));
+    const until = this.now + duration;
+    if (!this.spellFreeze || until > this.spellFreeze.until) {
+      this.spellFreeze = { start: this.now, until, duration, label: move?.name ?? '' };
+    }
   }
 
   target(id) {
@@ -311,6 +362,8 @@ export class Battle {
   showEffect(actor, targets, action) {
     if (action.effect) this.emit({
       type: 'effect', actor, targets, effect: action.effect, extra: action.extra,
+      waveTimes: action.waveTimes,
+      delay: action.effectDelay ?? action.delay ?? 0,
       group: action.party || action.target === 'party' || action.target === 'allEnemies',
     });
     if (action.sound) this.emit({ type: 'sound', name: action.sound });
@@ -325,10 +378,27 @@ export class Battle {
   hurt(target, amount, tag = '', hits = 1) {
     target.hp = Math.max(0, target.hp - amount);
     target.hitAt = this.now;
-    const perHit = Math.floor(amount / hits);
-    for (let index = 0; index < hits; index++) {
-      this.emit({ type: 'popup', target, value: perHit + (index === hits - 1 ? amount % hits : 0),
-        tag: index === 0 ? tag : '', delay: index * .11, offset: index * 9 });
+    if (hits > 1) {
+      let rem = amount;
+      for (let index = 0; index < hits; index++) {
+        const isLast = index === hits - 1;
+        const share = isLast
+          ? rem
+          : Math.max(1, Math.min(rem - (hits - 1 - index), Math.round((amount / hits) * (.88 + this.random() * .24))));
+        rem -= share;
+        this.emit({
+          type: 'popup', target, value: share,
+          tag: index === 0 ? tag : '', delay: index * .11, offset: index * 10,
+        });
+      }
+      if (amount > 0) {
+        this.emit({
+          type: 'popup', target, value: amount, total: true,
+          delay: (hits - 1) * .11 + .22,
+        });
+      }
+    } else {
+      this.emit({ type: 'popup', target, value: amount, tag, delay: 0, offset: 0 });
     }
     if (target.hp) return;
     target.koAt = this.now;
@@ -338,6 +408,215 @@ export class Battle {
       target.cast = null;
       this.loot += target.loot;
     }
+  }
+
+  pickRandomHitFx(pool, lastPicked) {
+    if (!pool?.length) return null;
+    if (pool.length === 1) return pool[0];
+    const choices = pool.filter((id) => id !== lastPicked);
+    return choices[Math.floor(this.random() * choices.length)] ?? pool[0];
+  }
+
+  scheduleWaveHeal(hero, targets, move) {
+    const times = move.waveTimes;
+    const weights = move.waveWeights ?? times.map(() => 1 / times.length);
+    const wSum = weights.reduce((s, w) => s + w, 0) || 1;
+    const normW = weights.map((w) => w / wSum);
+    const t0 = this.now;
+    const states = targets.map((target) => ({ target, total: 0, hits: 0, lastFx: null, planned: move.heal ?? 0 }));
+
+    times.forEach((sec, wi) => {
+      const isLast = wi === times.length - 1;
+      const at = t0 + sec * GAME_TIME_SCALE;
+      this.pendingEvents.push({
+        at,
+        run: () => {
+          for (const st of states) {
+            const { target } = st;
+            if (target.hp <= 0) continue;
+            if (wi === 0 && move.status) this.applyStatus(target, move.status, move.duration);
+            const rawShare = isLast
+              ? Math.max(1, st.planned - st.total)
+              : Math.max(1, Math.round(st.planned * normW[wi] * (.96 + this.random() * .08)));
+            const restored = Math.min(rawShare, target.maxHp - target.hp);
+            target.hp += restored;
+            st.total += restored;
+            st.hits++;
+            if (restored > 0) {
+              this.emit({ type: 'popup', target, value: '+' + restored, heal: true, offset: (wi % 3) * 10, life: .52 });
+            }
+            const fx = this.pickRandomHitFx(move.hitFx, st.lastFx);
+            if (fx) {
+              st.lastFx = fx;
+              this.emit({
+                type: 'hitEffect', target, effect: fx,
+                ox: Math.round((this.random() - .5) * 8),
+                oy: Math.round((this.random() - .5) * 6),
+                flip: this.random() < .5,
+                heavy: isLast,
+              });
+            }
+          }
+          if (move.sound && wi > 0) this.emit({ type: 'sound', name: move.sound });
+        },
+      });
+    });
+
+    const totalAt = t0 + (times[times.length - 1] + .24) * GAME_TIME_SCALE;
+    this.pendingEvents.push({
+      at: totalAt,
+      run: () => {
+        for (const st of states) {
+          if (st.hits >= 2 && st.total > 0 && st.target.hp > 0) {
+            this.emit({ type: 'popup', target: st.target, value: '+' + st.total, heal: true, total: true });
+          }
+        }
+      },
+    });
+  }
+
+  scheduleWaveAttack(hero, targets, move, magic) {
+    const times = move.waveTimes;
+    const weights = move.waveWeights ?? times.map(() => 1 / times.length);
+    const wSum = weights.reduce((s, w) => s + w, 0) || 1;
+    const normW = weights.map((w) => w / wSum);
+    const t0 = this.now;
+    const area = isAreaOrSoulMove(move);
+    const shakeStrength = move.folder === 'AoE' ? 3.5 : 1.6;
+    const states = targets.map((enemy) => ({
+      enemy, total: 0, hits: 0, finalized: false, lastFx: null,
+    }));
+
+    if (Array.isArray(move.shakes)) {
+      for (const [sec, strength] of move.shakes) {
+        this.pendingEvents.push({
+          at: t0 + sec * GAME_TIME_SCALE,
+          run: () => this.emit({ type: 'shake', strength, dirX: -1, heavy: strength >= 3, target: targets[0] }),
+        });
+      }
+    }
+
+    times.forEach((sec, wi) => {
+      const isLast = wi === times.length - 1;
+      const at = t0 + sec * GAME_TIME_SCALE;
+      this.pendingEvents.push({
+        at,
+        run: () => {
+          let weakness = false;
+          let anyCrit = false;
+          let anyHit = false;
+          for (const st of states) {
+            const { enemy } = st;
+            if (enemy.hp <= 0) continue;
+            anyHit = true;
+            const guarded = active(enemy, 'guard', this.combatTime);
+            const [tag, multiplier] = affinity(move, enemy);
+            const critChance = isLast ? .20 : .14;
+            const critical = this.random() < critChance;
+            const pierced = guarded && critical;
+            if (pierced) delete enemy.status.guard;
+            if (critical) anyCrit = true;
+            const blocked = guarded && !pierced;
+            const defense = magic ? enemy.res : enemy.def *
+              (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
+            const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
+            const damage = Math.max(1, Math.round(base * move.power * normW[wi] * (1 - defense) * multiplier *
+              (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
+              (critical ? 1.5 : 1) * (.93 + this.random() * .14)));
+            const popupTag = pierced ? 'PIERCE!'
+              : blocked ? 'GUARD'
+              : (critical && multiplier > 1) ? 'WEAK CRIT!'
+              : critical ? 'CRITICAL!'
+              : (wi === 0 ? tag : '');
+
+            enemy.hp = Math.max(0, enemy.hp - damage);
+            enemy.hitAt = this.now;
+            enemy.hitDir = -1;
+            enemy.hitHeavy = isLast || critical || multiplier > 1;
+            enemy.hitCrit = critical || multiplier > 1;
+            st.total += damage;
+            st.hits++;
+            this.emit({
+              type: 'popup', target: enemy, value: damage, tag: popupTag,
+              offset: (wi % 3) * 11, life: .50,
+            });
+
+            const fx = this.pickRandomHitFx(move.hitFx, st.lastFx);
+            if (fx) {
+              st.lastFx = fx;
+              this.emit({
+                type: 'hitEffect', target: enemy, effect: fx,
+                ox: Math.round((this.random() - .5) * 14),
+                oy: Math.round((this.random() - .5) * 10),
+                flip: this.random() < .5,
+                heavy: isLast,
+              });
+            }
+            if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
+            if (wi === 0 && move.status && enemy.hp) {
+              this.applyStatus(enemy, move.status, move.duration);
+              this.emit({ type: 'popup', target: enemy, value: 'BREAK!', delay: .18, offset: 14 });
+            }
+            if (multiplier > 1) {
+              weakness = true;
+              if (wi === 0 && enemy.boss && move.elements?.includes('Ice')) this.stats.bossIce++;
+            }
+            if (enemy.hp <= 0) {
+              enemy.koAt = this.now;
+              enemy.atb = 0;
+              enemy.cast = null;
+              this.loot += enemy.loot;
+              if (st.hits >= (area ? 2 : 1) && !st.finalized) {
+                st.finalized = true;
+                this.emit({ type: 'popup', target: enemy, value: st.total, total: true, delay: area ? .16 : 0 });
+              }
+            }
+          }
+          if (anyHit) {
+            const anyKo = states.some((st) => st.enemy.hp <= 0 && st.enemy.koAt === this.now);
+            if (isLast || anyCrit || anyKo) this.hitStop = anyKo ? .085 : anyCrit ? .07 : isLast ? .05 : .025;
+            if (!move.shakes?.length) {
+              this.emit({
+                type: 'shake',
+                strength: isLast ? shakeStrength : shakeStrength * .48,
+                dirX: -1,
+                heavy: isLast || anyKo,
+                crit: anyCrit,
+                weakness,
+                ko: anyKo,
+                target: states.find((st) => st.hits > 0)?.enemy ?? targets[0],
+              });
+            } else if (anyCrit || weakness || anyKo) {
+              this.emit({
+                type: 'impact',
+                crit: anyCrit,
+                weakness,
+                heavy: isLast || anyKo,
+                ko: anyKo,
+                target: states.find((st) => st.hits > 0)?.enemy ?? targets[0],
+              });
+            }
+            if (move.sound && wi > 0) this.emit({ type: 'sound', name: move.sound });
+            if (weakness && wi === 0) this.gain(hero, 19);
+            this.updateOutcome();
+            if (this.mode === 'battle') this.checkEnrage();
+          }
+        },
+      });
+    });
+
+    const totalAt = t0 + (times[times.length - 1] + (area ? .24 : 0)) * GAME_TIME_SCALE;
+    this.pendingEvents.push({
+      at: totalAt,
+      run: () => {
+        for (const st of states) {
+          if (!st.finalized && st.hits >= 2 && st.total > 0) {
+            st.finalized = true;
+            this.emit({ type: 'popup', target: st.enemy, value: st.total, total: true });
+          }
+        }
+      },
+    });
   }
 
   resolveHero(hero) {
@@ -356,6 +635,9 @@ export class Battle {
     hero.jumped = move.jump ?? false;
     this.stats.actions++;
     this.setBanner(move.name);
+    let resolvedAction = move;
+    let targets = [];
+    let impact;
     if (kind === 'guard') {
       this.applyStatus(hero, 'guard', move.duration ?? 24);
       this.emit({ type: 'popup', target: hero, value: 'GUARD', heal: true });
@@ -363,46 +645,103 @@ export class Battle {
     } else if (kind === 'heal' || kind === 'buff') {
       const allies = live(this.heroes);
       const single = move.target === 'self' ? hero : allies.find((ally) => ally.id === targetId) ?? weakest(allies);
-      const targets = move.target === 'party' ? allies : [single];
-      this.showEffect(hero, targets, move);
-      for (const target of targets) {
-        if (move.heal) this.heal(target, move.heal);
-        if (move.status) this.applyStatus(target, move.status, move.duration);
-        if (!move.heal) this.emit({ type: 'popup', target, value: move.name === 'Haste' ? 'HASTE' : 'AEGIS', heal: true });
-      }
+      targets = move.target === 'party' ? allies : single ? [single] : [];
+      if (targets.length) this.showEffect(hero, targets, move);
+      if (move.waveTimes?.length && move.heal) {
+        this.scheduleWaveHeal(hero, targets, move);
+      } else impact = (impactTargets) => {
+        for (const target of impactTargets) {
+          if (move.heal) this.heal(target, move.heal);
+          if (move.status) this.applyStatus(target, move.status, move.duration);
+          if (!move.heal) this.emit({ type: 'popup', target, value: move.name === 'Haste' ? 'HASTE' : 'AEGIS', heal: true });
+        }
+      };
     } else {
       const enemies = live(this.enemies);
       const target = enemies.find((enemy) => enemy.id === targetId) ??
         enemies.find((enemy) => enemy.id === this.targetId) ?? enemies[0];
-      const targets = move.target === 'allEnemies' ? enemies : [target];
-      this.showEffect(hero, targets, move);
-      let weakness = false;
-      for (const enemy of targets) {
-        const [tag, multiplier] = affinity(move, enemy);
-        const critical = !magic && this.random() < .09;
-        const defense = magic ? enemy.res : enemy.def *
-          (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
-        const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
-        const damage = Math.round(base * move.power * (1 - defense) * multiplier *
-          (active(enemy, 'guard', this.combatTime) ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
-          (critical ? 1.45 : 1) * (.94 + this.random() * .12));
-        this.hurt(enemy, damage, tag || (critical ? 'CRITICAL!' : ''), move.hits);
-        if (move.status && enemy.hp) {
-          this.applyStatus(enemy, move.status, move.duration);
-          this.emit({ type: 'popup', target: enemy, value: 'BREAK!', delay: .24, offset: 14 });
+      targets = move.target === 'allEnemies' ? enemies : target ? [target] : [];
+      const action = key === 'attack' ? { ...move, effect: basicAttackEffect(hero, move.effect) } : move;
+      resolvedAction = action;
+      if (targets.length) this.showEffect(hero, targets, action);
+      if (move.waveTimes?.length) {
+        this.scheduleWaveAttack(hero, targets, move, magic);
+      } else impact = (impactTargets) => {
+        if (!impactTargets.length) return;
+        let weakness = false;
+        let anyCrit = false;
+        for (const enemy of impactTargets) {
+          const guarded = active(enemy, 'guard', this.combatTime);
+          const [tag, multiplier] = affinity(move, enemy);
+          const critChance = move.cost ? .16 : magic ? .14 : .16;
+          const critical = this.random() < critChance;
+          const pierced = guarded && critical;
+          if (pierced) delete enemy.status.guard;
+          if (critical) anyCrit = true;
+          const blocked = guarded && !pierced;
+          const defense = magic ? enemy.res : enemy.def *
+            (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
+          const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
+          const damage = Math.round(base * move.power * (1 - defense) * multiplier *
+            (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
+            (critical ? 1.5 : 1) * (.94 + this.random() * .12));
+          const popupTag = pierced ? 'PIERCE!'
+            : blocked ? 'GUARD'
+            : (critical && multiplier > 1) ? 'WEAK CRIT!'
+            : critical ? 'CRITICAL!' : tag;
+          enemy.hitDir = -1;
+          enemy.hitHeavy = Boolean(move.cost || critical || multiplier > 1 || move.hits > 1);
+          enemy.hitCrit = critical || multiplier > 1;
+          this.hurt(enemy, damage, popupTag, move.hits);
+          if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
+          if (move.status && enemy.hp) {
+            this.applyStatus(enemy, move.status, move.duration);
+            this.emit({ type: 'popup', target: enemy, value: 'BREAK!', delay: .24, offset: 14 });
+          }
+          if (multiplier > 1) {
+            weakness = true;
+            if (enemy.boss && move.elements?.includes('Ice')) this.stats.bossIce++;
+          }
         }
-        if (multiplier > 1) {
-          weakness = true;
-          if (enemy.boss && move.elements.includes('Ice')) this.stats.bossIce++;
-        }
-      }
-      this.hitStop = .055;
-      this.emit({ type: 'shake', strength: move.cost ? 3 : 1 });
-      if (weakness) this.gain(hero, 19);
+        const anyKo = impactTargets.some((enemy) => enemy.hp <= 0 && enemy.koAt === this.now);
+        this.hitStop = anyKo ? .095 : anyCrit ? .085 : weakness ? .065 : .045;
+        this.emit({
+          type: 'shake',
+          strength: move.cost || anyCrit || anyKo ? 3.2 : weakness ? 2.1 : 1.35,
+          dirX: -1,
+          heavy: Boolean(move.cost || anyCrit || anyKo),
+          crit: anyCrit,
+          weakness,
+          ko: anyKo,
+          target: impactTargets[0],
+        });
+        if (weakness) this.gain(hero, 19);
+      };
     }
+    const delayed = impact && move.hitDelay > 0;
+    if (delayed) {
+      this.pendingEvents.push({
+        at: this.now + move.hitDelay * GAME_TIME_SCALE,
+        run: () => {
+          const livingTargets = live(targets);
+          if (!livingTargets.length && (kind === 'damage' || magic) && move.target !== 'allEnemies') {
+            const replacement = this.enemies.find((enemy) => enemy.hp > 0);
+            if (replacement) livingTargets.push(replacement);
+          }
+          impact(livingTargets);
+          this.updateOutcome();
+          if (this.mode === 'battle') this.checkEnrage();
+        },
+      });
+    } else {
+      impact?.(targets);
+    }
+    if (isAreaOrSoulMove(move)) this.startSpellFreeze(resolvedAction, move);
     if (!move.cost) this.gain(hero, kind === 'damage' || magic ? 28 : 25);
-    this.updateOutcome();
-    if (this.mode === 'battle') this.checkEnrage();
+    if (!delayed) {
+      this.updateOutcome();
+      if (this.mode === 'battle') this.checkEnrage();
+    }
   }
 
   checkEnrage() {
@@ -419,7 +758,8 @@ export class Battle {
 
   enemyCast(enemy, inferno = false) {
     const available = enemy.ai.filter((key) => enemy.charges[key] === undefined || enemy.charges[key] > 0);
-    const key = inferno ? 'Inferno Breath' : available.length ? available[enemy.turn++ % available.length] : null;
+    const ultKey = enemy.ultimate && ENEMY_MOVES[enemy.ultimate] ? enemy.ultimate : 'Inferno Breath';
+    const key = inferno ? ultKey : available.length ? available[enemy.turn++ % available.length] : null;
     enemy.atb = 0;
     if (!key) return;
     const move = ENEMY_MOVES[key];
@@ -436,6 +776,121 @@ export class Battle {
     }
   }
 
+  scheduleEnemyWaveAttack(enemy, targets, move, magic) {
+    const times = move.waveTimes;
+    const weights = move.waveWeights ?? times.map(() => 1 / times.length);
+    const wSum = weights.reduce((s, w) => s + w, 0) || 1;
+    const normW = weights.map((w) => w / wSum);
+    const t0 = this.now;
+    const states = targets.map((hero) => ({
+      hero, total: 0, hits: 0, finalized: false, lastFx: null,
+    }));
+
+    if (Array.isArray(move.shakes)) {
+      for (const [sec, strength] of move.shakes) {
+        this.pendingEvents.push({
+          at: t0 + sec * GAME_TIME_SCALE,
+          run: () => this.emit({ type: 'shake', strength, dirX: 1, heavy: strength >= 3, target: targets[0] }),
+        });
+      }
+    }
+
+    times.forEach((sec, wi) => {
+      const isLast = wi === times.length - 1;
+      const at = t0 + sec * GAME_TIME_SCALE;
+      this.pendingEvents.push({
+        at,
+        run: () => {
+          let anyCrit = false;
+          let anyHit = false;
+          for (const st of states) {
+            const { hero } = st;
+            if (hero.hp <= 0) continue;
+            anyHit = true;
+            const guarded = active(hero, 'guard', this.combatTime);
+            const critical = this.random() < (isLast ? .12 : .06);
+            const pierced = guarded && critical;
+            if (pierced) delete hero.status.guard;
+            if (critical) anyCrit = true;
+            const blocked = guarded && !pierced;
+            const armor = Math.min(1, (magic ? hero.res : hero.def) *
+              (active(hero, 'aegis', this.combatTime) ? 1.35 : 1) *
+              (!magic && active(hero, 'armorBreak', this.combatTime) ? .65 : 1));
+            const attack = active(enemy, 'powerBreak', this.combatTime) ? .65 : 1;
+            const row = !magic && hero.row === 'Back' ? .82 : 1;
+            const damage = Math.max(1, Math.round(move.power * normW[wi] * attack * (1 - armor) *
+              (blocked ? .42 : 1) * row * (critical ? 1.5 : 1) * (enemy.enraged ? 1.1 : 1) *
+              (.93 + this.random() * .14)));
+            this.stats.damage += Math.min(hero.hp, damage);
+            hero.hp = Math.max(0, hero.hp - damage);
+            hero.hitAt = this.now;
+            hero.hitDir = 1;
+            hero.hitHeavy = isLast || critical;
+            hero.hitCrit = critical;
+            st.total += damage;
+            st.hits++;
+            const popupTag = pierced ? 'PIERCE!' : blocked ? 'GUARD' : critical ? 'CRITICAL!' : '';
+            this.emit({
+              type: 'popup', target: hero, value: damage, tag: popupTag,
+              offset: (wi % 3) * 11, life: .50,
+            });
+            const fx = this.pickRandomHitFx(move.hitFx, st.lastFx);
+            if (fx) {
+              st.lastFx = fx;
+              this.emit({
+                type: 'hitEffect', target: hero, effect: fx,
+                ox: Math.round((this.random() - .5) * 12),
+                oy: Math.round((this.random() - .5) * 8),
+                flip: this.random() < .5,
+                heavy: isLast,
+              });
+            }
+            if (blocked) this.showEffect(enemy, [hero], { effect: 'guard-block', sound: 'block' });
+            if (wi === 0 && hero.hp && move.status) this.applyStatus(hero, move.status, move.duration);
+            if (wi === 0) this.gain(hero, 23);
+            if (hero.hp <= 0) {
+              hero.koAt = this.now;
+              hero.atb = 0;
+              this.cancelCast(hero);
+              if (st.hits >= 2 && !st.finalized) {
+                st.finalized = true;
+                this.emit({ type: 'popup', target: hero, value: st.total, total: true, delay: .16 });
+              }
+            }
+          }
+          if (anyHit) {
+            if (isLast || anyCrit) this.hitStop = anyCrit ? .085 : .055;
+            if (!move.shakes?.length) {
+              this.emit({
+                type: 'shake',
+                strength: isLast ? 4 : 2,
+                dirX: 1,
+                heavy: isLast || anyCrit,
+                crit: anyCrit,
+                target: states.find((st) => st.hits > 0)?.hero ?? targets[0],
+              });
+            }
+            if (move.sound && wi > 0) this.emit({ type: 'sound', name: move.sound });
+            this.updateOutcome();
+          }
+        },
+      });
+    });
+
+    const totalAt = t0 + (times[times.length - 1] + .24) * GAME_TIME_SCALE;
+    this.pendingEvents.push({
+      at: totalAt,
+      run: () => {
+        for (const st of states) {
+          if (st.hits >= 2 && !st.finalized) {
+            st.finalized = true;
+            this.emit({ type: 'popup', target: st.hero, value: st.total, total: true });
+          }
+        }
+      },
+    });
+  }
+
   resolveEnemy(enemy) {
     const { key, targetId } = enemy.cast;
     const move = ENEMY_MOVES[key];
@@ -443,6 +898,7 @@ export class Battle {
     const magic = kind === 'magic';
     enemy.cast = null;
     enemy.actAt = this.now;
+    enemy.actClip = move.clip ?? 'attack';
     const group = move.target === 'allEnemies' || move.party;
     this.setBanner(move.name ?? key, 1.1, group ? 'danger' : '');
     if (['guard', 'heal', 'buff'].includes(kind)) {
@@ -455,28 +911,52 @@ export class Battle {
         if (move.heal) this.heal(target, move.heal);
         if (move.status) this.applyStatus(target, move.status, move.duration);
       }
+      if (isEnemyAreaMove(move)) this.startSpellFreeze(move, move);
       return;
     }
     const allies = live(this.heroes);
     const target = allies.find((hero) => hero.id === targetId) ?? allies[0];
     const targets = group ? allies : [target];
     this.showEffect(enemy, targets, { ...move, party: group });
+    if (isEnemyAreaMove(move)) this.startSpellFreeze(move, move);
+    if (move.waveTimes?.length) {
+      this.scheduleEnemyWaveAttack(enemy, targets, move, magic);
+      return;
+    }
+    let anyCrit = false;
     for (const hero of targets) {
-      const guard = active(hero, 'guard', this.combatTime) ? .42 : 1;
+      const guarded = active(hero, 'guard', this.combatTime);
+      const critical = this.random() < .08;
+      const pierced = guarded && critical;
+      if (pierced) delete hero.status.guard;
+      if (critical) anyCrit = true;
+      const blocked = guarded && !pierced;
       const armor = Math.min(1, (magic ? hero.res : hero.def) *
         (active(hero, 'aegis', this.combatTime) ? 1.35 : 1) *
         (!magic && active(hero, 'armorBreak', this.combatTime) ? .65 : 1));
       const attack = active(enemy, 'powerBreak', this.combatTime) ? .65 : 1;
       const row = !magic && hero.row === 'Back' ? .82 : 1;
-      const damage = Math.round(move.power * attack * (1 - armor) * guard * row *
-        (enemy.enraged ? 1.1 : 1) * (.95 + this.random() * .10));
+      const damage = Math.round(move.power * attack * (1 - armor) * (blocked ? .42 : 1) * row *
+        (critical ? 1.5 : 1) * (enemy.enraged ? 1.1 : 1) * (.95 + this.random() * .10));
       this.stats.damage += Math.min(hero.hp, damage);
-      this.hurt(hero, damage, guard < 1 ? 'GUARD' : '', move.hits);
+      const popupTag = pierced ? 'PIERCE!' : blocked ? 'GUARD' : critical ? 'CRITICAL!' : '';
+      hero.hitDir = 1;
+      hero.hitHeavy = group || critical;
+      hero.hitCrit = critical;
+      this.hurt(hero, damage, popupTag, move.hits);
+      if (blocked) this.showEffect(enemy, [hero], { effect: 'guard-block', sound: 'block' });
       if (hero.hp && move.status) this.applyStatus(hero, move.status, move.duration);
       this.gain(hero, group ? 23 : 14);
     }
-    this.hitStop = group ? .1 : .035;
-    this.emit({ type: 'shake', strength: group ? 3 : 1 });
+    this.hitStop = group ? .1 : anyCrit ? .07 : .035;
+    this.emit({
+      type: 'shake',
+      strength: group || anyCrit ? 3.2 : 1.35,
+      dirX: 1,
+      heavy: group || anyCrit,
+      crit: anyCrit,
+      target: targets[0],
+    });
     this.updateOutcome();
   }
 
@@ -500,7 +980,8 @@ export class Battle {
 
   tick(dt) {
     if (this.paused) return;
-    this.now += dt;
+    const step = dt * GAME_TIME_SCALE;
+    this.now += step;
     if (this.mode === 'wave' && this.now >= this.nextWave) {
       if (this.round < ROUNDS.length) this.enterRound(this.round + 1);
       else {
@@ -510,12 +991,29 @@ export class Battle {
       return;
     }
     if (this.mode !== 'battle') return;
+    if (this.pendingEvents.length) {
+      const due = [];
+      const rest = [];
+      for (const item of this.pendingEvents) {
+        if (item.at <= this.now) due.push(item);
+        else rest.push(item);
+      }
+      if (due.length) {
+        this.pendingEvents = rest;
+        due.sort((a, b) => a.at - b.at);
+        for (const item of due) {
+          if (this.mode !== 'battle') break;
+          item.run();
+        }
+        if (this.mode !== 'battle') return;
+      }
+    }
     if (this.hitStop > 0) {
-      this.hitStop -= dt;
+      this.hitStop -= step;
       return;
     }
     if (this.cutIn) {
-      this.cutIn.remaining -= dt;
+      this.cutIn.remaining -= step;
       if (this.cutIn.remaining <= 0) {
         const hero = this.heroes.find((unit) => unit.id === this.cutIn.heroId);
         this.cutIn = null;
@@ -523,20 +1021,24 @@ export class Battle {
       }
       return;
     }
+    if (this.spellFreeze) {
+      if (this.now < this.spellFreeze.until) return;
+      this.spellFreeze = null;
+    }
 
-    this.combatTime += dt * this.speed;
+    this.combatTime += step * this.speed;
     for (const hero of live(this.heroes)) {
       if (active(hero, 'regen', this.combatTime) && this.combatTime >= hero.regenTick) {
         this.heal(hero, 185);
         hero.regenTick += 2;
       }
       if (hero.cast) {
-        hero.cast.remaining -= dt;
+        hero.cast.remaining -= step;
         if (hero.cast.remaining <= 0) this.resolveHero(hero);
-        if (this.cutIn || this.mode !== 'battle') return;
+        if (this.cutIn || this.spellFreeze || this.mode !== 'battle') return;
       } else {
         const haste = active(hero, 'haste', this.combatTime) ? 1.55 : 1;
-        hero.atb = Math.min(1, hero.atb + dt * this.speed * .19 * hero.rate * haste);
+        hero.atb = Math.min(1, hero.atb + step * this.speed * .19 * hero.rate * haste);
       }
     }
 
@@ -546,13 +1048,13 @@ export class Battle {
         enemy.regenTick += 2;
       }
       if (enemy.cast) {
-        enemy.cast.remaining -= dt;
+        enemy.cast.remaining -= step;
         if (enemy.cast.remaining <= 0) this.resolveEnemy(enemy);
-        if (this.mode !== 'battle') return;
+        if (this.spellFreeze || this.mode !== 'battle') return;
       } else if (enemy.breatheNext && this.now >= enemy.enrageUntil) {
         this.enemyCast(enemy, true);
       } else if (!enemy.breatheNext) {
-        enemy.atb = Math.min(1, enemy.atb + dt * this.speed * .135 * enemy.rate *
+        enemy.atb = Math.min(1, enemy.atb + step * this.speed * .135 * enemy.rate *
           (active(enemy, 'haste', this.combatTime) ? 1.55 : 1) * (enemy.enraged ? 1.22 : 1));
         if (enemy.atb >= 1) {
           this.enemyCast(enemy, enemy.enraged && enemy.turn % 3 === 2);
@@ -570,6 +1072,7 @@ export class Battle {
       mode: this.mode, round: this.round, speed: this.speed, paused: this.paused,
       auto: this.auto, heroes: this.heroes, enemies: this.enemies, activeId: this.activeId,
       targetId: this.targetId, allyId: this.allyId, banner: this.banner, cutIn: this.cutIn,
+      spellFreeze: this.spellFreeze,
       stats: this.stats, loot: this.loot, items: this.items, medals: rateMedals(this.stats),
     });
   }

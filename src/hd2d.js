@@ -1,8 +1,7 @@
-const STAGES = {
-  a: { braziers: [[0.208, 0.348], [0.782, 0.348]] },
-  b: { braziers: [[0.256, 0.324], [0.735, 0.324]] },
-  aw: { braziers: [[0.244, 0.444], [0.781, 0.470]] },
-  bw: { braziers: [[0.229, 0.381], [0.731, 0.415]] },
+const STAGE_KEYS = {
+  forest: 'woodlands',
+  bridge: 'citadel_bridge',
+  sanctum: 'citadel_sanctum',
 };
 
 const VS_SRC = `
@@ -18,17 +17,47 @@ const FS_SRC = `
 precision highp float;
 varying vec2 v_uv;
 
-uniform sampler2D u_rgb;
-uniform sampler2D u_depth;
+uniform sampler2D u_sky;
+uniform sampler2D u_far;
+uniform sampler2D u_mid;
+uniform sampler2D u_ground;
+uniform sampler2D u_norm;
+
 uniform vec2 u_res;
-uniform float u_wide;
 uniform float u_time;
 uniform float u_yaw;
 uniform float u_pitch;
-uniform float u_volcanic;
-uniform float u_torch;
+uniform float u_horizon;
+uniform float u_camZoom;
+uniform vec2 u_camPan;
+
+uniform float u_showSky;
+uniform float u_showFar;
+uniform float u_showMid;
+uniform float u_showGround;
+uniform float u_showLight;
+
 uniform vec2 u_b1;
 uniform vec2 u_b2;
+uniform float u_hasBraziers;
+uniform float u_torch;
+uniform float u_volcanic;
+uniform float u_dapple;
+uniform float u_puddle;
+
+uniform vec3 u_farHazeCol;
+uniform float u_farHazeStr;
+uniform vec3 u_mistCol;
+uniform float u_mistStr;
+uniform float u_seamAO;
+uniform vec3 u_rayCol;
+uniform float u_rayStr;
+uniform float u_rayAng;
+uniform vec3 u_keyCol;
+uniform vec2 u_keyDir;
+uniform float u_vigStr;
+uniform float u_dim;
+
 uniform vec4 u_fl0;
 uniform vec4 u_fc0;
 uniform vec4 u_fl1;
@@ -58,204 +87,321 @@ float fbm(vec2 p) {
   float a = 0.5;
   for (int i = 0; i < 3; i++) {
     v += a * noise(p);
-    p = p * 2.05 + vec2(13.1, 7.7);
+    p = p * 2.04 + vec2(13.1, 7.7);
     a *= 0.5;
   }
   return v;
 }
 
-vec3 sampleCrispPixel(vec2 uv) {
+vec4 sampleCrisp(sampler2D tex, vec2 uv) {
   vec2 snapped = (floor(uv * u_res) + 0.5) / u_res;
-  return texture2D(u_rgb, snapped).rgb;
+  return texture2D(tex, clamp(snapped, 0.001, 0.999));
 }
 
-vec3 sampleBokeh(vec2 uv, float radius) {
-  vec2 aspect = mix(vec2(1.0, 270.0 / 480.0), vec2(270.0 / 480.0, 1.0), u_wide);
-  vec2 r1 = aspect * radius * 0.48;
-  vec2 r2 = aspect * radius;
-  vec3 acc = vec3(0.0);
-  float wsum = 0.0;
-
-  vec3 c0 = texture2D(u_rgb, uv).rgb;
-  float w0 = 1.6 + dot(c0, vec3(0.3, 0.5, 0.2)) * 0.5;
-  acc += c0 * w0; wsum += w0;
-
-  vec3 s1 = texture2D(u_rgb, clamp(uv + vec2( r1.x,  0.0), 0.002, 0.998)).rgb;
-  vec3 s2 = texture2D(u_rgb, clamp(uv + vec2(-r1.x,  0.0), 0.002, 0.998)).rgb;
-  vec3 s3 = texture2D(u_rgb, clamp(uv + vec2( 0.0,  r1.y), 0.002, 0.998)).rgb;
-  vec3 s4 = texture2D(u_rgb, clamp(uv + vec2( 0.0, -r1.y), 0.002, 0.998)).rgb;
-  acc += (s1 + s2 + s3 + s4) * 1.15; wsum += 4.60;
-
-  vec2 dirs[8];
-  dirs[0] = vec2( 1.0,  0.0); dirs[1] = vec2(-1.0,  0.0);
-  dirs[2] = vec2( 0.0,  1.0); dirs[3] = vec2( 0.0, -1.0);
-  dirs[4] = vec2( 0.707,  0.707); dirs[5] = vec2(-0.707,  0.707);
-  dirs[6] = vec2( 0.707, -0.707); dirs[7] = vec2(-0.707, -0.707);
-  for (int i = 0; i < 8; i++) {
-    vec3 t = texture2D(u_rgb, clamp(uv + dirs[i] * r2, 0.002, 0.998)).rgb;
-    float k = 0.85 + pow(max(t.r, max(t.g, t.b)), 3.0) * 1.35;
-    acc += t * k;
-    wsum += k;
-  }
-  return acc / wsum;
+vec2 layerUV(vec2 base, float depth) {
+  float disp = depth - 0.58;
+  return clamp(base + vec2(u_yaw * disp, u_pitch * disp * 0.42), 0.001, 0.999);
 }
 
 vec3 floorPool(vec2 uv, vec4 lightPosRad, vec4 lightColPow, vec3 bumpN) {
   if (lightPosRad.z <= 0.001 || lightColPow.a <= 0.001) return vec3(0.0);
   vec2 delta = (uv - lightPosRad.xy) * vec2(1.0, 2.35);
   float dist = length(delta) / lightPosRad.z;
-  float atten = exp(-dist * dist * 2.15);
-  vec3 ldir = normalize(vec3(lightPosRad.xy - uv, 0.16));
-  float ndotl = 0.72 + 0.42 * max(0.0, dot(bumpN, ldir));
+  float atten = exp(-dist * dist * 2.1);
+  vec3 ldir = normalize(vec3(lightPosRad.xy - uv, 0.18));
+  float ndotl = 0.74 + 0.42 * max(0.0, dot(bumpN, ldir));
   return lightColPow.rgb * lightColPow.a * atten * ndotl;
 }
 
 void main() {
-  vec2 baseUV = vec2((v_uv.x - 0.5) * 0.94 + 0.5, v_uv.y * mix(0.97, 0.96, u_wide) + mix(0.012, 0.015, u_wide));
-  vec2 uv = baseUV;
-  float d = texture2D(u_depth, uv).r;
-  for (int i = 0; i < 4; i++) {
-    float disp = (d - 0.58);
-    uv = clamp(baseUV + vec2(u_yaw * disp, u_pitch * disp * 0.45), 0.002, 0.998);
-    d = texture2D(u_depth, uv).r;
+  vec2 camUV = (v_uv - 0.5) / max(0.5, u_camZoom) + 0.5 + u_camPan;
+  vec2 baseUV = clamp(vec2((camUV.x - 0.5) * 0.94 + 0.5, camUV.y * 0.96 + 0.015), 0.002, 0.998);
+  vec3 col = vec3(0.04, 0.05, 0.08);
+
+  // 1. SKY LAYER (depth 0.06, crisp pixel-art-fixer native grid — zero blur smear)
+  if (u_showSky > 0.5) {
+    vec2 suv = layerUV(baseUV, 0.06);
+    col = sampleCrisp(u_sky, suv).rgb;
   }
 
-  vec2 bMetric = mix(vec2(1.0, 1.777), vec2(1.777, 1.0), u_wide);
-  float dB1 = length((uv - u_b1) * bMetric);
-  float dB2 = length((uv - u_b2) * bMetric);
-  float flameHeat = exp(-dB1 * mix(30.0, 22.0, u_wide)) + exp(-dB2 * mix(30.0, 22.0, u_wide));
-  uv.x += sin(u_time * 15.0 + uv.y * 105.0) * 0.0020 * flameHeat;
-  uv.y -= abs(cos(u_time * 11.5 + uv.x * 84.0)) * 0.0016 * flameHeat;
-
-  float farBlur = smoothstep(0.45, 0.14, d);
-  float nearBlur = smoothstep(0.88, 0.99, d);
-  float blurAmt = max(farBlur * 0.86, nearBlur * mix(0.72, 0.58, u_wide));
-
-  vec3 crispCol = sampleCrispPixel(uv);
-  vec3 col = crispCol;
-  if (blurAmt > 0.02) {
-    vec3 bokehCol = sampleBokeh(uv, blurAmt * mix(0.0096, 0.0105, u_wide));
-    col = mix(crispCol, bokehCol, smoothstep(0.02, 0.28, blurAmt));
+  // 2. FAR HORIZON LAYER (depth 0.19, crisp silhouette + soft atmospheric haze)
+  if (u_showFar > 0.5) {
+    vec2 fuv = layerUV(baseUV, 0.19);
+    vec4 farS = sampleCrisp(u_far, fuv);
+    if (farS.a > 0.05) {
+      vec3 farC = farS.rgb;
+      if (u_showLight > 0.5) {
+        farC = mix(farC, u_farHazeCol, u_farHazeStr);
+      }
+      col = mix(col, farC, farS.a);
+    }
   }
 
-  float floorStart = mix(0.35, 0.49, u_wide);
-  float floorMask = smoothstep(floorStart, floorStart + 0.05, uv.y) * smoothstep(0.99, 0.88, uv.y);
-  float lum = dot(col, vec3(0.299, 0.587, 0.114));
-  float warmMask = clamp((col.r - col.b) * 1.9, 0.0, 1.0);
-  float puddleZone = smoothstep(floorStart + 0.03, floorStart + 0.09, uv.y) * smoothstep(floorStart + 0.27, floorStart + 0.17, uv.y);
-  if (puddleZone > 0.05 && warmMask > 0.25 && lum > 0.30) {
-    vec2 rUV = uv + vec2(sin(u_time * 4.8 + uv.y * 140.0) * 0.0014 * puddleZone, 0.0);
-    col = mix(col, texture2D(u_rgb, rUV).rgb, 0.45);
+  // Soft Octopath atmospheric depth mist separating far vista from midground architecture
+  if (u_showLight > 0.5 && u_mistStr > 0.005) {
+    float mistBand = exp(-pow((camUV.y - (u_horizon - 0.035)) / 0.15, 2.0));
+    float mistFlow = 0.84 + 0.16 * fbm(vec2(camUV.x * 3.8 + u_time * 0.045, camUV.y * 4.5));
+    col = mix(col, u_mistCol, clamp(mistBand * u_mistStr * mistFlow * 0.52, 0.0, 0.45));
   }
 
-  vec2 px = 1.0 / u_res;
-  float lumR = dot(texture2D(u_rgb, uv + vec2(px.x, 0.0)).rgb, vec3(0.3, 0.59, 0.11));
-  float lumD = dot(texture2D(u_rgb, uv + vec2(0.0, px.y)).rgb, vec3(0.3, 0.59, 0.11));
-  vec3 bumpN = normalize(vec3((lum - lumR) * 4.1, (lum - lumD) * 4.1, 1.0));
-
-  float fl1 = 0.87 + 0.13 * sin(u_time * 11.3 + 0.5) * cos(u_time * 5.9);
-  float fl2 = 0.87 + 0.13 * sin(u_time * 9.8 + 2.4) * cos(u_time * 6.8);
-  float haloFall = mix(7.2, 6.0, u_wide);
-  float coreFall = mix(22.0, 18.0, u_wide);
-  col += vec3(1.0, 0.52, 0.14) * exp(-dB1 * haloFall) * 0.26 * fl1 * u_torch
-       + vec3(1.0, 0.88, 0.54) * exp(-dB1 * coreFall) * 0.34 * fl1
-       + vec3(1.0, 0.52, 0.14) * exp(-dB2 * haloFall) * 0.26 * fl2 * u_torch
-       + vec3(1.0, 0.88, 0.54) * exp(-dB2 * coreFall) * 0.34 * fl2;
-
-  if (floorMask > 0.01) {
-    vec3 l1 = normalize(vec3(u_b1 - uv, 0.22));
-    vec3 l2 = normalize(vec3(u_b2 - uv, 0.22));
-    float spec1 = pow(max(0.0, dot(bumpN, l1)), 4.0) * exp(-dB1 * 3.2) * (fl1 - 0.80);
-    float spec2 = pow(max(0.0, dot(bumpN, l2)), 4.0) * exp(-dB2 * 3.2) * (fl2 - 0.80);
-    col += vec3(1.0, 0.62, 0.24) * (spec1 + spec2) * floorMask * 1.25 * u_torch;
-
-    vec3 dynLight = floorPool(uv, u_fl0, u_fc0, bumpN)
-                  + floorPool(uv, u_fl1, u_fc1, bumpN)
-                  + floorPool(uv, u_fl2, u_fc2, bumpN);
-    col += dynLight * floorMask * (0.65 + lum * 0.88);
+  // Volcanic chasm underglow behind midground breach
+  if (u_showLight > 0.5 && u_volcanic > 0.01 && baseUV.y < u_horizon + 0.04) {
+    float vp = 0.86 + 0.14 * sin(u_time * 2.8 + baseUV.x * 4.5);
+    float glowBand = exp(-pow((baseUV.y - (u_horizon - 0.12)) / 0.11, 2.0)) * exp(-pow((baseUV.x - 0.5) / 0.34, 2.0));
+    col += vec3(0.96, 0.30, 0.08) * glowBand * u_volcanic * vp * 0.28;
   }
 
-  float farHaze = smoothstep(0.46, 0.12, d) * smoothstep(0.04, 0.24, uv.y);
-  vec3 hazeCol = mix(vec3(0.14, 0.22, 0.42), vec3(0.42, 0.16, 0.12), u_volcanic * 0.65);
-  col = mix(col, hazeCol, farHaze * 0.15);
+  // 3. LIVE 120FPS MOB-RIGGED MIDGROUND + BEHIND-MID & MID PIXELFX
+  float fl1 = 0.88 + 0.12 * sin(u_time * 11.4 + 0.4) * cos(u_time * 5.7);
+  float fl2 = 0.88 + 0.12 * sin(u_time * 9.7 + 2.3) * cos(u_time * 6.5);
+  vec2 muv = layerUV(baseUV, 0.45);
+  vec2 bMetric = vec2(1.777, 1.0);
+  float dB1 = length((muv - u_b1) * bMetric);
+  float dB2 = length((muv - u_b2) * bMetric);
 
-  float cTop = mix(0.14, 0.14, u_wide);
-  float cBot = mix(0.39, 0.50, u_wide);
-  float chasmMask = smoothstep(0.50, 0.34, d) * smoothstep(cTop, cTop + 0.14, uv.y) * smoothstep(cBot, cBot - 0.12, uv.y);
-  if (chasmMask > 0.01) {
-    float m1 = fbm(vec2(uv.x * mix(4.0, 5.0, u_wide) + u_time * 0.022, uv.y * mix(7.0, 5.0, u_wide)));
-    float m2 = fbm(vec2(uv.x * mix(6.2, 7.5, u_wide) - u_time * 0.016, uv.y * mix(8.5, 6.5, u_wide) + 2.1));
-    float mistAmt = smoothstep(0.32, 0.78, m1 * 0.6 + m2 * 0.4) * chasmMask;
-    vec3 mistCol = mix(vec3(0.24, 0.38, 0.64), vec3(0.92, 0.30, 0.10), u_volcanic * 0.78);
-    col = mix(col, mistCol, mistAmt * (0.24 + u_volcanic * 0.18));
+  if (u_showMid > 0.5) {
+    vec4 midS = texture2D(u_mid, muv);
+    if (midS.a > 0.01) {
+      vec3 midC = midS.rgb;
+      if (u_showLight > 0.5 && u_hasBraziers > 0.5) {
+        // Warm subtle fire-bounce onto adjacent stone (capped to prevent white blowout on masonry!)
+        vec3 fireBounce = vec3(1.0, 0.46, 0.12) * (exp(-dB1 * 9.5) * fl1 + exp(-dB2 * 9.5) * fl2) * 0.14 * min(1.2, u_torch);
+        midC += fireBounce * (1.0 - midC * 0.55);
+      }
+      col = mix(col, midC, midS.a);
+    }
   }
 
-  if (u_volcanic > 0.01) {
-    float vPulse = 0.86 + 0.14 * sin(u_time * 2.8 + uv.x * 4.2);
-    float bandCenter = mix(0.25, 0.31, u_wide);
-    float bandWidth = mix(0.10, 0.12, u_wide);
-    float skyBand = exp(-pow((uv.y - bandCenter) / bandWidth, 2.0)) * smoothstep(cBot - 0.01, cBot - 0.12, uv.y);
-    float darkSkyOnly = smoothstep(0.52, 0.24, d);
-    col += vec3(0.94, 0.26, 0.07) * skyBand * darkSkyOnly * u_volcanic * vPulse * 0.36;
-    float rearFloor = floorMask * smoothstep(floorStart + 0.36, floorStart + 0.03, uv.y) * smoothstep(0.10, 0.50, lum);
-    col += vec3(0.72, 0.18, 0.05) * rearFloor * u_volcanic * vPulse * 0.18;
+  // 4. FLAT CRISP PIXEL BATTLE GROUND LAYER + NORMAL-MAPPED LIGHTING + HORIZON WALL AO
+  if (u_showGround > 0.5) {
+    float gt = clamp((camUV.y - u_horizon) / (1.0 - u_horizon), 0.0, 1.0);
+    float gDepth = 0.58 + gt * 0.30;
+    vec2 guv = layerUV(baseUV, gDepth);
+    vec4 grS = sampleCrisp(u_ground, guv);
+    if (grS.a > 0.5) {
+      vec3 gCol = grS.rgb;
+      if (u_showLight > 0.5) {
+        vec4 nSample = sampleCrisp(u_norm, guv);
+        vec3 bumpN = normalize(vec3((nSample.r - 0.5) * 2.4, (nSample.g - 0.5) * 2.4, 1.0));
+        float gloss = nSample.b;
+        float emissive = nSample.a;
+
+        vec3 kDir = normalize(vec3(u_keyDir, 0.55));
+        float kDiff = dot(bumpN, kDir);
+        gCol *= (0.94 + kDiff * 0.14);
+        gCol += u_keyCol * pow(max(0.0, kDiff), 3.0) * gloss * 0.16;
+
+        // Grounded wall-to-floor ambient occlusion along horizon seam (eliminates flat sticker cutout!)
+        if (u_seamAO > 0.01) {
+          float seamDist = max(0.0, camUV.y - u_horizon);
+          float wallAO = exp(-seamDist / 0.044);
+          float centerGap = 1.0 - 0.48 * exp(-pow((camUV.x - 0.50) / 0.13, 2.0));
+          float aoWeight = u_seamAO * (u_hasBraziers > 0.5 ? mix(1.0, centerGap, clamp(u_volcanic + 0.15, 0.0, 1.0)) : centerGap);
+          gCol *= (1.0 - wallAO * aoWeight);
+        }
+
+        if (u_dapple > 0.01) {
+          float canopy = fbm(vec2(guv.x * 7.2 + u_time * 0.08, guv.y * 10.5 - u_time * 0.05));
+          float patchMask = smoothstep(0.38, 0.72, canopy);
+          float centerBias = exp(-pow((guv.x - 0.50) / 0.42, 2.0));
+          float sunVal = mix(0.84, 1.13, patchMask * (0.55 + 0.45 * centerBias));
+          gCol *= mix(vec3(0.86, 0.94, 0.92), vec3(1.06, 1.02, 0.90), patchMask);
+          gCol *= mix(1.0, sunVal, u_dapple * 1.45);
+        }
+
+        if (u_hasBraziers > 0.5) {
+          vec2 gb1 = vec2(u_b1.x, u_horizon + 0.025);
+          vec2 gb2 = vec2(u_b2.x, u_horizon + 0.025);
+          float db1 = length((guv - gb1) * vec2(1.0, 2.2));
+          float db2 = length((guv - gb2) * vec2(1.0, 2.2));
+          vec3 l1 = normalize(vec3(gb1 - guv, 0.24));
+          vec3 l2 = normalize(vec3(gb2 - guv, 0.24));
+          float pool1 = exp(-db1 * 3.5) * (0.72 + 0.45 * max(0.0, dot(bumpN, l1))) * fl1;
+          float pool2 = exp(-db2 * 3.5) * (0.72 + 0.45 * max(0.0, dot(bumpN, l2))) * fl2;
+          gCol += vec3(1.0, 0.52, 0.15) * (pool1 + pool2) * 0.22 * min(1.25, u_torch);
+
+          if (u_puddle > 0.05 && gloss > 0.42) {
+            float rip = 0.5 + 0.5 * sin(u_time * 4.2 + guv.y * 135.0 + guv.x * 24.0);
+            float pMask = smoothstep(0.42, 0.78, gloss) * u_puddle;
+            vec3 refl = mix(vec3(0.30, 0.48, 0.80), vec3(1.0, 0.58, 0.20), clamp((pool1 + pool2) * 1.5, 0.0, 1.0));
+            gCol += refl * pMask * (0.14 + 0.12 * rip);
+          }
+        }
+
+        if (emissive > 0.02) {
+          float pulse = 0.80 + 0.24 * sin(u_time * 3.4 + guv.x * 16.0 - guv.y * 12.0);
+          gCol += vec3(1.0, 0.40, 0.07) * emissive * pulse * (0.58 + u_volcanic * 0.42);
+        }
+
+        vec3 dynLight = floorPool(guv, u_fl0, u_fc0, bumpN)
+                      + floorPool(guv, u_fl1, u_fc1, bumpN)
+                      + floorPool(guv, u_fl2, u_fc2, bumpN);
+        gCol += dynLight * (0.60 + gloss * 0.65);
+
+        // Soft highlight shoulder so glowing floor pools never bleach bright sunlit stones to flat white
+        vec3 over = max(vec3(0.0), gCol - vec3(0.84));
+        gCol = min(gCol, vec3(0.84)) + over / (vec3(1.0) + over * 2.2);
+      }
+      col = gCol;
+    }
   }
 
-  float rayX = (uv.x + u_yaw * 0.17) * mix(3.6, 4.5, u_wide) - uv.y * mix(2.0, 1.6, u_wide);
-  float ray = pow(0.5 + 0.5 * sin(rayX * 3.14159 + u_time * 0.20), 3.2) * smoothstep(cBot + 0.03, 0.07, uv.y) * smoothstep(0.02, 0.12, uv.y);
-  vec3 rayCol = mix(vec3(0.48, 0.72, 1.0), vec3(1.0, 0.56, 0.26), u_volcanic * 0.42);
-  col += rayCol * ray * 0.062;
+  // 5. VOLUMETRIC GOD-RAYS + OCTOPATH VIGNETTE
+  if (u_showLight > 0.5) {
+    float rayCoord = (baseUV.x + u_yaw * 0.22) * 4.4 - baseUV.y * u_rayAng;
+    float rayWave = pow(0.5 + 0.5 * sin(rayCoord * 3.14159 + u_time * 0.22), 3.0);
+    float rayMask = smoothstep(0.01, 0.14, baseUV.y) * smoothstep(0.84, 0.20, baseUV.y);
+    col += u_rayCol * rayWave * rayMask * u_rayStr;
 
-  vec2 vig = (v_uv - 0.5) * mix(vec2(1.22, 1.12), vec2(1.16, 1.14), u_wide);
-  float vigAmt = smoothstep(0.42, 0.92, dot(vig, vig));
-  col *= (1.0 - vigAmt * 0.24);
+    // Gentle bottom-edge theater depth vignette (keeps focus crisp on battle lane)
+    vec2 vig = (v_uv - 0.5) * vec2(1.16, 1.15);
+    float vigAmt = smoothstep(0.42, 0.96, dot(vig, vig));
+    float botDepth = smoothstep(0.84, 1.0, v_uv.y) * 0.18;
+    col *= (1.0 - clamp(vigAmt * u_vigStr + botDepth, 0.0, 0.62));
+  }
 
+  if (u_dim > 0.001) {
+    col = mix(col, col * vec3(0.46, 0.50, 0.64), clamp(u_dim, 0.0, 1.0) * 0.72);
+  }
   gl_FragColor = vec4(col, 1.0);
 }
 `;
 
+function sampleRigTrack(keys, u) {
+  if (!keys || !keys.length) return [0, 0, 0, 1, 1];
+  if (u <= keys[0][0]) return keys[0].slice(1);
+  const last = keys[keys.length - 1];
+  if (u >= last[0]) return last.slice(1);
+  for (let i = 0; i < keys.length - 1; i++) {
+    const a = keys[i];
+    const b = keys[i + 1];
+    if (u <= b[0]) {
+      const t = (u - a[0]) / Math.max(1e-5, b[0] - a[0]);
+      const s = t * t * (3 - 2 * t);
+      return [
+        a[1] + (b[1] - a[1]) * s,
+        a[2] + (b[2] - a[2]) * s,
+        a[3] + (b[3] - a[3]) * s,
+        a[4] + (b[4] - a[4]) * s,
+        a[5] + (b[5] - a[5]) * s,
+      ];
+    }
+  }
+  return last.slice(1);
+}
+
+function evalStageRig(rigDef, now, animate) {
+  const dur = rigDef.duration || 4.0;
+  const u = animate ? (((now % dur) + dur) % dur) / dur : 0;
+  const mats = {};
+  const solve = (key) => {
+    if (mats[key]) return mats[key];
+    const bone = rigDef.bones?.[key];
+    if (!bone) return [1, 0, 0, 1, 0, 0];
+    const [dx, dy, deg, sx, sy] = sampleRigTrack(rigDef.tracks?.[key], u);
+    const [px, py] = bone.pivot;
+    const rad = deg * Math.PI / 180;
+    const c = Math.cos(rad);
+    const s = Math.sin(rad);
+    const a = c * sx;
+    const b = s * sx;
+    const cc = -s * sy;
+    const d = c * sy;
+    const tx = px + dx - (a * px + cc * py);
+    const ty = py + dy - (b * px + d * py);
+    const local = [a, b, cc, d, tx, ty];
+    if (!bone.parent) return (mats[key] = local);
+    const P = solve(bone.parent);
+    return (mats[key] = [
+      P[0] * local[0] + P[2] * local[1],
+      P[1] * local[0] + P[3] * local[1],
+      P[0] * local[2] + P[2] * local[3],
+      P[1] * local[2] + P[3] * local[3],
+      P[0] * local[4] + P[2] * local[5] + P[4],
+      P[1] * local[4] + P[3] * local[5] + P[5],
+    ]);
+  };
+  for (const key of rigDef.layers ?? []) solve(key);
+  return mats;
+}
+
+function samplePixelFxFrame(sheet, now, phase = 0) {
+  const durSec = sheet.duration / 1000;
+  const elapsedMs = ((((now / durSec) + phase) % 1 + 1) % 1) * sheet.duration;
+  return sheet.frames.find((f) => elapsedMs < f.until) ?? sheet.frames[0];
+}
+
+function drawPixelFx(ctx, sheet, now, em, scale = 2, ox = 0, oy = 0) {
+  const frame = samplePixelFxFrame(sheet, now, em.phase ?? 0);
+  const [px, py] = sheet.pivot;
+  const s = (em.scale ?? 1) * scale;
+  ctx.save();
+  ctx.imageSmoothingEnabled = false;
+  if (em.alpha !== undefined) ctx.globalAlpha = em.alpha;
+  ctx.drawImage(
+    sheet.image, frame.x, frame.y, frame.w, frame.h,
+    Math.round((em.x * scale + ox) - px * s),
+    Math.round((em.y * scale + oy) - py * s),
+    Math.round(frame.w * s),
+    Math.round(frame.h * s),
+  );
+  ctx.restore();
+  return frame;
+}
+
+export function wavePulse(times, elapsed) {
+  let pulse = 0;
+  for (const at of times ?? []) {
+    const age = elapsed - at;
+    if (age >= 0 && age < .14) pulse = Math.max(pulse, (1 - age / .14) ** 2);
+  }
+  return pulse;
+}
+
 export class Hd2dStage {
-  constructor(bgCanvas, fgCanvas, assets) {
+  constructor(bgCanvas, fgCanvas, stages, frameCanvas = null, stageFx = null) {
     this.bgCanvas = bgCanvas;
+    this.frameCanvas = frameCanvas;
     this.fgCanvas = fgCanvas;
-    this.assets = assets;
-    this.wide = false;
+    this.stages = stages;
+    this.stageFx = stageFx ?? {};
+    this.wide = true;
+    this.frctx = frameCanvas ? frameCanvas.getContext('2d') : null;
     this.fctx = fgCanvas ? fgCanvas.getContext('2d') : null;
     this.gl = bgCanvas ? bgCanvas.getContext('webgl', { antialias: true, alpha: false }) : null;
     this.fallbackCtx = !this.gl && bgCanvas ? bgCanvas.getContext('2d') : null;
     this.prog = null;
     this.textures = {};
+    this.midTex = null;
+    this.midCanvas = document.createElement('canvas');
+    this.midCanvas.width = 960;
+    this.midCanvas.height = 540;
+    this.mctx = this.midCanvas.getContext('2d');
+    this.mctx.imageSmoothingEnabled = false;
     this.volcanic = 0;
     this.torch = 1;
     this.yaw = 0;
-    this.particles = Array.from({ length: 44 }, (_, i) => ({
-      x: (i * 113.7) % 960,
-      y: (i * 137.7) % 960,
-      z: i < 12 ? 1.85 + (i % 5) * 0.42 : 0.45 + (i % 7) * 0.16,
-      vy: 14 + (i % 9) * 4.5,
-      vx: -9 + (i % 7) * 3.0,
-      phase: i * 1.37,
-    }));
-    if (this.gl && assets) this.initGL(assets);
+    this.pitch = 0;
+    this.horizonY = 140;
+    this.layers = { sky: true, far: true, mid: true, rigMotion: true, ground: true, lighting: true, frame: true, effects: true };
+    if (this.gl && stages) this.initGL(stages);
   }
 
-  setLayout(isWide) {
-    const next = Boolean(isWide);
-    if (this.wide === next) return;
-    this.wide = next;
-    const w = next ? 960 : 540;
-    const h = next ? 540 : 960;
-    if (this.bgCanvas) {
-      this.bgCanvas.width = w;
-      this.bgCanvas.height = h;
-    }
-    if (this.fgCanvas) {
-      this.fgCanvas.width = w;
-      this.fgCanvas.height = h;
+  setLayerMask(partial) {
+    Object.assign(this.layers, partial);
+  }
+
+  setLayout() {
+    this.wide = true;
+    for (const c of [this.bgCanvas, this.frameCanvas, this.fgCanvas]) {
+      if (c) {
+        c.width = 960;
+        c.height = 540;
+      }
     }
   }
 
-  initGL(assets) {
+  initGL(stages) {
     const gl = this.gl;
     const compile = (type, src) => {
       const sh = gl.createShader(type);
@@ -279,83 +425,298 @@ export class Hd2dStage {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(prog);
+
     const names = [
-      'u_rgb', 'u_depth', 'u_res', 'u_wide', 'u_time', 'u_yaw', 'u_pitch',
-      'u_volcanic', 'u_torch', 'u_b1', 'u_b2',
+      'u_sky', 'u_far', 'u_mid', 'u_ground', 'u_norm',
+      'u_res', 'u_time', 'u_yaw', 'u_pitch', 'u_horizon', 'u_camZoom', 'u_camPan',
+      'u_showSky', 'u_showFar', 'u_showMid', 'u_showGround', 'u_showLight',
+      'u_b1', 'u_b2', 'u_hasBraziers', 'u_torch', 'u_volcanic', 'u_dapple', 'u_puddle',
+      'u_farHazeCol', 'u_farHazeStr', 'u_mistCol', 'u_mistStr', 'u_seamAO',
+      'u_rayCol', 'u_rayStr', 'u_rayAng', 'u_keyCol', 'u_keyDir', 'u_vigStr', 'u_dim',
       'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
     ];
     this.prog = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
-    const makeTex = (img) => {
+
+    const makeTex = (img, nearest = false) => {
       const tex = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D, tex);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, nearest ? gl.NEAREST : gl.LINEAR);
+      if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
       return tex;
     };
-    for (const id of ['a', 'b', 'aw', 'bw']) {
-      if (assets[id]?.rgb && assets[id]?.depth) {
-        this.textures[id] = { rgb: makeTex(assets[id].rgb), depth: makeTex(assets[id].depth) };
+
+    for (const [id, st] of Object.entries(stages)) {
+      if (st?.sky && st?.bg_far && st?.ground && st?.ground_normal) {
+        this.textures[id] = {
+          sky: makeTex(st.sky, true),
+          far: makeTex(st.bg_far, true),
+          ground: makeTex(st.ground, true),
+          norm: makeTex(st.ground_normal, true),
+        };
       }
     }
+    this.midTex = makeTex(this.midCanvas, true);
+  }
+
+  resolveStageId(stage) {
+    return STAGE_KEYS[stage] ?? 'citadel_bridge';
   }
 
   spriteShift(y) {
-    if (this.wide) {
-      const t = Math.max(0, Math.min(1, (y / 270 - 0.50) / 0.42));
-      const depth = 0.58 + t * 0.30;
-      return -this.yaw * (depth - 0.58) * 480 / 0.94;
-    }
-    const t = Math.max(0, Math.min(1, (y / 480 - 0.371) / 0.512));
+    const hy = this.horizonY / 270;
+    const t = Math.max(0, Math.min(1, (y / 270 - hy) / (1 - hy)));
     const depth = 0.58 + t * 0.30;
-    return -this.yaw * (depth - 0.58) * 270 / 0.94;
+    return -this.yaw * (depth - 0.58) * 480 / 0.94;
   }
 
   screenToStageUV(x, y) {
-    const rw = this.wide ? 480 : 270;
-    const rh = this.wide ? 270 : 480;
-    const nx = x / rw;
-    const ny = y / rh;
+    const nx = x / 480;
+    const ny = y / 270;
     return [
       (nx - 0.5) * 0.94 + 0.5,
-      ny * (this.wide ? 0.96 : 0.97) + (this.wide ? 0.015 : 0.012),
+      ny * 0.96 + 0.015,
     ];
   }
 
-  draw(battle, reduceMotion, floorLights = []) {
-    const now = battle.now;
+  applyCamTransform(ctx, w, h, cam) {
+    const zoom = cam?.zoom ?? 1;
+    const panX = cam?.panX ?? 0;
+    const panY = cam?.panY ?? 0;
+    if (zoom === 1 && panX === 0 && panY === 0) return;
+    const sx = w / 480;
+    const sy = h / 270;
+    ctx.translate(w * 0.5, h * 0.5);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-w * 0.5 - panX * sx, -h * 0.5 - panY * sy);
+  }
+
+  drawGroundEffects(sctx, battle, reduceMotion, cam = null) {
+    if (!sctx || !this.layers.effects || !this.layers.ground) return;
+    const stageId = this.resolveStageId(battle.stage);
+    const rig = this.stages?.[stageId]?.rig;
+    if (!rig?.pixelfx?.length) return;
+    // Sync to real-time 1.0x wall-clock speed (battle.now runs at GAME_TIME_SCALE = 0.5)
+    const realNow = reduceMotion ? 0 : battle.now * 2;
+    const sc = sctx.canvas.width / 480;
+    sctx.save();
+    this.applyCamTransform(sctx, sctx.canvas.width, sctx.canvas.height, cam);
+    for (const em of rig.pixelfx) {
+      if (em.layer !== 'ground') continue;
+      const sh = this.stageFx[em.effect];
+      if (!sh) continue;
+      const gx = this.spriteShift(em.y) * sc;
+      drawPixelFx(sctx, sh, realNow, em, sc, gx, 0);
+    }
+    sctx.restore();
+  }
+
+  paintAmbientMotes(fctx, stageId, realNow, reduceMotion, cam) {
+    if (!this.layers.effects || !this.layers.lighting) return;
+    const fw = this.fgCanvas.width;
+    const fh = this.fgCanvas.height;
+    const isForest = stageId === 'woodlands';
+    const isSanctum = stageId === 'citadel_sanctum';
+    const count = isForest ? 24 : isSanctum ? 26 : 16;
+    fctx.save();
+    this.applyCamTransform(fctx, fw, fh, cam);
+    fctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < count; i++) {
+      const s1 = Math.sin(i * 12.9898 + 4.1414) * 43758.5453;
+      const r1 = s1 - Math.floor(s1);
+      const s2 = Math.sin(i * 78.233 + 1.717) * 24634.6345;
+      const r2 = s2 - Math.floor(s2);
+      const s3 = Math.sin(i * 39.425 + 8.31) * 19283.42;
+      const r3 = s3 - Math.floor(s3);
+      const t = reduceMotion ? 0 : realNow;
+
+      let wx;
+      let wy;
+      let rad;
+      let rgb;
+      let alpha;
+
+      if (isForest) {
+        // Silky 120fps sunlit golden-mint dust motes & delicate fireflies (replaces blocky leaf blobs!)
+        wx = ((r1 * 480 + t * (4.5 + r3 * 6.5) + Math.sin(t * (0.7 + r2) + i * 2.1) * 10) % 500 + 500) % 500 - 10;
+        wy = 18 + r2 * 224 + Math.cos(t * (0.85 + r3 * 0.6) + i * 1.7) * 7;
+        const twinkle = 0.45 + 0.55 * Math.sin(t * (1.8 + r3 * 1.9) + i * 3.3);
+        const warm = i % 3 !== 0;
+        rgb = warm ? '255, 240, 168' : '192, 248, 174';
+        rad = (warm ? 4.5 : 6.2) + r3 * 3.5;
+        alpha = (warm ? 0.24 : 0.20) * twinkle;
+      } else if (isSanctum) {
+        // Rising volcanic ember sparks drifting smoothly at 120fps
+        const span = 270;
+        const speed = 14 + r3 * 22;
+        wy = span - (((r2 * span + t * speed) % span) + span) % span;
+        wx = 20 + r1 * 440 + Math.sin(t * (1.4 + r3 * 1.1) + i * 2.4) * (8 + r3 * 10);
+        const fade = Math.sin(Math.max(0, Math.min(1, wy / span)) * Math.PI);
+        const ember = i % 4 === 0;
+        rgb = ember ? '255, 214, 128' : '255, 118, 42';
+        rad = (ember ? 3.8 : 5.2) + r3 * 2.8;
+        alpha = (0.28 + 0.14 * r3) * fade;
+      } else {
+        // Cool moonlit atmospheric mist-motes + faint brazier sparks on Citadel Bridge
+        const nearBrazier = i < 6;
+        if (nearBrazier) {
+          const bx = i < 3 ? 140 : 338;
+          const life = ((r2 + t * (0.28 + r3 * 0.22)) % 1 + 1) % 1;
+          wx = bx + (r1 - 0.5) * 26 + Math.sin(t * 2.2 + i * 3.1) * 6;
+          wy = 74 - life * 58;
+          rgb = '255, 172, 82';
+          rad = 4.2 + (1 - life) * 2.4;
+          alpha = 0.34 * Math.sin(life * Math.PI);
+        } else {
+          wx = ((r1 * 480 + t * (3.2 + r3 * 4.5)) % 500 + 500) % 500 - 10;
+          wy = 22 + r2 * 210 + Math.sin(t * 0.65 + i * 1.9) * 5;
+          const twinkle = 0.4 + 0.6 * Math.sin(t * (1.2 + r3) + i * 2.7);
+          rgb = '178, 212, 255';
+          rad = 4.5 + r3 * 3.0;
+          alpha = 0.15 * twinkle;
+        }
+      }
+
+      const sx = (wx - this.yaw * 52) * 2;
+      const sy = wy * 2;
+      const g = fctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 2);
+      g.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 1.15).toFixed(3)})`);
+      g.addColorStop(0.28, `rgba(${rgb}, ${(alpha * 0.78).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${rgb}, 0)`);
+      fctx.fillStyle = g;
+      fctx.fillRect(sx - rad * 2, sy - rad * 2, rad * 4, rad * 4);
+    }
+    fctx.restore();
+  }
+
+  draw(battle, reduceMotion, floorLights = [], bgDim = 0, cam = null) {
+    // Sync to real-time 1.0x speed (battle.now advances at GAME_TIME_SCALE = 0.5)
+    const realNow = reduceMotion ? 0 : battle.now * 2;
     const round = battle.round || 1;
-    const baseId = battle.stage === 'sanctum' ? 'b' : 'a';
-    const stageId = this.wide && this.textures[baseId + 'w'] ? baseId + 'w' : baseId;
+    const stageId = this.resolveStageId(battle.stage);
+    const st = this.stages?.[stageId];
+    const manifest = st?.manifest;
+    const rig = st?.rig;
+    const L = manifest?.lighting;
+    if (!st || !L) return;
+
+    this.horizonY = manifest.horizonY ?? 140;
+    const isForest = stageId === 'woodlands';
+    const isSanctum = stageId === 'citadel_sanctum';
     const enraged = battle.enemies?.some((e) => e.enraged && e.hp > 0);
-    const targetVolc = baseId === 'b' ? (enraged ? 1.0 : 0.76) : round === 2 ? 0.22 : 0.0;
-    const targetTorch = baseId === 'b' ? (enraged ? 1.55 : 1.36) : round === 2 ? 1.16 : 1.0;
+    const targetVolc = isForest ? 0.0 : isSanctum ? (enraged ? 1.15 : L.volcanicBase) : round === 2 ? 0.18 : L.volcanicBase;
+    const targetTorch = isForest ? 0.0 : isSanctum ? (enraged ? 1.35 : Math.min(1.18, L.torchBase)) : round === 2 ? 1.12 : L.torchBase;
     this.volcanic += (targetVolc - this.volcanic) * 0.08;
     this.torch += (targetTorch - this.torch) * 0.08;
-    this.yaw = reduceMotion ? 0 : Math.sin(now * 0.46) * (this.wide ? 0.015 : 0.018);
-    const pitch = reduceMotion ? 0 : Math.cos(now * 0.34) * (this.wide ? 0.005 : 0.006);
+    const camZoom = cam?.zoom ?? 1;
+    const camPanX = cam?.panX ?? 0;
+    const camPanY = cam?.panY ?? 0;
+    // Tie 2.5D parallax gently to camera pan so panning creates authentic Octopath diorama depth!
+    this.yaw = reduceMotion ? 0 : Math.sin(realNow * 0.34) * 0.011 + (camPanX / 480) * 0.22;
+    this.pitch = reduceMotion ? 0 : Math.cos(realNow * 0.26) * 0.003 + (camPanY / 270) * 0.12;
 
-    if (this.gl && this.prog && this.textures[stageId]) {
+    const animateRig = !reduceMotion && this.layers.rigMotion;
+    const bloomQueue = [];
+
+    // 0. Render 120fps Mob-Style Midground Rig + behind_mid & mid PixelFX onto 960x540 crisp midCanvas
+    const mctx = this.mctx;
+    mctx.setTransform(1, 0, 0, 1, 0, 0);
+    mctx.clearRect(0, 0, 960, 540);
+
+    if (this.layers.effects && rig?.pixelfx) {
+      for (const em of rig.pixelfx) {
+        if (em.layer !== 'behind_mid') continue;
+        const sh = this.stageFx[em.effect];
+        if (!sh) continue;
+        const fr = drawPixelFx(mctx, sh, realNow, em, 2);
+        if (em.bloom) bloomQueue.push({ sheet: sh, frame: fr, em, depth: 0.45 });
+      }
+    }
+    if (this.layers.mid) {
+      if (rig?.midRig && st.parts) {
+        const mats = evalStageRig(rig.midRig, realNow, animateRig);
+        mctx.imageSmoothingEnabled = false;
+        for (const key of rig.midRig.layers) {
+          const img = st.parts[key];
+          if (!img) continue;
+          const m = mats[key];
+          mctx.save();
+          mctx.setTransform(m[0] * 2, m[1] * 2, m[2] * 2, m[3] * 2, m[4] * 2, m[5] * 2);
+          mctx.drawImage(img, 0, 0);
+          mctx.restore();
+        }
+      } else if (st.bg_mid) {
+        mctx.drawImage(st.bg_mid, 0, 0, 960, 540);
+      }
+    }
+    if (this.layers.effects && rig?.pixelfx) {
+      for (const em of rig.pixelfx) {
+        if (em.layer !== 'mid') continue;
+        const sh = this.stageFx[em.effect];
+        if (!sh) continue;
+        const fr = drawPixelFx(mctx, sh, realNow, em, 2);
+        if (em.bloom) bloomQueue.push({ sheet: sh, frame: fr, em, depth: 0.45 });
+      }
+    }
+
+    const hasBraziers = Array.isArray(L.braziers) && L.braziers.length >= 2;
+    const horizonUV = this.horizonY / 270;
+
+    if (this.gl && this.prog && this.textures[stageId] && this.midTex) {
       const gl = this.gl;
-      const st = STAGES[stageId];
+      const tex = this.textures[stageId];
       gl.viewport(0, 0, this.bgCanvas.width, this.bgCanvas.height);
-      gl.activeTexture(gl.TEXTURE0);
-      gl.bindTexture(gl.TEXTURE_2D, this.textures[stageId].rgb);
-      gl.uniform1i(this.prog.u_rgb, 0);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.bindTexture(gl.TEXTURE_2D, this.textures[stageId].depth);
-      gl.uniform1i(this.prog.u_depth, 1);
-      gl.uniform2f(this.prog.u_res, this.wide ? 480 : 270, this.wide ? 270 : 480);
-      gl.uniform1f(this.prog.u_wide, this.wide ? 1 : 0);
-      gl.uniform1f(this.prog.u_time, reduceMotion ? 0 : now);
+
+      gl.bindTexture(gl.TEXTURE_2D, this.midTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.midCanvas);
+
+      const bind = (unit, t, u) => {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.uniform1i(u, unit);
+      };
+      bind(0, tex.sky, this.prog.u_sky);
+      bind(1, tex.far, this.prog.u_far);
+      bind(2, this.midTex, this.prog.u_mid);
+      bind(3, tex.ground, this.prog.u_ground);
+      bind(4, tex.norm, this.prog.u_norm);
+
+      gl.uniform2f(this.prog.u_res, 480, 270);
+      gl.uniform1f(this.prog.u_time, realNow);
       gl.uniform1f(this.prog.u_yaw, this.yaw);
-      gl.uniform1f(this.prog.u_pitch, pitch);
-      gl.uniform1f(this.prog.u_volcanic, this.volcanic);
+      gl.uniform1f(this.prog.u_pitch, this.pitch);
+      gl.uniform1f(this.prog.u_horizon, horizonUV);
+      gl.uniform1f(this.prog.u_camZoom, camZoom);
+      gl.uniform2f(this.prog.u_camPan, camPanX / 480, camPanY / 270);
+
+      gl.uniform1f(this.prog.u_showSky, this.layers.sky ? 1 : 0);
+      gl.uniform1f(this.prog.u_showFar, this.layers.far ? 1 : 0);
+      gl.uniform1f(this.prog.u_showMid, (this.layers.mid || this.layers.effects) ? 1 : 0);
+      gl.uniform1f(this.prog.u_showGround, this.layers.ground ? 1 : 0);
+      gl.uniform1f(this.prog.u_showLight, this.layers.lighting ? 1 : 0);
+
+      gl.uniform1f(this.prog.u_hasBraziers, hasBraziers ? 1 : 0);
+      gl.uniform2fv(this.prog.u_b1, hasBraziers ? L.braziers[0] : [0, 0]);
+      gl.uniform2fv(this.prog.u_b2, hasBraziers ? L.braziers[1] : [0, 0]);
       gl.uniform1f(this.prog.u_torch, this.torch);
-      gl.uniform2fv(this.prog.u_b1, st.braziers[0]);
-      gl.uniform2fv(this.prog.u_b2, st.braziers[1]);
+      gl.uniform1f(this.prog.u_volcanic, this.volcanic);
+      gl.uniform1f(this.prog.u_dapple, L.dappledCanopy ?? 0);
+      gl.uniform1f(this.prog.u_puddle, L.puddleStrength ?? 0);
+
+      gl.uniform3fv(this.prog.u_farHazeCol, L.farHazeColor);
+      gl.uniform1f(this.prog.u_farHazeStr, L.farHazeStrength);
+      gl.uniform3fv(this.prog.u_mistCol, L.mistColor ?? L.farHazeColor);
+      gl.uniform1f(this.prog.u_mistStr, L.mistStrength ?? 0.14);
+      gl.uniform1f(this.prog.u_seamAO, isForest ? 0.30 : isSanctum ? 0.46 : 0.44);
+      gl.uniform3fv(this.prog.u_rayCol, L.godRayColor);
+      gl.uniform1f(this.prog.u_rayStr, L.godRayStrength);
+      gl.uniform1f(this.prog.u_rayAng, L.godRayAngle);
+      gl.uniform3fv(this.prog.u_keyCol, L.keyColor);
+      gl.uniform2fv(this.prog.u_keyDir, L.keyDir);
+      gl.uniform1f(this.prog.u_vigStr, L.vignetteStrength);
+      gl.uniform1f(this.prog.u_dim, bgDim);
 
       const flKeys = [
         [this.prog.u_fl0, this.prog.u_fc0],
@@ -363,55 +724,276 @@ export class Hd2dStage {
         [this.prog.u_fl2, this.prog.u_fc2],
       ];
       for (let i = 0; i < 3; i++) {
-        const L = floorLights[i];
-        if (L) {
-          const [ux, uy] = this.screenToStageUV(L.x, L.y);
-          gl.uniform4f(flKeys[i][0], ux, uy, L.radius, 0);
-          gl.uniform4f(flKeys[i][1], L.r, L.g, L.b, L.power);
+        const fl = floorLights[i];
+        if (fl) {
+          const [ux, uy] = this.screenToStageUV(fl.x, fl.y);
+          gl.uniform4f(flKeys[i][0], ux, uy, fl.radius, 0);
+          gl.uniform4f(flKeys[i][1], fl.r, fl.g, fl.b, fl.power);
         } else {
           gl.uniform4f(flKeys[i][0], 0, 0, 0, 0);
           gl.uniform4f(flKeys[i][1], 0, 0, 0, 0);
         }
       }
       gl.drawArrays(gl.TRIANGLES, 0, 6);
-    } else if (this.fallbackCtx && this.assets?.[stageId]?.rgb) {
-      this.fallbackCtx.imageSmoothingEnabled = false;
-      this.fallbackCtx.drawImage(this.assets[stageId].rgb, 0, 0, this.bgCanvas.width, this.bgCanvas.height);
+    } else if (this.fallbackCtx) {
+      const fctx2 = this.fallbackCtx;
+      const bw = this.bgCanvas.width;
+      const bh = this.bgCanvas.height;
+      fctx2.save();
+      fctx2.setTransform(1, 0, 0, 1, 0, 0);
+      fctx2.clearRect(0, 0, bw, bh);
+      this.applyCamTransform(fctx2, bw, bh, cam);
+      fctx2.imageSmoothingEnabled = false;
+      if (this.layers.sky && st.sky) fctx2.drawImage(st.sky, 0, 0, bw, bh);
+      if (this.layers.far && st.bg_far) fctx2.drawImage(st.bg_far, 0, 0, bw, bh);
+      if (this.layers.mid) fctx2.drawImage(this.midCanvas, 0, 0, bw, bh);
+      if (this.layers.ground && st.ground) fctx2.drawImage(st.ground, 0, 0, bw, bh);
+      fctx2.restore();
     }
 
+    // Crisp Foreground PixelFX + Zero-Blur Corner Framing (`#hd2d-frame`), unified with camera
+    if (this.frctx && this.frameCanvas) {
+      const fr = this.frctx;
+      const fw = this.frameCanvas.width;
+      const fh = this.frameCanvas.height;
+      fr.setTransform(1, 0, 0, 1, 0, 0);
+      fr.clearRect(0, 0, fw, fh);
+      fr.save();
+      this.applyCamTransform(fr, fw, fh, cam);
+
+      if (this.layers.effects && rig?.pixelfx) {
+        for (const em of rig.pixelfx) {
+          if (em.layer !== 'fg') continue;
+          // Replace chunky 12fps woodlands confetti-leaves & sanctum fg sheet with crisp 120fps motes below
+          if (em.effect === 'stage-woodlands-ambient' || em.effect === 'stage-sanctum-embers') continue;
+          const sh = this.stageFx[em.effect];
+          if (!sh) continue;
+          const frame = drawPixelFx(fr, sh, realNow, em, 2, -this.yaw * 95, 0);
+          if (em.bloom) bloomQueue.push({ sheet: sh, frame, em, depth: 0.72 });
+        }
+      }
+
+      // Crisp corner framing ONLY for Woodlands organic foliage boughs (zero live blur; skip muddy corner blobs on Bridge/Sanctum)
+      if (this.layers.frame && isForest && rig?.fgRig && st.parts) {
+        const fx = -this.yaw * (0.96 - 0.58) * fw / 0.94;
+        const fy = -this.pitch * (0.96 - 0.58) * fh * 0.42;
+        fr.save();
+        fr.imageSmoothingEnabled = false;
+        fr.globalAlpha = 0.88;
+        const mats = evalStageRig(rig.fgRig, realNow, animateRig);
+        for (const key of rig.fgRig.layers) {
+          const img = st.parts[key];
+          if (!img) continue;
+          const m = mats[key];
+          fr.save();
+          fr.transform(m[0] * 2, m[1] * 2, m[2] * 2, m[3] * 2, m[4] * 2 + fx, m[5] * 2 + fy);
+          fr.drawImage(img, 0, 0);
+          fr.restore();
+        }
+        fr.restore();
+      }
+      fr.restore();
+    }
+
+    // Dedicated Zero-Blur Additive HD-2D Glows + 120fps Atmospheric Motes (`#hd2d-fg`)
     if (this.fctx) {
       const fctx = this.fctx;
       const fw = this.fgCanvas.width;
       const fh = this.fgCanvas.height;
+      fctx.setTransform(1, 0, 0, 1, 0, 0);
       fctx.clearRect(0, 0, fw, fh);
-      if (reduceMotion) return;
-      fctx.save();
-      fctx.globalCompositeOperation = 'lighter';
-      const count = Math.round(16 + this.volcanic * 22);
-      const wrapX = fw + 40;
-      const wrapY = fh + 20;
-      for (let i = 0; i < count; i++) {
-        const pt = this.particles[i];
-        const isBokeh = pt.z > 1.5;
-        const y = fh - ((pt.y + now * pt.vy * (0.72 + this.volcanic * 0.52)) % wrapY);
-        const x = ((pt.x + now * pt.vx + Math.sin(now * 1.2 + pt.phase) * 15 - this.yaw * (this.wide ? 340 : 290) * pt.z) % wrapX + wrapX) % wrapX - 20;
-        const r = isBokeh ? (5.2 + pt.z * 3.8) : (1.5 + pt.z * 1.4);
-        const alpha = isBokeh ? (0.11 + this.volcanic * 0.12) : (0.30 + this.volcanic * 0.22);
-        const g = fctx.createRadialGradient(x, y, 0, x, y, r);
-        if (this.volcanic > 0.35 || i % 3 !== 0) {
-          g.addColorStop(0, `rgba(255, 226, 152, ${alpha})`);
-          g.addColorStop(0.45, `rgba(255, 130, 44, ${alpha * 0.58})`);
-          g.addColorStop(1, 'rgba(255, 80, 20, 0)');
-        } else {
-          g.addColorStop(0, `rgba(186, 222, 255, ${alpha * 0.78})`);
-          g.addColorStop(1, 'rgba(110, 165, 255, 0)');
+      if (!this.layers.effects || !this.layers.lighting) return;
+
+      if (bloomQueue.length) {
+        fctx.save();
+        this.applyCamTransform(fctx, fw, fh, cam);
+        fctx.globalCompositeOperation = 'lighter';
+        for (const item of bloomQueue) {
+          const { em, depth } = item;
+          if (em.effect === 'stage-sanctum-embers') continue;
+          let screenX;
+          let screenY;
+          if (em.layer === 'fg') {
+            screenX = em.x * 2 - this.yaw * 95;
+            screenY = em.y * 2;
+          } else {
+            const u = em.x / 480;
+            const v = em.y / 270;
+            const disp = depth - 0.58;
+            screenX = ((u - this.yaw * disp - 0.5) / 0.94 + 0.5) * fw;
+            screenY = ((v - this.pitch * disp * 0.42 - 0.015) / 0.96) * fh;
+          }
+          const isBrazier = em.effect === 'stage-brazier-flame';
+          const isLantern = em.effect === 'stage-woodlands-lantern';
+          const flick = reduceMotion ? 1 : (0.90 + 0.10 * Math.sin(realNow * (isBrazier ? 10.6 : 4.2) + em.x * 0.17));
+          const pwr = (em.bloom.power ?? 0.55) * (isBrazier ? Math.min(1.15, this.torch) : 1) * flick;
+          const [rr, gg, bb] = em.bloom.rgb ?? [1, 0.55, 0.16];
+          const rgb = `${Math.round(rr * 255)}, ${Math.round(gg * 255)}, ${Math.round(bb * 255)}`;
+          const gy = screenY - (isBrazier ? 26 : isLantern ? 8 : 0);
+          const rOuter = isBrazier ? 112 : isLantern ? 54 : 74;
+          const rInner = isBrazier ? 38 : isLantern ? 18 : 26;
+          // Soft outer atmospheric halo (controlled amber/gold — zero white rectangular pillar blowout!)
+          const outerA = Math.min(isBrazier ? 0.24 : 0.22, pwr * 0.28);
+          const gOuter = fctx.createRadialGradient(screenX, gy, 0, screenX, gy, rOuter);
+          gOuter.addColorStop(0, `rgba(${rgb}, ${outerA.toFixed(3)})`);
+          gOuter.addColorStop(0.45, `rgba(${rgb}, ${(outerA * 0.42).toFixed(3)})`);
+          gOuter.addColorStop(1, `rgba(${rgb}, 0)`);
+          fctx.fillStyle = gOuter;
+          fctx.fillRect(screenX - rOuter, gy - rOuter, rOuter * 2, rOuter * 2);
+          // Tight warm flame heart
+          const innerA = Math.min(isBrazier ? 0.28 : 0.24, pwr * 0.34);
+          const gInner = fctx.createRadialGradient(screenX, gy + (isBrazier ? 8 : 0), 0, screenX, gy + (isBrazier ? 8 : 0), rInner);
+          gInner.addColorStop(0, `rgba(255, 224, 152, ${innerA.toFixed(3)})`);
+          gInner.addColorStop(0.5, `rgba(${rgb}, ${(innerA * 0.45).toFixed(3)})`);
+          gInner.addColorStop(1, `rgba(${rgb}, 0)`);
+          fctx.fillStyle = gInner;
+          fctx.fillRect(screenX - rInner, gy - rInner + 8, rInner * 2, rInner * 2);
         }
-        fctx.fillStyle = g;
-        fctx.beginPath();
-        fctx.arc(x, y, r, 0, Math.PI * 2);
-        fctx.fill();
+        fctx.restore();
       }
-      fctx.restore();
+
+      this.paintAmbientMotes(fctx, stageId, realNow, reduceMotion, cam);
     }
+  }
+
+  paintAoEMood(mood, cam = null) {
+    if (!this.fctx || !mood || mood.strength <= 0) return;
+    const { tint, side, strength, skyFlash } = mood;
+    const ctx = this.fctx;
+    const x = side === 'ally' ? 360 : 120;
+    const y = 94;
+    const radius = 172;
+    const rgb = tint.map((channel) => Math.round((channel + (1 - channel) * skyFlash * .65) * 255)).join(',');
+    const alpha = strength * .24 + skyFlash * .22;
+    ctx.save();
+    this.applyCamTransform(ctx, this.fgCanvas.width, this.fgCanvas.height, cam);
+    ctx.scale(this.fgCanvas.width / 480, this.fgCanvas.height / 214);
+    const wash = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    wash.addColorStop(0, `rgba(${rgb},${alpha})`);
+    wash.addColorStop(.44, `rgba(${rgb},${alpha * .64})`);
+    wash.addColorStop(.74, `rgba(${rgb},${alpha * .14})`);
+    wash.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.fillStyle = wash;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    ctx.restore();
+  }
+
+  paintActorGlows(glows, cam = null) {
+    if (!this.fctx || !glows?.length) return;
+    const fctx = this.fctx;
+    const scaleX = this.fgCanvas.width / 480;
+    const scaleY = this.fgCanvas.height / 270;
+
+    fctx.save();
+    this.applyCamTransform(fctx, this.fgCanvas.width, this.fgCanvas.height, cam);
+    fctx.globalCompositeOperation = 'lighter';
+    for (const g of glows) {
+      const gx = g.x * scaleX;
+      const gy = g.y * scaleY;
+      const rad = g.radius * scaleX;
+      if (rad <= 0 || g.alpha <= 0.005) continue;
+      const [r, gr, b] = g.rgb;
+      const a = Math.min(0.28, g.alpha);
+      const grad = fctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+      grad.addColorStop(0, `rgba(${Math.min(255, r + 48)}, ${Math.min(255, gr + 48)}, ${Math.min(255, b + 48)}, ${a.toFixed(3)})`);
+      grad.addColorStop(0.45, `rgba(${r}, ${gr}, ${b}, ${(a * 0.52).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${r}, ${gr}, ${b}, 0)`);
+      fctx.fillStyle = grad;
+      fctx.beginPath();
+      fctx.arc(gx, gy, rad, 0, Math.PI * 2);
+      fctx.fill();
+    }
+    fctx.restore();
+  }
+
+  paintEffectBloom(activeEffects, cam = null, reduceMotion = false) {
+    if (!this.fctx || !activeEffects?.length) return;
+    const fctx = this.fctx;
+    const scaleX = this.fgCanvas.width / 480;
+    const scaleY = this.fgCanvas.height / 270;
+    fctx.save();
+    this.applyCamTransform(fctx, this.fgCanvas.width, this.fgCanvas.height, cam);
+    fctx.globalCompositeOperation = 'lighter';
+
+    for (const fx of activeEffects) {
+      const { sheet, frame, flip, x, y, elapsed, duration, waveTimes, area, primary, bloom } = fx;
+      const power = bloom.bloom ?? 0.72;
+      const drawX = Math.round(x) * scaleX;
+      const drawY = Math.round(y) * scaleY;
+
+      if (sheet && frame) {
+        const [px, py] = sheet.pivot;
+        fctx.save();
+        fctx.imageSmoothingEnabled = false;
+        fctx.translate(drawX, drawY);
+        if (flip) fctx.scale(-1, 1);
+        fctx.globalAlpha = Math.min(0.32, (area ? 0.22 : 0.28) * power);
+        fctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, -px * scaleX, -py * scaleY, frame.w * scaleX, frame.h * scaleY);
+        fctx.restore();
+      }
+
+      if (!primary) continue;
+      const [r, g, b] = bloom.rgb;
+      const rgbStr = `${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}`;
+      const progress = elapsed / duration;
+      const peak = bloom.peak ?? 0.28;
+      const buildupPeak = area && waveTimes?.length ? Math.min(peak, waveTimes[0] * .76 / duration) : peak;
+      const buildup = Math.max(0, 1 - Math.abs(progress - buildupPeak) * 2.5) *
+        Math.min(1, (1 - progress) * 10);
+      const impact = reduceMotion ? 0 : wavePulse(waveTimes, elapsed);
+      const pulse = Math.min(1, buildup * (area ? .55 : 1) + impact);
+
+      const cy = drawY + (bloom.yOff ?? -16) * scaleY;
+
+      if (pulse > 0.02) {
+        const rad = (area ? 88 : 46) * power * scaleX;
+        const grad = fctx.createRadialGradient(drawX, cy, 2, drawX, cy, rad);
+        grad.addColorStop(0, `rgba(255,255,255,${(0.28 * pulse + 0.16 * impact).toFixed(3)})`);
+        grad.addColorStop(0.38, `rgba(${rgbStr},${(0.26 * pulse).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${rgbStr},0)`);
+        fctx.fillStyle = grad;
+        fctx.fillRect(drawX - rad, cy - rad, rad * 2, rad * 2);
+      }
+
+      const flare = bloom.flare ?? 0;
+      const flarePulse = area ? Math.max(impact, buildup * .32) : pulse;
+      if (!reduceMotion && flarePulse > 0.22 && flare > 0) {
+        fctx.save();
+        const rx = (50 + 38 * flare) * scaleX;
+        const a = Math.min(0.22, (area ? 0.28 : 0.15) * flarePulse * flare);
+        fctx.translate(drawX, cy);
+        fctx.scale(2.2, 0.2);
+        const lg = fctx.createRadialGradient(0, 0, 2, 0, 0, rx * 0.5);
+        lg.addColorStop(0, `rgba(255,255,255,${(a * 1.35).toFixed(3)})`);
+        lg.addColorStop(0.32, `rgba(${rgbStr},${a.toFixed(3)})`);
+        lg.addColorStop(1, `rgba(${rgbStr},0)`);
+        fctx.fillStyle = lg;
+        fctx.fillRect(-rx * 0.55, -rx * 0.55, rx * 1.1, rx * 1.1);
+        fctx.restore();
+      }
+    }
+
+    fctx.restore();
+  }
+
+  paintImpactFlash(flash, cam = null) {
+    if (!this.fctx || !flash || flash.alpha <= 0.005) return;
+    const fctx = this.fctx;
+    const sx = this.fgCanvas.width / 480;
+    const sy = this.fgCanvas.height / 270;
+    const gx = flash.x * sx;
+    const gy = flash.y * sy;
+    const rad = flash.radius * sx;
+    const [r, g, b] = flash.rgb;
+    fctx.save();
+    this.applyCamTransform(fctx, this.fgCanvas.width, this.fgCanvas.height, cam);
+    fctx.globalCompositeOperation = 'lighter';
+    const grad = fctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+    grad.addColorStop(0, `rgba(255, 255, 255, ${(flash.alpha * 0.72).toFixed(3)})`);
+    grad.addColorStop(0.28, `rgba(${r}, ${g}, ${b}, ${(flash.alpha * 0.52).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+    fctx.fillStyle = grad;
+    fctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+    fctx.restore();
   }
 }

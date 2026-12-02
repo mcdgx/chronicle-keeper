@@ -1,0 +1,483 @@
+{
+  "id": "woodlands",
+  "size": [
+    480,
+    270
+  ],
+  "horizonY": 140,
+  "skyRig": {
+    "backdrop": "sky_backdrop",
+    "layers": [],
+    "bones": {},
+    "duration": 10.0,
+    "tracks": {}
+  },
+  "midRig": {
+    "layers": [
+      "mid_base",
+      "canopy_left_top",
+      "bush_left_low",
+      "canopy_right_top",
+      "canopy_right_low",
+      "fern_left",
+      "fern_mid_left",
+      "fern_mid_right"
+    ],
+    "bones": {
+      "mid_base": {
+        "parent": null,
+        "pivot": [
+          240,
+          140
+        ]
+      },
+      "canopy_left_top": {
+        "parent": "mid_base",
+        "pivot": [
+          24,
+          16
+        ]
+      },
+      "bush_left_low": {
+        "parent": "mid_base",
+        "pivot": [
+          38,
+          138
+        ]
+      },
+      "canopy_right_top": {
+        "parent": "mid_base",
+        "pivot": [
+          400,
+          38
+        ]
+      },
+      "canopy_right_low": {
+        "parent": "mid_base",
+        "pivot": [
+          442,
+          92
+        ]
+      },
+      "fern_left": {
+        "parent": "mid_base",
+        "pivot": [
+          176,
+          140
+        ]
+      },
+      "fern_mid_left": {
+        "parent": "mid_base",
+        "pivot": [
+          244,
+          140
+        ]
+      },
+      "fern_mid_right": {
+        "parent": "mid_base",
+        "pivot": [
+          324,
+          140
+        ]
+      }
+    },
+    "duration": 4.2,
+    "tracks": {
+      "mid_base": [
+        [
+          0.0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        [
+          1.0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ]
+      ],
+      "canopy_left_top": [
+        [
+          0.0,
+          0,
+          0,
+          -1.7,
+          1.0,
+          1.0
+        ],
+        [
+          0.48,
+          1.2,
+          0.3,
+          1.9,
+          1.012,
+          0.994
+        ],
+        [
+          1.0,
+          0,
+          0,
+          -1.7,
+          1.0,
+          1.0
+        ]
+      ],
+      "bush_left_low": [
+        [
+          0.0,
+          0,
+          0,
+          1.4,
+          1.0,
+          1.0
+        ],
+        [
+          0.52,
+          -0.8,
+          0.2,
+          -1.6,
+          1.01,
+          0.992
+        ],
+        [
+          1.0,
+          0,
+          0,
+          1.4,
+          1.0,
+          1.0
+        ]
+      ],
+      "canopy_right_top": [
+        [
+          0.0,
+          0,
+          0,
+          1.8,
+          1.0,
+          1.0
+        ],
+        [
+          0.44,
+          -1.3,
+          0.4,
+          -2.0,
+          1.014,
+          0.994
+        ],
+        [
+          1.0,
+          0,
+          0,
+          1.8,
+          1.0,
+          1.0
+        ]
+      ],
+      "canopy_right_low": [
+        [
+          0.0,
+          0,
+          0,
+          -2.1,
+          1.0,
+          1.0
+        ],
+        [
+          0.56,
+          1.0,
+          0.3,
+          2.3,
+          1.014,
+          0.99
+        ],
+        [
+          1.0,
+          0,
+          0,
+          -2.1,
+          1.0,
+          1.0
+        ]
+      ],
+      "fern_left": [
+        [
+          0.0,
+          0,
+          0,
+          -2.8,
+          1.0,
+          1.0
+        ],
+        [
+          0.5,
+          0.4,
+          0,
+          3.0,
+          1.01,
+          0.99
+        ],
+        [
+          1.0,
+          0,
+          0,
+          -2.8,
+          1.0,
+          1.0
+        ]
+      ],
+      "fern_mid_left": [
+        [
+          0.0,
+          0,
+          0,
+          2.6,
+          1.0,
+          1.0
+        ],
+        [
+          0.46,
+          -0.3,
+          0,
+          -2.8,
+          1.01,
+          0.99
+        ],
+        [
+          1.0,
+          0,
+          0,
+          2.6,
+          1.0,
+          1.0
+        ]
+      ],
+      "fern_mid_right": [
+        [
+          0.0,
+          0,
+          0,
+          -3.0,
+          1.0,
+          1.0
+        ],
+        [
+          0.54,
+          0.3,
+          0,
+          2.8,
+          1.01,
+          0.99
+        ],
+        [
+          1.0,
+          0,
+          0,
+          -3.0,
+          1.0,
+          1.0
+        ]
+      ]
+    }
+  },
+  "fgRig": {
+    "layers": [
+      "fg_bough_left",
+      "fg_bough_right",
+      "fg_fern_left",
+      "fg_fern_right"
+    ],
+    "bones": {
+      "fg_bough_left": {
+        "parent": null,
+        "pivot": [
+          0,
+          0
+        ]
+      },
+      "fg_bough_right": {
+        "parent": null,
+        "pivot": [
+          480,
+          0
+        ]
+      },
+      "fg_fern_left": {
+        "parent": null,
+        "pivot": [
+          0,
+          270
+        ]
+      },
+      "fg_fern_right": {
+        "parent": null,
+        "pivot": [
+          480,
+          270
+        ]
+      }
+    },
+    "duration": 3.8,
+    "tracks": {
+      "fg_bough_left": [
+        [
+          0.0,
+          0,
+          0,
+          -2.2,
+          1,
+          1
+        ],
+        [
+          0.5,
+          0,
+          0,
+          2.4,
+          1.01,
+          1
+        ],
+        [
+          1.0,
+          0,
+          0,
+          -2.2,
+          1,
+          1
+        ]
+      ],
+      "fg_bough_right": [
+        [
+          0.0,
+          0,
+          0,
+          2.0,
+          1,
+          1
+        ],
+        [
+          0.55,
+          0,
+          0,
+          -2.4,
+          1.01,
+          1
+        ],
+        [
+          1.0,
+          0,
+          0,
+          2.0,
+          1,
+          1
+        ]
+      ],
+      "fg_fern_left": [
+        [
+          0.0,
+          0,
+          0,
+          -3.2,
+          1,
+          1
+        ],
+        [
+          0.48,
+          0,
+          0,
+          3.0,
+          1,
+          1
+        ],
+        [
+          1.0,
+          0,
+          0,
+          -3.2,
+          1,
+          1
+        ]
+      ],
+      "fg_fern_right": [
+        [
+          0.0,
+          0,
+          0,
+          3.0,
+          1,
+          1
+        ],
+        [
+          0.52,
+          0,
+          0,
+          -3.2,
+          1,
+          1
+        ],
+        [
+          1.0,
+          0,
+          0,
+          3.0,
+          1,
+          1
+        ]
+      ]
+    }
+  },
+  "pixelfx": [
+    {
+      "effect": "stage-woodlands-lantern",
+      "layer": "mid",
+      "x": 184,
+      "y": 117,
+      "scale": 0.9,
+      "phase": 0.0,
+      "bloom": {
+        "rgb": [
+          0.95,
+          0.92,
+          0.42
+        ],
+        "power": 0.56
+      }
+    },
+    {
+      "effect": "stage-woodlands-lantern",
+      "layer": "mid",
+      "x": 356,
+      "y": 121,
+      "scale": 0.9,
+      "phase": 0.48,
+      "bloom": {
+        "rgb": [
+          0.95,
+          0.92,
+          0.42
+        ],
+        "power": 0.56
+      }
+    },
+    {
+      "effect": "stage-woodlands-ambient",
+      "layer": "fg",
+      "x": 240,
+      "y": 260,
+      "scale": 1.0,
+      "phase": 0.0,
+      "bloom": {
+        "rgb": [
+          0.85,
+          0.98,
+          0.45
+        ],
+        "power": 0.48
+      }
+    }
+  ]
+}

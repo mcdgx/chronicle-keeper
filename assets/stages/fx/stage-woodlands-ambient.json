@@ -1,0 +1,831 @@
+{
+ "frames": [
+  {
+   "filename": "stage-woodlands-ambient 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 1",
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 2",
+   "frame": {
+    "x": 960,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 3",
+   "frame": {
+    "x": 1440,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 4",
+   "frame": {
+    "x": 1920,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 5",
+   "frame": {
+    "x": 0,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 6",
+   "frame": {
+    "x": 480,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 7",
+   "frame": {
+    "x": 960,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 8",
+   "frame": {
+    "x": 1440,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 9",
+   "frame": {
+    "x": 1920,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 10",
+   "frame": {
+    "x": 0,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 11",
+   "frame": {
+    "x": 480,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 12",
+   "frame": {
+    "x": 960,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 13",
+   "frame": {
+    "x": 1440,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 14",
+   "frame": {
+    "x": 1920,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 15",
+   "frame": {
+    "x": 0,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 16",
+   "frame": {
+    "x": 480,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 17",
+   "frame": {
+    "x": 960,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 18",
+   "frame": {
+    "x": 1440,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 19",
+   "frame": {
+    "x": 1920,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 20",
+   "frame": {
+    "x": 0,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 21",
+   "frame": {
+    "x": 480,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 22",
+   "frame": {
+    "x": 960,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 23",
+   "frame": {
+    "x": 1440,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 24",
+   "frame": {
+    "x": 1920,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 25",
+   "frame": {
+    "x": 0,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 26",
+   "frame": {
+    "x": 480,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 27",
+   "frame": {
+    "x": 960,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 28",
+   "frame": {
+    "x": 1440,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 29",
+   "frame": {
+    "x": 1920,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 30",
+   "frame": {
+    "x": 0,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 31",
+   "frame": {
+    "x": 480,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 32",
+   "frame": {
+    "x": 960,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 33",
+   "frame": {
+    "x": 1440,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 34",
+   "frame": {
+    "x": 1920,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  },
+  {
+   "filename": "stage-woodlands-ambient 35",
+   "frame": {
+    "x": 0,
+    "y": 1890,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 83
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "stage-woodlands-ambient.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2400,
+   "h": 2160
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "stage-woodlands-ambient",
+    "from": 0,
+    "to": 35,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/stage-woodlands-ambient",
+   "name": "Stage woodlands ambient",
+   "fps": 12,
+   "loop": true,
+   "frames": 36,
+   "frameSize": [
+    480,
+    270
+   ],
+   "pivot": [
+    240,
+    260
+   ],
+   "columns": 5
+  }
+ }
+}

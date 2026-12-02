@@ -1,0 +1,919 @@
+{
+ "frames": [
+  {
+   "filename": "stage-brazier-flame 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 1",
+   "frame": {
+    "x": 72,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 2",
+   "frame": {
+    "x": 144,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 3",
+   "frame": {
+    "x": 216,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 4",
+   "frame": {
+    "x": 288,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 5",
+   "frame": {
+    "x": 360,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 6",
+   "frame": {
+    "x": 432,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 7",
+   "frame": {
+    "x": 504,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 8",
+   "frame": {
+    "x": 0,
+    "y": 108,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 9",
+   "frame": {
+    "x": 72,
+    "y": 108,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 10",
+   "frame": {
+    "x": 144,
+    "y": 108,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 11",
+   "frame": {
+    "x": 216,
+    "y": 108,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 12",
+   "frame": {
+    "x": 288,
+    "y": 108,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 13",
+   "frame": {
+    "x": 360,
+    "y": 108,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 14",
+   "frame": {
+    "x": 432,
+    "y": 108,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 15",
+   "frame": {
+    "x": 504,
+    "y": 108,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 16",
+   "frame": {
+    "x": 0,
+    "y": 216,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 17",
+   "frame": {
+    "x": 72,
+    "y": 216,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 18",
+   "frame": {
+    "x": 144,
+    "y": 216,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 19",
+   "frame": {
+    "x": 216,
+    "y": 216,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 20",
+   "frame": {
+    "x": 288,
+    "y": 216,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 21",
+   "frame": {
+    "x": 360,
+    "y": 216,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 22",
+   "frame": {
+    "x": 432,
+    "y": 216,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 23",
+   "frame": {
+    "x": 504,
+    "y": 216,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 24",
+   "frame": {
+    "x": 0,
+    "y": 324,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 25",
+   "frame": {
+    "x": 72,
+    "y": 324,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 26",
+   "frame": {
+    "x": 144,
+    "y": 324,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 27",
+   "frame": {
+    "x": 216,
+    "y": 324,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 28",
+   "frame": {
+    "x": 288,
+    "y": 324,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 29",
+   "frame": {
+    "x": 360,
+    "y": 324,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 30",
+   "frame": {
+    "x": 432,
+    "y": 324,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 31",
+   "frame": {
+    "x": 504,
+    "y": 324,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 32",
+   "frame": {
+    "x": 0,
+    "y": 432,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 33",
+   "frame": {
+    "x": 72,
+    "y": 432,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 34",
+   "frame": {
+    "x": 144,
+    "y": 432,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 35",
+   "frame": {
+    "x": 216,
+    "y": 432,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 36",
+   "frame": {
+    "x": 288,
+    "y": 432,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 37",
+   "frame": {
+    "x": 360,
+    "y": 432,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 38",
+   "frame": {
+    "x": 432,
+    "y": 432,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  },
+  {
+   "filename": "stage-brazier-flame 39",
+   "frame": {
+    "x": 504,
+    "y": 432,
+    "w": 72,
+    "h": 108
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 72,
+    "h": 108
+   },
+   "sourceSize": {
+    "w": 72,
+    "h": 108
+   },
+   "duration": 50
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "stage-brazier-flame.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 576,
+   "h": 540
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "stage-brazier-flame",
+    "from": 0,
+    "to": 39,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/stage-brazier-flame",
+   "name": "Stage brazier flame",
+   "fps": 20,
+   "loop": true,
+   "frames": 40,
+   "frameSize": [
+    72,
+    108
+   ],
+   "pivot": [
+    36,
+    92
+   ],
+   "columns": 8
+  }
+ }
+}

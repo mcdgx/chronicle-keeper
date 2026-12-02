@@ -1,0 +1,73 @@
+{
+  "id": "citadel_bridge",
+  "title": "Citadel Bridge",
+  "horizonY": 140,
+  "layers": {
+    "sky": {
+      "depth": 0.06,
+      "blur": 0.0
+    },
+    "bg_far": {
+      "depth": 0.2,
+      "blur": 0.0
+    },
+    "bg_mid": {
+      "depth": 0.45,
+      "blur": 0.03
+    },
+    "ground": {
+      "depthStart": 0.58,
+      "depthEnd": 0.88
+    },
+    "fg_frame": {
+      "depth": 0.96,
+      "blur": 0.55
+    }
+  },
+  "lighting": {
+    "braziers": [
+      [
+        0.2928,
+        0.2872
+      ],
+      [
+        0.7041,
+        0.2893
+      ]
+    ],
+    "keyColor": [
+      0.68,
+      0.82,
+      1.0
+    ],
+    "keyDir": [
+      -0.55,
+      -0.84
+    ],
+    "godRayColor": [
+      0.54,
+      0.76,
+      1.0
+    ],
+    "godRayStrength": 0.1,
+    "godRayAngle": 1.45,
+    "dappledCanopy": 0.0,
+    "farHazeColor": [
+      0.13,
+      0.2,
+      0.38
+    ],
+    "farHazeStrength": 0.12,
+    "mistColor": [
+      0.22,
+      0.36,
+      0.62
+    ],
+    "mistStrength": 0.24,
+    "volcanicBase": 0.0,
+    "torchBase": 1.0,
+    "puddleStrength": 0.7,
+    "vignetteStrength": 0.24
+  },
+  "particles": "citadel_bridge"
+}

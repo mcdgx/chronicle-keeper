@@ -6,61 +6,32 @@
   <meta name="theme-color" content="#0b142b">
   <title>Chronicle Keeper: Citadel of Ash</title>
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap">
   <link rel="stylesheet" href="./styles.css">
   <script type="module" src="./src/main.js"></script>
 </head>
 <body>
-  <main class="shell" aria-label="Chronicle Keeper: Citadel of Ash">
-    <section class="stage" aria-label="Battle screen">
-      <canvas id="hd2d-bg" width="540" height="960" aria-hidden="true"></canvas>
-      <canvas id="arena" width="270" height="480" tabindex="0" aria-label="Battlefield. Click a foe or ally to target. Press T to switch enemies."></canvas>
-      <canvas id="hd2d-fg" width="540" height="960" aria-hidden="true"></canvas>
-
-      <div id="hud" hidden inert>
-        <header class="battle-header">
-          <div class="round-strip"><span id="round-label"></span><span id="loot" class="loot"></span></div>
-          <div id="banner" class="banner" role="status"></div>
-          <button id="pause" class="pause" type="button" aria-label="Pause battle"><i></i><i></i></button>
-        </header>
-
-        <div class="battle-toggles">
-          <button id="auto" class="arrow auto" type="button" aria-pressed="false"><i></i><span>AUTO</span></button>
-          <button id="p-items" class="p-items-btn" type="button" aria-expanded="false">ITEMS <span id="p-items-count">0</span></button>
-          <button id="skip" class="arrow skip" type="button" aria-label="Skip to the next ready hero"><i></i><span>SKIP</span></button>
-        </div>
-        <div id="p-items-drawer" class="p-items-drawer" hidden>
-          <div class="p-items-head"><span>Items pouch</span><button id="p-items-close" type="button" aria-label="Close items">&times;</button></div>
-          <div id="p-items-list" class="p-items-list"></div>
-        </div>
-
-        <div class="deck" aria-label="Battle commands">
-          <div id="hero-panel" class="hero-panel">
-            <span id="hero-name" class="hero-name"></span>
-            <img id="hero-portrait" class="portrait" alt="" width="64" height="64">
-            <div id="soul" class="soul" role="meter" aria-label="Soul Break charge" aria-valuemin="0" aria-valuemax="300" aria-valuenow="50">
-              <i></i><i></i><i></i>
-            </div>
-          </div>
-
-          <div id="commands" class="commands"></div>
-          <template id="command-template">
-            <button class="command" type="button">
-              <span class="uses"></span>
-              <span class="icon-slot"><img alt=""></span>
-              <span class="command-name"></span>
-            </button>
-          </template>
-        </div>
-      </div>
+  <main class="shell" data-layout="wide" aria-label="Chronicle Keeper">
+    <section class="stage" data-layout="wide" aria-label="Battle screen">
+      <canvas id="hd2d-bg" width="960" height="540" aria-hidden="true"></canvas>
+      <canvas id="hd2d-shadow" width="960" height="540" aria-hidden="true"></canvas>
+      <canvas id="arena" width="480" height="270" tabindex="0" aria-label="Battlefield. Click a foe or ally to target. Press T to switch enemies."></canvas>
+      <canvas id="hd2d-frame" width="960" height="540" aria-hidden="true"></canvas>
+      <canvas id="hd2d-fg" width="960" height="540" aria-hidden="true"></canvas>
 
       <div id="wide-hud" class="wide-hud" hidden inert>
+        <div class="wide-vignette" aria-hidden="true"></div>
         <div class="wide-scrim" aria-hidden="true"></div>
+        <div id="w-enemy-bars" class="wide-enemy-bars" aria-hidden="true"></div>
         <div class="wide-top-left">
           <span id="w-round" class="wide-round"></span>
           <span class="wide-dot" aria-hidden="true"></span>
           <span id="w-loc" class="wide-loc"></span>
           <span id="w-loot" class="wide-loot"></span>
-          <span id="w-alert" class="wide-alert" hidden></span>
+          <span id="w-alert" class="wide-alert" aria-hidden="true"></span>
         </div>
 
         <div class="wide-top-right">
@@ -73,7 +44,8 @@
         <div id="w-party" class="wide-party" aria-label="Party status"></div>
 
         <div class="wide-action-wrap" aria-label="Battle commands">
-          <div id="w-drawer" class="wide-drawer" hidden>
+          <div id="w-cmd-hero" class="wide-cmd-hero" aria-live="polite"></div>
+          <div id="w-drawer" class="wide-drawer" inert>
             <div class="wide-drawer-head">
               <span id="w-drawer-title"></span>
               <span id="w-drawer-sub"></span>
@@ -105,8 +77,18 @@
       <div id="overlay" class="overlay">
         <section class="panel title-panel" id="title-panel" aria-labelledby="game-title">
           <p class="series">Chronicle Keeper</p>
-          <h1 id="game-title">Citadel of Ash</h1>
-          <p class="intro">Four heroes. Three gates. One last stand against Ignis Rex.</p>
+          <h1 id="game-title">Sunlit Glade</h1>
+          <p class="intro" id="game-intro">Twelve woodland beasts across six sunlit trails. Stand fast against the Moss Golem.</p>
+          <div class="zone-picker" id="zone-picker" role="group" aria-label="Choose battle zone">
+            <button type="button" data-zone="forest" aria-pressed="true">
+              <strong>Sunlit Glade</strong>
+              <span>Lv. 1&ndash;10 &middot; 12 Mobs</span>
+            </button>
+            <button type="button" data-zone="citadel" aria-pressed="false">
+              <strong>Citadel of Ash</strong>
+              <span>Original &middot; 4 Gates</span>
+            </button>
+          </div>
           <button type="button" class="primary" id="start" disabled>Loading battle</button>
           <p id="load-status" class="load-status" role="status">Gathering the party&hellip;</p>
         </section>
@@ -117,6 +99,7 @@
           <p id="result-summary" class="intro"></p>
           <ul id="medals" class="medals" aria-label="Medals"></ul>
           <button type="button" class="primary" id="play-again">PLAY AGAIN</button>
+          <button type="button" class="restart" id="change-zone">Choose another zone</button>
         </section>
       </div>
 
@@ -137,7 +120,6 @@
             <button type="button" id="audio-toggle" aria-pressed="true">Audio <span>ON</span></button>
             <button type="button" id="music-toggle" aria-pressed="true">Music <span>ON</span></button>
             <button type="button" id="stage-toggle" aria-pressed="true">Stage <span>HD-2D</span></button>
-            <button type="button" id="layout-toggle">Layout <span>Auto</span></button>
           </div>
           <details class="guide gear-guide" id="gear-guide">
             <summary>Party gear</summary>
@@ -146,25 +128,18 @@
           </details>
           <details class="guide">
             <summary>Weakness guide</summary>
-            <dl>
+            <dl id="weakness-list">
               <div><dt>Cinder Imp</dt><dd>Ice weak &middot; Fire resist</dd></div>
               <div><dt>Iron Sentinel</dt><dd>Lightning weak</dd></div>
               <div><dt>Ignis Rex</dt><dd>Ice weak &middot; Fire resist</dd></div>
             </dl>
-            <p>When Inferno Breath charges, use Defend, Aegis Guard, or Power Break. Heal the party with Sanctuary Hymn.</p>
+            <p id="weakness-tip">When a boss charges its ultimate, use Defend, Aegis Guard, or Power Break. Heal the party with Sanctuary Hymn.</p>
           </details>
           <button type="button" class="restart" id="restart">Restart battle</button>
+          <button type="button" class="restart" id="return-title">Switch zone</button>
         </section>
       </dialog>
     </section>
-
-    <aside class="keyboard" aria-label="Keyboard controls">
-      <div><kbd>1&ndash;5</kbd> Commands</div>
-      <div><kbd>Space</kbd> Pause</div>
-      <div><kbd>A</kbd> Auto</div>
-      <div><kbd>S</kbd> Skip</div>
-      <div><kbd>T</kbd> Target</div>
-    </aside>
   </main>
 </body>
 </html>

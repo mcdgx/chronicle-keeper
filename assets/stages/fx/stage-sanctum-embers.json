@@ -1,0 +1,831 @@
+{
+ "frames": [
+  {
+   "filename": "stage-sanctum-embers 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 1",
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 2",
+   "frame": {
+    "x": 960,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 3",
+   "frame": {
+    "x": 1440,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 4",
+   "frame": {
+    "x": 1920,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 5",
+   "frame": {
+    "x": 0,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 6",
+   "frame": {
+    "x": 480,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 7",
+   "frame": {
+    "x": 960,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 8",
+   "frame": {
+    "x": 1440,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 9",
+   "frame": {
+    "x": 1920,
+    "y": 270,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 10",
+   "frame": {
+    "x": 0,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 11",
+   "frame": {
+    "x": 480,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 12",
+   "frame": {
+    "x": 960,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 13",
+   "frame": {
+    "x": 1440,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 14",
+   "frame": {
+    "x": 1920,
+    "y": 540,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 15",
+   "frame": {
+    "x": 0,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 16",
+   "frame": {
+    "x": 480,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 17",
+   "frame": {
+    "x": 960,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 18",
+   "frame": {
+    "x": 1440,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 19",
+   "frame": {
+    "x": 1920,
+    "y": 810,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 20",
+   "frame": {
+    "x": 0,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 21",
+   "frame": {
+    "x": 480,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 22",
+   "frame": {
+    "x": 960,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 23",
+   "frame": {
+    "x": 1440,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 24",
+   "frame": {
+    "x": 1920,
+    "y": 1080,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 25",
+   "frame": {
+    "x": 0,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 26",
+   "frame": {
+    "x": 480,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 27",
+   "frame": {
+    "x": 960,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 28",
+   "frame": {
+    "x": 1440,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 29",
+   "frame": {
+    "x": 1920,
+    "y": 1350,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 30",
+   "frame": {
+    "x": 0,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 31",
+   "frame": {
+    "x": 480,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 32",
+   "frame": {
+    "x": 960,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 33",
+   "frame": {
+    "x": 1440,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 34",
+   "frame": {
+    "x": 1920,
+    "y": 1620,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  },
+  {
+   "filename": "stage-sanctum-embers 35",
+   "frame": {
+    "x": 0,
+    "y": 1890,
+    "w": 480,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 480,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 480,
+    "h": 270
+   },
+   "duration": 67
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "stage-sanctum-embers.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2400,
+   "h": 2160
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "stage-sanctum-embers",
+    "from": 0,
+    "to": 35,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "custom/stage-sanctum-embers",
+   "name": "Stage sanctum embers",
+   "fps": 15,
+   "loop": true,
+   "frames": 36,
+   "frameSize": [
+    480,
+    270
+   ],
+   "pivot": [
+    240,
+    260
+   ],
+   "columns": 5
+  }
+ }
+}
