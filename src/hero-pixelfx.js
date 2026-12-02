@@ -205,6 +205,142 @@ const HAIR_ID_MAP = {
   lyra_blonde: 'lyra_hood',
 };
 
+export const HEAD_PART_MAP = {
+  ronin_hair: 'ronin_head',
+  alden_hair: 'alden_head',
+  sera_hat: 'sera_head',
+  kael_helm: 'kael_head',
+  lyra_hood: 'lyra_head',
+  paladin_helm: 'head_paladin_helm',
+  bald: 'head_bald',
+};
+
+const partBoundsCache = new WeakMap();
+function getAlphaBounds(img) {
+  if (!img) return null;
+  let b = partBoundsCache.get(img);
+  if (b !== undefined) return b;
+  const w = img.naturalWidth || img.width;
+  const h = img.naturalHeight || img.height;
+  if (!w || !h) return null;
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const data = g.getImageData(0, 0, w, h).data;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (data[(y * w + x) * 4 + 3] >= 128) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  b = x1 < x0 ? null : {
+    x: Math.max(0, x0 - 1),
+    y: Math.max(0, y0 - 1),
+    w: Math.min(w, x1 + 2) - Math.max(0, x0 - 1),
+    h: Math.min(h, y1 + 2) - Math.max(0, y0 - 1),
+  };
+  partBoundsCache.set(img, b);
+  return b;
+}
+
+function blitTightCropped(canvas, source, { bottomAlign = false, pad = 2 } = {}) {
+  const bounds = getAlphaBounds(source);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!bounds) return false;
+  const availW = Math.max(1, canvas.width - pad * 2);
+  const availH = Math.max(1, canvas.height - pad * 2);
+  const rawScale = Math.min(availW / bounds.w, availH / bounds.h);
+  const scale = rawScale >= 1 ? Math.max(1, Math.floor(rawScale)) : rawScale;
+  const dw = Math.max(1, Math.round(bounds.w * scale));
+  const dh = Math.max(1, Math.round(bounds.h * scale));
+  const dx = Math.round((canvas.width - dw) / 2);
+  const dy = bottomAlign ? Math.max(0, canvas.height - dh) : Math.round((canvas.height - dh) / 2);
+  ctx.drawImage(source, bounds.x, bounds.y, bounds.w, bounds.h, dx, dy, dw, dh);
+  return true;
+}
+
+export function drawHeroPortrait(canvas, rigParts, unit, { bottomAlign = true, pad = 1 } = {}) {
+  if (!canvas || !rigParts) return false;
+  const headKey = resolveHeroRigLoadout(unit).head;
+  const partName = HEAD_PART_MAP[headKey] || 'alden_head';
+  const img = rigParts[partName];
+  if (!img) return false;
+  return blitTightCropped(canvas, img, { bottomAlign, pad });
+}
+
+export function drawHeroGearPreview(canvas, rigParts, slot, itemId) {
+  if (!canvas || !rigParts) return false;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (slot === 'weapon') {
+    const wKey = WEAPON_ID_MAP[itemId];
+    const partName = wKey ? WEAPON_META[wKey]?.part : null;
+    return partName && rigParts[partName] ? blitTightCropped(canvas, rigParts[partName], { pad: 6 }) : false;
+  }
+  if (slot === 'headgear') {
+    if (!itemId || itemId === 'none') return false;
+    const hKey = HEADGEAR_ID_MAP[itemId];
+    const partName = hKey ? HEAD_PART_MAP[hKey] : null;
+    return partName && rigParts[partName] ? blitTightCropped(canvas, rigParts[partName], { pad: 6 }) : false;
+  }
+  if (slot === 'hair') {
+    const hKey = HAIR_ID_MAP[itemId];
+    const partName = hKey ? HEAD_PART_MAP[hKey] : null;
+    if (!partName || !rigParts[partName]) return false;
+    const layers = hKey === 'ronin_hair' && rigParts.ronin_ribbons ? [rigParts.ronin_ribbons, rigParts[partName]] : [rigParts[partName]];
+    return compositeAndBlit(canvas, layers, 6);
+  }
+  if (slot === 'cape') {
+    if (!itemId || itemId === 'none') return false;
+    const map = {
+      cape_crimson: ['alden_cloak'],
+      scarf_emerald: ['kael_cloak', 'kael_scarf'],
+      mantle_indigo: ['sera_cloak'],
+      cobalt_cape: ['cobalt_cloak'],
+    };
+    const names = map[itemId] ?? [];
+    const layers = names.map((n) => rigParts[n]).filter(Boolean);
+    return layers.length ? compositeAndBlit(canvas, layers, 6) : false;
+  }
+  if (slot === 'outfit') {
+    const map = {
+      knight_cobalt: ['alden_thigh_b', 'alden_shin_b', 'alden_thigh_f', 'alden_shin_f', 'alden_torso', 'alden_pauldron_far', 'alden_pauldron_near'],
+      archmage_indigo: ['sera_thigh_b', 'sera_shin_b', 'sera_thigh_f', 'sera_shin_f', 'sera_torso'],
+      dragoon_emerald: ['kael_thigh_b', 'kael_shin_b', 'kael_thigh_f', 'kael_shin_f', 'kael_torso', 'kael_pauldron_far'],
+      cleric_ivory: ['lyra_thigh_b', 'lyra_shin_b', 'lyra_thigh_f', 'lyra_shin_f', 'lyra_torso', 'lyra_pauldron_near'],
+      ronin_haori: ['ronin_thigh_b', 'ronin_shin_b', 'ronin_thigh_f', 'ronin_shin_f', 'ronin_torso', 'ronin_pauldron_far'],
+    };
+    const names = map[itemId] ?? [];
+    const layers = names.map((n) => rigParts[n]).filter(Boolean);
+    return layers.length ? compositeAndBlit(canvas, layers, 6) : false;
+  }
+  return false;
+}
+
+function compositeAndBlit(canvas, layers, pad = 6) {
+  const w = Math.max(...layers.map((img) => img.naturalWidth || img.width || 0));
+  const h = Math.max(...layers.map((img) => img.naturalHeight || img.height || 0));
+  if (!w || !h) return false;
+  const tmp = document.createElement('canvas');
+  tmp.width = w;
+  tmp.height = h;
+  const g = tmp.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  for (const img of layers) g.drawImage(img, 0, 0);
+  return blitTightCropped(canvas, tmp, { pad });
+}
+
 export function resolveHeroRigLoadout(unit) {
   const lo = unit?.loadout ?? {};
   const weapon = WEAPON_ID_MAP[lo.weapon]
@@ -301,7 +437,7 @@ function getHeroPartEpx(cache, img) {
     }
   }
   const e2 = epx2x(src, w, h);
-  entry = { w, h, w4: w * 4, h4: h * 4, epx4: epx2x(e2, w * 2, h * 2), x0, y0, x1, y1 };
+  entry = { w, h, raw: src, w4: w * 4, h4: h * 4, epx4: epx2x(e2, w * 2, h * 2), x0, y0, x1, y1 };
   cache.set(img, entry);
   return entry;
 }
@@ -470,6 +606,59 @@ function fillPolyColor(color, light, cw, ch, pts, col, alpha, glowRGB, glowK, ma
 function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, rotDeg = 0, opts = {}) {
   if (!epx || epx.x1 < 0) return;
   const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveOrb = null, extraPad = 4, maxClipY = FOOT_Y } = opts;
+
+  // Fast exact 1:1 native-pixel copy when unrotated & non-waving (zero EPX blur on faces, helms, armor & boots!)
+  if (!wave && Math.abs(rotDeg) < 0.85 && epx.raw) {
+    const ox = Math.round(destX - pivotX);
+    const oy = Math.round(destY - pivotY);
+    const { w: sw, raw, x0, y0, x1, y1 } = epx;
+    const ly0 = Math.max(y0, -oy);
+    const ly1 = Math.min(y1, Math.min(maxClipY, ch - 1) - oy);
+    const lx0 = Math.max(x0, -ox);
+    const lx1 = Math.min(x1, cw - 1 - ox);
+    for (let ly = ly0; ly <= ly1; ly++) {
+      const sRow = ly * sw;
+      const dRow = (ly + oy) * cw + ox;
+      for (let lx = lx0; lx <= lx1; lx++) {
+        const col = raw[sRow + lx];
+        if ((col >>> 24) < 128) continue;
+        let r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+        const sx = lx + ox;
+        const sy = ly + oy;
+        if (emissiveFire && light && r > 200 && g > 90 && b < 110) {
+          addLight(light, cw, ch, sx, sy, 255, 130, 38, 0.44);
+        }
+        if (emissiveOrb === 'sapphire' && light && b > 160 && b > r + 40) {
+          addLight(light, cw, ch, sx, sy, 90, 188, 255, 0.52);
+        }
+        if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 14) {
+          addLight(light, cw, ch, sx, sy, 255, 218, 120, 0.48);
+        }
+        if (glint) {
+          const bu = (glint.pivotX - lx) / glint.len;
+          if (bu >= 0 && bu <= 1.05) {
+            const dg = Math.abs(bu - glint.u);
+            if (dg < glint.width) {
+              const gk = 1 - dg / glint.width;
+              const boost = gk * gk * glint.boost;
+              r = Math.min(255, r + boost * glint.rgb[0] * 0.65) | 0;
+              g = Math.min(255, g + boost * glint.rgb[1] * 0.65) | 0;
+              b = Math.min(255, b + boost * glint.rgb[2] * 0.65) | 0;
+              if (light && boost > 0.25) addLight(light, cw, ch, sx, sy, glint.rgb[0], glint.rgb[1], glint.rgb[2], boost * 0.46);
+            }
+          }
+        }
+        if (flash > 0.01) {
+          r = lerp(r, 255, flash) | 0;
+          g = lerp(g, 255, flash) | 0;
+          b = lerp(b, 255, flash) | 0;
+        }
+        color[dRow + lx] = 0xff000000 | (b << 16) | (g << 8) | r;
+      }
+    }
+    return;
+  }
+
   const rad = rotDeg * Math.PI / 180;
   const cosA = Math.cos(rad), sinA = Math.sin(rad);
   const bx0 = epx.x0 - extraPad, bx1 = epx.x1 + extraPad, by0 = epx.y0 - extraPad, by1 = epx.y1 + extraPad;
@@ -914,9 +1103,9 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0) {
     const s = Math.sin(uu * TAU);
     return {
       ...BASE,
-      hipDy: s * 0.55, torsoRot: s * 0.8, headRot: -s * 0.6,
+      hipDy: s * 0.55, torsoRot: 0, headRot: 0,
       cloakRot: -4.2 * Math.sin(uu * TAU - 0.35), ribRot: -7.5 * Math.sin(uu * TAU + 0.45),
-      tsubaY: BASE.tsubaY + s * 0.45, bladeDeg: BASE.bladeDeg + s * 1.3,
+      tsubaY: BASE.tsubaY + s * 0.45, bladeDeg: BASE.bladeDeg + s * 1.1,
       wave: { amp: 1.15, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.3, gustY: -0.1 },
       ribWave: { amp: 1.45, phase: wallT * 7.8 + phaseShift * TAU, gustX: -0.35, gustY: -0.18 },
       glintPhase: (uu * 1.4) % 1, glintBoost: uu < 0.45 ? Math.sin((uu / 0.45) * Math.PI) * 0.85 : 0.14,

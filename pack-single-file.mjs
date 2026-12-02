@@ -93,14 +93,14 @@ const html = readFileSync(join(root, 'index.html'), 'utf8');
 
 const modules = ['data', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'renderer', 'main'];
 const exportsByModule = {
-  assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY',
+  assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
   audio: 'BattleAudio',
   engine: 'Battle',
   hd2d: 'Hd2dStage, wavePulse',
   pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',
   'mob-pixelfx': 'renderMobPixelFx',
-  'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, resolveHeroRigLoadout, renderHeroPixelFx',
-  renderer: 'Renderer',
+  'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',
+  renderer: 'Renderer, getEffectAcceleration, getEffectBloom',
 };
 
 // Verify every named import between local modules is exposed by exportsByModule so the standalone file can never throw ReferenceError.

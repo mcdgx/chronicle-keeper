@@ -115,7 +115,7 @@ vec3 floorPool(vec2 uv, vec4 lightPosRad, vec4 lightColPow, vec3 bumpN) {
 
 void main() {
   vec2 camUV = (v_uv - 0.5) / max(0.5, u_camZoom) + 0.5 + u_camPan;
-  vec2 baseUV = clamp(vec2((camUV.x - 0.5) * 0.94 + 0.5, camUV.y * 0.96 + 0.015), 0.002, 0.998);
+  vec2 baseUV = clamp(camUV, 0.001, 0.999);
   vec3 col = vec3(0.04, 0.05, 0.08);
 
   // 1. SKY LAYER (depth 0.06, crisp pixel-art-fixer native grid — zero blur smear)
@@ -160,7 +160,7 @@ void main() {
   float dB2 = length((muv - u_b2) * bMetric);
 
   if (u_showMid > 0.5) {
-    vec4 midS = texture2D(u_mid, muv);
+    vec4 midS = sampleCrisp(u_mid, muv);
     if (midS.a > 0.01) {
       vec3 midC = midS.rgb;
       if (u_showLight > 0.5 && u_hasBraziers > 0.5) {
@@ -469,16 +469,11 @@ export class Hd2dStage {
     const hy = this.horizonY / 270;
     const t = Math.max(0, Math.min(1, (y / 270 - hy) / (1 - hy)));
     const depth = 0.58 + t * 0.30;
-    return -this.yaw * (depth - 0.58) * 480 / 0.94;
+    return -this.yaw * (depth - 0.58) * 480;
   }
 
   screenToStageUV(x, y) {
-    const nx = x / 480;
-    const ny = y / 270;
-    return [
-      (nx - 0.5) * 0.94 + 0.5,
-      ny * 0.96 + 0.015,
-    ];
+    return [x / 480, y / 270];
   }
 
   applyCamTransform(ctx, w, h, cam) {
@@ -775,7 +770,7 @@ export class Hd2dStage {
 
       // Crisp corner framing ONLY for Woodlands organic foliage boughs (zero live blur; skip muddy corner blobs on Bridge/Sanctum)
       if (this.layers.frame && isForest && rig?.fgRig && st.parts) {
-        const fx = -this.yaw * (0.96 - 0.58) * fw / 0.94;
+        const fx = -this.yaw * (0.96 - 0.58) * fw;
         const fy = -this.pitch * (0.96 - 0.58) * fh * 0.42;
         fr.save();
         fr.imageSmoothingEnabled = false;
@@ -820,8 +815,8 @@ export class Hd2dStage {
             const u = em.x / 480;
             const v = em.y / 270;
             const disp = depth - 0.58;
-            screenX = ((u - this.yaw * disp - 0.5) / 0.94 + 0.5) * fw;
-            screenY = ((v - this.pitch * disp * 0.42 - 0.015) / 0.96) * fh;
+            screenX = (u - this.yaw * disp) * fw;
+            screenY = (v - this.pitch * disp * 0.42) * fh;
           }
           const isBrazier = em.effect === 'stage-brazier-flame';
           const isLantern = em.effect === 'stage-woodlands-lantern';

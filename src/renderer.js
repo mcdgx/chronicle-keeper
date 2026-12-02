@@ -115,6 +115,8 @@ const FX_BLOOM = {
   'hit-moonlit-3':   { rgb: [0.36, 0.92, 0.86], bloom: 0.78, floor: 0.34, radius: 0.18, peak: 0.32, flare: 0.30, yOff: 0 },
 };
 const DEFAULT_BLOOM = { rgb: [1.0, 0.92, 0.72], bloom: 0.68, floor: 0.35, radius: 0.2, peak: 0.28, flare: 0.32, yOff: -18 };
+export const getEffectAcceleration = (name) => ACCELERATION[name] ?? 1;
+export const getEffectBloom = (name) => FX_BLOOM[name] ?? DEFAULT_BLOOM;
 const hexToRgb = (hex) => {
   const s = String(hex ?? '#ff8833').replace('#', '');
   const v = parseInt(s.length === 3 ? s.replace(/(.)/g, '$1$1') : s.slice(0, 6), 16);
@@ -126,10 +128,10 @@ const PALETTE = {
   enemy: ['#e44836', '#ffa276'],
 };
 const WIDE_HERO_POS = {
-  alden: [324, 152],
-  sera: [334, 174],
-  kael: [344, 196],
-  lyra: [354, 218],
+  alden: [304, 150],
+  sera: [316, 175],
+  kael: [328, 200],
+  lyra: [340, 226],
 };
 const BUF_W = 236;
 const BUF_H = 220;
@@ -207,33 +209,33 @@ const STAGE_LIGHT = {
   },
   bridge: {
     shadowColor: '#040712',
-    shadowAlpha: 0.52,
-    contactAlpha: 0.54,
+    shadowAlpha: 0.48,
+    contactAlpha: 0.50,
     shadowShear: 0.46,
     shadowSquash: 0.28,
-    ambientTop: 'rgb(218, 232, 255)',
-    ambientBot: 'rgb(154, 174, 214)',
-    keyColor: 'rgba(176, 210, 255, 0.40)',
-    warmColor: 'rgba(255, 162, 78, 0.32)',
-    shadeColor: 'rgba(14, 22, 46, 0.42)',
+    ambientTop: 'rgb(248, 250, 255)',
+    ambientBot: 'rgb(214, 224, 244)',
+    keyColor: 'rgba(206, 228, 255, 0.22)',
+    warmColor: 'rgba(255, 184, 114, 0.18)',
+    shadeColor: 'rgba(22, 32, 58, 0.16)',
     keyDir: [-1, -1],
-    depthTint: 'rgb(156, 178, 218)',
-    depthStrength: 0.26,
+    depthTint: 'rgb(196, 210, 236)',
+    depthStrength: 0.12,
   },
   sanctum: {
     shadowColor: '#100408',
-    shadowAlpha: 0.55,
-    contactAlpha: 0.56,
+    shadowAlpha: 0.50,
+    contactAlpha: 0.52,
     shadowShear: -0.34,
     shadowSquash: 0.28,
-    ambientTop: 'rgb(255, 222, 194)',
-    ambientBot: 'rgb(188, 134, 126)',
-    keyColor: 'rgba(255, 164, 84, 0.48)',
-    warmColor: 'rgba(182, 206, 255, 0.22)',
-    shadeColor: 'rgba(34, 12, 20, 0.44)',
+    ambientTop: 'rgb(255, 242, 228)',
+    ambientBot: 'rgb(226, 198, 192)',
+    keyColor: 'rgba(255, 198, 134, 0.26)',
+    warmColor: 'rgba(196, 214, 255, 0.14)',
+    shadeColor: 'rgba(42, 18, 28, 0.18)',
     keyDir: [1, -1],
-    depthTint: 'rgb(196, 146, 138)',
-    depthStrength: 0.24,
+    depthTint: 'rgb(224, 188, 182)',
+    depthStrength: 0.14,
   },
 };
 const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.combatTime;
@@ -402,69 +404,36 @@ export class Renderer {
       return this.frameCam;
     }
 
-    // Decide target framing cleanly tailored to Chronicle Keeper's layout
-    let targetZoom = 1.012;
+    // Keep pixel-native 1.000x zoom ALWAYS on 480x270 pixel art (fractional ctx.scale tears sprites & damage numbers!)
+    // Use crisp integer-snapped impact shake + subtle tracking pan only!
+    cam.zoom = 1;
+    cam.zoomKick = 0;
+
     let targetPanX = 0;
     let targetPanY = 0;
-    let rate = 4.6;
+    let rate = 5.5;
 
-    const bossEnraging = battle.enemies?.find((e) => e.boss && e.hp > 0 && battle.now < (e.enrageUntil ?? -1));
-    if (battle.mode === 'victory') {
-      targetZoom = 1.042;
-      targetPanX = 7;
-      targetPanY = 2;
-      rate = 2.6;
-    } else if (battle.cutIn) {
-      targetZoom = 1.064;
-      targetPanX = 4;
-      targetPanY = -2;
-      rate = 7.5;
-    } else if (bossEnraging) {
-      const [bx, by] = this.unitPos(bossEnraging, battle);
-      targetZoom = 1.064;
-      targetPanX = clamp((bx - 240) * 0.12, -13, 6);
-      targetPanY = clamp((by - 156) * 0.06, -5, 5);
-      rate = 7.0;
-    } else if (mood && mood.strength > 0.08) {
-      targetZoom = 1.016 + 0.044 * mood.strength;
-      targetPanX = (mood.side === 'ally' ? 7 : -10) * mood.strength;
-      targetPanY = -2 * mood.strength;
+    if (mood && mood.strength > 0.08) {
+      targetPanX = (mood.side === 'ally' ? 5 : -7) * mood.strength;
+      targetPanY = -1 * mood.strength;
       rate = 4.2;
     } else if (cam.focus && nowSec < cam.focus.until) {
-      targetZoom = cam.focus.zoom;
-      targetPanX = clamp((cam.focus.x - 240) * 0.10, -12, 8);
-      targetPanY = clamp((cam.focus.y - 148) * 0.05, -5, 5);
+      targetPanX = clamp((cam.focus.x - 240) * 0.05, -7, 5);
+      targetPanY = clamp((cam.focus.y - 148) * 0.025, -3, 3);
       rate = 9.5;
-    } else {
-      const castingHero = battle.heroes?.find((h) => h.hp > 0 && h.cast);
-      const actingHero = battle.heroes?.find((h) => h.hp > 0 && (battle.now - h.actAt) >= 0 && (battle.now - h.actAt) < 0.34);
-      const focusHero = actingHero ?? castingHero ?? (battle.interactive && !battle.auto ? battle.activeHero : null);
-      if (focusHero) {
-        const [hx, hy] = this.unitPos(focusHero, battle);
-        targetZoom = actingHero ? 1.032 : castingHero ? 1.024 : 1.014;
-        targetPanX = clamp((hx - 240) * (actingHero ? 0.075 : 0.055), -4, 6);
-        targetPanY = clamp((hy - 165) * 0.035, -3, 3);
-        rate = actingHero ? 7.5 : 3.4;
-      }
     }
 
     const alpha = 1 - Math.exp(-dt * rate);
-    cam.zoom += (targetZoom - cam.zoom) * alpha;
     cam.panX += (targetPanX - cam.panX) * alpha;
     cam.panY += (targetPanY - cam.panY) * alpha;
 
-    // Decay impact zoom-kick briskly for tactile punch
-    cam.zoomKick *= Math.exp(-dt * 15);
-    if (cam.zoomKick < 0.0004) cam.zoomKick = 0;
-
-    // Directional damped world impact shake (120fps smooth, moves stage + floor + actors together!)
+    // Directional damped world impact shake (120fps smooth, integer-snapped so zero pixel distortion!)
     let shakeX = 0;
     let shakeY = 0;
     const shakeAge = nowSec - cam.shakeSince;
     if (shakeAge >= 0 && shakeAge < cam.shakeDur && cam.shakeStrength > 0.01) {
       const u = shakeAge / cam.shakeDur;
       const env = (1 - u) * (1 - u);
-      // Initial directional shove + crisp high-frequency damped rattle
       const shove = Math.exp(-shakeAge * 26) * cam.shakeStrength * 1.45;
       const vib = Math.sin(shakeAge * 88) * env * cam.shakeStrength * 0.85;
       const vibY = Math.cos(shakeAge * 72 + 0.8) * env * cam.shakeStrength * 0.62;
@@ -472,11 +441,9 @@ export class Renderer {
       shakeY = cam.shakeDirY * shove * 0.55 + vibY;
     }
 
-    const zoom = clamp(cam.zoom + cam.zoomKick, 1, 1.095);
-    const maxPanX = 11 + (zoom - 1) * 160;
-    const maxPanY = 6 + (zoom - 1) * 90;
-    const panX = clamp(cam.panX + shakeX, -maxPanX, maxPanX);
-    const panY = clamp(cam.panY + shakeY, -maxPanY, maxPanY);
+    const zoom = 1;
+    const panX = Math.round(clamp(cam.panX + shakeX, -10, 10));
+    const panY = Math.round(clamp(cam.panY + shakeY, -6, 6));
 
     this.frameCam = { zoom, panX, panY };
     return this.frameCam;
@@ -933,8 +900,8 @@ export class Renderer {
       const ox = tx + RIG_PAD;
       const oy = ty + RIG_PAD;
 
-      // Fast exact-pixel copy when unrotated & unscaled (zero distortion!)
-      if (Math.abs(a - 1) < 1e-4 && Math.abs(b) < 1e-4 && Math.abs(c) < 1e-4 && Math.abs(d - 1) < 1e-4) {
+      // Fast exact-pixel copy when unrotated/tiny-angle (<0.85 deg) & unscaled (zero EPX face blur!)
+      if (Math.abs(a - 1) < 0.015 && Math.abs(b) < 0.015 && Math.abs(c) < 0.015 && Math.abs(d - 1) < 0.015) {
         const ix = Math.round(ox);
         const iy = Math.round(oy);
         const { w: sw, h: sh, raw } = epx;
@@ -1595,18 +1562,19 @@ export class Renderer {
   paintPopups(now, battle, hd = false) {
     const { ctx } = this;
     const reduce = this.reduceMotion.matches;
+    const panX = Math.round(this.frameCam?.panX ?? 0);
+    const panY = Math.round(this.frameCam?.panY ?? 0);
     const drawOne = (popup) => {
       const { target, start, offsetX = 0, offsetY = 0 } = popup;
       const elapsed = now - start;
       if (elapsed < 0) return true;
       const [tx, ty] = this.unitPos(target, battle);
       const shift = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
-      const x = clamp(tx + shift + offsetX, 34, this.viewW - 34);
-      const shakeY = this.frameShakeY ?? 0;
+      const x = Math.round(clamp(tx + shift + offsetX - panX, 34, this.viewW - 34));
       const top = popup.total ? this.spriteTops.get(target) ?? (ty - this.unitHeight(target)) : 0;
-      const y = popup.total
-        ? clamp(top - 14 + shakeY, 20, this.viewH - 26) - shakeY
-        : clamp(ty - (target.boss ? 42 : 26) - offsetY, 30, this.viewH - 26);
+      const y = Math.round(popup.total
+        ? clamp(top - 14 - panY, 20, this.viewH - 26)
+        : clamp(ty - (target.boss ? 42 : 26) - offsetY - panY, 30, this.viewH - 26));
       return drawAnimatedPopup(ctx, { ...popup, isHeroTarget: Boolean(target.commands) }, elapsed, x, y, reduce);
     };
     const normal = [];
@@ -1641,7 +1609,7 @@ export class Renderer {
       set: 'small', palette: 'gold', align: 'left', scale: 1,
     });
     drawPixelText(ctx, cut.title.toUpperCase(), leftPad + 76, bandY + 46, {
-      set: 'small', palette: 'white', align: 'left', scale: 1.5,
+      set: 'small', palette: 'white', align: 'left', scale: cut.title.length > 16 ? 1 : 2,
     });
     ctx.restore();
   }
@@ -1715,7 +1683,7 @@ export class Renderer {
       if (hero.cast) {
         lights.push({ x: sx, y: hy - 2, radius: this.wide ? 0.14 : 0.21, r: 0.68, g: 0.48, b: 1.0, power: 0.40 * pulse });
       } else if (battle.activeId === hero.id && battle.interactive && !battle.auto) {
-        lights.push({ x: sx, y: hy - 1, radius: this.wide ? 0.13 : 0.20, r: 1.0, g: 0.86, b: 0.42, power: 0.36 });
+        lights.push({ x: sx, y: hy - 1, radius: this.wide ? 0.09 : 0.14, r: 1.0, g: 0.88, b: 0.48, power: 0.14 });
       } else if (hero.sb >= 100) {
         lights.push({ x: sx, y: hy - 2, radius: this.wide ? 0.13 : 0.19, r: 0.32, g: 0.78, b: 1.0, power: 0.30 });
       }
@@ -1758,10 +1726,8 @@ export class Renderer {
     this.bounds.clear();
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    if (cam.zoom !== 1 || cam.panX !== 0 || cam.panY !== 0) {
-      ctx.translate(this.viewW * 0.5, this.viewH * 0.5);
-      ctx.scale(cam.zoom, cam.zoom);
-      ctx.translate(-this.viewW * 0.5 - cam.panX, -this.viewH * 0.5 - cam.panY);
+    if (cam.panX !== 0 || cam.panY !== 0) {
+      ctx.translate(-Math.round(cam.panX), -Math.round(cam.panY));
     }
     this.frameShakeX = 0;
     this.frameShakeY = 0;
@@ -1791,8 +1757,9 @@ export class Renderer {
         }
       }
     }
-    this.paintPopups(battle.now, battle, hd);
     ctx.restore();
+    // Draw damage numbers & callout tags strictly at 1:1 integer pixel coordinates outside camera transforms!
+    this.paintPopups(battle.now, battle, hd);
     if (battle.cutIn) this.cutIn(battle);
   }
 }

@@ -1,22 +1,26 @@
 import { DOLL_CATALOG, GAME_TIME_SCALE, ITEM_KINDS, SOUND_CUES, STATUS_NAMES, VFX,
-  applyMobEdits, exportGameData, moveKind, validateGameData } from '../data.js';
-import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
-  readStudioDraft, spritePath } from '../assets.js';
-import { Renderer } from '../renderer.js';
+  applyMobEdits, exportGameData, mergeGameUpdate, mergeMobUpdate, moveKind, validateGameData } from '../data.js';
+import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
+  readStudioDraft } from '../assets.js';
+import { Renderer, getEffectAcceleration } from '../renderer.js';
+import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js';
 import { BattleAudio } from '../audio.js';
 
 const tabs = ['Heroes', 'Monsters', 'Skills & FX', 'Gear & Items', 'Rounds', 'Battle Test'];
 const slots = { weapon: 'Weapons', outfit: 'Outfits', headgear: 'Headgear', cape: 'Capes', hair: 'Hair' };
 const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)' };
 const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum', classic: 'Classic 2D' };
-const poses = {
-  idle: ['idle_0', 'idle_1', 'idle_2', 'idle_1'],
-  atk_windup: ['atk_windup'], atk_swing: ['atk_swing'], atk_follow: ['atk_follow'],
-  cast: ['cast_0', 'cast_1', 'cast_2', 'cast_1'], defend: ['defend'], hurt: ['hurt'],
-  kneel: ['kneel'], victory: ['victory_0', 'victory_1'], ko: ['ko'],
+const heroPoseNames = {
+  idle: 'Idle',
+  attack: 'Attack',
+  cast: 'Cast',
+  defend: 'Defend',
+  hurt: 'Hurt',
+  kneel: 'Low HP (Kneel)',
+  victory: 'Victory',
+  ko: 'KO',
 };
-const poseNames = { idle: 'Idle', atk_windup: 'Attack windup', atk_swing: 'Attack swing', atk_follow: 'Attack follow-through',
-  cast: 'Cast', defend: 'Defend', hurt: 'Hurt', kneel: 'Kneel', victory: 'Victory', ko: 'KO' };
+const heroLoopingClips = new Set(['idle', 'cast', 'defend', 'kneel', 'victory']);
 const viewports = { wide: [1280, 720], landscape: [844, 390] };
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const sound = new BattleAudio();
@@ -31,17 +35,17 @@ if (new URLSearchParams(location.search).get('theme') === 'light') document.docu
 
 let assets, draft, savedData, savedMobs;
 let tab = 'Heroes', gear = 'weapon', filter = 'All';
-let heroIndex = 0, mobId, skillKey, itemId, roundIndex = 0, placementIndex = 0;
+let heroIndex = 0, mobId, skillKey, itemId, zoneId = 'forest', roundIndex = 0, placementIndex = 0;
 let pose = 'idle', clip = 'idle', bone, showBones = false, showEmbers = true, speed = 1;
 let visible = {}, loopFx = !reducedMotion.matches, bloomFx = true;
 let elapsed = 0, playing = !reducedMotion.matches;
 let frameId, observer, labels = [];
 let saving = false, changed = false;
-let viewportMode = 'wide', sandboxStage = 'hd2d', sandboxRound = 0, sandboxAuto = false;
+let viewportMode = 'wide', sandboxStage = 'hd2d', sandboxZone = 'forest', sandboxRound = 0, sandboxAuto = false;
 let sandbox = null;
 const makeZoom = (def, min, max) => ({ def, min, max, target: def, current: def, panX: 0, panY: 0, tx: 0, ty: 0 });
 const zoomState = {
-  Heroes: makeZoom(4, 1, 10),
+  Heroes: makeZoom(3, 1, 10),
   Monsters: makeZoom(3, 0.75, 8),
   Skills: makeZoom(1.5, 0.5, 6),
 };
@@ -194,17 +198,24 @@ function updateSaveControls() {
   reset.disabled = saving || !draft;
 }
 function commit() {
+  if (draft?.ZONES?.[zoneId]?.rounds) {
+    draft.ROUNDS = clone(draft.ZONES[Object.keys(draft.ZONES)[0]].rounds);
+  }
   changed = JSON.stringify(draft) !== JSON.stringify(savedData) ||
     JSON.stringify(assets.mobs.manifest) !== JSON.stringify(savedMobs);
   try {
     if (changed) {
       localStorage.setItem(GAME_DRAFT_KEY, JSON.stringify(draft));
       localStorage.setItem(MOB_DRAFT_KEY, JSON.stringify(assets.mobs.manifest));
+      localStorage.setItem(GAME_BASE_KEY, JSON.stringify(savedData));
+      localStorage.setItem(MOB_BASE_KEY, JSON.stringify(savedMobs));
     } else {
       localStorage.removeItem(GAME_DRAFT_KEY);
       localStorage.removeItem(MOB_DRAFT_KEY);
+      localStorage.removeItem(GAME_BASE_KEY);
+      localStorage.removeItem(MOB_BASE_KEY);
     }
-    report(changed ? unsavedMessage : 'Game data up to date');
+    report(changed ? unsavedMessage : 'Synced with game');
   } catch {
     report('Draft storage is unavailable. Save to Game to keep your edits.', true);
   }
@@ -526,6 +537,13 @@ function heroesTab() {
     render();
   }, 'add');
   add.disabled = heroes.length >= 12;
+  const heroPortraits = [];
+  const renderHeroPortrait = (unit) => {
+    const port = canvas(44, 44, unit.name);
+    if (assets.heroRig?.parts) drawHeroPortrait(port, assets.heroRig.parts, unit, { bottomAlign: false, pad: 3 });
+    heroPortraits.push({ port, unit });
+    return port;
+  };
   const roster = organizerRail({
     title: 'Party roster',
     sectionKey: 'Heroes',
@@ -558,22 +576,46 @@ function heroesTab() {
       if (mode === 'folder') return byText(folderName(a.unit.folder) || '\uffff', folderName(b.unit.folder) || '\uffff') || byText(a.unit.name, b.unit.name);
       return 0;
     },
+    onListRefresh: () => { heroPortraits.length = 0; },
     renderRow: ({ unit, index }) => row(() => unit.name, () =>
       withFolder(unit.folder, unit.job + ' · ' + format(unit.hp) + ' HP / ' + unit.attack + ' ATK / ' + unit.magic + ' MAG'),
-    image(spritePath(unit.portrait)), index === heroIndex, restartPreview(() => { heroIndex = index; })),
+    renderHeroPortrait(unit), index === heroIndex, restartPreview(() => { heroIndex = index; })),
     add,
   });
-  const art = canvas(128, 100, 'Modular hero preview', 1);
+  labels.push(() => {
+    if (!assets.heroRig?.parts) return;
+    for (const entry of heroPortraits) drawHeroPortrait(entry.port, assets.heroRig.parts, entry.unit, { bottomAlign: false, pad: 3 });
+  });
+  if (!Object.hasOwn(heroPoseNames, pose)) pose = 'idle';
+  const art = canvas(148, 108, 'Chronicle-48 modular hero preview', 1);
   const heroZoom = setupZoom('Heroes', art);
   const painter = new Renderer(art, assets);
-  const controls = toolbar(field('Pose', select(pose, options(poseNames), (value) => { pose = value; elapsed = 0; })),
-    heroZoom.control, playback());
+  const play = playback();
+  const controls = toolbar(field('Pose', select(pose, options(heroPoseNames), (value) => {
+    pose = value;
+    elapsed = 0;
+    playing = !reducedMotion.matches;
+    play.textContent = playing ? 'Pause' : 'Play';
+  })), heroZoom.control, play);
+  const useHeroRig = Boolean(assets.heroRig?.manifest && assets.heroRig?.parts);
   animate((time, dt) => {
     heroZoom.step(dt);
-    const sequence = poses[pose];
-    const frame = sequence[Math.floor(time * (pose === 'cast' ? 5.2 : 3.4)) % sequence.length];
+    const realTime = time / GAME_TIME_SCALE;
+    const duration = HERO_CLIP_DURATIONS[pose] ?? 1.5;
+    const loop = heroLoopingClips.has(pose);
+    const clipTime = loop ? (realTime % duration) : (pose === 'ko' ? Math.min(realTime, duration) : (realTime % (duration + 0.35)));
     painter.ctx.clearRect(0, 0, art.width, art.height);
-    painter.drawDoll(hero, null, 71, 69, frame);
+    if (useHeroRig) {
+      painter.drawHeroRig(hero, { now: time }, 78, 86, { name: pose, time: Math.min(clipTime, duration), phase: 0 }, true);
+      if (painter.pendingHeroGlow) {
+        painter.ctx.save();
+        painter.ctx.globalCompositeOperation = 'lighter';
+        painter.ctx.drawImage(painter.pendingHeroGlow.canvas, painter.pendingHeroGlow.x, painter.pendingHeroGlow.y);
+        painter.ctx.restore();
+      }
+    } else {
+      painter.drawDoll(hero, null, 74, 80, 'idle_0');
+    }
   });
   const assign = (isSoul) => Object.entries(draft.ABILITIES)
     .filter(([key, move]) => !['attack', 'defend'].includes(key) && Boolean(move.cost) === isSoul)
@@ -612,8 +654,10 @@ function heroesTab() {
 
 function monstersTab() {
   const templates = draft.ENEMY_TEMPLATES;
+  if (!Object.hasOwn(templates, mobId)) mobId = Object.keys(templates)[0];
   const monster = templates[mobId];
   const rig = assets.mobs.manifest[monster.sprite];
+  if (!Object.hasOwn(rig.clips, clip)) clip = rig.clips.idle ? 'idle' : Object.keys(rig.clips)[0];
   const selected = rig.clips[clip];
   bone = rig.layers.includes(bone) ? bone : rig.layers[0];
   const thumbnails = [];
@@ -867,26 +911,32 @@ function skillsTab() {
     ctx.clearRect(0, 0, art.width, art.height);
     const sheet = assets.effects[move.effect];
     if (!sheet) { counter.value = 'No effect'; return; }
-    const ms = loopFx ? time * 1000 % sheet.duration : Math.min(time * 1000, sheet.duration);
-    const index = sheet.frames.findIndex(({ until }) => until >= ms);
+    const accel = getEffectAcceleration(move.effect);
+    const ms = loopFx ? (time * 1000 * accel) % sheet.duration : Math.min(time * 1000 * accel, sheet.duration);
+    const found = sheet.frames.findIndex(({ until }) => until >= ms);
+    const index = found === -1 ? sheet.frames.length - 1 : found;
     const frame = sheet.frames[index];
-    const dx = Math.round((art.width - frame.w) / 2);
-    const dy = Math.round((art.height - frame.h) / 2);
+    const fit = Math.min(1, art.width / frame.w, art.height / frame.h);
+    const dw = Math.round(frame.w * fit);
+    const dh = Math.round(frame.h * fit);
+    const dx = Math.round((art.width - dw) / 2);
+    const dy = Math.round((art.height - dh) / 2);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, dx, dy, frame.w, frame.h);
+    ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, dx, dy, dw, dh);
     if (bloomFx && 'filter' in ctx) {
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       ctx.imageSmoothingEnabled = true;
       ctx.globalAlpha = 0.34;
       ctx.filter = 'blur(3px) brightness(1.08) saturate(1.22)';
-      ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, dx, dy, frame.w, frame.h);
+      ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, dx, dy, dw, dh);
       ctx.globalAlpha = 0.22;
       ctx.filter = 'blur(9px) brightness(1.14) saturate(1.34)';
-      ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, dx, dy, frame.w, frame.h);
+      ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, dx, dy, dw, dh);
       ctx.restore();
     }
-    counter.value = 'Frame ' + (index + 1) + ' / ' + sheet.frames.length;
+    const realDur = (sheet.duration / (1000 * accel * GAME_TIME_SCALE)).toFixed(2);
+    counter.value = 'Frame ' + (index + 1) + ' / ' + sheet.frames.length + ' · ' + realDur + 's';
   });
   const changeCategory = (value) => {
     if (value === 'soul') {
@@ -1118,9 +1168,27 @@ function gearTab() {
 
   function makeCard(entry) {
     const { id, label, equipped, key } = entry;
-    const art = canvas(w, h, label, 3);
-    const sheet = doll[slots[gear].toLowerCase()][id];
-    art.getContext('2d').drawImage(sheet, 0, 0, w, h, 0, 0, w, h);
+    let artNode;
+    if (assets.heroRig?.parts) {
+      if (id === 'none') {
+        artNode = el('span', 'note', 'None');
+      } else {
+        const art = canvas(gear === 'weapon' ? 184 : 120, 120, label, 1);
+        const drew = drawHeroGearPreview(art, assets.heroRig.parts, gear, id);
+        if (!drew && doll[slots[gear].toLowerCase()]?.[id]) {
+          const fallback = canvas(w, h, label, 3);
+          fallback.getContext('2d').drawImage(doll[slots[gear].toLowerCase()][id], 0, 0, w, h, 0, 0, w, h);
+          artNode = fallback;
+        } else {
+          artNode = art;
+        }
+      }
+    } else {
+      const art = canvas(w, h, label, 3);
+      const sheet = doll[slots[gear].toLowerCase()][id];
+      art.getContext('2d').drawImage(sheet, 0, 0, w, h, 0, 0, w, h);
+      artNode = art;
+    }
     const folderInput = el('input');
     folderInput.type = 'text';
     folderInput.maxLength = 48;
@@ -1139,7 +1207,7 @@ function gearTab() {
       folderInput.value = getFolder(entry);
       if (state.grouped || state.folder !== 'all' || state.sort === 'folder') refresh();
     });
-    return el('figure', 'gear-card', el('div', 'gear-art', art), el('figcaption', '',
+    return el('figure', 'gear-card', el('div', 'gear-art', artNode), el('figcaption', '',
       el('strong', '', label), el('code', '', id),
       el('span', 'note', equipped.length ? equipped.join(' · ') : 'Unequipped'),
       el('div', 'gear-folder', folderInput)));
@@ -1189,21 +1257,35 @@ function newPlacement(index) {
 }
 
 function roundsTab() {
-  const rounds = draft.ROUNDS;
+  const zones = draft.ZONES;
+  const zoneIds = Object.keys(zones);
+  if (!Object.hasOwn(zones, zoneId)) zoneId = zoneIds[0];
+  const zone = zones[zoneId];
+  const rounds = zone.rounds;
+  roundIndex = Math.min(roundIndex, rounds.length - 1);
   const round = rounds[roundIndex];
+  placementIndex = Math.min(placementIndex, round.enemies.length - 1);
   const placement = round.enemies[placementIndex];
   const templates = draft.ENEMY_TEMPLATES;
   const selectPlacement = (index) => { placementIndex = index; render(); };
+  const zonePicker = segments('Zones', zoneIds.map((id) => [id, zones[id].title]), zoneId, (value) => {
+    zoneId = value;
+    roundIndex = 0;
+    placementIndex = 0;
+    render();
+  });
+  const nav = el('div', 'subnav', zonePicker);
   const entries = rounds.map((data, index) => ({ data, index, order: index }));
   const addRound = button('+ Add Round', () => {
-    rounds.push({ name: 'New Round', stage: 'bridge', enemies: [newPlacement(0)] });
+    const defaultStage = zoneId === 'forest' ? 'forest' : 'bridge';
+    rounds.push({ name: 'New Round', stage: defaultStage, enemies: [newPlacement(0)] });
     roundIndex = rounds.length - 1;
     placementIndex = 0;
     commit(); render();
   }, 'add');
   addRound.disabled = rounds.length >= 30;
   const roster = organizerRail({
-    title: 'Rounds',
+    title: zone.title + ' rounds',
     sectionKey: 'Rounds',
     items: entries,
     getFolder: ({ data }) => data.folder,
@@ -1255,15 +1337,36 @@ function roundsTab() {
   const art = canvas(480, 270, 'Stage backdrop preview');
   art.style.width = '100%';
   art.style.height = 'auto';
-  const ctx = art.getContext('2d');
-  if (round.stage === 'classic') ctx.drawImage(assets.sprites.battle_bg_vertical, 0, 28, 270, 250, 0, 0, 480, 270);
-  else {
-    const st = assets.stages[round.stage === 'forest' ? 'woodlands' : round.stage === 'bridge' ? 'citadel_bridge' : 'citadel_sanctum'];
+  const stagePainter = new Renderer(art, assets);
+  const ctx = stagePainter.ctx;
+  const drawStageFrame = (time) => {
+    ctx.clearRect(0, 0, 480, 270);
     ctx.imageSmoothingEnabled = false;
-    for (const k of ['sky', 'bg_far', 'bg_mid', 'ground', 'fg_frame']) {
-      if (st?.[k]) ctx.drawImage(st[k], 0, 0, 480, 270);
+    if (round.stage === 'classic') {
+      ctx.drawImage(assets.sprites.battle_bg_vertical, 0, 28, 270, 250, 0, 0, 480, 270);
+    } else {
+      const st = assets.stages[round.stage === 'forest' ? 'woodlands' : round.stage === 'bridge' ? 'citadel_bridge' : 'citadel_sanctum'];
+      for (const k of ['sky', 'bg_far', 'bg_mid', 'ground']) {
+        if (st?.[k]) ctx.drawImage(st[k], 0, 0, 480, 270);
+      }
     }
-  }
+    const sorted = round.enemies.map((unit, idx) => ({ unit, idx })).sort((a, b) => a.unit.wideY - b.unit.wideY);
+    for (const { unit } of sorted) {
+      const tpl = templates[unit.template];
+      const rig = tpl ? assets.mobs.manifest[tpl.sprite] : null;
+      if (rig) {
+        const [mw, mh] = rig.size;
+        const left = Math.round(unit.wideX - mw / 2);
+        const top = Math.round(unit.wideY - mh);
+        stagePainter.drawMobRig(tpl, { now: time }, left, top, { clip: { name: 'idle', time: time % (rig.clips.idle?.duration || 2) }, embers: true });
+      }
+    }
+    if (round.stage !== 'classic') {
+      const st = assets.stages[round.stage === 'forest' ? 'woodlands' : round.stage === 'bridge' ? 'citadel_bridge' : 'citadel_sanctum'];
+      if (st?.fg_frame) ctx.drawImage(st.fg_frame, 0, 0, 480, 270);
+    }
+  };
+  animate((time) => drawStageFrame(time));
   const stage = el('div', 'stage-picture', art);
   const markers = round.enemies.map((unit, index) => {
     const marker = button(String(index + 1), () => selectPlacement(index), 'marker', index === placementIndex);
@@ -1278,8 +1381,8 @@ function roundsTab() {
     return marker;
   });
   stage.append(...markers);
-  return workbench(roster.aside,
-    preview(() => round.name, () => withFolder(round.folder, 'Round ' + (roundIndex + 1) + ' · ' + (stageNames[round.stage] ?? round.stage)),
+  return el('div', '', nav, workbench(roster.aside,
+    preview(() => round.name, () => withFolder(round.folder, zone.title + ' · Round ' + (roundIndex + 1) + ' · ' + (stageNames[round.stage] ?? round.stage)),
       stage, null, [liveText('span', 'note', () => templates[placement.template].name + ' · ' +
         format(placement.hp ?? templates[placement.template].hp) + ' HP')], 'stage-preview'),
     inspector(section('Round', textField(round, 'name', 'Name'),
@@ -1293,7 +1396,7 @@ function roundsTab() {
       (value) => { set(placement, 'template', value); render(); })),
     numberField(placement, 'hp', 'HP override', 1, 1000000, 1, true),
     grid(numberField(placement, 'wideX', 'Stage X', 0, 480), numberField(placement, 'wideY', 'Stage Y', 0, 270)),
-    toolbar(addEnemy, removeEnemy))));
+    toolbar(addEnemy, removeEnemy))), 'with-subnav'));
 }
 function invokeGame(action) {
   const connection = sandbox?.iframe.contentWindow.__GAME__;
@@ -1309,6 +1412,10 @@ function invokeGame(action) {
 }
 
 function battleTestTab() {
+  const zones = draft.ZONES;
+  const zoneIds = Object.keys(zones);
+  if (!Object.hasOwn(zones, sandboxZone)) sandboxZone = zoneIds[0];
+  const activeRounds = zones[sandboxZone].rounds;
   const viewport = el('div', 'sandbox-view');
   const frame = el('div', 'frame-border');
   const iframe = el('iframe');
@@ -1354,8 +1461,21 @@ function battleTestTab() {
   viewport.append(frame);
   observer = new ResizeObserver(fit);
   observer.observe(viewport);
-  const roundButtons = draft.ROUNDS.map((round, index) => {
-    const node = button('R' + (index + 1), () => invokeGame((game) => game.triggerRound(index + 1)));
+  const zoneSelect = field('Zone', select(sandboxZone, zoneIds.map((id) => [id, zones[id].title]), (value) => {
+    sandboxZone = value;
+    sandboxRound = 1;
+    const game = iframe.contentWindow?.__GAME__;
+    if (game) {
+      game.setZone(sandboxZone);
+      game.triggerRound(1);
+    }
+    render();
+  }));
+  const roundButtons = activeRounds.map((round, index) => {
+    const node = button('R' + (index + 1), () => invokeGame((game) => {
+      game.setZone(sandboxZone);
+      game.triggerRound(index + 1);
+    }));
     node.title = round.name;
     return node;
   });
@@ -1369,7 +1489,7 @@ function battleTestTab() {
     el('header', 'viewport-header', el('div', '', el('h1', '', 'Battle Test'),
       el('p', '', 'Play the current draft without saving it to the game.')), frameStatus),
     el('div', 'sandbox-toolbar',
-      toolbar(button('Reload Edits', reload, 'primary'), ...roundButtons),
+      toolbar(button('Reload Edits', reload, 'primary'), zoneSelect, ...roundButtons),
       toolbar(...cheats),
       toolbar(field('Viewport', select(viewportMode, [['wide', 'Widescreen 16:9'],
         ['landscape', 'Compact Landscape 844×390']], changeViewport)), ...stages)),
@@ -1381,8 +1501,10 @@ window.addEventListener('message', (event) => {
   if (event.data?.type === 'chronicle-error') sandbox.frameStatus.textContent = event.data.message;
   if (event.data?.type !== 'chronicle-ready') return;
   const game = sandbox.iframe.contentWindow.__GAME__;
+  game.setZone(sandboxZone);
   game.setStageMode(sandboxStage);
-  if (sandboxRound) game.triggerRound(Math.min(sandboxRound, draft.ROUNDS.length));
+  const zoneRounds = draft.ZONES[sandboxZone]?.rounds ?? draft.ROUNDS;
+  if (sandboxRound) game.triggerRound(Math.min(sandboxRound, zoneRounds.length));
   if (sandboxAuto !== game.state.auto) game.toggleAuto();
   sandbox.auto.setAttribute('aria-pressed', game.state.auto);
   sandbox.frameStatus.textContent = changed ? 'Running unsaved draft' : 'Running saved game data';
@@ -1430,6 +1552,8 @@ function resetSelection() {
   visible = {};
   skillKey = undefined;
   itemId = undefined;
+  zoneId = Object.keys(draft.ZONES)[0];
+  sandboxZone = zoneId;
   roundIndex = 0;
   placementIndex = 0;
   sandboxRound = 0;
@@ -1534,29 +1658,31 @@ async function startStudio() {
     }
     trackSaved(gameData, assets.mobs.manifest);
     const stored = readStudioDraft(GAME_DRAFT_KEY);
-    const required = ['HEROES', 'ABILITIES', 'ENEMY_MOVES', 'ROUNDS', 'ITEMS', 'ENEMY_TEMPLATES'];
-    let nextDraft = stored && required.every((section) => Object.hasOwn(stored, section))
-      ? { GEAR_FOLDERS: {}, ...stored } : clone(savedData);
-    // Bring in newly added built-in low-level skills for older browser drafts without clobbering edits.
-    const lowLevelKeys = ['ember_snap', 'spark_jolt', 'frost_shard', 'gale_slice', 'stone_jab',
-      'glimmer_ray', 'shadow_needle', 'mend_dew', 'spring_mist'];
-    if (stored && !lowLevelKeys.some((k) => Object.hasOwn(nextDraft.ABILITIES, k))) {
-      for (const k of lowLevelKeys) if (savedData.ABILITIES[k]) nextDraft.ABILITIES[k] = clone(savedData.ABILITIES[k]);
-    }
-    try {
-      draft = validateGameData(nextDraft);
-    } catch {
+    const storedBase = readStudioDraft(GAME_BASE_KEY);
+    let syncedFromGame = false;
+    if (stored) {
+      const { data: mergedData, synced } = mergeGameUpdate(savedData, stored, storedBase);
+      syncedFromGame = synced;
+      try {
+        draft = validateGameData(mergedData);
+      } catch {
+        draft = clone(savedData);
+        syncedFromGame = true;
+      }
+    } else {
       draft = clone(savedData);
-      try { localStorage.removeItem(GAME_DRAFT_KEY); } catch {}
     }
     const mobDraft = readStudioDraft(MOB_DRAFT_KEY);
+    const mobBase = readStudioDraft(MOB_BASE_KEY);
     if (mobDraft) {
-      const merged = mergeSafeMobDraft(assets.mobs.manifest, mobDraft);
-      assets.mobs.manifest = merged;
+      const { manifest: mergedMob, synced } = mergeMobUpdate(assets.mobs.manifest, mobDraft, mobBase);
+      assets.mobs.manifest = mergeSafeMobDraft(assets.mobs.manifest, mergedMob);
+      syncedFromGame ||= synced;
     }
     resetSelection();
     commit();
     render();
+    if (syncedFromGame) report('Synced with latest game update');
   } catch (error) {
     workspace.replaceChildren(el('p', 'loading', 'Studio could not start. ' + error.message,
       ' ', button('Try again', () => location.reload())));

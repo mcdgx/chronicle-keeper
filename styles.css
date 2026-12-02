@@ -58,7 +58,7 @@ img, canvas { image-rendering: pixelated; }
   --available: calc(100dvh - 28px);
   position: relative;
   isolation: isolate;
-  width: min(100%, calc(var(--available) * 16 / 9), 1160px);
+  width: min(100%, calc(var(--available) * 16 / 9));
   aspect-ratio: 16 / 9;
   background: var(--ink);
   container-type: inline-size;
@@ -74,12 +74,12 @@ img, canvas { image-rendering: pixelated; }
   height: 100%;
 }
 
-#hd2d-bg {
+#hd2d-bg, #hd2d-frame {
   display: block;
   pointer-events: none;
   image-rendering: pixelated;
 }
-#hd2d-shadow, #hd2d-frame, #hd2d-fg {
+#hd2d-shadow, #hd2d-fg {
   display: block;
   pointer-events: none;
   image-rendering: auto;
@@ -244,11 +244,23 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
    Full-Bleed 16:9 Widescreen Mode (automatic on laptops & landscape screens)
    ========================================================================== */
 .stage[data-layout="wide"] {
-  width: min(100%, calc(var(--available) * 16 / 9), 1160px);
+  width: min(100%, calc(var(--available) * 16 / 9));
   aspect-ratio: 16 / 9;
   border-radius: 10px;
   overflow: hidden;
   box-shadow: 0 0 0 1px rgba(218, 190, 134, 0.22), 0 16px 48px rgba(2, 5, 13, 0.58);
+}
+
+/* Lock desktop stage to exact integer multiples of 480x270 (2x = 960px, 3x = 1440px) for zero pixel distortion */
+@media (min-width: 988px) and (min-height: 568px) {
+  .stage, .stage[data-layout="wide"] {
+    width: 960px;
+  }
+}
+@media (min-width: 1468px) and (min-height: 838px) {
+  .stage, .stage[data-layout="wide"] {
+    width: 1440px;
+  }
 }
 
 

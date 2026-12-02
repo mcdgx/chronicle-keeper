@@ -5,23 +5,25 @@ const sprites = ['battle_bg_vertical', ...HERO_ART, ...MOB_ART];
 export const spritePath = (name) => embedded?.sprites[name] ?? './assets/sprites/' + name + '.png';
 export const iconPath = (name) => embedded?.icons[name] ?? './assets/icons/' + name + '.png';
 export const moveIcon = (key, move) => iconPath(move.icon ?? (ICONS.includes(key) ? key :
-  ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara',
-    thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara',
-    meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera',
-    'double-slash': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael',
-    'stone-jab': 'power_break', 'quake-pillar': 'power_break',
-    'glimmer-ray': 'aegis_guard', 'radiant-lance': 'aegis_guard',
-    'shadow-needle': 'armor_break', 'umbral-rend': 'armor_break',
+  ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara', 'glacial-hailstorm': 'blizzara',
+    thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara',
+    meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera',
+    'double-slash': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael', 'razor-gale': 'sb_kael',
+    'stone-jab': 'power_break', 'quake-pillar': 'power_break', 'titan-avalanche': 'power_break', earthsplitter: 'power_break',
+    'glimmer-ray': 'aegis_guard', 'radiant-lance': 'aegis_guard', 'seraph-radiance': 'aegis_guard',
+    'shadow-needle': 'armor_break', 'umbral-rend': 'armor_break', 'eclipse-cataclysm': 'armor_break',
     'spear-pierce': 'frost_jump', 'staff-hit': 'haste', 'blunt-strike': 'power_break',
     'knife-slice': 'armor_break', 'guard-block': 'defend',
-    heal: 'curaga', 'mend-dew': 'curaga', 'verdant-grace': 'curaga',
-    'heal-aoe': 'sb_lyra', 'spring-mist': 'sb_lyra', 'tidal-surge': 'sb_lyra' })[move.effect] ??
+    heal: 'curaga', 'mend-dew': 'curaga', 'verdant-grace': 'curaga', 'blossom-canopy': 'sb_lyra',
+    'heal-aoe': 'sb_lyra', 'spring-mist': 'sb_lyra', 'tidal-surge': 'sb_lyra', 'moonlit-rain': 'sb_lyra' })[move.effect] ??
   (move.kind === 'guard' || move.kind === 'buff' ? 'defend' : 'attack')));
 const dollPath = (group, name) => embedded?.doll[group][name] ?? './assets/doll/' + group + '/' + name + '.png';
 const mobPath = (mob, part) => embedded?.mobs.parts[mob][part] ?? './assets/mobs/' + mob + '/' + part + '.png';
 
 export const GAME_DRAFT_KEY = 'ck_studio_draft';
 export const MOB_DRAFT_KEY = 'ck_studio_mob_draft';
+export const GAME_BASE_KEY = 'ck_studio_base';
+export const MOB_BASE_KEY = 'ck_studio_mob_base';
 export function readStudioDraft(key) {
   try {
     return JSON.parse(localStorage.getItem(key));

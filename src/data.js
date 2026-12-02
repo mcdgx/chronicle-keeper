@@ -382,7 +382,7 @@ export let ENEMY_TEMPLATES = {
   thorn_treant, creeping_root, moss_golem,
 };
 
-export const ZONES = {
+export let ZONES = {
   forest: {
     id: 'forest',
     title: 'Sunlit Glade',
@@ -537,10 +537,136 @@ export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis'];
 export const moveKind = (move) => move.kind ?? (move.magic ? 'magic' : 'damage');
 export let GEAR_FOLDERS = {};
 
-const defaults = structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS });
+const defaults = structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ZONES, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS });
 
 export function exportGameData() {
-  return structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS });
+  return structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ZONES, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS });
+}
+
+export function dataFingerprint(value) {
+  const text = JSON.stringify(value);
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(36) + ':' + text.length;
+}
+
+const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+function mergeMap3Way(latestMap, draftMap, prevMap) {
+  if (!isRecord(draftMap)) return structuredClone(latestMap);
+  if (!isRecord(prevMap)) return structuredClone(latestMap);
+  const out = {};
+  for (const [key, latestVal] of Object.entries(latestMap)) {
+    const hadDraft = Object.hasOwn(draftMap, key);
+    const hadPrev = Object.hasOwn(prevMap, key);
+    if (!hadPrev) {
+      out[key] = structuredClone(hadDraft ? draftMap[key] : latestVal);
+    } else if (!hadDraft) {
+      // User deleted an older built-in entry only if it didn't change in game; otherwise keep game update.
+      if (!sameValue(latestVal, prevMap[key])) out[key] = structuredClone(latestVal);
+    } else if (sameValue(draftMap[key], prevMap[key])) {
+      out[key] = structuredClone(latestVal);
+    } else {
+      out[key] = structuredClone(draftMap[key]);
+    }
+  }
+  for (const [key, draftVal] of Object.entries(draftMap)) {
+    if (!Object.hasOwn(out, key) && !Object.hasOwn(prevMap, key)) {
+      out[key] = structuredClone(draftVal);
+    }
+  }
+  return out;
+}
+
+function mergeHeroes3Way(latestList, draftList, prevList) {
+  if (!Array.isArray(draftList) || !Array.isArray(prevList)) return structuredClone(latestList);
+  const prevById = new Map(prevList.map((h) => [h.id, h]));
+  const draftById = new Map(draftList.map((h) => [h.id, h]));
+  const out = [];
+  for (const latestHero of latestList) {
+    const prevHero = prevById.get(latestHero.id);
+    const draftHero = draftById.get(latestHero.id);
+    if (!prevHero) {
+      out.push(structuredClone(draftHero ?? latestHero));
+    } else if (!draftHero) {
+      if (!sameValue(latestHero, prevHero)) out.push(structuredClone(latestHero));
+    } else if (sameValue(draftHero, prevHero)) {
+      out.push(structuredClone(latestHero));
+    } else {
+      out.push(structuredClone(draftHero));
+    }
+  }
+  for (const draftHero of draftList) {
+    if (!out.some((h) => h.id === draftHero.id) && !prevById.has(draftHero.id)) {
+      out.push(structuredClone(draftHero));
+    }
+  }
+  return out.length ? out : structuredClone(latestList);
+}
+
+export function mergeGameUpdate(latestBase, draftData, previousBase) {
+  if (!isRecord(draftData) || !isRecord(previousBase)) {
+    return { data: structuredClone(latestBase), synced: true, resetLegacy: Boolean(draftData) };
+  }
+  if (sameValue(latestBase, previousBase)) {
+    return { data: structuredClone(draftData), synced: false, resetLegacy: false };
+  }
+  const mergedZones = mergeMap3Way(latestBase.ZONES, draftData.ZONES, previousBase.ZONES);
+  const mergedRounds = sameValue(draftData.ROUNDS, previousBase.ROUNDS)
+    ? structuredClone(mergedZones[activeZoneId]?.rounds ?? latestBase.ROUNDS)
+    : structuredClone(draftData.ROUNDS);
+  if (mergedZones[activeZoneId]) mergedZones[activeZoneId].rounds = structuredClone(mergedRounds);
+  const merged = {
+    HEROES: mergeHeroes3Way(latestBase.HEROES, draftData.HEROES, previousBase.HEROES),
+    ABILITIES: mergeMap3Way(latestBase.ABILITIES, draftData.ABILITIES, previousBase.ABILITIES),
+    ENEMY_MOVES: mergeMap3Way(latestBase.ENEMY_MOVES, draftData.ENEMY_MOVES, previousBase.ENEMY_MOVES),
+    ENEMY_TEMPLATES: mergeMap3Way(latestBase.ENEMY_TEMPLATES, draftData.ENEMY_TEMPLATES, previousBase.ENEMY_TEMPLATES),
+    ITEMS: mergeMap3Way(latestBase.ITEMS, draftData.ITEMS, previousBase.ITEMS),
+    ZONES: mergedZones,
+    ROUNDS: mergedRounds,
+    GEAR_FOLDERS: mergeMap3Way(latestBase.GEAR_FOLDERS ?? {}, draftData.GEAR_FOLDERS ?? {}, previousBase.GEAR_FOLDERS ?? {}),
+  };
+  return { data: merged, synced: true, resetLegacy: false };
+}
+
+export function mergeMobUpdate(latestManifest, draftManifest, previousManifest) {
+  if (!isRecord(draftManifest) || !isRecord(previousManifest)) {
+    return { manifest: structuredClone(latestManifest), synced: Boolean(draftManifest) };
+  }
+  if (sameValue(latestManifest, previousManifest)) {
+    return { manifest: structuredClone(draftManifest), synced: false };
+  }
+  const out = structuredClone(latestManifest);
+  for (const [id, latestRig] of Object.entries(out)) {
+    const draftRig = draftManifest[id];
+    const prevRig = previousManifest[id];
+    if (!isRecord(draftRig) || !isRecord(prevRig)) continue;
+    if (Array.isArray(draftRig.size) && (draftRig.size[0] !== latestRig.size[0] || draftRig.size[1] !== latestRig.size[1])) continue;
+    if (Array.isArray(draftRig.layers) && draftRig.layers.join('|') !== latestRig.layers.join('|')) continue;
+    if (isRecord(draftRig.bones) && isRecord(prevRig.bones)) {
+      for (const [bKey, bVal] of Object.entries(latestRig.bones)) {
+        const dp = draftRig.bones[bKey]?.pivot;
+        const pp = prevRig.bones[bKey]?.pivot;
+        if (Array.isArray(dp) && dp.length === 2 && !sameValue(dp, pp) &&
+            dp.every((v) => inRange(v, -256, 512))) {
+          bVal.pivot = dp.slice();
+        }
+      }
+    }
+    if (isRecord(draftRig.clips) && isRecord(prevRig.clips)) {
+      for (const [cKey, cVal] of Object.entries(latestRig.clips)) {
+        const dd = draftRig.clips[cKey]?.duration;
+        const pd = prevRig.clips[cKey]?.duration;
+        if (inRange(dd, .05, 30) && dd !== pd) {
+          cVal.duration = dd;
+        }
+      }
+    }
+  }
+  return { manifest: out, synced: true };
 }
 
 const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -614,7 +740,27 @@ export function validateGameData(overrides = {}) {
       }
     }
   }
-  const { HEROES: heroes, ABILITIES: abilities, ENEMY_MOVES: moves, ROUNDS: rounds,
+  if (isRecord(overrides.ENEMY_MOVES)) {
+    for (const [key, move] of Object.entries(defaults.ENEMY_MOVES)) {
+      if (!Object.hasOwn(data.ENEMY_MOVES, key)) data.ENEMY_MOVES[key] = structuredClone(move);
+    }
+  }
+  if (isRecord(overrides.ENEMY_TEMPLATES)) {
+    for (const [key, enemy] of Object.entries(defaults.ENEMY_TEMPLATES)) {
+      if (!Object.hasOwn(data.ENEMY_TEMPLATES, key)) data.ENEMY_TEMPLATES[key] = structuredClone(enemy);
+    }
+  }
+  if (isRecord(overrides.ITEMS)) {
+    for (const [key, item] of Object.entries(defaults.ITEMS)) {
+      if (!Object.hasOwn(data.ITEMS, key)) data.ITEMS[key] = structuredClone(item);
+    }
+  }
+  if (isRecord(overrides.ZONES)) {
+    for (const [key, zone] of Object.entries(defaults.ZONES)) {
+      if (!Object.hasOwn(data.ZONES, key)) data.ZONES[key] = structuredClone(zone);
+    }
+  }
+  const { HEROES: heroes, ABILITIES: abilities, ENEMY_MOVES: moves, ROUNDS: rounds, ZONES: zones,
     ITEMS: items, ENEMY_TEMPLATES: templates, GEAR_FOLDERS: gearFolders } = data;
 
   requireData(isRecord(abilities) && known(abilities, 'attack') && known(abilities, 'defend') &&
@@ -652,16 +798,27 @@ export function validateGameData(overrides = {}) {
       enemy.ai.every((move) => known(moves, move)), 'Invalid monster: ' + key + '. Choose at least one AI move.');
   }
 
-  requireData(Array.isArray(rounds) && rounds.length > 0 && rounds.length <= 30, 'Use 1?30 rounds.');
-  for (const round of rounds) {
-    requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'classic'].includes(round.stage) &&
-      optional(round.folder, (v) => words(v, 48)) &&
-      Array.isArray(round.enemies) && round.enemies.length > 0 && round.enemies.length <= 12, 'Each round needs a name, a stage and 1?12 monsters.');
-    for (const enemy of round.enemies) {
-      requireData(isRecord(enemy) && known(templates, enemy.template) && optional(enemy.hp, (v) => whole(v, 1, 1000000)) &&
-        inRange(enemy.x, 0, 270) && inRange(enemy.y, 0, 480) &&
-        inRange(enemy.wideX, 0, 480) && inRange(enemy.wideY, 0, 270), 'Invalid monster placement in ' + round.name + '.');
+  const checkRoundsList = (list) => {
+    requireData(Array.isArray(list) && list.length > 0 && list.length <= 30, 'Use 1?30 rounds.');
+    for (const round of list) {
+      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'classic'].includes(round.stage) &&
+        optional(round.folder, (v) => words(v, 48)) &&
+        Array.isArray(round.enemies) && round.enemies.length > 0 && round.enemies.length <= 12, 'Each round needs a name, a stage and 1?12 monsters.');
+      for (const enemy of round.enemies) {
+        requireData(isRecord(enemy) && known(templates, enemy.template) && optional(enemy.hp, (v) => whole(v, 1, 1000000)) &&
+          inRange(enemy.x, 0, 270) && inRange(enemy.y, 0, 480) &&
+          inRange(enemy.wideX, 0, 480) && inRange(enemy.wideY, 0, 270), 'Invalid monster placement in ' + round.name + '.');
+      }
     }
+  };
+  checkRoundsList(rounds);
+  requireData(isRecord(zones) && Object.keys(zones).length > 0, 'At least one zone is required.');
+  for (const [zKey, zone] of Object.entries(zones)) {
+    requireData(idValid(zKey) && isRecord(zone) && zone.id === zKey && name(zone.title), 'Invalid zone: ' + zKey + '.');
+    checkRoundsList(zone.rounds);
+  }
+  if (!isRecord(overrides.ZONES) && overrides.ROUNDS && zones[activeZoneId]) {
+    zones[activeZoneId].rounds = structuredClone(rounds);
   }
 
   requireData(isRecord(items), 'Items must be an item catalog.');
@@ -684,7 +841,8 @@ export function validateGameData(overrides = {}) {
 
 export function applyGameData(overrides) {
   const data = validateGameData(overrides);
-  ({ HEROES, ABILITIES, ENEMY_MOVES, ITEMS, ENEMY_TEMPLATES, ROUNDS: roundSpecs, GEAR_FOLDERS } = data);
+  ({ HEROES, ABILITIES, ENEMY_MOVES, ITEMS, ENEMY_TEMPLATES, ZONES, ROUNDS: roundSpecs, GEAR_FOLDERS } = data);
+  if (ZONES[activeZoneId]) roundSpecs = structuredClone(ZONES[activeZoneId].rounds);
   rebuildRounds();
 }
 

@@ -2,7 +2,7 @@ import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioD
 import { BattleAudio } from './audio.js';
 import { ABILITIES, DOLL_CATALOG, HEROES, ITEMS, ROUNDS, ZONES, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
 import { Battle } from './engine.js';
-import { resolveHeroRigLoadout } from './hero-pixelfx.js';
+import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js';
 import { Renderer } from './renderer.js';
 
 const byId = (id) => document.getElementById(id);
@@ -229,66 +229,12 @@ const wideDrawerList = byId('w-drawer-list');
 const wideCatBtns = [...document.querySelectorAll('#w-cats .wide-cat')];
 const widePartyNodes = new Map();
 
-const HEAD_PART_MAP = {
-  ronin_hair: 'ronin_head',
-  alden_hair: 'alden_head',
-  sera_hat: 'sera_head',
-  kael_helm: 'kael_head',
-  lyra_hood: 'lyra_head',
-  paladin_helm: 'head_paladin_helm',
-  bald: 'head_bald',
-};
-const portraitBoundsCache = new WeakMap();
-
-function getPortraitBounds(img) {
-  let b = portraitBoundsCache.get(img);
-  if (b) return b;
-  const w = img.naturalWidth || img.width;
-  const h = img.naturalHeight || img.height;
-  if (!w || !h) return null;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d');
-  g.drawImage(img, 0, 0);
-  const data = g.getImageData(0, 0, w, h).data;
-  let x0 = w, y0 = h, x1 = -1, y1 = -1;
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      if (data[(y * w + x) * 4 + 3] >= 128) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
-    }
-  }
-  if (x1 < x0) return null;
-  b = { x: Math.max(0, x0 - 1), y: Math.max(0, y0 - 1), w: Math.min(w, x1 + 2) - Math.max(0, x0 - 1), h: Math.min(h, y1 + 2) - Math.max(0, y0 - 1) };
-  portraitBoundsCache.set(img, b);
-  return b;
-}
-
 function syncHeroPortrait(node, unit) {
   const parts = renderer?.assets?.heroRig?.parts;
   if (!parts || !node.portCanvas) return;
   const headKey = resolveHeroRigLoadout(unit).head;
   if (node.headKey === headKey) return;
-  const partName = HEAD_PART_MAP[headKey] || 'alden_head';
-  const img = parts[partName];
-  if (!img) return;
-  const bounds = getPortraitBounds(img);
-  if (!bounds) return;
-  const ctx = node.portCanvas.getContext('2d');
-  ctx.imageSmoothingEnabled = false;
-  ctx.clearRect(0, 0, 22, 22);
-  const scale = Math.min(20 / bounds.w, 20 / bounds.h);
-  const dw = Math.max(1, Math.round(bounds.w * scale));
-  const dh = Math.max(1, Math.round(bounds.h * scale));
-  const dx = Math.round((22 - dw) / 2);
-  const dy = Math.max(0, 22 - dh);
-  ctx.drawImage(img, bounds.x, bounds.y, bounds.w, bounds.h, dx, dy, dw, dh);
-  node.headKey = headKey;
+  if (drawHeroPortrait(node.portCanvas, parts, unit)) node.headKey = headKey;
 }
 
 function ensureWideParty() {
