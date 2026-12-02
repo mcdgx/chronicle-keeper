@@ -345,6 +345,10 @@ const ashen_wraith = {
   name: 'Ashen Bell-Wraith', level: 'Lv. 8', sprite: 'enemy_ashen_wraith', hp: 2900, def: .15, res: .34, rate: .84,
   weak: ['Light', 'Fire'], resist: ['Dark'], loot: 3, ai: ['Soul Toll', 'Lantern Wisp'],
 };
+const pyre_gargoyle = {
+  name: 'Pyre Gargoyle', level: 'Lv. 8', sprite: 'enemy_pyre_gargoyle', hp: 3350, def: .34, res: .22, rate: .86,
+  weak: ['Ice', 'Lightning'], resist: ['Fire'], loot: 3, ai: ['Basalt Rend', 'Censer Pyre'],
+};
 const sentinel = {
   name: 'Iron Sentinel', sprite: 'enemy_sentinel', hp: 3600, def: .43, res: .14, rate: .68,
   weak: ['Lightning'], resist: [], loot: 2, ai: ['Iron Cleave', 'Shield Bash'],
@@ -408,7 +412,7 @@ const moss_golem = {
 };
 
 export let ENEMY_TEMPLATES = {
-  imp, cinder_hound, gloom_mimic, ashen_wraith, sentinel, boss,
+  imp, cinder_hound, gloom_mimic, ashen_wraith, pyre_gargoyle, sentinel, boss,
   leaf_slime, mud_snail, spore_toad, needle_bat, lantern_firefly,
   forest_wolf, leaf_mantis, elder_rootling, stoneback_tortoise,
   thorn_treant, creeping_root, moss_golem,
@@ -471,7 +475,7 @@ export let ZONES = {
       ] },
       { name: 'Iron Rampart', stage: 'bridge', enemies: [
         { template: 'sentinel', x: 66, y: 258, wideX: 112, wideY: 186 },
-        { template: 'cinder_hound', x: 92, y: 322, wideX: 178, wideY: 208 },
+        { template: 'pyre_gargoyle', x: 92, y: 322, wideX: 178, wideY: 208 },
       ] },
       { name: 'Ignis Rex', stage: 'sanctum', enemies: [
         { template: 'boss', x: 76, y: 312, wideX: 136, wideY: 208 },
@@ -494,6 +498,8 @@ export let ENEMY_MOVES = {
   'Cursed Lash': { power: 610, magic: true, effect: 'umbral-rend', sound: 'slash' },
   'Soul Toll': { power: 680, magic: true, effect: 'shadow-needle', sound: 'ice' },
   'Lantern Wisp': { power: 640, magic: true, effect: 'frost-nova', sound: 'ice' },
+  'Basalt Rend': { power: 690, effect: 'double-slash', sound: 'slash' },
+  'Censer Pyre': { power: 650, magic: true, effect: 'blaze-burst', sound: 'thunder' },
   'Iron Cleave': { power: 660, effect: 'sword-slash', sound: 'slash' },
   'Shield Bash': { power: 570, effect: 'double-slash', sound: 'slash' },
   'Ashen Cleave': { power: 1020, effect: 'double-slash', sound: 'slash' },
