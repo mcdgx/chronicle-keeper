@@ -2,6 +2,8 @@ export const SPEEDS = [1, 2, 3, 5];
 export const GAME_TIME_SCALE = 0.5;
 
 export let ABILITIES = {
+  sb_ronin: { name: 'Iaijutsu Gale', folder: 'Soul Breaks', label: 'Iaijutsu', cost: 100, cast: .9, power: 5.6,
+    hits: 4, elements: ['Wind'], effect: 'double-slash', extra: 'gale-slice', sound: 'slash' },
   attack: { name: 'Attack', cast: .6, power: 1, effect: 'sword-slash', sound: 'slash' },
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
   armor_break: {
@@ -37,19 +39,19 @@ export let ABILITIES = {
     duration: 20, effect: 'heal', sound: 'buff',
   },
   sb_alden: {
-    name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 5.8,
+    folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 5.8,
     hits: 4, effect: 'double-slash', sound: 'slash',
   },
   sb_sera: {
-    name: 'Astral Meteor', label: 'Meteor', cost: 100, cast: 1.3, power: 7.8,
+    folder: 'Soul Breaks', name: 'Astral Meteor', label: 'Meteor', cost: 100, cast: 1.3, power: 7.8,
     target: 'allEnemies', magic: true, elements: ['Fire'], effect: 'meteor', sound: 'thunder',
   },
   sb_kael: {
-    name: 'Skybreaker Dive', label: 'Skybreaker', cost: 100, cast: 1.05, power: 5.1, hits: 3,
+    folder: 'Soul Breaks', name: 'Skybreaker Dive', label: 'Skybreaker', cost: 100, cast: 1.05, power: 5.1, hits: 3,
     elements: ['Ice', 'Wind'], jump: true, effect: 'double-slash', extra: 'frost-nova', sound: 'ice',
   },
   sb_lyra: {
-    name: 'Sanctuary Hymn', label: 'Sanctuary', cost: 100, cast: 1, kind: 'heal',
+    folder: 'Soul Breaks', name: 'Sanctuary Hymn', label: 'Sanctuary', cost: 100, cast: 1, kind: 'heal',
     target: 'party', heal: 1400, status: 'regen', duration: 16, effect: 'heal-aoe', sound: 'heal',
   },
   ember_snap: {
@@ -223,6 +225,7 @@ export let ABILITIES = {
 
 export const DOLL_CATALOG = {
   weapon: [
+    { id: 'ronin_katana', label: 'Ronin Katana', rigOnly: true },
     { id: 'sword_knight_steel', label: 'Steel Sword' },
     { id: 'sword_flame_brand', label: 'Flame Brand' },
     { id: 'staff_sapphire_orb', label: 'Sapphire Staff' },
@@ -230,6 +233,7 @@ export const DOLL_CATALOG = {
     { id: 'staff_lunar_crescent', label: 'Lunar Staff' },
   ],
   outfit: [
+    { id: 'ronin_haori', label: 'Ronin Haori', rigOnly: true },
     { id: 'knight_cobalt', label: 'Cobalt Knight' },
     { id: 'archmage_indigo', label: 'Indigo Mage' },
     { id: 'dragoon_emerald', label: 'Emerald Dragoon' },
@@ -244,11 +248,14 @@ export const DOLL_CATALOG = {
   ],
   cape: [
     { id: 'none', label: 'No Cape' },
+    { id: 'ronin_cape', label: 'Ronin Cloak', rigOnly: true },
+    { id: 'cobalt_cape', label: 'Cobalt Cloak', rigOnly: true },
     { id: 'cape_crimson', label: 'Crimson Cape' },
     { id: 'scarf_emerald', label: 'Emerald Scarf' },
     { id: 'mantle_indigo', label: 'Indigo Mantle' },
   ],
   hair: [
+    { id: 'ronin_hair', label: 'Ronin Ponytail', rigOnly: true },
     { id: 'alden_spiky', label: 'Spiky Brown' },
     { id: 'sera_auburn', label: 'Auburn' },
     { id: 'kael_dark', label: 'Dark Slate' },
@@ -278,13 +285,17 @@ export let HEROES = [
   { id: 'lyra', name: 'Lyra', job: 'White Mage', row: 'Back', hp: 2600, attack: 225,
     magic: 400, def: .13, res: .23, rate: 1.04, x: 230, y: 340, skills: ['curaga', 'haste'],
     loadout: { cape: 'none', outfit: 'cleric_ivory', hair: 'lyra_blonde', headgear: 'hood_cathedral_ivory', weapon: 'staff_lunar_crescent' } },
+  { id: 'ronin', name: 'Ronin', job: 'Samurai', row: 'Front', hp: 3250, attack: 465,
+    magic: 210, def: .17, res: .16, rate: 1.12, x: 212, y: 374, skills: ['armor_break', 'power_break'],
+    sprite: 'hero_alden', portrait: 'portrait_alden',
+    loadout: { cape: 'ronin_cape', outfit: 'ronin_haori', hair: 'ronin_hair', headgear: 'none', weapon: 'ronin_katana' } },
 ].map((hero) => {
   const skills = [...new Set([...hero.skills, ...sharedNewSkills])];
   return {
     ...hero,
     skills,
-    sprite: 'hero_' + hero.id,
-    portrait: 'portrait_' + hero.id,
+    sprite: hero.sprite ?? 'hero_' + hero.id,
+    portrait: hero.portrait ?? 'portrait_' + hero.id,
     commands: ['attack', 'defend', ...skills, 'sb_' + hero.id],
   };
 });
@@ -501,6 +512,11 @@ export let ENEMY_MOVES = {
   },
 };
 
+export const LAYERED_VFX = [
+  'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
+  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'blossom-canopy', 'moonlit-rain',
+];
+
 export const VFX = [
   'sword-slash', 'double-slash', 'frost-nova', 'thunderclap',
   'heal', 'heal-aoe', 'meteor', 'flame-pillar',
@@ -509,8 +525,7 @@ export const VFX = [
   'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
   'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
   'quake-pillar', 'radiant-lance', 'umbral-rend', 'verdant-grace', 'tidal-surge',
-  'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
-  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'blossom-canopy', 'moonlit-rain',
+  ...LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']),
   'earthsplitter',
   'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
   'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3',
@@ -522,6 +537,12 @@ export const VFX = [
   'hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3',
   'hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
+];
+
+const LAYERED_VFX_PARTS = new Set(LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']));
+export const EFFECT_CHOICES = [
+  ...VFX.filter((id) => !LAYERED_VFX_PARTS.has(id)),
+  ...LAYERED_VFX,
 ];
 
 export const SOUND_CUES = ['select', 'slash', 'block', 'ice', 'thunder', 'heal', 'buff', 'soul', 'warning', 'victory', 'defeat'];
@@ -536,11 +557,13 @@ export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'rege
 export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis'];
 export const moveKind = (move) => move.kind ?? (move.magic ? 'magic' : 'damage');
 export let GEAR_FOLDERS = {};
+let FOLDERS = {};
+let STUDIO_REMOVED = {};
 
-const defaults = structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ZONES, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS });
+const defaults = structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ZONES, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS, FOLDERS, STUDIO_REMOVED });
 
 export function exportGameData() {
-  return structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ZONES, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS });
+  return structuredClone({ HEROES, ABILITIES, ENEMY_MOVES, ROUNDS: roundSpecs, ZONES, ITEMS, ENEMY_TEMPLATES, GEAR_FOLDERS, FOLDERS, STUDIO_REMOVED });
 }
 
 export function dataFingerprint(value) {
@@ -555,9 +578,50 @@ export function dataFingerprint(value) {
 
 const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+function mergeObject3Way(latestObj, draftObj, prevObj) {
+  if (!isRecord(latestObj) || !isRecord(draftObj) || !isRecord(prevObj)) {
+    return structuredClone(sameValue(draftObj, prevObj) ? latestObj : draftObj);
+  }
+  const out = {};
+  const keys = new Set([...Object.keys(latestObj), ...Object.keys(draftObj)]);
+  for (const k of keys) {
+    const inLatest = Object.hasOwn(latestObj, k);
+    const inDraft = Object.hasOwn(draftObj, k);
+    const inPrev = Object.hasOwn(prevObj, k);
+    if (inLatest && !inPrev) {
+      out[k] = structuredClone(inDraft ? draftObj[k] : latestObj[k]);
+    } else if (inLatest && !inDraft) {
+      if (!sameValue(latestObj[k], prevObj[k])) out[k] = structuredClone(latestObj[k]);
+    } else if (!inLatest && inDraft) {
+      if (!inPrev || !sameValue(draftObj[k], prevObj[k])) out[k] = structuredClone(draftObj[k]);
+    } else if (inLatest && inDraft) {
+      if (sameValue(draftObj[k], prevObj[k])) {
+        out[k] = structuredClone(latestObj[k]);
+      } else if (sameValue(latestObj[k], prevObj[k])) {
+        out[k] = structuredClone(draftObj[k]);
+      } else if (isRecord(latestObj[k]) && isRecord(draftObj[k]) && isRecord(prevObj[k])) {
+        out[k] = mergeObject3Way(latestObj[k], draftObj[k], prevObj[k]);
+      } else {
+        out[k] = structuredClone(draftObj[k]);
+      }
+    }
+  }
+  return out;
+}
+
 function mergeMap3Way(latestMap, draftMap, prevMap) {
   if (!isRecord(draftMap)) return structuredClone(latestMap);
-  if (!isRecord(prevMap)) return structuredClone(latestMap);
+  if (!isRecord(prevMap)) {
+    const out = structuredClone(latestMap);
+    for (const [key, draftVal] of Object.entries(draftMap)) {
+      if (Object.hasOwn(out, key) && isRecord(out[key]) && isRecord(draftVal)) {
+        out[key] = { ...out[key], ...structuredClone(draftVal) };
+      } else {
+        out[key] = structuredClone(draftVal);
+      }
+    }
+    return out;
+  }
   const out = {};
   for (const [key, latestVal] of Object.entries(latestMap)) {
     const hadDraft = Object.hasOwn(draftMap, key);
@@ -565,10 +629,11 @@ function mergeMap3Way(latestMap, draftMap, prevMap) {
     if (!hadPrev) {
       out[key] = structuredClone(hadDraft ? draftMap[key] : latestVal);
     } else if (!hadDraft) {
-      // User deleted an older built-in entry only if it didn't change in game; otherwise keep game update.
       if (!sameValue(latestVal, prevMap[key])) out[key] = structuredClone(latestVal);
     } else if (sameValue(draftMap[key], prevMap[key])) {
       out[key] = structuredClone(latestVal);
+    } else if (isRecord(latestVal) && isRecord(draftMap[key]) && isRecord(prevMap[key])) {
+      out[key] = mergeObject3Way(latestVal, draftMap[key], prevMap[key]);
     } else {
       out[key] = structuredClone(draftMap[key]);
     }
@@ -582,7 +647,25 @@ function mergeMap3Way(latestMap, draftMap, prevMap) {
 }
 
 function mergeHeroes3Way(latestList, draftList, prevList) {
-  if (!Array.isArray(draftList) || !Array.isArray(prevList)) return structuredClone(latestList);
+  if (!Array.isArray(draftList) || !draftList.length) return structuredClone(latestList);
+  if (!Array.isArray(prevList)) {
+    const draftById = new Map(draftList.filter((h) => isRecord(h) && h.id).map((h) => [h.id, h]));
+    const out = latestList.map((latestHero) => {
+      const draftHero = draftById.get(latestHero.id);
+      if (!draftHero) return structuredClone(latestHero);
+      return {
+        ...structuredClone(latestHero),
+        ...structuredClone(draftHero),
+        loadout: { ...latestHero.loadout, ...(isRecord(draftHero.loadout) ? draftHero.loadout : {}) },
+      };
+    });
+    for (const draftHero of draftList) {
+      if (isRecord(draftHero) && draftHero.id && !out.some((h) => h.id === draftHero.id)) {
+        out.push(structuredClone(draftHero));
+      }
+    }
+    return out;
+  }
   const prevById = new Map(prevList.map((h) => [h.id, h]));
   const draftById = new Map(draftList.map((h) => [h.id, h]));
   const out = [];
@@ -596,7 +679,7 @@ function mergeHeroes3Way(latestList, draftList, prevList) {
     } else if (sameValue(draftHero, prevHero)) {
       out.push(structuredClone(latestHero));
     } else {
-      out.push(structuredClone(draftHero));
+      out.push(mergeObject3Way(latestHero, draftHero, prevHero));
     }
   }
   for (const draftHero of draftList) {
@@ -604,12 +687,39 @@ function mergeHeroes3Way(latestList, draftList, prevList) {
       out.push(structuredClone(draftHero));
     }
   }
-  return out.length ? out : structuredClone(latestList);
+  const surviving = new Map(out.map((hero) => [hero.id, hero]));
+  const previousOrder = prevList.filter((hero) => draftById.has(hero.id)).map((hero) => hero.id);
+  const draftOrder = draftList.filter((hero) => prevById.has(hero.id)).map((hero) => hero.id);
+  if (sameValue(previousOrder, draftOrder)) return out.length ? out : structuredClone(latestList);
+  const ordered = draftList.map((hero) => surviving.get(hero.id)).filter(Boolean);
+  return [...ordered, ...out.filter((hero) => !draftById.has(hero.id))];
 }
 
 export function mergeGameUpdate(latestBase, draftData, previousBase) {
-  if (!isRecord(draftData) || !isRecord(previousBase)) {
-    return { data: structuredClone(latestBase), synced: true, resetLegacy: Boolean(draftData) };
+  if (!isRecord(draftData)) {
+    return { data: structuredClone(latestBase), synced: false, resetLegacy: false };
+  }
+  if (!isRecord(previousBase)) {
+    const mergedZones = mergeMap3Way(latestBase.ZONES, draftData.ZONES, null);
+    const draftRounds = Array.isArray(draftData.ROUNDS) && draftData.ROUNDS.length
+      ? structuredClone(draftData.ROUNDS)
+      : structuredClone(mergedZones[activeZoneId]?.rounds ?? latestBase.ROUNDS);
+    if (mergedZones[activeZoneId] && (!isRecord(draftData.ZONES) || !draftData.ZONES[activeZoneId])) {
+      mergedZones[activeZoneId].rounds = structuredClone(draftRounds);
+    }
+    const merged = {
+      HEROES: mergeHeroes3Way(latestBase.HEROES, draftData.HEROES, null),
+      ABILITIES: mergeMap3Way(latestBase.ABILITIES, draftData.ABILITIES, null),
+      ENEMY_MOVES: mergeMap3Way(latestBase.ENEMY_MOVES, draftData.ENEMY_MOVES, null),
+      ENEMY_TEMPLATES: mergeMap3Way(latestBase.ENEMY_TEMPLATES, draftData.ENEMY_TEMPLATES, null),
+      ITEMS: mergeMap3Way(latestBase.ITEMS, draftData.ITEMS, null),
+      ZONES: mergedZones,
+      ROUNDS: draftRounds,
+      FOLDERS: mergeMap3Way(latestBase.FOLDERS ?? {}, draftData.FOLDERS ?? {}, null),
+      STUDIO_REMOVED: mergeMap3Way(latestBase.STUDIO_REMOVED ?? {}, draftData.STUDIO_REMOVED ?? {}, null),
+      GEAR_FOLDERS: mergeMap3Way(latestBase.GEAR_FOLDERS ?? {}, draftData.GEAR_FOLDERS ?? {}, null),
+    };
+    return { data: merged, synced: true, resetLegacy: true };
   }
   if (sameValue(latestBase, previousBase)) {
     return { data: structuredClone(draftData), synced: false, resetLegacy: false };
@@ -627,39 +737,43 @@ export function mergeGameUpdate(latestBase, draftData, previousBase) {
     ITEMS: mergeMap3Way(latestBase.ITEMS, draftData.ITEMS, previousBase.ITEMS),
     ZONES: mergedZones,
     ROUNDS: mergedRounds,
+    FOLDERS: mergeMap3Way(latestBase.FOLDERS ?? {}, draftData.FOLDERS ?? {}, previousBase.FOLDERS ?? {}),
+    STUDIO_REMOVED: mergeMap3Way(latestBase.STUDIO_REMOVED ?? {}, draftData.STUDIO_REMOVED ?? {}, previousBase.STUDIO_REMOVED ?? {}),
     GEAR_FOLDERS: mergeMap3Way(latestBase.GEAR_FOLDERS ?? {}, draftData.GEAR_FOLDERS ?? {}, previousBase.GEAR_FOLDERS ?? {}),
   };
   return { data: merged, synced: true, resetLegacy: false };
 }
 
 export function mergeMobUpdate(latestManifest, draftManifest, previousManifest) {
-  if (!isRecord(draftManifest) || !isRecord(previousManifest)) {
-    return { manifest: structuredClone(latestManifest), synced: Boolean(draftManifest) };
+  if (!isRecord(draftManifest)) {
+    return { manifest: structuredClone(latestManifest), synced: false };
   }
-  if (sameValue(latestManifest, previousManifest)) {
+  if (isRecord(previousManifest) && sameValue(latestManifest, previousManifest)) {
     return { manifest: structuredClone(draftManifest), synced: false };
   }
+  const hasPrev = isRecord(previousManifest);
   const out = structuredClone(latestManifest);
   for (const [id, latestRig] of Object.entries(out)) {
     const draftRig = draftManifest[id];
-    const prevRig = previousManifest[id];
-    if (!isRecord(draftRig) || !isRecord(prevRig)) continue;
+    const prevRig = hasPrev ? previousManifest[id] : null;
+    if (!isRecord(draftRig)) continue;
+    if (hasPrev && !isRecord(prevRig)) continue;
     if (Array.isArray(draftRig.size) && (draftRig.size[0] !== latestRig.size[0] || draftRig.size[1] !== latestRig.size[1])) continue;
     if (Array.isArray(draftRig.layers) && draftRig.layers.join('|') !== latestRig.layers.join('|')) continue;
-    if (isRecord(draftRig.bones) && isRecord(prevRig.bones)) {
+    if (isRecord(draftRig.bones)) {
       for (const [bKey, bVal] of Object.entries(latestRig.bones)) {
         const dp = draftRig.bones[bKey]?.pivot;
-        const pp = prevRig.bones[bKey]?.pivot;
+        const pp = hasPrev ? prevRig.bones?.[bKey]?.pivot : bVal.pivot;
         if (Array.isArray(dp) && dp.length === 2 && !sameValue(dp, pp) &&
             dp.every((v) => inRange(v, -256, 512))) {
           bVal.pivot = dp.slice();
         }
       }
     }
-    if (isRecord(draftRig.clips) && isRecord(prevRig.clips)) {
+    if (isRecord(draftRig.clips)) {
       for (const [cKey, cVal] of Object.entries(latestRig.clips)) {
         const dd = draftRig.clips[cKey]?.duration;
-        const pd = prevRig.clips[cKey]?.duration;
+        const pd = hasPrev ? prevRig.clips?.[cKey]?.duration : cVal.duration;
         if (inRange(dd, .05, 30) && dd !== pd) {
           cVal.duration = dd;
         }
@@ -700,13 +814,14 @@ function checkMove(key, move, enemy) {
     optional(move.target, (v) => ['enemy', 'allEnemies', 'self', 'ally', 'party'].includes(v)) &&
     optional(move.status, (v) => STATUS_NAMES.includes(v)) &&
     optional(move.duration, (v) => inRange(v, 0, 300)) &&
-    optional(move.effect, (v) => VFX.includes(v)) && optional(move.extra, (v) => VFX.includes(v)) &&
+    optional(move.effect, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) && optional(move.extra, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) &&
     optional(move.hitFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
     optional(move.hitDelay, (v) => inRange(v, 0, 5)) &&
     optional(move.waveTimes, (v) => Array.isArray(v) && v.length <= 20 && v.every((t) => inRange(t, 0, 15))) &&
     optional(move.waveWeights, (v) => Array.isArray(v) && v.length <= 20 && v.every((w) => inRange(w, 0, 10))) &&
     optional(move.shakes, (v) => Array.isArray(v) && v.length <= 20 && v.every((s) => Array.isArray(s) && s.length === 2 && inRange(s[0], 0, 15) && inRange(s[1], 0, 12))) &&
     optional(move.sound, (v) => SOUND_CUES.includes(v)) && optional(move.icon, (v) => ICONS.includes(v)) &&
+    optional(move.clip, (v) => enemy && words(v, 48)) && optional(move.effectDelay, (v) => inRange(v, 0, 5)) &&
     optional(move.jump, (v) => typeof v === 'boolean') && optional(move.magic, (v) => typeof v === 'boolean') &&
     optional(move.party, (v) => typeof v === 'boolean') && optional(move.folder, (v) => words(v, 48)),
   label + ' has an invalid name, effect, target or value.');
@@ -721,10 +836,17 @@ function checkUnit(unit) {
 export function validateGameData(overrides = {}) {
   requireData(isRecord(overrides) && Object.keys(overrides).every((key) => known(defaults, key)), 'Unknown game data section.');
   const data = structuredClone({ ...defaults, ...overrides });
+  const removed = data.STUDIO_REMOVED;
+  requireData(isRecord(removed) && Object.entries(removed).every(([key, value]) => value === true &&
+    (key === 'HEROES:ronin' || /^(ABILITIES|ENEMY_MOVES|ITEMS):.{1,100}$/.test(key))),
+  'Invalid removed Studio entries.');
+  if (Array.isArray(data.HEROES) && data.HEROES.length > 0 && data.HEROES.length < 12 && !data.HEROES.some((hero) => hero?.id === 'ronin') && !removed['HEROES:ronin']) {
+    data.HEROES.push(structuredClone(defaults.HEROES.find((hero) => hero.id === 'ronin')));
+  }
   if (isRecord(overrides.ABILITIES)) {
     for (const [key, move] of Object.entries(defaults.ABILITIES)) {
       if (!Object.hasOwn(data.ABILITIES, key)) {
-        data.ABILITIES[key] = structuredClone(move);
+        if (!removed['ABILITIES:' + key]) data.ABILITIES[key] = structuredClone(move);
         continue;
       }
       const saved = data.ABILITIES[key];
@@ -742,7 +864,7 @@ export function validateGameData(overrides = {}) {
   }
   if (isRecord(overrides.ENEMY_MOVES)) {
     for (const [key, move] of Object.entries(defaults.ENEMY_MOVES)) {
-      if (!Object.hasOwn(data.ENEMY_MOVES, key)) data.ENEMY_MOVES[key] = structuredClone(move);
+      if (!Object.hasOwn(data.ENEMY_MOVES, key) && !removed['ENEMY_MOVES:' + key]) data.ENEMY_MOVES[key] = structuredClone(move);
     }
   }
   if (isRecord(overrides.ENEMY_TEMPLATES)) {
@@ -752,7 +874,7 @@ export function validateGameData(overrides = {}) {
   }
   if (isRecord(overrides.ITEMS)) {
     for (const [key, item] of Object.entries(defaults.ITEMS)) {
-      if (!Object.hasOwn(data.ITEMS, key)) data.ITEMS[key] = structuredClone(item);
+      if (!Object.hasOwn(data.ITEMS, key) && !removed['ITEMS:' + key]) data.ITEMS[key] = structuredClone(item);
     }
   }
   if (isRecord(overrides.ZONES)) {
@@ -779,11 +901,13 @@ export function validateGameData(overrides = {}) {
       HERO_ART.includes(hero.sprite) && HERO_ART.includes(hero.portrait) &&
       isRecord(hero.loadout) && Object.entries(DOLL_CATALOG).every(([slot, options]) =>
         options.some(({ id }) => id === hero.loadout[slot])) &&
+      optional(hero.unequipped, (keys) => Array.isArray(keys) && keys.every(idValid)) &&
       Array.isArray(hero.skills) && hero.skills.every((key) => known(abilities, key) && !abilities[key].cost) &&
       Array.isArray(hero.souls ?? []) && (hero.souls ?? []).every((key) => known(abilities, key) && abilities[key].cost),
     'Invalid hero: ' + (hero?.id ?? 'missing ID') + '.');
     hero.souls ??= (Array.isArray(hero.commands) ? hero.commands : []).filter((key) => known(abilities, key) && abilities[key].cost);
-    const missingShared = sharedNewSkills.filter((key) => known(abilities, key) && !abilities[key].cost && !hero.skills.includes(key));
+    const missingShared = sharedNewSkills.filter((key) => known(abilities, key) && !abilities[key].cost &&
+      !hero.skills.includes(key) && !hero.unequipped?.includes(key));
     if (missingShared.length) hero.skills = [...hero.skills, ...missingShared];
     hero.commands = [...new Set(['attack', 'defend', ...hero.skills, ...hero.souls])];
   }
@@ -829,6 +953,10 @@ export function validateGameData(overrides = {}) {
       whole(item.power, 1, item.kind === 'revive' ? 100 : item.kind === 'aegis' ? 300 : 100000), 'Invalid item: ' + key + '.');
   }
 
+  requireData(isRecord(data.FOLDERS) && Object.entries(data.FOLDERS).every(([key, folders]) =>
+    /^(Heroes|Skills|Monsters|Items|Gear:(weapon|outfit|headgear|cape|hair)|Rounds:.+)$/.test(key) &&
+      Array.isArray(folders) && folders.every((folder) => words(folder, 48)) &&
+      new Set(folders).size === folders.length), 'Invalid Studio folders.');
   requireData(isRecord(gearFolders), 'Gear folders must be a folder map.');
   for (const [key, folder] of Object.entries(gearFolders)) {
     const parts = key.split(':');
@@ -841,7 +969,7 @@ export function validateGameData(overrides = {}) {
 
 export function applyGameData(overrides) {
   const data = validateGameData(overrides);
-  ({ HEROES, ABILITIES, ENEMY_MOVES, ITEMS, ENEMY_TEMPLATES, ZONES, ROUNDS: roundSpecs, GEAR_FOLDERS } = data);
+  ({ HEROES, ABILITIES, ENEMY_MOVES, ITEMS, ENEMY_TEMPLATES, ZONES, ROUNDS: roundSpecs, GEAR_FOLDERS, FOLDERS, STUDIO_REMOVED } = data);
   if (ZONES[activeZoneId]) roundSpecs = structuredClone(ZONES[activeZoneId].rounds);
   rebuildRounds();
 }

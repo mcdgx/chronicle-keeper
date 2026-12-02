@@ -655,16 +655,6 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 
 
-.wide-party.extended-party {
-  max-width: 52%;
-  flex-wrap: wrap;
-}
-
-.extended-party .wide-hero {
-  min-width: 0;
-  width: min(11.2cqw, 112px);
-}
-
 .wh-name {
   white-space: nowrap;
   overflow: hidden;
@@ -771,7 +761,7 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   color: #fff0c8;
 }
 
-/* Top-Right 4-Hero Party Ledger (Octopath Corner Split, live pixel portraits) */
+/* Top-Right Party Ledger (Octopath Corner Split, live pixel portraits) */
 .wide-party,
 .wide-party.extended-party {
   position: absolute;
@@ -1150,4 +1140,19 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 dialog::backdrop {background:#07080c9c}
 @media (prefers-reduced-motion:reduce) {
   .stage *, .stage *::before,.stage *::after {animation:none!important;transition:none!important;will-change:auto!important}
+}
+
+
+.extended-party .wide-hero {
+  padding-block: clamp(2px, .27cqw, 4px);
+  grid-template-columns: clamp(16px, 2cqw, 24px) minmax(0, 1fr);
+}
+.extended-party .wh-port-wrap {
+  width: clamp(16px, 2cqw, 24px);
+  height: clamp(16px, 2cqw, 24px);
+}
+.extended-party .wh-foot { min-height: 7px; }
+@media (max-height: 450px) {
+  .stage[data-layout="wide"] .extended-party .wide-hero { padding-block: 2px; }
+  .extended-party .wh-info, .extended-party .wh-stack { gap: 1px; }
 }

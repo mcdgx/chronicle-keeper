@@ -3,9 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b0d13">
+  <meta name="theme-color" content="#0a0c10">
   <title>Chronicle Keeper Studio</title>
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./editor.css">
   <script type="module" src="./src/editor/studio.js"></script>
 </head>
@@ -18,9 +21,10 @@
     <nav id="tabs" class="segments" aria-label="Studio sections"></nav>
     <div class="actions">
       <span id="dirty" class="state-dot" title="Saved" aria-label="Saved" role="img"></span>
+      <button id="theme" type="button">Light theme</button>
       <button id="reset" disabled type="button">Reset</button>
       <button id="save" disabled type="button" class="primary">Save to Game</button>
-      <a class="button game-link" href="/" target="_blank" rel="noopener">Open Game <span aria-hidden="true">&#8599;</span></a>
+      <a class="button game-link" href="./index.html" target="_blank" rel="noopener">Open Game <span aria-hidden="true">&#8599;</span></a>
     </div>
   </header>
   <main id="workspace" tabindex="-1">
@@ -37,6 +41,16 @@
       <div class="toolbar">
         <button value="cancel" autofocus>Cancel</button>
         <button value="reset" class="primary">Reset to Defaults</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <form method="dialog">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-message"></p>
+      <div class="toolbar dialog-actions">
+        <button value="cancel" autofocus>Cancel</button>
+        <button id="confirm-action" value="delete" class="danger-confirm">Delete</button>
       </div>
     </form>
   </dialog>

@@ -1,0 +1,2635 @@
+{
+ "frames": [
+  {
+   "filename": "blossom-canopy-back 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 1",
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 2",
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 3",
+   "frame": {
+    "x": 720,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 4",
+   "frame": {
+    "x": 960,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 5",
+   "frame": {
+    "x": 1200,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 6",
+   "frame": {
+    "x": 1440,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 7",
+   "frame": {
+    "x": 1680,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 8",
+   "frame": {
+    "x": 1920,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 9",
+   "frame": {
+    "x": 2160,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 10",
+   "frame": {
+    "x": 2400,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 11",
+   "frame": {
+    "x": 2640,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 12",
+   "frame": {
+    "x": 0,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 13",
+   "frame": {
+    "x": 240,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 14",
+   "frame": {
+    "x": 480,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 15",
+   "frame": {
+    "x": 720,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 16",
+   "frame": {
+    "x": 960,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 17",
+   "frame": {
+    "x": 1200,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 18",
+   "frame": {
+    "x": 1440,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 19",
+   "frame": {
+    "x": 1680,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 20",
+   "frame": {
+    "x": 1920,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 21",
+   "frame": {
+    "x": 2160,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 22",
+   "frame": {
+    "x": 2400,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 23",
+   "frame": {
+    "x": 2640,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 24",
+   "frame": {
+    "x": 0,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 25",
+   "frame": {
+    "x": 240,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 26",
+   "frame": {
+    "x": 480,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 27",
+   "frame": {
+    "x": 720,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 28",
+   "frame": {
+    "x": 960,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 29",
+   "frame": {
+    "x": 1200,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 30",
+   "frame": {
+    "x": 1440,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 31",
+   "frame": {
+    "x": 1680,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 32",
+   "frame": {
+    "x": 1920,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 33",
+   "frame": {
+    "x": 2160,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 34",
+   "frame": {
+    "x": 2400,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 35",
+   "frame": {
+    "x": 2640,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 36",
+   "frame": {
+    "x": 0,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 37",
+   "frame": {
+    "x": 240,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 38",
+   "frame": {
+    "x": 480,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 39",
+   "frame": {
+    "x": 720,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 40",
+   "frame": {
+    "x": 960,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 41",
+   "frame": {
+    "x": 1200,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 42",
+   "frame": {
+    "x": 1440,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 43",
+   "frame": {
+    "x": 1680,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 44",
+   "frame": {
+    "x": 1920,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 45",
+   "frame": {
+    "x": 2160,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 46",
+   "frame": {
+    "x": 2400,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 47",
+   "frame": {
+    "x": 2640,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 48",
+   "frame": {
+    "x": 0,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 49",
+   "frame": {
+    "x": 240,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 50",
+   "frame": {
+    "x": 480,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 51",
+   "frame": {
+    "x": 720,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 52",
+   "frame": {
+    "x": 960,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 53",
+   "frame": {
+    "x": 1200,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 54",
+   "frame": {
+    "x": 1440,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 55",
+   "frame": {
+    "x": 1680,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 56",
+   "frame": {
+    "x": 1920,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 57",
+   "frame": {
+    "x": 2160,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 58",
+   "frame": {
+    "x": 2400,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 59",
+   "frame": {
+    "x": 2640,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 60",
+   "frame": {
+    "x": 0,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 61",
+   "frame": {
+    "x": 240,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 62",
+   "frame": {
+    "x": 480,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 63",
+   "frame": {
+    "x": 720,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 64",
+   "frame": {
+    "x": 960,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 65",
+   "frame": {
+    "x": 1200,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 66",
+   "frame": {
+    "x": 1440,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 67",
+   "frame": {
+    "x": 1680,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 68",
+   "frame": {
+    "x": 1920,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 69",
+   "frame": {
+    "x": 2160,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 70",
+   "frame": {
+    "x": 2400,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 71",
+   "frame": {
+    "x": 2640,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 72",
+   "frame": {
+    "x": 0,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 73",
+   "frame": {
+    "x": 240,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 74",
+   "frame": {
+    "x": 480,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 75",
+   "frame": {
+    "x": 720,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 76",
+   "frame": {
+    "x": 960,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 77",
+   "frame": {
+    "x": 1200,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 78",
+   "frame": {
+    "x": 1440,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 79",
+   "frame": {
+    "x": 1680,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 80",
+   "frame": {
+    "x": 1920,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 81",
+   "frame": {
+    "x": 2160,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 82",
+   "frame": {
+    "x": 2400,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 83",
+   "frame": {
+    "x": 2640,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 84",
+   "frame": {
+    "x": 0,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 85",
+   "frame": {
+    "x": 240,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 86",
+   "frame": {
+    "x": 480,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 87",
+   "frame": {
+    "x": 720,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 88",
+   "frame": {
+    "x": 960,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 89",
+   "frame": {
+    "x": 1200,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 90",
+   "frame": {
+    "x": 1440,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 91",
+   "frame": {
+    "x": 1680,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 92",
+   "frame": {
+    "x": 1920,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 93",
+   "frame": {
+    "x": 2160,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 94",
+   "frame": {
+    "x": 2400,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 95",
+   "frame": {
+    "x": 2640,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 96",
+   "frame": {
+    "x": 0,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 97",
+   "frame": {
+    "x": 240,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 98",
+   "frame": {
+    "x": 480,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 99",
+   "frame": {
+    "x": 720,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 100",
+   "frame": {
+    "x": 960,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 101",
+   "frame": {
+    "x": 1200,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 102",
+   "frame": {
+    "x": 1440,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 103",
+   "frame": {
+    "x": 1680,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 104",
+   "frame": {
+    "x": 1920,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 105",
+   "frame": {
+    "x": 2160,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 106",
+   "frame": {
+    "x": 2400,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 107",
+   "frame": {
+    "x": 2640,
+    "y": 2160,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 108",
+   "frame": {
+    "x": 0,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 109",
+   "frame": {
+    "x": 240,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 110",
+   "frame": {
+    "x": 480,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 111",
+   "frame": {
+    "x": 720,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 112",
+   "frame": {
+    "x": 960,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 113",
+   "frame": {
+    "x": 1200,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 114",
+   "frame": {
+    "x": 1440,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 115",
+   "frame": {
+    "x": 1680,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 116",
+   "frame": {
+    "x": 1920,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "blossom-canopy-back 117",
+   "frame": {
+    "x": 2160,
+    "y": 2430,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "blossom-canopy-back.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2880,
+   "h": 2700
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "blossom-canopy-back",
+    "from": 0,
+    "to": 117,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/blossom-canopy",
+   "name": "Blossom canopy",
+   "fps": 30,
+   "loop": false,
+   "frames": 118,
+   "frameSize": [
+    240,
+    270
+   ],
+   "pivot": [
+    120,
+    206
+   ],
+   "columns": 12
+  }
+ }
+}

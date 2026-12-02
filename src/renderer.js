@@ -128,10 +128,11 @@ const PALETTE = {
   enemy: ['#e44836', '#ffa276'],
 };
 const WIDE_HERO_POS = {
-  alden: [304, 150],
-  sera: [316, 175],
-  kael: [328, 200],
-  lyra: [340, 226],
+  alden: [312, 144],
+  sera: [322, 164],
+  kael: [332, 184],
+  lyra: [342, 204],
+  ronin: [352, 224],
 };
 const BUF_W = 236;
 const BUF_H = 220;
@@ -139,6 +140,56 @@ const BUF_AX = 118;
 const BUF_AY = 182;
 const RIG_PAD = 56;
 const RIG_STEP_FPS = 120;
+const MOB_KO_DUR = 0.46;   // 0.92s real time (battle.now runs at GAME_TIME_SCALE = 0.5)
+const BOSS_KO_DUR = 4.00;  // 8.00s real time slow bottom-to-top boss disintegration
+const BOSS_CRACK_ANGLES = [-2.45, -0.72, 0.48, 2.25, -1.55];
+
+function koHash2(x, y) {
+  let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+  n = (n ^ (n >>> 13)) >>> 0;
+  n = Math.imul(n, 1274126177) >>> 0;
+  return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+}
+
+const DISSOLVE_NOISE = (() => {
+  const N = 128;
+  const out = new Float32Array(N * N);
+  const sample = (x, y, period) => {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx);
+    const uy = fy * fy * (3 - 2 * fy);
+    const x0 = ((ix % period) + period) % period;
+    const y0 = ((iy % period) + period) % period;
+    const x1 = (x0 + 1) % period;
+    const y1 = (y0 + 1) % period;
+    const a = koHash2(x0, y0);
+    const b = koHash2(x1, y0);
+    const c = koHash2(x0, y1);
+    const d = koHash2(x1, y1);
+    return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+  };
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const n1 = sample(x * 0.125, y * 0.125, 16);
+      const n2 = sample(x * 0.25 + 7, y * 0.25 + 3, 32);
+      out[y * N + x] = n1 * 0.68 + n2 * 0.32;
+    }
+  }
+  return out;
+})();
+
+function easeOutCubic(t) {
+  const u = clamp(t, 0, 1);
+  return 1 - (1 - u) * (1 - u) * (1 - u);
+}
+
+function easeInOutCubic(t) {
+  const u = clamp(t, 0, 1);
+  return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+}
 
 function samePx(u, v) {
   if (u === v) return true;
@@ -955,6 +1006,11 @@ export class Renderer {
 
   pickMobClip(unit, battle, cfg) {
     const { now } = battle;
+    if (unit.hp <= 0) {
+      // Freeze defeated mob/boss in dramatic recoiled hurt pose while disintegrating
+      const hurtDur = cfg.clips.hurt?.duration ?? .34;
+      return { name: cfg.clips.hurt ? 'hurt' : 'idle', time: Math.min(Math.max(0, now - unit.koAt), hurtDur * 0.45) };
+    }
     const sinceAct = now - unit.actAt;
     const actName = unit.actClip && cfg.clips[unit.actClip] ? unit.actClip : 'attack';
     const actRate = actName === 'special' ? 2 : 1;
@@ -965,7 +1021,7 @@ export class Renderer {
     const sinceHit = now - unit.hitAt;
     if (sinceHit >= 0 && sinceHit < (cfg.clips.hurt?.duration ?? .34)) return { name: 'hurt', time: sinceHit };
     if (sinceAct >= 0 && sinceAct * actRate < actDur) return { name: actName, time: sinceAct * actRate };
-    const phase = (unit.x * .037 + unit.y * .023);
+    const phase = ((unit.x ?? 0) * .037 + (unit.y ?? 0) * .023);
     if (unit.cast) return { name: 'charge', time: now + phase };
     return { name: 'idle', time: now + phase };
   }
@@ -1171,7 +1227,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0) {
+  applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null) {
     // Tight-box black-preserving lighting (minimizes Skia GPU raster flushes & fill area!)
     const { actorBuf, rimCtx: r, rimBuf } = this;
     const padX = Math.max(28, Math.round(width * 0.9));
@@ -1219,34 +1275,194 @@ export class Renderer {
       r.fillRect(bx, topY, bw, bh);
     }
 
-    // 2.5) Octopath-style bright defeat flash + upward pixel-shard dissolve erosion for fallen enemies
+    // 2.5) Distinct high-craft pixel disintegration for regular mobs vs 8-second bottom-to-top bosses
     if (koDissolve > 0) {
-      r.globalCompositeOperation = 'source-atop';
-      const flashAmt = koDissolve < 0.22 ? 0.88 : Math.max(0.28, 0.82 - (koDissolve - 0.22) * 0.72);
-      r.fillStyle = koDissolve < 0.16
-        ? `rgba(255, 244, 210, ${flashAmt.toFixed(3)})`
-        : `rgba(255, 118, 66, ${flashAmt.toFixed(3)})`;
-      r.fillRect(bx, topY, bw, bh);
-      if (koDissolve > 0.14) {
-        const p = clamp((koDissolve - 0.14) / 0.86, 0, 1);
-        const imgData = r.getImageData(bx, topY, bw, bh);
-        const data = imgData.data;
-        const cutY = Math.max(1, bh);
+      const isBoss = Boolean(koOpts?.boss);
+      const isForest = koOpts?.stage === 'forest';
+      const imgData = r.getImageData(bx, topY, bw, bh);
+      const data = imgData.data;
+      const effH = Math.max(16, height);
+      const effW = Math.max(16, width);
+      const centerCol = BUF_AX - bx;
+      const centerRow = (BUF_AY - effH * 0.5) - topY;
+      const footRow = BUF_AY - topY;
+
+      if (isBoss) {
+        // Boss: 8-second slow bottom-to-top disintegration
+        // Measure exact opaque top/bottom rows so the 8s burn spans strictly from feet (ny=0) to actual crown (ny=1)!
+        let minOpaqueRow = bh;
+        let maxOpaqueRow = 0;
         for (let row = 0; row < bh; row++) {
-          // Dissolve upward from bottom to top with crisp deterministic pixel-shard noise
-          const ny = 1 - (row / cutY);
-          const rowThreshold = p * 1.38 - ny * 0.42;
-          if (rowThreshold <= 0) continue;
           const rowOff = row * bw * 4;
           for (let col = 0; col < bw; col++) {
-            const idx = rowOff + col * 4;
-            if (data[idx + 3] < 24) continue;
-            const h = (((col * 374761393 + row * 668265263) ^ (col * 1274126177)) >>> 0) % 256;
-            if (h / 256 < rowThreshold) data[idx + 3] = 0;
+            if (data[rowOff + col * 4 + 3] >= 24) {
+              if (row < minOpaqueRow) minOpaqueRow = row;
+              if (row > maxOpaqueRow) maxOpaqueRow = row;
+              break;
+            }
           }
         }
-        r.putImageData(imgData, bx, topY);
+        const opaqueSpan = Math.max(12, maxOpaqueRow - minOpaqueRow);
+        const crackP = clamp(koDissolve / 0.16, 0, 1);
+        const erodeP = clamp((koDissolve - 0.10) / 0.82, 0, 1);
+        const flashInit = koDissolve < 0.04 ? (1 - koDissolve / 0.04) * 0.72 : 0;
+        const crackMaxR = crackP * Math.hypot(effW * 0.52, opaqueSpan * 0.54) * 1.15;
+        const crackThick = 0.8 + crackP * 1.15;
+        const outerR = isForest ? 114 : 244;
+        const outerG = isForest ? 236 : 86;
+        const outerB = isForest ? 154 : 38;
+        const sweep = erodeP * 1.16 - 0.08;
+        const phaseWave = koDissolve * 26;
+        const bodyCenterRow = (minOpaqueRow + maxOpaqueRow) * 0.5;
+
+        for (let row = 0; row < bh; row++) {
+          const ny = clamp((maxOpaqueRow - row) / opaqueSpan, 0, 1); // 0 = actual feet, 1 = actual crown
+          const rowOff = row * bw * 4;
+          const nRow = ((row + topY) & 127) * 128;
+          const dy = row - bodyCenterRow;
+          for (let col = 0; col < bw; col++) {
+            const idx = rowOff + col * 4;
+            const a = data[idx + 3];
+            if (a < 24) continue;
+
+            const nVal = DISSOLVE_NOISE[nRow + ((col + bx) & 127)];
+            // Strictly bottom-to-top ascending frontier with undulating organic pixel-fire wave
+            const wave = (nVal - 0.5) * 0.18 + Math.sin(col * 0.13 + phaseWave) * 0.022;
+            const diff = (ny + wave) - sweep;
+            if (erodeP > 0 && diff < 0) {
+              data[idx + 3] = 0;
+              continue;
+            }
+
+            let cr = data[idx];
+            let cg = data[idx + 1];
+            let cb = data[idx + 2];
+
+            // Dramatic obsidian-slate darkening so glowing fissures & rising flame line pop in daylight
+            const shellDark = clamp(crackP * 0.44 + erodeP * 0.24, 0, 0.62);
+            cr = cr * (1 - shellDark) + 14 * shellDark;
+            cg = cg * (1 - shellDark) + 10 * shellDark;
+            cb = cb * (1 - shellDark) + 20 * shellDark;
+
+            // Razor-sharp glowing fracture fissures across the boss's core
+            if (crackP > 0.02) {
+              const dx = col - centerCol;
+              const distC = Math.hypot(dx, dy);
+              if (distC < crackMaxR) {
+                const ang = Math.atan2(dy, dx);
+                let minD = 999;
+                for (let k = 0; k < BOSS_CRACK_ANGLES.length; k++) {
+                  let da = Math.abs(ang - BOSS_CRACK_ANGLES[k]);
+                  if (da > Math.PI) da = Math.PI * 2 - da;
+                  const jag = (DISSOLVE_NOISE[((Math.floor(distC * 2) + k * 19) & 127) * 128 + ((k * 23) & 127)] - 0.5) * 0.30;
+                  const perp = Math.abs(da + jag) * distC;
+                  if (perp < minD) minD = perp;
+                }
+                if (minD < crackThick + 1.8) {
+                  if (minD < crackThick * 0.52) {
+                    cr = 255; cg = 253; cb = 230;
+                  } else if (minD < crackThick) {
+                    cr = 255; cg = 208; cb = 96;
+                  } else {
+                    cr = Math.min(255, cr * 0.25 + outerR * 0.75);
+                    cg = Math.min(255, cg * 0.25 + outerG * 0.75);
+                    cb = Math.min(255, cb * 0.25 + outerB * 0.75);
+                  }
+                }
+              }
+            }
+
+            // Slow ascending 4-tier blazing ember frontier right above the vanished pixels
+            if (erodeP > 0.005 && diff < 0.16) {
+              if (diff < 0.026) {
+                cr = 255; cg = 252; cb = 226;
+              } else if (diff < 0.064) {
+                cr = 255; cg = 186; cb = 64;
+              } else if (diff < 0.108) {
+                cr = outerR; cg = outerG; cb = outerB;
+              } else {
+                // Dark charred crust right above the rising ember band
+                cr *= 0.36; cg *= 0.28; cb *= 0.40;
+              }
+            }
+
+            if (flashInit > 0.01) {
+              cr += (255 - cr) * flashInit;
+              cg += (246 - cg) * flashInit;
+              cb += (214 - cb) * flashInit;
+            }
+
+            data[idx] = cr;
+            data[idx + 1] = cg;
+            data[idx + 2] = cb;
+          }
+        }
+      } else {
+        // Regular Mob: Soul-Ash Cleave & Clustered Ember-Edge Unravel (~0.92s real time)
+        const flash = koDissolve < 0.12 ? 1 - (koDissolve / 0.12) * 0.25 : Math.max(0, (0.26 - koDissolve) / 0.14) * 0.40;
+        const erodeP = clamp((koDissolve - 0.12) / 0.84, 0, 1);
+        const rimWidth = 0.20;
+        const charWidth = 0.30;
+        const sweep = erodeP * (1.06 + rimWidth * 0.25);
+
+        for (let row = 0; row < bh; row++) {
+          const ny = clamp((footRow - row) / effH, 0, 1);
+          const rowOff = row * bw * 4;
+          const nRow = ((row + topY) & 127) * 128;
+          const ry = (row - centerRow) / Math.max(1, effH * 0.5);
+          for (let col = 0; col < bw; col++) {
+            const idx = rowOff + col * 4;
+            const a = data[idx + 3];
+            if (a < 24) continue;
+
+            const rx = (col - centerCol) / Math.max(1, effW * 0.5);
+            const rNorm = Math.min(1.15, Math.hypot(rx, ry));
+            const nVal = DISSOLVE_NOISE[nRow + ((col + bx) & 127)];
+            const field = ny * 0.48 + (1 - Math.min(1, rNorm)) * 0.18 + nVal * 0.42;
+            const diff = field - sweep;
+            if (erodeP > 0 && diff < 0) {
+              data[idx + 3] = 0;
+              continue;
+            }
+
+            let cr = data[idx];
+            let cg = data[idx + 1];
+            let cb = data[idx + 2];
+
+            // Darken into charred spirit husk so the blazing golden rim pops on sunlit stages
+            const drain = clamp(0.26 + erodeP * 0.45, 0, 0.72);
+            cr = cr * (1 - drain) + 20 * drain;
+            cg = cg * (1 - drain) + 12 * drain;
+            cb = cb * (1 - drain) + 24 * drain;
+
+            if (erodeP > 0.01 && diff < charWidth) {
+              if (diff < rimWidth) {
+                const u = 1 - diff / rimWidth;
+                if (u > 0.66) {
+                  cr = 255; cg = 252; cb = 224;
+                } else if (u > 0.30) {
+                  cr = 255; cg = 176; cb = 58;
+                } else {
+                  cr = 218; cg = 62; cb = 34;
+                }
+              } else {
+                cr *= 0.42; cg *= 0.34; cb *= 0.46;
+              }
+            }
+
+            if (flash > 0.01) {
+              cr += (255 - cr) * flash;
+              cg += (246 - cg) * flash;
+              cb += (214 - cb) * flash;
+            }
+
+            data[idx] = cr;
+            data[idx + 1] = cg;
+            data[idx + 2] = cb;
+          }
+        }
       }
+      r.putImageData(imgData, bx, topY);
     }
 
     // 3) Clip strictly back to exact sprite alpha
@@ -1270,7 +1486,6 @@ export class Renderer {
     const progress = unit.cast ? 1 - unit.cast.remaining / unit.cast.duration : 0;
     const jumping = hero && unit.cast && ABILITIES[unit.cast.key].jump;
     const motion = !this.reduceMotion.matches;
-    const jog = motion && hero && alive && battle.mode === 'wave' && battle.round < ROUNDS.length;
     const isActiveHero = hero && alive && battle.activeId === unit.id && battle.interactive && !battle.auto;
     const step = unit.cast && hero ? -Math.min(8, progress * 22) : isActiveHero ? -5 : 0;
     // Directional damped hit knockback (snappy pushback + spring settle instead of floaty wiggle)
@@ -1297,40 +1512,116 @@ export class Renderer {
       }
     }
     const [ux, uy] = this.unitPos(unit, battle);
-    const bob = motion && alive ? Math.round(Math.sin(now * (jog ? 24 : 3.5) + ux) * (jog ? 3 : (useHeroRig || useDoll || useMobRig) ? 0 : 1)) : 0;
+    const bob = motion && alive && !(useHeroRig || useDoll || useMobRig) ? Math.round(Math.sin(now * 3.5 + ux)) : 0;
     const hd = this.usesHd2d(battle);
     const depthShift = hd && this.hd2d ? this.hd2d.spriteShift(uy) : 0;
-    const x = Math.round(ux + depthShift + step + recoil + attack - (jog ? clamp((now - battle.nextWave + 1.4) * 9, 0, 10) : 0));
+    const x = Math.round(ux + depthShift + step + recoil + attack);
     const y = uy + bob - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0);
     const heroRigH = useHeroRig ? (this.assets.heroRig.manifest.heroHeights?.[unit.id] ?? 50) : null;
     const mobSize = useMobRig ? this.assets.mobs.manifest[unit.sprite].size : null;
     const width = useHeroRig ? 48 : useDoll ? 36 : mobSize ? mobSize[0] : image.width;
     const height = useHeroRig ? (alive ? heroRigH : 16) : useDoll ? (alive ? 36 : 16) : mobSize ? mobSize[1] : (!alive && hero ? Math.round(image.height * .64) : image.height);
 
-    const koDur = .68;
+    const koDur = unit.boss ? BOSS_KO_DUR : MOB_KO_DUR;
     const koAge = !alive && !hero ? (now - unit.koAt) : -1;
     if (!alive && !hero && koAge > koDur) return;
     const koDissolve = !alive && !hero ? clamp(koAge / koDur, 0, 1) : 0;
 
-    if (alive && unit.cast && !hero) {
-      const mRgb = unit.cast.inferno ? [255, 92, 42] : [255, 136, 56];
-      this.actorGlows?.push({ x, y: y - height * 0.48, radius: unit.boss ? 34 : 20, rgb: mRgb, alpha: unit.cast.inferno ? 0.2 : 0.14 });
-    }
-    if (koDissolve > 0 && koDissolve < 0.85) {
-      const burstA = koDissolve < 0.18 ? (koDissolve / 0.18) * 0.28 : (1 - (koDissolve - 0.18) / 0.67) * 0.24;
-      this.actorGlows?.push({
-        x, y: y - height * 0.5,
-        radius: (unit.boss ? 56 : 32) * (0.7 + koDissolve * 0.55),
-        rgb: [255, 168, 86],
-        alpha: Math.max(0, burstA),
-      });
+    // Subtle smooth entrance slide & fade when a new wave emerges behind the lifting Dark Curtain
+    let enterOffsetX = 0;
+    let enterAlpha = 1;
+    if (!hero && alive && motion && battle.roundEnteredAt >= 0) {
+      const sinceEnter = now - battle.roundEnteredAt;
+      if (sinceEnter >= 0 && sinceEnter < 0.28) {
+        const eu = easeOutCubic(sinceEnter / 0.28);
+        enterOffsetX = Math.round(-(1 - eu) * 16);
+        enterAlpha = eu;
+      }
     }
 
-    const left = useHeroRig ? x - 24 : useDoll ? x - 18 : x - Math.floor(width / 2);
-    const top = y - height;
+    // Crisp KO tremor & subtle spirit lift while disintegrating
+    let koJitterX = 0;
+    let koJitterY = 0;
+    let koLiftY = 0;
+    if (koDissolve > 0 && motion) {
+      if (unit.boss) {
+        // Boss: heavy staggered tremor during fractures, softening into slow deep rumble during 8s bottom-to-top ascent
+        const tremorAmp = koDissolve < 0.18
+          ? 2.2 * (0.55 + (koDissolve / 0.18) * 0.45)
+          : koDissolve < 0.90
+            ? (1 - (koDissolve - 0.18) / 0.72) * 1.15
+            : 0;
+        if (tremorAmp > 0.08) {
+          koJitterX = Math.round(Math.sin(koAge * 92 + ux) * tremorAmp);
+          koJitterY = Math.round(Math.cos(koAge * 116 + uy) * tremorAmp * 0.35);
+        }
+      } else {
+        if (koDissolve < 0.24) {
+          koJitterX = Math.round(Math.sin(koDissolve * 115 + ux) * (1 - koDissolve / 0.24) * 2.4);
+        }
+        const erodeP = clamp((koDissolve - 0.12) / 0.84, 0, 1);
+        koLiftY = Math.round(erodeP * erodeP * 5);
+      }
+    }
+
+    const drawX = x + enterOffsetX + koJitterX;
+    const drawY = y + koJitterY - koLiftY;
+
+    if (alive && unit.cast && !hero) {
+      const mRgb = unit.cast.inferno ? [255, 92, 42] : [255, 136, 56];
+      this.actorGlows?.push({ x: drawX, y: drawY - height * 0.48, radius: unit.boss ? 34 : 20, rgb: mRgb, alpha: unit.cast.inferno ? 0.2 : 0.14 });
+    }
+    if (koDissolve > 0) {
+      if (unit.boss) {
+        const isForest = battle.stage === 'forest';
+        const erodeP = clamp((koDissolve - 0.13) / 0.78, 0, 1);
+        const burnWorldY = y - erodeP * height;
+        const pulse = 0.84 + 0.16 * Math.sin(koAge * 11.5);
+        const bossRgb = isForest ? [168, 244, 152] : [255, 148, 62];
+        if (koDissolve < 0.92) {
+          const env = koDissolve < 0.12 ? (koDissolve / 0.12) : 1;
+          this.actorGlows?.push({
+            x: drawX,
+            y: burnWorldY,
+            radius: 56 + Math.sin(koDissolve * Math.PI) * 24,
+            rgb: bossRgb,
+            alpha: 0.34 * env * pulse,
+          });
+          this.actorGlows?.push({
+            x: drawX,
+            y: burnWorldY - 4,
+            radius: 34,
+            rgb: [255, 242, 186],
+            alpha: 0.24 * env * pulse,
+          });
+        } else {
+          // Final crown burst bloom as the very top of the boss dissolves away
+          const finU = (koDissolve - 0.92) / 0.08;
+          this.actorGlows?.push({
+            x: drawX,
+            y: y - height * 0.88,
+            radius: 68 + easeOutCubic(finU) * 58,
+            rgb: [255, 246, 204],
+            alpha: Math.max(0, (1 - finU) * 0.62),
+          });
+        }
+      } else if (koDissolve < 0.88) {
+        const burstA = koDissolve < 0.14 ? (koDissolve / 0.14) * 0.46 : (1 - (koDissolve - 0.14) / 0.74) * 0.32;
+        this.actorGlows?.push({
+          x: drawX, y: drawY - height * 0.48,
+          radius: 36 + koDissolve * 26,
+          rgb: koDissolve < 0.22 ? [255, 240, 185] : [255, 152, 72],
+          alpha: Math.max(0, burstA),
+        });
+      }
+    }
+
+    const left = useHeroRig ? drawX - 24 : useDoll ? drawX - 18 : drawX - Math.floor(width / 2);
+    const top = drawY - height;
     if (alive) this.spriteTops.set(unit, top);
-    const actorAlpha = !alive && !useDoll && !useHeroRig ? (hero ? .42 : Math.max(0, 1 - Math.max(0, koDissolve - 0.62) / 0.38))
-      : !alive && (useDoll || useHeroRig) ? .88 : 1;
+    const actorAlpha = !alive && !useDoll && !useHeroRig
+      ? (hero ? .42 : unit.boss ? (koDissolve < 0.94 ? 1 : Math.max(0, 1 - (koDissolve - 0.94) / 0.06)) : (koDissolve < 0.96 ? 1 : 0))
+      : !alive && (useDoll || useHeroRig) ? .88 : enterAlpha;
     const hitFlashSpec = alive && sinceHit >= 0 && sinceHit < (unit.hitCrit ? .065 : .038);
     const hitFlash = alive && sinceHit >= 0 && sinceHit < .16 && (!motion || Math.floor(sinceHit * 30) % 2 === 0);
 
@@ -1368,8 +1659,8 @@ export class Renderer {
     this.actorCtx.restore();
 
     if (this.actorGlows && this.actorGlows.length > glowStart) {
-      const ox = x - BUF_AX;
-      const oy = y - BUF_AY;
+      const ox = drawX - BUF_AX;
+      const oy = drawY - BUF_AY;
       for (let i = glowStart; i < this.actorGlows.length; i++) {
         this.actorGlows[i].x += ox;
         this.actorGlows[i].y += oy;
@@ -1379,15 +1670,20 @@ export class Renderer {
     // 1) Octopath-style soft projected ground shadow + grounded boot contact occlusion
     const footKey = useHeroRig ? (alive ? 'herorig_' + unit.id : 'herorig_ko') : useDoll ? (alive ? 'doll' : 'doll_ko') : unit.sprite;
     const footOffset = useHeroRig ? 0 : this.measureFootOffset(footKey);
-    const shadowAlpha = koDissolve > 0 ? Math.max(0, 1 - koDissolve * 1.4) : actorAlpha;
-    this.drawCastShadow(x, uy, Math.max(0, uy - y), height, footOffset, light, shadowAlpha, hd, width);
+    const shadowAlpha = koDissolve > 0
+      ? (unit.boss ? Math.max(0, 1 - Math.max(0, koDissolve - 0.10) / 0.45) : Math.max(0, 1 - koDissolve * 1.45))
+      : actorAlpha;
+    this.drawCastShadow(drawX, uy, Math.max(0, uy - drawY), height, footOffset, light, shadowAlpha, hd, width);
 
     // 2) Black-preserving multiply + soft-light character lighting + crisp specular hit-flash / KO dissolve
     let finalSprite = this.actorBuf;
     const lightW = useHeroRig ? 86 : width;
     const lightH = useHeroRig ? 74 : height;
-    if (hd) finalSprite = this.applyActorLighting(x, uy, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve);
-    else if (hitFlashSpec || hitFlash) {
+    const koOpts = koDissolve > 0 ? { boss: Boolean(unit.boss), stage: battle.stage } : null;
+    if (hd) finalSprite = this.applyActorLighting(drawX, uy, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
+    else if (koDissolve > 0) {
+      finalSprite = this.applyActorLighting(drawX, uy, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
+    } else if (hitFlashSpec || hitFlash) {
       this.actorCtx.save();
       this.actorCtx.globalCompositeOperation = 'source-atop';
       this.actorCtx.fillStyle = hitFlashSpec ? 'rgba(255, 248, 218, 0.85)' : 'rgba(255, 104, 76, 0.55)';
@@ -1402,8 +1698,8 @@ export class Renderer {
     if (auraFx && (aura.layer ?? 'back') === 'back') {
       const elapsed = motion ? (((now + (ux * 0.017)) * 1000) % auraFx.duration) : 0;
       const frame = auraFx.frames.find((f) => elapsed < f.until) ?? auraFx.frames[0];
-      const ax = Math.round(x + (aura.offset?.[0] ?? 0) - auraFx.pivot[0]);
-      const ay = Math.round(y + (aura.offset?.[1] ?? 0) - auraFx.pivot[1]);
+      const ax = Math.round(drawX + (aura.offset?.[0] ?? 0) - auraFx.pivot[0]);
+      const ay = Math.round(drawY + (aura.offset?.[1] ?? 0) - auraFx.pivot[1]);
       ctx.save();
       ctx.imageSmoothingEnabled = false;
       ctx.globalAlpha = (aura.alpha ?? 0.9) * actorAlpha;
@@ -1413,8 +1709,8 @@ export class Renderer {
       if (this.actorGlows && aura.bloomColor) {
         const pulse = 0.85 + 0.15 * Math.sin(now * 3.8 + ux * 0.1);
         this.actorGlows.push({
-          x: x + (aura.offset?.[0] ?? 0),
-          y: y + (aura.offset?.[1] ?? 0) - 4,
+          x: drawX + (aura.offset?.[0] ?? 0),
+          y: drawY + (aura.offset?.[1] ?? 0) - 4,
           radius: aura.bloomRadius ?? 42,
           rgb: aura.bloomColor,
           alpha: 0.16 * pulse * actorAlpha,
@@ -1426,39 +1722,155 @@ export class Renderer {
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.globalAlpha = actorAlpha;
-    ctx.drawImage(finalSprite, Math.round(x - BUF_AX), Math.round(y - BUF_AY));
+    ctx.drawImage(finalSprite, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY));
     if (this.pendingHeroGlow && alive) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(
         this.pendingHeroGlow.canvas,
-        Math.round(x - BUF_AX + this.pendingHeroGlow.x),
-        Math.round(y - BUF_AY + this.pendingHeroGlow.y),
+        Math.round(drawX - BUF_AX + this.pendingHeroGlow.x),
+        Math.round(drawY - BUF_AY + this.pendingHeroGlow.y),
       );
     }
     if (this.pendingMobGlow && alive) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(
         this.pendingMobGlow.canvas,
-        Math.round(x - BUF_AX + this.pendingMobGlow.x),
-        Math.round(y - BUF_AY + this.pendingMobGlow.y),
+        Math.round(drawX - BUF_AX + this.pendingMobGlow.x),
+        Math.round(drawY - BUF_AY + this.pendingMobGlow.y),
       );
     }
-    // Crisp rising pixel light-shards during enemy defeat dissolve
-    if (koDissolve > 0.06 && motion) {
-      const shardCount = unit.boss ? 22 : 14;
-      for (let i = 0; i < shardCount; i++) {
-        const s1 = Math.sin(i * 19.31 + ux) * 43758.5;
-        const r1 = s1 - Math.floor(s1);
-        const s2 = Math.sin(i * 47.17 + uy) * 29143.7;
-        const r2 = s2 - Math.floor(s2);
-        const local = clamp((koDissolve - r2 * 0.35) / 0.65, 0, 1);
-        if (local <= 0 || local >= 1) continue;
-        const px = Math.round(x + (r1 - 0.5) * width * 0.82 + Math.sin(local * 7 + i) * 3);
-        const py = Math.round(y - height * (0.12 + r2 * 0.65) - local * (18 + r1 * 22));
-        ctx.globalAlpha = (1 - local) * 0.95;
-        const col = local < 0.32 ? '#fff4d4' : local < 0.68 ? '#ffb45c' : '#ff683c';
-        ctx.fillStyle = col;
-        ctx.fillRect(px, py, local < 0.45 ? 2 : 1, local < 0.45 ? 2 : 1);
+
+    // 3.5) Distinct disintegration particle choreography (Regular Mob vs 8-Second Bottom-to-Top Boss!)
+    if (koDissolve > 0.01 && motion) {
+      if (unit.boss) {
+        const isForest = battle.stage === 'forest';
+        const erodeP = clamp((koDissolve - 0.13) / 0.78, 0, 1);
+        const burnY = y - erodeP * height;
+        const accentHex = isForest ? '#8ef0a8' : '#ff7438';
+
+        // Subtle rising shimmer wisps directly along the ascending burn line (0.14..0.92)
+        if (koDissolve > 0.12 && koDissolve < 0.94) {
+          const beamEnv = koDissolve < 0.22 ? (koDissolve - 0.12) / 0.10 : koDissolve > 0.86 ? (0.94 - koDissolve) / 0.08 : 1;
+          for (let b = 0; b < 5; b++) {
+            const rSpan = (b - 2) * (width * 0.16);
+            const flicker = 0.45 + 0.55 * Math.sin(koAge * (9 + b * 2.3) + b * 1.9);
+            const bx = Math.round(drawX + rSpan + Math.sin(koAge * 4 + b) * 3);
+            const bhBeam = Math.round((16 + (b % 3) * 14) * flicker * beamEnv);
+            ctx.globalAlpha = 0.38 * flicker * beamEnv;
+            ctx.fillStyle = b % 2 === 0 ? '#fff6cf' : accentHex;
+            ctx.fillRect(bx, Math.round(burnY - bhBeam), b === 2 ? 2 : 1, bhBeam);
+          }
+        }
+
+        // Continuous rising stream of 56 pixel embers, dark-rimmed molten chunks & 4-point stars peeling off burnY!
+        if (koDissolve > 0.08) {
+          const streamCount = 56;
+          for (let i = 0; i < streamCount; i++) {
+            const r1 = koHash2(i + 13, 31);
+            const r2 = koHash2(i + 47, 73);
+            const cycleDur = 0.95 + r2 * 0.65; // Real-ish staggered particle lifetime in battle-sec
+            const rawCycle = (koAge - 0.16 + r1 * 2.8) / cycleDur;
+            if (rawCycle < 0) continue;
+            const cycleIdx = Math.floor(rawCycle);
+            const local = rawCycle - cycleIdx;
+            const spawnAge = koAge - local * cycleDur;
+            const spawnDissolve = clamp(spawnAge / koDur, 0, 1);
+            // Stop spawning once crown has finished vanishing
+            if (spawnDissolve > 0.92) continue;
+
+            const spawnErode = clamp((spawnDissolve - 0.13) / 0.78, 0, 1);
+            const spawnY = y - spawnErode * height;
+            const rx = koHash2(i + cycleIdx * 17, 53);
+            const sway = Math.sin(local * 5.5 + i * 1.3) * (3 + rx * 4) + local * (5 + r2 * 9);
+            const px = Math.round(drawX + (rx - 0.5) * width * 0.84 + sway);
+            const py = Math.round(spawnY - easeOutCubic(local) * (32 + r2 * 44));
+            const alpha = Math.sin(Math.min(1, local * 4) * Math.PI * 0.5) * (1 - local * local);
+            if (alpha <= 0.03) continue;
+
+            ctx.globalAlpha = alpha * 0.96;
+            if (i % 9 === 0 && local < 0.72) {
+              // Crisp 4-point pixel star glint
+              ctx.fillStyle = '#fffbe2';
+              ctx.fillRect(px - 2, py, 5, 1);
+              ctx.fillRect(px, py - 2, 1, 5);
+            } else if (i % 7 === 0 && local < 0.55) {
+              // Dark-rimmed glowing ash chunk
+              ctx.fillStyle = '#1a141e';
+              ctx.fillRect(px - 1, py - 1, 3, 3);
+              ctx.fillStyle = local < 0.28 ? '#fff4c8' : '#ffb84c';
+              ctx.fillRect(px, py, 1, 1);
+            } else {
+              const sz = local < 0.25 ? 2 : (i % 4 === 0 && local < 0.55 ? 2 : 1);
+              ctx.fillStyle = local < 0.24 ? '#fff9dc' : local < 0.58 ? '#ffc258' : accentHex;
+              ctx.fillRect(px, py, sz, sz);
+            }
+          }
+        }
+
+        // Phase 3: Final crown star-flare burst when the top of the boss finishes disintegrating (0.88..1.00)
+        if (koDissolve > 0.88) {
+          const fu = clamp((koDissolve - 0.88) / 0.12, 0, 1);
+          const crownY = y - height * 0.90;
+          const fa = Math.sin(fu * Math.PI);
+          if (fa > 0.02) {
+            ctx.globalAlpha = fa * 0.95;
+            ctx.fillStyle = '#fffce4';
+            const ax = Math.round(fa * 46 + 8);
+            const ay = Math.round(fa * 26 + 4);
+            ctx.fillRect(Math.round(drawX - ax), Math.round(crownY - 1), ax * 2, 2);
+            ctx.fillRect(Math.round(drawX - 1), Math.round(crownY - ay), 2, ay * 2);
+          }
+          // Final spray of 20 buoyant golden pixel stars
+          for (let i = 0; i < 20; i++) {
+            const r1 = koHash2(i + 5, 97);
+            const r2 = koHash2(i + 29, 43);
+            const ang = (i / 20) * Math.PI * 2;
+            const dist = easeOutCubic(fu) * (18 + r2 * 44);
+            const sx = Math.round(drawX + Math.cos(ang) * dist);
+            const sy = Math.round(crownY + Math.sin(ang) * dist * 0.65 - fu * (14 + r1 * 18));
+            ctx.globalAlpha = (1 - fu) * 0.95;
+            ctx.fillStyle = i % 3 === 0 ? '#fffbe2' : i % 2 === 0 ? '#ffc85c' : accentHex;
+            if (i % 4 === 0) {
+              ctx.fillRect(sx - 1, sy, 3, 1);
+              ctx.fillRect(sx, sy - 1, 1, 3);
+            } else {
+              ctx.fillRect(sx, sy, fu < 0.45 ? 2 : 1, fu < 0.45 ? 2 : 1);
+            }
+          }
+        }
+      } else {
+        // Regular Mob: Beat 1 crisp diagonal soul-cleave spark streak (0.00..0.26)
+        if (koDissolve < 0.26) {
+          const su = koDissolve / 0.26;
+          const len = 18 + easeOutCubic(su) * 26;
+          const sa = Math.sin(su * Math.PI);
+          const sx = drawX;
+          const sy = drawY - height * 0.52;
+          ctx.globalAlpha = sa * 0.95;
+          ctx.strokeStyle = '#fff8d6';
+          ctx.lineWidth = su < 0.45 ? 2 : 1;
+          ctx.beginPath();
+          ctx.moveTo(Math.round(sx - len * 0.7), Math.round(sy + len * 0.38));
+          ctx.lineTo(Math.round(sx + len * 0.7), Math.round(sy - len * 0.38));
+          ctx.stroke();
+        }
+        // Regular Mob: 28 swirling ember-ash & soul-motes peeling off the sprite
+        const moteCount = 28;
+        const seed = Math.round(ux * 3 + uy);
+        for (let i = 0; i < moteCount; i++) {
+          const r1 = koHash2(i + 11, seed * 7 + 3);
+          const r2 = koHash2(i + 37, seed * 13 + 9);
+          const startP = 0.08 + r2 * 0.46;
+          const local = clamp((koDissolve - startP) / 0.52, 0, 1);
+          if (local <= 0 || local >= 1) continue;
+          const curl = Math.sin(local * 6.5 + i * 1.4) * (3 + r1 * 5) + local * (6 + r2 * 10);
+          const px = Math.round(drawX + (r1 - 0.5) * width * 0.76 + curl);
+          const py = Math.round(y - height * (0.14 + r2 * 0.72) - easeOutCubic(local) * (24 + r1 * 28));
+          const sz = local < 0.25 ? 2 : (i % 4 === 0 && local < 0.6 ? 2 : 1);
+          ctx.globalAlpha = (1 - local * local) * 0.96;
+          ctx.fillStyle = local < 0.24 ? '#fff8dc' : local < 0.56 ? '#ffbe5c' : (i % 3 === 0 ? '#9be8c2' : '#d94d34');
+          ctx.fillRect(px, py, sz, sz);
+        }
       }
     }
     ctx.restore();
@@ -1479,9 +1891,9 @@ export class Renderer {
         rx: srx,
         y: sy,
       });
-    } else {
+    } else if (this.frameCurtainAlpha <= 0.35) {
       const w = hero ? 34 : unit.boss ? (this.wide ? 74 : 86) : (this.wide ? 42 : 46);
-      const barCx = ux + depthShift;
+      const barCx = ux + depthShift + enterOffsetX;
       const barY = uy + (hero ? 3 : this.wide ? 5 : 6);
       if (this.wide) {
         const [scx, sby] = this.worldToScreen(barCx, barY);
@@ -1654,8 +2066,28 @@ export class Renderer {
       });
     }
     for (const enemy of battle.enemies) {
-      if (enemy.hp <= 0 || lights.length >= 3) continue;
+      if (lights.length >= 3) break;
       const [ex, ey] = this.unitPos(enemy, battle);
+      if (enemy.hp <= 0) {
+        if (enemy.boss) {
+          const koAge = now - enemy.koAt;
+          if (koAge >= 0 && koAge < BOSS_KO_DUR) {
+            const p = koAge / BOSS_KO_DUR;
+            const forestBoss = battle.stage === 'forest';
+            const env = p < 0.12 ? p / 0.12 : Math.max(0, 1 - Math.max(0, p - 0.78) / 0.22);
+            lights.push({
+              x: ex + this.hd2d.spriteShift(ey),
+              y: ey - 2,
+              radius: 0.22 + Math.sin(p * Math.PI) * 0.06,
+              r: forestBoss ? 0.45 : 1.0,
+              g: forestBoss ? 0.92 : 0.62,
+              b: forestBoss ? 0.56 : 0.22,
+              power: 0.34 * env * pulse,
+            });
+          }
+        }
+        continue;
+      }
       if (enemy.boss) {
         const forestBoss = battle.stage === 'forest';
         lights.push({
@@ -1691,9 +2123,113 @@ export class Renderer {
     return lights.slice(0, 3);
   }
 
+  curtainState(battle) {
+    const c = battle.nextWaveCurtain;
+    if (!c) return null;
+    const t = battle.now;
+    if (t < c.startAt || t >= c.endAt) return null;
+    const maxAlpha = 0.88;
+    let alpha = 0;
+    if (t < c.peakInAt) {
+      alpha = easeOutCubic((t - c.startAt) / Math.max(0.01, c.peakInAt - c.startAt)) * maxAlpha;
+    } else if (t < c.liftAt) {
+      alpha = maxAlpha;
+    } else {
+      alpha = (1 - easeInOutCubic((t - c.liftAt) / Math.max(0.01, c.endAt - c.liftAt))) * maxAlpha;
+    }
+    const titleIn = c.startAt + 0.04;
+    const titleOut = c.endAt - 0.06;
+    let titleAlpha = 0;
+    let ruleScale = 1;
+    let offsetY = 0;
+    if (t >= titleIn && t < titleOut) {
+      if (t < titleIn + 0.10) {
+        const u = easeOutCubic((t - titleIn) / 0.10);
+        titleAlpha = u;
+        ruleScale = 0.22 + 0.78 * u;
+        offsetY = (1 - u) * 5;
+      } else if (t > titleOut - 0.12) {
+        const u = easeInOutCubic((t - (titleOut - 0.12)) / 0.12);
+        titleAlpha = 1 - u;
+        offsetY = -u * 3;
+      } else {
+        titleAlpha = 1;
+      }
+    }
+    return { alpha, titleAlpha, ruleScale, offsetY, label: c.label, isBoss: Boolean(c.isBoss) };
+  }
+
+  paintRoundCurtain(state, hd) {
+    if (!state || state.alpha <= 0.004) return;
+    const targetCtx = hd && this.hd2d?.fctx ? this.hd2d.fctx : this.ctx;
+    const w = targetCtx.canvas.width;
+    const h = targetCtx.canvas.height;
+    const scale = w / 480;
+    const cx = w * 0.5;
+    const cy = h * 0.49;
+
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = 'source-over';
+    targetCtx.fillStyle = `rgba(6, 9, 15, ${state.alpha.toFixed(3)})`;
+    targetCtx.fillRect(0, 0, w, h);
+
+    // Subtle brass / crimson top & bottom curtain edge hairlines
+    const rimA = Math.min(1, state.alpha / 0.88) * 0.26;
+    targetCtx.fillStyle = state.isBoss
+      ? `rgba(216, 86, 62, ${rimA.toFixed(3)})`
+      : `rgba(212, 168, 79, ${rimA.toFixed(3)})`;
+    targetCtx.fillRect(0, 0, w, Math.max(1, Math.round(scale)));
+    targetCtx.fillRect(0, h - Math.max(1, Math.round(scale)), w, Math.max(1, Math.round(scale)));
+
+    if (state.titleAlpha > 0.01 && state.label) {
+      const ty = Math.round(cy + state.offsetY * scale);
+      const halfRule = Math.round((state.isBoss ? 86 : 74) * scale * state.ruleScale);
+      const ruleGap = Math.round(18 * scale);
+      const ruleH = Math.max(1, Math.round(scale * 0.85));
+
+      targetCtx.globalAlpha = state.titleAlpha;
+      const drawRule = (ry) => {
+        if (halfRule < 2) return;
+        const grad = targetCtx.createLinearGradient(cx - halfRule, ry, cx + halfRule, ry);
+        if (state.isBoss) {
+          grad.addColorStop(0, 'rgba(200, 75, 54, 0)');
+          grad.addColorStop(0.2, 'rgba(200, 75, 54, 0.92)');
+          grad.addColorStop(0.5, 'rgba(244, 183, 122, 1)');
+          grad.addColorStop(0.8, 'rgba(200, 75, 54, 0.92)');
+          grad.addColorStop(1, 'rgba(200, 75, 54, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(201, 159, 72, 0)');
+          grad.addColorStop(0.22, 'rgba(201, 159, 72, 0.92)');
+          grad.addColorStop(0.5, 'rgba(244, 223, 162, 1)');
+          grad.addColorStop(0.78, 'rgba(201, 159, 72, 0.92)');
+          grad.addColorStop(1, 'rgba(201, 159, 72, 0)');
+        }
+        targetCtx.fillStyle = grad;
+        targetCtx.fillRect(Math.round(cx - halfRule), Math.round(ry), halfRule * 2, ruleH);
+      };
+
+      drawRule(ty - ruleGap);
+      drawRule(ty + ruleGap);
+
+      // Minimal single-line serif encounter label (ROUND X/Y or BOSS ROUND) — zero slop text
+      const fontSize = Math.round(20 * scale);
+      targetCtx.font = `600 ${fontSize}px Georgia, "Times New Roman", serif`;
+      targetCtx.textAlign = 'center';
+      targetCtx.textBaseline = 'middle';
+      const spaced = state.label.split('').join('\u200A');
+      targetCtx.fillStyle = 'rgba(0, 0, 0, 0.82)';
+      targetCtx.fillText(spaced, Math.round(cx), ty + Math.max(1, Math.round(scale * 1.2)));
+      targetCtx.fillStyle = state.isBoss ? '#ffe3d4' : '#f6f0e1';
+      targetCtx.fillText(spaced, Math.round(cx), ty);
+    }
+    targetCtx.restore();
+  }
+
   draw(battle) {
     const { ctx } = this;
     const hd = this.usesHd2d(battle);
+    const curtain = this.curtainState(battle);
+    this.frameCurtainAlpha = curtain?.alpha ?? 0;
     if (this.bgCanvas) this.bgCanvas.hidden = !hd;
     if (this.shadowCanvas) this.shadowCanvas.hidden = !hd;
     if (this.frameCanvas) this.frameCanvas.hidden = !hd;
@@ -1761,5 +2297,6 @@ export class Renderer {
     // Draw damage numbers & callout tags strictly at 1:1 integer pixel coordinates outside camera transforms!
     this.paintPopups(battle.now, battle, hd);
     if (battle.cutIn) this.cutIn(battle);
+    if (curtain) this.paintRoundCurtain(curtain, hd);
   }
 }

@@ -4,7 +4,7 @@ const embedded = typeof packedAssets === 'undefined' ? null : packedAssets;
 const sprites = ['battle_bg_vertical', ...HERO_ART, ...MOB_ART];
 export const spritePath = (name) => embedded?.sprites[name] ?? './assets/sprites/' + name + '.png';
 export const iconPath = (name) => embedded?.icons[name] ?? './assets/icons/' + name + '.png';
-export const moveIcon = (key, move) => iconPath(move.icon ?? (ICONS.includes(key) ? key :
+export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin' ? 'sb_kael' : ICONS.includes(key) ? key :
   ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara', 'glacial-hailstorm': 'blizzara',
     thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara',
     meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera',
@@ -156,7 +156,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
     [results.doll, 'manifest', () => embedded?.doll.manifest ?? json('./assets/doll/manifest.json')],
     [results.doll.body, 'base', () => image(dollPath('body', 'base'))],
     ...DOLL_GROUPS.flatMap(([group, items]) =>
-      items.map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
+      items.filter(({ rigOnly }) => !rigOnly).map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
     ...(heroRigManifest?.parts ?? []).map((part) => [
       results.heroRig.parts, part,
       () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png'),

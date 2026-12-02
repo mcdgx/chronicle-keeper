@@ -1,0 +1,1777 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chronicle Keeper — Upcoming Feature Visuals</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    color: var(--foreground, #eceef2);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Recessed segmented feature tabs */
+  .tab-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 4px;
+    background: var(--secondary, rgba(255,255,255,0.05));
+    border: 1px solid var(--border, rgba(255,255,255,0.1));
+    border-radius: var(--radius, 10px);
+  }
+  .tab-btn {
+    flex: 1 1 auto;
+    min-width: 96px;
+    padding: 7px 10px;
+    border: 1px solid transparent;
+    border-radius: calc(var(--radius, 10px) - 3px);
+    background: transparent;
+    color: var(--muted-foreground, #9aa1ad);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: center;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    white-space: nowrap;
+  }
+  .tab-btn:hover {
+    color: var(--foreground, #eceef2);
+  }
+  .tab-btn.active {
+    background: var(--card, rgba(255,255,255,0.09));
+    color: var(--foreground, #eceef2);
+    border-color: var(--border, rgba(255,255,255,0.16));
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.08), inset 0 -2px 0 #c9a45c;
+  }
+
+  /* Main 16:9 Battle Stage Viewport */
+  .stage-shell {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius, 10px);
+    overflow: hidden;
+    border: 1px solid var(--border, rgba(255,255,255,0.14));
+    background: #0b0c12;
+    user-select: none;
+  }
+
+  .stage-camera {
+    position: absolute;
+    inset: 0;
+    transform-origin: center center;
+    transition: transform 380ms cubic-bezier(0.22, 1, 0.36, 1), filter 260ms ease;
+  }
+
+  .stage-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    display: block;
+    transition: opacity 260ms ease, filter 260ms ease;
+  }
+
+  .px {
+    image-rendering: pixelated;
+    display: block;
+    pointer-events: none;
+  }
+
+  /* Atmospheric tint overlays inside the 16:9 stage */
+  .tint-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: opacity 280ms ease, background 280ms ease;
+    opacity: 0;
+  }
+  .tint-ember {
+    background: linear-gradient(180deg, rgba(118, 22, 18, 0.50) 0%, rgba(164, 48, 22, 0.24) 55%, rgba(28, 10, 14, 0.42) 100%);
+  }
+  .tint-slowmo {
+    background: rgba(14, 24, 42, 0.36);
+  }
+  .tint-dim {
+    background: rgba(6, 7, 14, 0.56);
+  }
+  .tint-victory {
+    background: linear-gradient(180deg, rgba(201, 164, 92, 0.22) 0%, rgba(20, 18, 26, 0.14) 60%, rgba(12, 10, 16, 0.34) 100%);
+  }
+
+  /* Letterbox bars for camera mode */
+  .letterbox-top, .letterbox-bot {
+    position: absolute;
+    left: 0; right: 0;
+    height: 0;
+    background: #07070c;
+    z-index: 28;
+    transition: height 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    pointer-events: none;
+  }
+  .letterbox-top { top: 0; }
+  .letterbox-bot { bottom: 0; }
+  .stage-shell.cinematic .letterbox-top,
+  .stage-shell.cinematic .letterbox-bot { height: 7.5%; }
+
+  /* Subtle framing brackets for Camera view */
+  .cam-guides {
+    position: absolute;
+    inset: 14px;
+    pointer-events: none;
+    z-index: 29;
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+  .cam-guides.show { opacity: 1; }
+  .cam-guides span {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    border-color: rgba(201, 164, 92, 0.72);
+    border-style: solid;
+    border-width: 0;
+  }
+  .cam-guides .tl { top: 0; left: 0; border-top-width: 1.5px; border-left-width: 1.5px; }
+  .cam-guides .tr { top: 0; right: 0; border-top-width: 1.5px; border-right-width: 1.5px; }
+  .cam-guides .bl { bottom: 0; left: 0; border-bottom-width: 1.5px; border-left-width: 1.5px; }
+  .cam-guides .br { bottom: 0; right: 0; border-bottom-width: 1.5px; border-right-width: 1.5px; }
+  .cam-label {
+    position: absolute;
+    top: 6px;
+    left: 10px;
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    color: #e6cfa0;
+    background: rgba(10, 11, 16, 0.78);
+    border: 1px solid rgba(201, 164, 92, 0.45);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  /* Entity containers positioned in % of 480x270 native battle space */
+  .unit {
+    position: absolute;
+    transform-origin: bottom center;
+    transition: transform 220ms ease, filter 160ms ease, opacity 220ms ease;
+  }
+  .unit-shadow {
+    position: absolute;
+    bottom: -2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 78%;
+    height: 6px;
+    background: rgba(4, 4, 10, 0.58);
+    border-radius: 50%;
+  }
+
+  .flip-x { transform: scaleX(-1); }
+
+  /* Telegraph red flash & lock-on reticle */
+  .hero-flash-red {
+    filter: brightness(1.35) sepia(1) saturate(6) hue-rotate(-48deg) drop-shadow(0 0 6px rgba(255, 64, 64, 0.9));
+  }
+  .hero-flash-purple {
+    filter: brightness(1.25) sepia(1) saturate(5) hue-rotate(245deg) drop-shadow(0 0 6px rgba(196, 92, 255, 0.9));
+  }
+  .boss-stunned {
+    filter: saturate(0.55) brightness(0.88) drop-shadow(0 0 8px rgba(242, 194, 78, 0.45));
+    transform: translateY(3px) rotate(-2deg);
+  }
+
+  .reticle {
+    position: absolute;
+    left: 50%;
+    top: 44%;
+    width: 34px;
+    height: 34px;
+    transform: translate(-50%, -50%) rotate(45deg);
+    border: 2px solid #ff4d4f;
+    box-shadow: 0 0 0 1px rgba(10, 8, 14, 0.8);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 120ms ease, border-color 120ms ease;
+  }
+  .reticle.show { opacity: 1; }
+  .reticle.heavy { border-color: #c77dff; }
+
+  /* Parry spark burst (pure crisp geometric star + rings, no messy blur) */
+  .parry-spark {
+    position: absolute;
+    left: 59%;
+    top: 56%;
+    width: 66px;
+    height: 66px;
+    transform: translate(-50%, -50%) scale(0.4);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 22;
+    transition: opacity 140ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .parry-spark.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  /* Floating pixel-crisp combat callout */
+  .callout {
+    position: absolute;
+    z-index: 25;
+    font-family: var(--font-mono, monospace);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    color: #fff8dc;
+    text-shadow: 0 2px 0 #090810, 1px 0 0 #090810, -1px 0 0 #090810, 0 -1px 0 #090810;
+    pointer-events: none;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translate(-50%, 6px);
+    transition: opacity 160ms ease, transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .callout.show { opacity: 1; transform: translate(-50%, 0); }
+  .callout.gold { color: #ffd970; font-size: 15px; }
+  .callout.red { color: #ff6b6b; }
+  .callout.purple { color: #ddb0ff; }
+  .callout.mint { color: #7ef2be; }
+  .callout.sub { font-size: 10px; color: #dbe5f4; font-weight: 600; }
+
+  /* Authentic Octopath-inspired Obsidian + Warm Brass HUD overlays */
+  .hud-panel {
+    position: absolute;
+    background: rgba(11, 12, 18, 0.88);
+    border: 1px solid rgba(201, 164, 92, 0.44);
+    border-radius: 5px;
+    color: #f0ece2;
+    z-index: 20;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.08);
+  }
+
+  /* Top-left status pill */
+  .hud-top-left {
+    top: 10px;
+    left: 10px;
+    padding: 4px 9px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10px;
+    font-family: var(--font-mono, monospace);
+  }
+  .hud-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #c9a45c;
+  }
+  .hud-dot.red { background: #ef4444; }
+  .hud-dot.blue { background: #60a5fa; }
+
+  /* Top-right Party Ledger */
+  .hud-party {
+    top: 10px;
+    right: 10px;
+    width: 156px;
+    padding: 5px 7px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .party-row {
+    display: grid;
+    grid-template-columns: 40px 1fr 28px;
+    align-items: center;
+    gap: 5px;
+    font-size: 10px;
+  }
+  .party-name {
+    font-weight: 600;
+    color: #ebe4d5;
+    white-space: nowrap;
+  }
+  .party-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .bar-track {
+    width: 100%;
+    height: 4px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+  .bar-hp { height: 100%; background: #49c486; }
+  .bar-hp.low { background: #e85d5d; }
+  .bar-atb { height: 100%; background: #e3b95b; transition: width 60ms linear; }
+  .party-hp-val {
+    font-family: var(--font-mono, monospace);
+    font-size: 9px;
+    color: #b7b2a6;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Boss HP + Stagger + Cast Bar HUD (bottom-left above ground or top-center) */
+  .boss-hud {
+    top: 10px;
+    left: 50%;
+    transform: translateX(-56%);
+    width: 224px;
+    padding: 6px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .boss-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 10px;
+  }
+  .boss-title { font-weight: 600; color: #f6eedc; letter-spacing: 0.02em; }
+  .boss-weak {
+    display: flex;
+    gap: 3px;
+    font-family: var(--font-mono, monospace);
+    font-size: 9px;
+  }
+  .weak-tag {
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #cde6ff;
+  }
+  .weak-tag.volt { color: #ffe58f; }
+  .weak-tag.parry { color: #ffd48a; border-color: rgba(201,164,92,0.5); }
+
+  .boss-hp-track {
+    height: 6px;
+    background: rgba(255,255,255,0.12);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .boss-hp-fill { height: 100%; background: linear-gradient(90deg, #b83232, #e25845); transition: width 260ms ease; }
+
+  .poise-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .poise-lbl {
+    font-family: var(--font-mono, monospace);
+    font-size: 9px;
+    color: #dfc07c;
+    min-width: 36px;
+  }
+  .poise-track {
+    flex: 1;
+    height: 5px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+    display: flex;
+    gap: 2px;
+  }
+  .poise-fill {
+    height: 100%;
+    background: #eab308;
+    transition: width 220ms ease, background-color 220ms ease;
+  }
+  .poise-fill.broken { background: #38bdf8; }
+
+  .cast-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1px;
+  }
+  .cast-name {
+    font-family: var(--font-mono, monospace);
+    font-size: 9px;
+    color: #ff9e8a;
+    white-space: nowrap;
+  }
+  .cast-name.broken { color: #7dd3fc; text-decoration: line-through; }
+  .cast-track {
+    flex: 1;
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .cast-fill {
+    height: 100%;
+    background: #ef4444;
+    transition: width 120ms linear;
+  }
+
+  /* Parry Guard HUD widget (bottom-center inside battle viewport) */
+  .parry-hud {
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 392px;
+    padding: 7px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .parry-meter-wrap {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .parry-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono, monospace);
+    font-size: 9.5px;
+    color: #c8c1b3;
+    white-space: nowrap;
+  }
+  .parry-track {
+    position: relative;
+    height: 12px;
+    background: rgba(255,255,255,0.09);
+    border: 1px solid rgba(255,255,255,0.16);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .parry-zone-early {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 52%;
+    width: 14%;
+    background: rgba(96, 165, 250, 0.28);
+  }
+  .parry-zone-sweet {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 66%;
+    width: 20%;
+    background: rgba(234, 179, 8, 0.45);
+    border-left: 1px solid #facc15;
+    border-right: 1px solid #facc15;
+  }
+  .parry-cursor {
+    position: absolute;
+    top: -1px; bottom: -1px;
+    width: 3px;
+    background: #ffffff;
+    box-shadow: 0 0 6px #ffffff;
+    left: 10%;
+  }
+  .guard-btn {
+    padding: 7px 11px;
+    border-radius: 5px;
+    border: 1px solid #c9a45c;
+    background: rgba(201, 164, 92, 0.18);
+    color: #fff6dc;
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 120ms ease, transform 80ms ease;
+  }
+  .guard-btn:hover { background: rgba(201, 164, 92, 0.30); }
+  .guard-btn:active { transform: scale(0.96); }
+  .guard-btn.locked {
+    border-color: rgba(239, 68, 68, 0.5);
+    background: rgba(239, 68, 68, 0.14);
+    color: #fca5a5;
+  }
+
+  /* Command Drawer (for Slow-Mo tab) */
+  .cmd-drawer {
+    bottom: 10px;
+    right: 10px;
+    width: 248px;
+    padding: 7px 9px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .cmd-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    font-family: var(--font-mono, monospace);
+    color: #dfc07c;
+    border-bottom: 1px solid rgba(201, 164, 92, 0.25);
+    padding-bottom: 3px;
+  }
+  .cmd-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+  }
+  .cmd-item {
+    padding: 4px 7px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    font-size: 10px;
+    display: flex;
+    justify-content: space-between;
+    color: #ece6d8;
+  }
+  .cmd-item.sel {
+    border-color: #c9a45c;
+    background: rgba(201, 164, 92, 0.18);
+  }
+  .cmd-mp { font-family: var(--font-mono, monospace); color: #93c5fd; font-size: 9px; }
+
+  /* Invasion Banner */
+  .invasion-banner {
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 310px;
+    padding: 7px 12px;
+    text-align: center;
+    border-color: rgba(239, 68, 68, 0.65);
+    background: rgba(18, 9, 12, 0.90);
+  }
+  .invasion-banner.human {
+    border-color: rgba(201, 164, 92, 0.65);
+    background: rgba(14, 13, 20, 0.90);
+  }
+  .inv-kicker {
+    font-family: var(--font-mono, monospace);
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    color: #f87171;
+  }
+  .invasion-banner.human .inv-kicker { color: #e4be70; }
+  .inv-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: #fff6ea;
+    margin-top: 1px;
+  }
+  .inv-sub {
+    font-size: 10px;
+    color: #bfb8ad;
+    margin-top: 2px;
+  }
+  .inv-choice-bar {
+    bottom: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 6px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 10.5px;
+  }
+  .inv-pill-primary {
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: rgba(220, 62, 62, 0.28);
+    border: 1px solid #ef4444;
+    color: #ffe4e4;
+    font-weight: 600;
+    font-size: 10px;
+  }
+  .inv-pill-sec {
+    padding: 4px 9px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.16);
+    color: #d0ccc4;
+    font-size: 10px;
+  }
+
+  /* Speed comparison box inside Slow-Mo / Speed tab */
+  .speed-hud {
+    bottom: 10px;
+    left: 10px;
+    width: 236px;
+    padding: 7px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .speed-row {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    color: #e6dfd2;
+  }
+  .speed-note {
+    font-size: 9.5px;
+    color: #9ec5ff;
+  }
+
+  /* Controls strip below stage (uses T3 theme vars cleanly) */
+  .control-deck {
+    background: var(--card, rgba(255,255,255,0.04));
+    border: 1px solid var(--border, rgba(255,255,255,0.1));
+    border-radius: var(--radius, 10px);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .deck-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .deck-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .deck-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--foreground, #eceef2);
+  }
+  .deck-desc {
+    font-size: 12px;
+    color: var(--muted-foreground, #9aa1ad);
+  }
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .btn {
+    padding: 6px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border, rgba(255,255,255,0.14));
+    background: var(--secondary, rgba(255,255,255,0.06));
+    color: var(--foreground, #eceef2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .btn:hover { border-color: #c9a45c; }
+  .btn.active, .btn.primary {
+    background: rgba(201, 164, 92, 0.18);
+    border-color: #c9a45c;
+    color: var(--foreground, #ffffff);
+  }
+
+  .slider-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    color: var(--foreground, #eceef2);
+  }
+  .slider-wrap input[type="range"] {
+    width: 116px;
+    accent-color: #c9a45c;
+    cursor: pointer;
+  }
+
+  .spec-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    border-top: 1px solid var(--border, rgba(255,255,255,0.08));
+    padding-top: 9px;
+  }
+  .spec-item {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .spec-k {
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    color: var(--muted-foreground, #9aa1ad);
+  }
+  .spec-v {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--foreground, #eceef2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Special view 6: World Loop, Poses, Bonus Ideas & Seasons (replaces stage cleanly with same height balance) */
+  .alt-panel {
+    display: none;
+    background: #0d0f16;
+    border: 1px solid var(--border, rgba(255,255,255,0.14));
+    border-radius: var(--radius, 10px);
+    padding: 16px;
+    color: #efeae0;
+    min-height: 368px;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .alt-panel.show { display: flex; }
+
+  .poses-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .pose-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(201, 164, 92, 0.24);
+    border-radius: 7px;
+    padding: 10px 6px 8px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .pose-stage {
+    height: 68px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .pose-name {
+    font-size: 11px;
+    font-weight: 600;
+    color: #f4eedf;
+  }
+  .pose-sub {
+    font-size: 9.5px;
+    color: #9fa6b5;
+    text-align: center;
+  }
+
+  /* World Route SVG map */
+  .route-box {
+    background: rgba(255,255,255,0.025);
+    border: 1px solid rgba(201, 164, 92, 0.22);
+    border-radius: 7px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .box-kicker {
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    color: #d9b86c;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Bonus Ideas 2x2 grid */
+  .ideas-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .idea-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 7px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .idea-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .idea-title { font-size: 12.5px; font-weight: 600; color: #f4efe4; }
+  .idea-tag {
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(201, 164, 92, 0.16);
+    color: #e8c97a;
+    border: 1px solid rgba(201, 164, 92, 0.35);
+  }
+  .idea-viz {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 10px;
+    background: rgba(6, 7, 12, 0.65);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 5px;
+    font-family: var(--font-mono, monospace);
+    font-size: 11px;
+    color: #e6ecf5;
+    min-height: 46px;
+  }
+  .idea-note { font-size: 11px; color: #a7aebc; }
+
+  .rank-pills { display: flex; gap: 4px; align-items: center; }
+  .rank-p {
+    width: 22px; height: 22px; border-radius: 4px;
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 11px;
+    border: 1px solid rgba(255,255,255,0.12);
+    color: #8890a0;
+  }
+  .rank-p.on {
+    border-color: #eab308;
+    background: rgba(234, 179, 8, 0.22);
+    color: #fde047;
+  }
+
+  /* Seasonal league preview */
+  .league-grid {
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 10px;
+  }
+  .league-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(201, 164, 92, 0.28);
+    border-radius: 8px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .league-mod-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .league-mod {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    padding: 6px 8px;
+    background: rgba(0,0,0,0.34);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 5px;
+  }
+  .league-mod span:last-child {
+    font-family: var(--font-mono, monospace);
+    color: #e6c678;
+    font-size: 10.5px;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Responsive adjustments for 390px mobile */
+  @media (max-width: 560px) {
+    .hud-top-left { display: none; }
+    .hud-party { top: 6px; right: 6px; width: 112px; padding: 4px 6px; gap: 3px; }
+    .party-row { grid-template-columns: 30px 1fr; font-size: 9px; gap: 4px; }
+    .party-hp-val { display: none; }
+    .boss-hud { top: 6px; left: 6px; transform: none; width: 174px; padding: 4px 6px; gap: 3px; }
+    .boss-title { font-size: 9px; }
+    .weak-tag { font-size: 8px; padding: 0 3px; }
+    .poise-lbl, .cast-name { font-size: 8px; }
+    .parry-hud { bottom: 6px; width: 94%; padding: 5px 7px; gap: 7px; }
+    .parry-meta { font-size: 8.5px; }
+    .guard-btn { padding: 5px 8px; font-size: 9.5px; }
+    .parry-spark { width: 46px; height: 46px; }
+    .callout { font-size: 11px; }
+    .callout.gold { font-size: 12px; }
+    .callout.sub { font-size: 8.5px; }
+    .cmd-drawer { width: 172px; bottom: 6px; right: 6px; padding: 5px 7px; }
+    .speed-hud { width: 164px; bottom: 6px; left: 6px; padding: 5px 7px; }
+    .invasion-banner { width: 236px; top: 6px; padding: 5px 8px; }
+    .inv-title { font-size: 11px; }
+    .inv-sub { display: none; }
+    .spec-strip { grid-template-columns: 1fr; }
+    .poses-row { grid-template-columns: repeat(3, 1fr); }
+    .ideas-grid, .league-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Top Segmented Switcher -->
+  <div class="tab-bar" role="tablist" aria-label="Upcoming roadmap features">
+    <button class="tab-btn active" data-tab="parry">1. Parry &amp; Guard</button>
+    <button class="tab-btn" data-tab="stagger">2. Stagger Break</button>
+    <button class="tab-btn" data-tab="speed">3. Speed &amp; Slow-Mo</button>
+    <button class="tab-btn" data-tab="camera">4. Battle Camera</button>
+    <button class="tab-btn" data-tab="invasions">5. Invasions</button>
+    <button class="tab-btn" data-tab="more">6. World &amp; Extras</button>
+  </div>
+
+  <!-- 16:9 Live Chronicle Keeper Stage Mockup (Tabs 1-5) -->
+  <div class="stage-shell" id="stageShell">
+    <div class="letterbox-top"></div>
+    <div class="letterbox-bot"></div>
+    <div class="cam-guides" id="camGuides">
+      <span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span>
+      <div class="cam-label" id="camLabel">WIDE 480×270 · 1.00×</div>
+    </div>
+
+    <div class="stage-camera" id="stageCamera">
+      <!-- Real Stage Backgrounds -->
+      <img class="stage-bg" id="bgCitadel" src="E:/t3/.t3/projects/gamedev/assets/hd2d/stage_b_wide.png" alt="Citadel of Ash">
+      <img class="stage-bg hidden" id="bgForest" src="E:/t3/.t3/projects/gamedev/assets/hd2d/stage_forest_wide.png" alt="Sunlit Glade">
+
+      <!-- Atmospheric Tint Overlays -->
+      <div class="tint-layer tint-ember" id="tintEmber"></div>
+      <div class="tint-layer tint-slowmo" id="tintSlowmo"></div>
+      <div class="tint-layer tint-dim" id="tintDim"></div>
+      <div class="tint-layer tint-victory" id="tintVictory"></div>
+
+      <!-- Enemy Group A: Boss Ignis Wyrm (Tabs 1-4) -->
+      <div class="unit" id="bossWyrm" style="left: 11%; bottom: 19%; width: 28.5%;">
+        <div class="unit-shadow"></div>
+        <img class="px" src="E:/t3/.t3/projects/gamedev/assets/sprites/boss_ignis_wyrm.png" style="width:100%; height:auto;" alt="Ignis Wyrm">
+      </div>
+
+      <!-- Enemy Group B: Monster Invasion Warband (Tab 5 Monster) -->
+      <div class="unit hidden" id="invMob1" style="left: 9%; bottom: 25%; width: 15.5%;">
+        <div class="unit-shadow"></div>
+        <img class="px" src="E:/t3/.t3/projects/gamedev/assets/sprites/enemy_sentinel.png" style="width:100%; height:auto;" alt="Ash Captain">
+      </div>
+      <div class="unit hidden" id="invMob2" style="left: 25%; bottom: 34%; width: 14.5%;">
+        <div class="unit-shadow"></div>
+        <img class="px" src="E:/t3/.t3/projects/gamedev/assets/sprites/enemy_ashen_wraith.png" style="width:100%; height:auto;" alt="Ashen Wraith">
+      </div>
+      <div class="unit hidden" id="invMob3" style="left: 23%; bottom: 16%; width: 15.8%;">
+        <div class="unit-shadow"></div>
+        <img class="px" src="E:/t3/.t3/projects/gamedev/assets/sprites/enemy_cinder_hound.png" style="width:100%; height:auto;" alt="Cinder Hound">
+      </div>
+
+      <!-- Enemy Group C: Rival Human Faction Squad (Tab 5 Human) -->
+      <div class="unit hidden" id="invHum1" style="left: 14%; bottom: 33%; width: 8.6%;">
+        <div class="unit-shadow"></div>
+        <img class="px flip-x" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/ronin_idle.png" style="width:100%; height:auto;" alt="Rival Ronin">
+      </div>
+      <div class="unit hidden" id="invHum2" style="left: 24%; bottom: 25%; width: 8.6%;">
+        <div class="unit-shadow"></div>
+        <img class="px flip-x" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/rival_paladin.png" style="width:100%; height:auto;" alt="Exiled Paladin">
+      </div>
+      <div class="unit hidden" id="invHum3" style="left: 17%; bottom: 15%; width: 10.2%;">
+        <div class="unit-shadow"></div>
+        <img class="px flip-x" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/lyra_idle.png" style="width:100%; height:auto;" alt="Oathbreaker Cleric">
+      </div>
+
+      <!-- Player Party in authentic right-shifted \ diagonal formation -->
+      <div class="unit" id="heroAlden" style="left: 61%; bottom: 32%; width: 8.6%;">
+        <div class="unit-shadow"></div>
+        <img class="px" id="imgAlden" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_idle.png" style="width:100%; height:auto;" alt="Alden">
+        <img class="px hidden" id="imgAldenDefend" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_defend.png" style="width:88%; height:auto; margin:0 auto;" alt="Alden Guard">
+        <img class="px hidden" id="imgAldenAttack" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_attack.png" style="width:165%; height:auto; margin-left:-44%;" alt="Alden Soul Break">
+        <img class="px hidden" id="imgAldenVictory" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_victory.png" style="width:82%; height:auto; margin:0 auto;" alt="Alden Victory">
+        <div class="reticle" id="aldenReticle"></div>
+      </div>
+      <div class="unit" id="heroKael" style="left: 66%; bottom: 25%; width: 12.2%;">
+        <div class="unit-shadow" style="width:55%;"></div>
+        <img class="px" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/kael_idle.png" style="width:100%; height:auto;" alt="Kael">
+      </div>
+      <div class="unit" id="heroSera" style="left: 72%; bottom: 19%; width: 9.2%;">
+        <div class="unit-shadow"></div>
+        <img class="px" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/sera_idle.png" style="width:100%; height:auto;" alt="Sera">
+      </div>
+      <div class="unit" id="heroLyra" style="left: 77%; bottom: 13%; width: 10.2%;">
+        <div class="unit-shadow"></div>
+        <img class="px" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/lyra_idle.png" style="width:100%; height:auto;" alt="Lyra">
+      </div>
+
+      <!-- Crisp SVG Parry Spark Burst -->
+      <svg class="parry-spark" id="parrySpark" viewBox="0 0 80 80" fill="none">
+        <circle cx="40" cy="40" r="22" stroke="#ffd970" stroke-width="2" stroke-dasharray="6 5"/>
+        <path d="M40 4 L44 34 L76 40 L44 46 L40 76 L36 46 L4 40 L36 34 Z" fill="#fff9e2" stroke="#f59e0b" stroke-width="1.5"/>
+        <path d="M18 18 L37 37 M62 18 L43 37 M18 62 L37 43 M62 62 L43 43" stroke="#fef08a" stroke-width="2" stroke-linecap="square"/>
+      </svg>
+
+      <!-- Floating Callouts -->
+      <div class="callout gold" id="callMain" style="left: 65%; top: 34%;">PARRY · 0 DMG</div>
+      <div class="callout sub" id="callSub" style="left: 65%; top: 43%;">+18 SOUL · -28 POISE</div>
+      <div class="callout gold" id="callBoss" style="left: 26%; top: 28%;">STAGGER BREAK</div>
+      <div class="callout sub" id="callBossSub" style="left: 26%; top: 36%;">CAST CANCELLED · EXPOSED +50%</div>
+    </div>
+
+    <!-- Top-Left Status Pill -->
+    <div class="hud-panel hud-top-left" id="hudStatus">
+      <span class="hud-dot" id="hudDot"></span>
+      <span id="hudStatusText">CITADEL OF ASH · 1.0×</span>
+    </div>
+
+    <!-- Top-Right Party Ledger (Option B) -->
+    <div class="hud-panel hud-party" id="hudParty">
+      <div class="party-row">
+        <span class="party-name">Alden</span>
+        <div class="party-bars">
+          <div class="bar-track"><div class="bar-hp" style="width:88%"></div></div>
+          <div class="bar-track"><div class="bar-atb" id="atb0" style="width:72%"></div></div>
+        </div>
+        <span class="party-hp-val">842</span>
+      </div>
+      <div class="party-row">
+        <span class="party-name">Kael</span>
+        <div class="party-bars">
+          <div class="bar-track"><div class="bar-hp" style="width:76%"></div></div>
+          <div class="bar-track"><div class="bar-atb" id="atb1" style="width:45%"></div></div>
+        </div>
+        <span class="party-hp-val">680</span>
+      </div>
+      <div class="party-row">
+        <span class="party-name">Sera</span>
+        <div class="party-bars">
+          <div class="bar-track"><div class="bar-hp" style="width:94%"></div></div>
+          <div class="bar-track"><div class="bar-atb" id="atb2" style="width:88%"></div></div>
+        </div>
+        <span class="party-hp-val">540</span>
+      </div>
+      <div class="party-row">
+        <span class="party-name">Lyra</span>
+        <div class="party-bars">
+          <div class="bar-track"><div class="bar-hp low" style="width:31%"></div></div>
+          <div class="bar-track"><div class="bar-atb" id="atb3" style="width:28%"></div></div>
+        </div>
+        <span class="party-hp-val">186</span>
+      </div>
+    </div>
+
+    <!-- Boss HP + Stagger + Cast Bar HUD -->
+    <div class="hud-panel boss-hud" id="bossHud">
+      <div class="boss-head">
+        <span class="boss-title">Ignis Wyrm</span>
+        <div class="boss-weak">
+          <span class="weak-tag">ICE</span>
+          <span class="weak-tag volt">BOLT</span>
+          <span class="weak-tag parry">PARRY</span>
+        </div>
+      </div>
+      <div class="boss-hp-track"><div class="boss-hp-fill" id="bossHpFill" style="width:68%"></div></div>
+      <div class="poise-row">
+        <span class="poise-lbl" id="poiseLabel">POISE</span>
+        <div class="poise-track"><div class="poise-fill" id="poiseFill" style="width:42%"></div></div>
+      </div>
+      <div class="cast-row" id="castRow">
+        <span class="cast-name" id="castName">Inferno Breath</span>
+        <div class="cast-track"><div class="cast-fill" id="castFill" style="width:74%"></div></div>
+      </div>
+    </div>
+
+    <!-- Tab 1: Parry Timing & Guard Button HUD -->
+    <div class="hud-panel parry-hud" id="parryHud">
+      <div class="parry-meter-wrap">
+        <div class="parry-meta">
+          <span id="parryHint">0.40s FLASH → 0.20s PARRY</span>
+          <span id="parryResultTag" style="color:#facc15;">READY</span>
+        </div>
+        <div class="parry-track">
+          <div class="parry-zone-early" title="Early Guard"></div>
+          <div class="parry-zone-sweet" title="0.20s Perfect Parry Window"></div>
+          <div class="parry-cursor" id="parryCursor"></div>
+        </div>
+      </div>
+      <button class="guard-btn" id="btnGuardNow">GUARD [SPACE]</button>
+    </div>
+
+    <!-- Tab 3: Speed Comparison HUD + Command Drawer -->
+    <div class="hud-panel speed-hud hidden" id="speedHud">
+      <div class="speed-row">
+        <span>Battle Speed</span>
+        <span id="speedReadout" style="color:#facc15;">1.0×</span>
+      </div>
+      <div class="speed-row">
+        <span>Parry Window</span>
+        <span style="color:#7ef2be;">0.20s (Locked Real-Time)</span>
+      </div>
+      <div class="speed-note" id="slowmoNote">Open Skills drawer to engage 0.25× Tactical Slow-Mo</div>
+    </div>
+    <div class="hud-panel cmd-drawer hidden" id="cmdDrawer">
+      <div class="cmd-head">
+        <span>SERA · SKILLS</span>
+        <span style="color:#93c5fd;">TACTICAL 0.25×</span>
+      </div>
+      <div class="cmd-grid">
+        <div class="cmd-item sel"><span>Blizzara</span><span class="cmd-mp">18 MP</span></div>
+        <div class="cmd-item"><span>Thundara</span><span class="cmd-mp">18 MP</span></div>
+        <div class="cmd-item"><span>Haste</span><span class="cmd-mp">14 MP</span></div>
+        <div class="cmd-item"><span>Soul Break</span><span class="cmd-mp">MAX</span></div>
+      </div>
+    </div>
+
+    <!-- Tab 5: Invasion Banner & Choice Bar -->
+    <div class="hud-panel invasion-banner hidden" id="invBanner">
+      <div class="inv-kicker" id="invKicker">INVASION ALERT · OUTSIDER WARBAND</div>
+      <div class="inv-title" id="invTitle">Cinder Raiders Crash Sunlit Glade</div>
+      <div class="inv-sub" id="invSub">Ash sky override · Elite Captain · Bonus Relic Drop</div>
+    </div>
+    <div class="hud-panel inv-choice-bar hidden" id="invChoiceBar">
+      <span class="inv-pill-primary" id="invBtnEngage">Engage Warband (2× Loot)</span>
+      <span class="inv-pill-sec">Hold Off (Keep Route)</span>
+    </div>
+  </div>
+
+  <!-- Tab 6 Panel: World Loop, Poses, Bonus Ideas & Seasons -->
+  <div class="alt-panel" id="altPanel">
+    <!-- Sub-view A: Poses & World Route -->
+    <div id="morePoses" style="display:flex; flex-direction:column; gap:12px;">
+      <div class="box-kicker">
+        <span>HERO REACTION POSES · <strong style="color:#4ade80;">✓ ALREADY LIVE IN GAME</strong></span>
+        <span>IDLE · GUARD · WOUNDED · HIT · VICTORY</span>
+      </div>
+      <div class="poses-row">
+        <div class="pose-card">
+          <div class="pose-stage"><img class="px" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_idle.png" style="height:56px;width:auto;" alt="Ready"></div>
+          <div class="pose-name">Ready</div>
+          <div class="pose-sub">Full HP stance</div>
+        </div>
+        <div class="pose-card">
+          <div class="pose-stage"><img class="px" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_defend.png" style="height:56px;width:auto;" alt="Guard"></div>
+          <div class="pose-name">Guard / Parry</div>
+          <div class="pose-sub">Raised steel brace</div>
+        </div>
+        <div class="pose-card">
+          <div class="pose-stage"><img class="px" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_kneel.png" style="height:48px;width:auto;" alt="Wounded"></div>
+          <div class="pose-name">Low-HP Kneel</div>
+          <div class="pose-sub">Below 25% health</div>
+        </div>
+        <div class="pose-card">
+          <div class="pose-stage"><img class="px" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_hurt.png" style="height:55px;width:auto;" alt="Hit Flinch"></div>
+          <div class="pose-name">Hit Flinch</div>
+          <div class="pose-sub">Unguarded impact</div>
+        </div>
+        <div class="pose-card">
+          <div class="pose-stage"><img class="px" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_victory.png" style="height:64px;width:auto;" alt="Victory"></div>
+          <div class="pose-name">Victory</div>
+          <div class="pose-sub">Post-battle flourish</div>
+        </div>
+      </div>
+
+      <div class="route-box">
+        <div class="box-kicker">
+          <span>WORLD &amp; CAMP LOOP (REPLACING 3 STATIC ROUNDS)</span>
+          <span>EXPLORABLE ROUTE WITH BRANCHES &amp; INVASIONS</span>
+        </div>
+        <svg viewBox="0 0 660 116" width="100%" height="112" fill="none">
+          <!-- Route lines -->
+          <path d="M56 58 L178 58 L286 28 L428 28 L536 58 L612 58" stroke="#c9a45c" stroke-width="2" stroke-opacity="0.72"/>
+          <path d="M178 58 L286 88 L428 88 L536 58" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 4"/>
+          <!-- Node 1: Camp -->
+          <circle cx="56" cy="58" r="11" fill="#171b26" stroke="#c9a45c" stroke-width="2"/>
+          <circle cx="56" cy="58" r="4" fill="#c9a45c"/>
+          <text x="56" y="86" text-anchor="middle" fill="#f3ede0" font-size="10.5" font-weight="600">Camp Hub</text>
+          <text x="56" y="99" text-anchor="middle" fill="#8f98a8" font-size="9">Party · Gear · Rest</text>
+          <!-- Node 2: Glade -->
+          <circle cx="178" cy="58" r="9" fill="#171b26" stroke="#4ade80" stroke-width="2"/>
+          <text x="178" y="86" text-anchor="middle" fill="#f3ede0" font-size="10.5" font-weight="600">Sunlit Glade</text>
+          <text x="178" y="99" text-anchor="middle" fill="#8f98a8" font-size="9">Zone Encounter</text>
+          <!-- Node 3A: Invasion Fork -->
+          <circle cx="356" cy="28" r="10" fill="#2a1216" stroke="#ef4444" stroke-width="2"/>
+          <text x="356" y="13" text-anchor="middle" fill="#fca5a5" font-size="9.5" font-weight="600">Faction Invasion (Optional Risk)</text>
+          <!-- Node 3B: Shrine Fork -->
+          <circle cx="356" cy="88" r="8" fill="#171b26" stroke="#60a5fa" stroke-width="1.8"/>
+          <text x="356" y="108" text-anchor="middle" fill="#93c5fd" font-size="9.5">Ancient Shrine · Heal &amp; Lore</text>
+          <!-- Node 4: Citadel Gate -->
+          <circle cx="536" cy="58" r="9" fill="#171b26" stroke="#f59e0b" stroke-width="2"/>
+          <text x="536" y="86" text-anchor="middle" fill="#f3ede0" font-size="10.5" font-weight="600">Citadel Gate</text>
+          <text x="536" y="99" text-anchor="middle" fill="#8f98a8" font-size="9">Elite Guard</text>
+          <!-- Node 5: Boss -->
+          <rect x="601" y="47" width="22" height="22" rx="4" fill="#2b1414" stroke="#facc15" stroke-width="2"/>
+          <text x="612" y="86" text-anchor="middle" fill="#fde047" font-size="10.5" font-weight="600">Wyrm Boss</text>
+          <text x="612" y="99" text-anchor="middle" fill="#8f98a8" font-size="9">Zone Finale</text>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Sub-view B: Under Consideration Combat Mechanics -->
+    <div id="moreIdeas" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="box-kicker">
+        <span>UNDER CONSIDERATION · VISUAL COMBAT MECHANICS</span>
+        <span>4 OPTIONAL LAYERS TO TEST</span>
+      </div>
+      <div class="ideas-grid">
+        <div class="idea-card">
+          <div class="idea-top">
+            <span class="idea-title">Elemental Reactions</span>
+            <span class="idea-tag">Combo</span>
+          </div>
+          <div class="idea-viz">
+            <span style="color:#93c5fd;">Frost</span>
+            <span>+</span>
+            <span style="color:#fde047;">Bolt</span>
+            <span>→</span>
+            <span style="color:#ffffff;font-weight:700;">SHATTER (+40 Poise)</span>
+          </div>
+          <div class="idea-note">Pairing party spells triggers bonus bursts like Frost + Bolt (Shatter) or Burn + Wind (Wildfire).</div>
+        </div>
+        <div class="idea-card">
+          <div class="idea-top">
+            <span class="idea-title">Enemy Intent &amp; Taunt</span>
+            <span class="idea-tag">Targeting</span>
+          </div>
+          <div class="idea-viz">
+            <span style="color:#fca5a5;">Boss Aim → Lyra</span>
+            <span style="color:#c9a45c;">⇒</span>
+            <span style="color:#7ef2be;">Alden Taunts</span>
+          </div>
+          <div class="idea-note">Subtle target line appears before the red parry flash so front-row tanks can pull heat off fragile healers.</div>
+        </div>
+        <div class="idea-card">
+          <div class="idea-top">
+            <span class="idea-title">Momentum &amp; Chain</span>
+            <span class="idea-tag">HUD Meter</span>
+          </div>
+          <div class="idea-viz" style="justify-content:space-between;">
+            <div class="rank-pills">
+              <span class="rank-p">C</span><span class="rank-p">B</span><span class="rank-p">A</span><span class="rank-p on">S</span>
+            </div>
+            <span style="color:#fde047;font-weight:700;">CHAIN 3× · +30% SOUL</span>
+          </div>
+          <div class="idea-note">Clean parries and synced skills within 1.5s climb C→S rank; taking an unguarded hit drops a tier.</div>
+        </div>
+        <div class="idea-card">
+          <div class="idea-top">
+            <span class="idea-title">Dynamic Cover &amp; Rows</span>
+            <span class="idea-tag">Positioning</span>
+          </div>
+          <div class="idea-viz">
+            <span style="color:#93c5fd;">Front: Alden</span>
+            <span>steps before</span>
+            <span style="color:#fca5a5;">Low-HP Lyra</span>
+          </div>
+          <div class="idea-note">Front-row fighters intercept lethal strikes aimed at low-health back-row allies, or swap rows mid-fight.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sub-view C: Beyond Roadmap Seasonal League -->
+    <div id="moreLeague" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="box-kicker">
+        <span>BEYOND ROADMAP · POST-COMPLETION VISION</span>
+        <span>PATH OF EXILE-STYLE SEASONAL LEAGUES</span>
+      </div>
+      <div class="league-grid">
+        <div class="league-card">
+          <div class="idea-top">
+            <span class="idea-title" style="font-size:14px;">Season 01: Emberfall</span>
+            <span class="idea-tag">Fresh Ladder</span>
+          </div>
+          <div class="league-mod-list">
+            <div class="league-mod"><span>Randomized Stage Layout</span><span>Seed #418-ASH</span></div>
+            <div class="league-mod"><span>Seasonal Modifier</span><span>Invasions +40% · +1 Relic</span></div>
+            <div class="league-mod"><span>Endgame Goal</span><span>Tier 10 Ashen Sovereign</span></div>
+            <div class="league-mod"><span>Post-Season Carryover</span><span>Legacy Keepsake / Skin</span></div>
+          </div>
+        </div>
+        <div class="league-card" style="justify-content:space-between;">
+          <div>
+            <div class="idea-top">
+              <span class="idea-title">League Chase Unique</span>
+              <span class="idea-tag">Season Exclusive</span>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px; margin-top:12px; padding:10px; background:rgba(0,0,0,0.38); border:1px solid rgba(201,164,92,0.35); border-radius:6px;">
+              <img class="px" src="E:/t3/.t3/projects/gamedev/docs/roadmap-sprites/alden_attack.png" style="height:56px;width:auto;" alt="Emberfall Blade">
+              <div style="display:flex;flex-direction:column;gap:3px;">
+                <span style="font-size:12.5px;font-weight:600;color:#fde047;">Cinderbrand of Ash</span>
+                <span style="font-size:10.5px;color:#b8bfcc;">Parries ignite attackers &amp; roll over as a permanent cosmetic keepsake.</span>
+              </div>
+            </div>
+          </div>
+          <div style="font-family:var(--font-mono,monospace);font-size:10px;color:#9aa3b2;">
+            Fresh power reset each season · Zero pay-to-win · Permanent veteran proof
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Control Deck Below Visual -->
+  <div class="control-deck">
+    <div class="deck-top">
+      <div class="deck-title-group">
+        <div class="deck-title" id="deckTitle">Reactive Guard &amp; Parry</div>
+        <div class="deck-desc" id="deckDesc">Red telegraph warns 0.40s ahead. Hit Guard in the gold 0.20s window to negate damage, spark, and chip boss poise.</div>
+      </div>
+      <!-- Contextual action controls per tab -->
+      <div class="action-row" id="ctrlParry">
+        <button class="btn primary" id="btnRunParry">Run Live Timing</button>
+        <button class="btn" id="btnSnapTelegraph">Telegraph</button>
+        <button class="btn" id="btnSnapPerfect">Perfect Parry</button>
+        <button class="btn" id="btnSnapHeavy">Unparryable</button>
+      </div>
+      <div class="action-row hidden" id="ctrlStagger">
+        <button class="btn primary" id="btnChipPoise">Hit Weakness / Parry</button>
+        <button class="btn" id="btnTriggerBreak">Trigger Break</button>
+        <button class="btn" id="btnResetStagger">Reset Cast</button>
+      </div>
+      <div class="action-row hidden" id="ctrlSpeed">
+        <div class="slider-wrap">
+          <span>Speed</span>
+          <input type="range" id="speedSlider" min="0.5" max="2.0" step="0.25" value="1.0">
+          <span id="speedVal">1.0×</span>
+        </div>
+        <button class="btn" id="btnToggleSlowmo">Tactical Slow-Mo: Off</button>
+      </div>
+      <div class="action-row hidden" id="ctrlCamera">
+        <button class="btn active" data-cam="wide">Wide</button>
+        <button class="btn" data-cam="soulbreak">Soul Break Lean-In</button>
+        <button class="btn" data-cam="stagger">Stagger Boss Focus</button>
+        <button class="btn" data-cam="victory">Victory Sweep</button>
+      </div>
+      <div class="action-row hidden" id="ctrlInvasions">
+        <button class="btn active" id="btnInvMonster">Monster Warband</button>
+        <button class="btn" id="btnInvHuman">Rival Human Faction</button>
+      </div>
+      <div class="action-row hidden" id="ctrlMore">
+        <button class="btn active" data-more="poses">Poses &amp; World Loop</button>
+        <button class="btn" data-more="ideas">4 Extra Ideas</button>
+        <button class="btn" data-more="league">Seasonal Leagues</button>
+      </div>
+    </div>
+
+    <div class="spec-strip" id="specStrip">
+      <div class="spec-item"><span class="spec-k" id="sk1">Telegraph Cue</span><span class="spec-v" id="sv1">0.35–0.45s red flash + audio</span></div>
+      <div class="spec-item"><span class="spec-k" id="sk2">Parry Window</span><span class="spec-v" id="sv2">0.20s real-time · 0.7s miss lock</span></div>
+      <div class="spec-item"><span class="spec-k" id="sk3">Payoff</span><span class="spec-v" id="sv3">0 DMG + Soul + Poise chip</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const stageShell = $('stageShell');
+  const stageCamera = $('stageCamera');
+  const altPanel = $('altPanel');
+
+  const tabs = [...document.querySelectorAll('.tab-btn')];
+  let currentTab = 'parry';
+  let parryAnim = null;
+  let parryPos = 74; // starts right inside the gold sweet spot for immediate visual clarity
+  let parryRunning = false;
+  let parryLocked = false;
+
+  let poise = 42;
+  let castPct = 74;
+  let broken = false;
+
+  let speedMult = 1.0;
+  let slowmoOn = false;
+  const atbVals = [72, 45, 88, 28];
+
+  let invMode = 'monster';
+
+  const specs = {
+    parry: {
+      title: 'Reactive Guard & Parry',
+      desc: 'Red flash warns 0.40s ahead. Press Guard during the gold 0.20s window to negate damage, spark, and chip boss poise.',
+      s: [['Telegraph Cue', '0.35–0.45s red flash + sound'], ['Parry Window', '0.20s real-time · 0.7s miss lock'], ['Payoff', '0 DMG + Soul + Poise chip']]
+    },
+    stagger: {
+      title: 'Stagger / Break Bar & Cast Interrupts',
+      desc: 'Parries and elemental weakness hits drain boss poise. Breaking it cancels charging ultimates and opens an Exposed window.',
+      s: [['Poise Breakers', 'Parries + Ice / Bolt weaknesses'], ['Interrupt', 'Cancels Inferno Breath mid-cast'], ['Exposed Window', 'Boss stunned · +50% burst DMG']]
+    },
+    speed: {
+      title: 'Battle Speed Bar + Tactical Slow-Mo',
+      desc: 'Dial battle pace from 0.5× to 2.0× while keeping the 0.20s parry timing fixed in real time. Opening Skills eases time to 0.25×.',
+      s: [['Speed Range', '0.5× to 2.0× smooth slider'], ['Parry Safety', 'Always 0.20s in real time'], ['Tactical Slow-Mo', '0.25× pace while picking skills']]
+    },
+    camera: {
+      title: 'Dynamic Battle Camera & Transitions',
+      desc: 'Camera smoothly leans toward charging Soul Breaks, focuses tightly on Stagger Breaks, and sweeps out cleanly on victory.',
+      s: [['Soul Break', 'Lean-in + dim stage + letterbox'], ['Stagger Focus', 'Tight boss framing on break'], ['Victory Sweep', 'Flourish poses + warm horizon']]
+    },
+    invasions: {
+      title: 'Random Faction Invasions (Human & Monster)',
+      desc: 'Outsider monster warbands or rival human squads crash zones mid-run with sky shifts, distinct tactics, and signature drops.',
+      s: [['Monster Warband', 'Ash raiders in Glade + sky tint'], ['Rival Humans', 'Mirror squad buffs & heals'], ['Trigger Choice', 'Surprise ambush or Risk Alert']]
+    },
+    more: {
+      title: 'Poses, World Loop, Extra Ideas & Seasons',
+      desc: 'Real Chronicle-48 reaction stances, connected camp-to-boss travel routes, optional combat layers, and post-launch seasonal leagues.',
+      s: [['Hero Life', 'Ready, Guard, Kneel, Hit, Victory'], ['Beyond 3 Rounds', 'Camp hub + branching route'], ['Long-Term Vision', 'PoE-style leagues + keepsakes']]
+    }
+  };
+
+  function setAldenPose(mode) {
+    ['imgAlden', 'imgAldenDefend', 'imgAldenAttack', 'imgAldenVictory'].forEach(id => $(id).classList.add('hidden'));
+    if (mode === 'defend') $('imgAldenDefend').classList.remove('hidden');
+    else if (mode === 'attack') $('imgAldenAttack').classList.remove('hidden');
+    else if (mode === 'victory') $('imgAldenVictory').classList.remove('hidden');
+    else $('imgAlden').classList.remove('hidden');
+  }
+
+  function clearStageStates() {
+    parryRunning = false;
+    stageShell.classList.remove('cinematic');
+    stageCamera.style.transform = 'none';
+    $('camGuides').classList.remove('show');
+    ['tintEmber', 'tintSlowmo', 'tintDim', 'tintVictory'].forEach(id => $(id).style.opacity = '0');
+    $('heroAlden').classList.remove('hero-flash-red', 'hero-flash-purple');
+    $('aldenReticle').classList.remove('show', 'heavy');
+    $('parrySpark').classList.remove('show');
+    $('bossWyrm').classList.remove('boss-stunned');
+    ['callMain', 'callSub', 'callBoss', 'callBossSub'].forEach(id => $(id).classList.remove('show'));
+    setAldenPose('idle');
+
+    // Reset groups visibility
+    $('bgCitadel').classList.remove('hidden');
+    $('bgForest').classList.add('hidden');
+    $('bossWyrm').classList.remove('hidden');
+    ['invMob1','invMob2','invMob3','invHum1','invHum2','invHum3'].forEach(id => $(id).classList.add('hidden'));
+    ['bossHud','parryHud','speedHud','cmdDrawer','invBanner','invChoiceBar'].forEach(id => $(id).classList.add('hidden'));
+  }
+
+  function showParrySnapshot(state) {
+    parryRunning = false;
+    $('heroAlden').classList.remove('hero-flash-red', 'hero-flash-purple');
+    $('aldenReticle').classList.remove('show', 'heavy');
+    $('parrySpark').classList.remove('show');
+    $('callMain').classList.remove('show', 'gold', 'red', 'purple', 'mint');
+    $('callSub').classList.remove('show');
+    $('btnGuardNow').classList.remove('locked');
+    setAldenPose('idle');
+
+    if (state === 'telegraph') {
+      parryPos = 42;
+      $('parryCursor').style.left = parryPos + '%';
+      $('heroAlden').classList.add('hero-flash-red');
+      $('aldenReticle').classList.add('show');
+      $('parryResultTag').textContent = 'INCOMING 0.40s';
+      $('parryResultTag').style.color = '#f87171';
+      $('callMain').textContent = 'INCOMING STRIKE';
+      $('callMain').classList.add('show', 'red');
+      $('callSub').textContent = 'AUDIO CUE · PRESS GUARD';
+      $('callSub').classList.add('show');
+    } else if (state === 'perfect') {
+      parryPos = 75;
+      $('parryCursor').style.left = parryPos + '%';
+      setAldenPose('defend');
+      $('parrySpark').classList.add('show');
+      $('parryResultTag').textContent = 'PERFECT PARRY';
+      $('parryResultTag').style.color = '#fde047';
+      $('callMain').textContent = 'PARRY · 0 DMG';
+      $('callMain').classList.add('show', 'gold');
+      $('callSub').textContent = '+18 SOUL · -28 POISE';
+      $('callSub').classList.add('show');
+    } else if (state === 'early') {
+      parryPos = 59;
+      $('parryCursor').style.left = parryPos + '%';
+      setAldenPose('defend');
+      $('parryResultTag').textContent = 'EARLY GUARD';
+      $('parryResultTag').style.color = '#93c5fd';
+      $('callMain').textContent = 'GUARD · -60% DMG';
+      $('callMain').classList.add('show', 'mint');
+      $('callSub').textContent = 'PARTIAL BLOCK';
+      $('callSub').classList.add('show');
+    } else if (state === 'heavy') {
+      parryPos = 46;
+      $('parryCursor').style.left = parryPos + '%';
+      $('heroAlden').classList.add('hero-flash-purple');
+      $('aldenReticle').classList.add('show', 'heavy');
+      $('parryResultTag').textContent = 'UNPARRYABLE';
+      $('parryResultTag').style.color = '#d8b4fe';
+      $('callMain').textContent = 'HEAVY · UNPARRYABLE';
+      $('callMain').classList.add('show', 'purple');
+      $('callSub').textContent = 'SHIELD OR INTERRUPT';
+      $('callSub').classList.add('show');
+    } else if (state === 'miss') {
+      $('parryResultTag').textContent = 'COOLDOWN 0.7s';
+      $('parryResultTag').style.color = '#fca5a5';
+      $('btnGuardNow').classList.add('locked');
+      $('callMain').textContent = 'MISTIMED GUARD';
+      $('callMain').classList.add('show', 'red');
+      $('callSub').textContent = '0.7s ANTI-MASH LOCK';
+      $('callSub').classList.add('show');
+    }
+  }
+
+  function startParryRun() {
+    parryPos = 4;
+    parryRunning = true;
+    parryLocked = false;
+    $('btnGuardNow').classList.remove('locked');
+    $('parrySpark').classList.remove('show');
+    $('callMain').classList.remove('show');
+    $('callSub').classList.remove('show');
+    setAldenPose('idle');
+    $('parryResultTag').textContent = 'WATCH FLASH…';
+    $('parryResultTag').style.color = '#cbd5e1';
+  }
+
+  function pressGuard() {
+    if (currentTab !== 'parry' || parryLocked) return;
+    if (!parryRunning) { startParryRun(); return; }
+    if (parryPos >= 66 && parryPos <= 86) {
+      showParrySnapshot('perfect');
+    } else if (parryPos >= 52 && parryPos < 66) {
+      showParrySnapshot('early');
+    } else {
+      parryLocked = true;
+      showParrySnapshot('miss');
+      setTimeout(() => { parryLocked = false; $('btnGuardNow').classList.remove('locked'); }, 700);
+    }
+  }
+
+  function updateStaggerUI() {
+    $('poiseFill').style.width = poise + '%';
+    $('poiseFill').classList.toggle('broken', broken);
+    $('poiseLabel').textContent = broken ? 'BROKEN' : 'POISE';
+    $('castFill').style.width = broken ? '0%' : castPct + '%';
+    $('castName').textContent = broken ? 'Inferno Breath (Cancelled)' : 'Inferno Breath';
+    $('castName').classList.toggle('broken', broken);
+    $('bossWyrm').classList.toggle('boss-stunned', broken);
+    if (broken) {
+      $('callBoss').textContent = 'STAGGER BREAK!';
+      $('callBossSub').textContent = 'CAST CANCELLED · EXPOSED +50% DMG';
+      $('callBoss').classList.add('show');
+      $('callBossSub').classList.add('show');
+    } else {
+      $('callBoss').classList.remove('show');
+      $('callBossSub').classList.remove('show');
+    }
+  }
+
+  function applyCameraMode(mode) {
+    document.querySelectorAll('#ctrlCamera .btn').forEach(b => b.classList.toggle('active', b.dataset.cam === mode));
+    stageShell.classList.remove('cinematic');
+    ['tintDim', 'tintVictory'].forEach(id => $(id).style.opacity = '0');
+    $('bossWyrm').classList.remove('boss-stunned');
+    $('callMain').classList.remove('show');
+    $('callBoss').classList.remove('show');
+    $('callBossSub').classList.remove('show');
+    setAldenPose('idle');
+
+    if (mode === 'wide') {
+      stageCamera.style.transform = 'scale(1) translate(0, 0)';
+      $('camLabel').textContent = 'WIDE 480×270 · 1.00×';
+    } else if (mode === 'soulbreak') {
+      stageShell.classList.add('cinematic');
+      stageCamera.style.transform = 'scale(1.24) translate(-11%, -4%)';
+      $('tintDim').style.opacity = '1';
+      setAldenPose('attack');
+      $('camLabel').textContent = 'SOUL BREAK LEAN-IN · 1.24×';
+      $('callMain').textContent = 'SOLAR CROSS · ATB FROZEN';
+      $('callMain').className = 'callout gold show';
+    } else if (mode === 'stagger') {
+      stageShell.classList.add('cinematic');
+      stageCamera.style.transform = 'scale(1.26) translate(13%, 2%)';
+      $('bossWyrm').classList.add('boss-stunned');
+      $('camLabel').textContent = 'STAGGER BOSS FOCUS · 1.26×';
+      $('callBoss').textContent = 'STAGGER BREAK';
+      $('callBossSub').textContent = 'CAMERA LOCKS ON EXPOSED BOSS';
+      $('callBoss').classList.add('show');
+      $('callBossSub').classList.add('show');
+    } else if (mode === 'victory') {
+      stageCamera.style.transform = 'scale(1.09) translate(-6%, -2%)';
+      $('tintVictory').style.opacity = '1';
+      setAldenPose('victory');
+      $('camLabel').textContent = 'VICTORY SWEEP · 1.09×';
+      $('callMain').textContent = 'VICTORY · +420 EXP';
+      $('callMain').className = 'callout gold show';
+    }
+  }
+
+  function applyInvasionMode(mode) {
+    invMode = mode;
+    $('btnInvMonster').classList.toggle('active', mode === 'monster');
+    $('btnInvHuman').classList.toggle('active', mode === 'human');
+    ['invMob1','invMob2','invMob3'].forEach(id => $(id).classList.toggle('hidden', mode !== 'monster'));
+    ['invHum1','invHum2','invHum3'].forEach(id => $(id).classList.toggle('hidden', mode !== 'human'));
+
+    const banner = $('invBanner');
+    banner.classList.toggle('human', mode === 'human');
+    if (mode === 'monster') {
+      $('tintEmber').style.opacity = '1';
+      $('hudDot').className = 'hud-dot red';
+      $('hudStatusText').textContent = 'SUNLIT GLADE · INVASION OVERRIDE';
+      $('invKicker').textContent = 'INVASION ALERT · OUTSIDER WARBAND';
+      $('invTitle').textContent = 'Cinder Raiders Crash Sunlit Glade';
+      $('invSub').textContent = 'Ash sky tint · Music shift · Elite Ash Captain';
+      $('invBtnEngage').textContent = 'Engage Warband (High-Tier Loot)';
+    } else {
+      $('tintEmber').style.opacity = '0.32';
+      $('hudDot').className = 'hud-dot';
+      $('hudStatusText').textContent = 'SUNLIT GLADE · RIVAL FACTION';
+      $('invKicker').textContent = 'FACTION AMBUSH · RIVAL HUMAN SQUAD';
+      $('invTitle').textContent = 'Ashen Relic Hunters Intercept Party';
+      $('invSub').textContent = 'Coordinated buffs & heals · Drops Faction Gear + Emblem';
+      $('invBtnEngage').textContent = 'Fight Rival Squad (Signature Relic)';
+    }
+  }
+
+  function switchTab(tab) {
+    currentTab = tab;
+    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+
+    // Control rows
+    ['ctrlParry','ctrlStagger','ctrlSpeed','ctrlCamera','ctrlInvasions','ctrlMore'].forEach(id => $(id).classList.add('hidden'));
+    const ctrlMap = { parry: 'ctrlParry', stagger: 'ctrlStagger', speed: 'ctrlSpeed', camera: 'ctrlCamera', invasions: 'ctrlInvasions', more: 'ctrlMore' };
+    $(ctrlMap[tab]).classList.remove('hidden');
+
+    // Deck text & specs
+    const cfg = specs[tab];
+    $('deckTitle').textContent = cfg.title;
+    $('deckDesc').textContent = cfg.desc;
+    cfg.s.forEach(([k, v], i) => { $('sk' + (i + 1)).textContent = k; $('sv' + (i + 1)).textContent = v; });
+
+    if (tab === 'more') {
+      stageShell.classList.add('hidden');
+      altPanel.classList.add('show');
+      return;
+    }
+
+    altPanel.classList.remove('show');
+    stageShell.classList.remove('hidden');
+    clearStageStates();
+
+    if (tab === 'parry') {
+      $('bossHud').classList.remove('hidden');
+      $('parryHud').classList.remove('hidden');
+      $('hudDot').className = 'hud-dot';
+      $('hudStatusText').textContent = 'CITADEL OF ASH · REACTIVE GUARD';
+      showParrySnapshot('perfect');
+    } else if (tab === 'stagger') {
+      $('bossHud').classList.remove('hidden');
+      $('hudDot').className = 'hud-dot red';
+      $('hudStatusText').textContent = 'BOSS CHARGING · BREAK TO INTERRUPT';
+      poise = 34; castPct = 78; broken = false;
+      updateStaggerUI();
+    } else if (tab === 'speed') {
+      $('bossHud').classList.remove('hidden');
+      $('speedHud').classList.remove('hidden');
+      $('hudDot').className = slowmoOn ? 'hud-dot blue' : 'hud-dot';
+      $('hudStatusText').textContent = slowmoOn ? 'TACTICAL SLOW-MO · 0.25×' : `CITADEL OF ASH · ${speedMult.toFixed(2).replace(/\.00$/, '.0')}×`;
+      $('tintSlowmo').style.opacity = slowmoOn ? '1' : '0';
+      $('cmdDrawer').classList.toggle('hidden', !slowmoOn);
+    } else if (tab === 'camera') {
+      $('camGuides').classList.add('show');
+      $('hudDot').className = 'hud-dot';
+      $('hudStatusText').textContent = 'DYNAMIC CAMERA DIRECTOR';
+      applyCameraMode('soulbreak');
+    } else if (tab === 'invasions') {
+      $('bgCitadel').classList.add('hidden');
+      $('bgForest').classList.remove('hidden');
+      $('bossWyrm').classList.add('hidden');
+      $('invBanner').classList.remove('hidden');
+      $('invChoiceBar').classList.remove('hidden');
+      applyInvasionMode(invMode);
+    }
+  }
+
+  // Event bindings
+  tabs.forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+  $('btnRunParry').addEventListener('click', startParryRun);
+  $('btnGuardNow').addEventListener('click', pressGuard);
+  $('btnSnapTelegraph').addEventListener('click', () => showParrySnapshot('telegraph'));
+  $('btnSnapPerfect').addEventListener('click', () => showParrySnapshot('perfect'));
+  $('btnSnapHeavy').addEventListener('click', () => showParrySnapshot('heavy'));
+
+  $('btnChipPoise').addEventListener('click', () => {
+    if (broken) { poise = 72; castPct = 42; broken = false; }
+    poise = Math.max(0, poise - 34);
+    if (poise === 0) broken = true;
+    else castPct = Math.min(94, castPct + 8);
+    updateStaggerUI();
+  });
+  $('btnTriggerBreak').addEventListener('click', () => { poise = 0; broken = true; updateStaggerUI(); });
+  $('btnResetStagger').addEventListener('click', () => { poise = 68; castPct = 52; broken = false; updateStaggerUI(); });
+
+  $('speedSlider').addEventListener('input', (e) => {
+    speedMult = parseFloat(e.target.value);
+    const label = speedMult.toFixed(2).replace(/\.00$/, '.0') + '×';
+    $('speedVal').textContent = label;
+    $('speedReadout').textContent = label;
+    if (!slowmoOn) $('hudStatusText').textContent = `CITADEL OF ASH · ${label}`;
+  });
+  $('btnToggleSlowmo').addEventListener('click', () => {
+    slowmoOn = !slowmoOn;
+    $('btnToggleSlowmo').textContent = `Tactical Slow-Mo: ${slowmoOn ? 'On' : 'Off'}`;
+    $('btnToggleSlowmo').classList.toggle('active', slowmoOn);
+    $('tintSlowmo').style.opacity = slowmoOn ? '1' : '0';
+    $('cmdDrawer').classList.toggle('hidden', !slowmoOn);
+    $('hudDot').className = slowmoOn ? 'hud-dot blue' : 'hud-dot';
+    $('hudStatusText').textContent = slowmoOn ? 'TACTICAL SLOW-MO · 0.25×' : `CITADEL OF ASH · ${speedMult.toFixed(2).replace(/\.00$/, '.0')}×`;
+    $('slowmoNote').textContent = slowmoOn ? 'Command drawer open — stage slowed to 0.25×' : 'Open Skills drawer to engage 0.25× Tactical Slow-Mo';
+  });
+
+  document.querySelectorAll('#ctrlCamera .btn').forEach(btn => {
+    btn.addEventListener('click', () => applyCameraMode(btn.dataset.cam));
+  });
+
+  $('btnInvMonster').addEventListener('click', () => applyInvasionMode('monster'));
+  $('btnInvHuman').addEventListener('click', () => applyInvasionMode('human'));
+
+  document.querySelectorAll('#ctrlMore .btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#ctrlMore .btn').forEach(b => b.classList.toggle('active', b === btn));
+      const v = btn.dataset.more;
+      $('morePoses').classList.toggle('hidden', v !== 'poses');
+      $('moreIdeas').classList.toggle('hidden', v !== 'ideas');
+      $('moreLeague').classList.toggle('hidden', v !== 'league');
+    });
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' && currentTab === 'parry') {
+      e.preventDefault();
+      pressGuard();
+    }
+  });
+
+  // Smooth 60-120fps ticker for Parry test & ATB speed bars
+  let lastT = performance.now();
+  function tick(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    // Animate parry cursor when live test running
+    if (currentTab === 'parry' && parryRunning) {
+      parryPos += dt * 78; // ~1.1s total travel, 0.20s inside the 20% gold zone
+      $('parryCursor').style.left = Math.min(98, parryPos) + '%';
+      const inTelegraph = parryPos >= 26 && parryPos <= 88;
+      $('heroAlden').classList.toggle('hero-flash-red', inTelegraph);
+      $('aldenReticle').classList.toggle('show', inTelegraph);
+      if (parryPos >= 96) {
+        parryRunning = false;
+        $('heroAlden').classList.remove('hero-flash-red');
+        $('aldenReticle').classList.remove('show');
+        $('parryResultTag').textContent = 'HIT TAKEN';
+        $('parryResultTag').style.color = '#f87171';
+        $('callMain').textContent = '-148 DMG';
+        $('callMain').className = 'callout red show';
+        $('callSub').textContent = 'CLICK RUN LIVE TIMING TO RETRY';
+        $('callSub').classList.add('show');
+      }
+    }
+
+    // Animate ATB bars smoothly on Speed tab
+    if (currentTab === 'speed') {
+      const rate = (slowmoOn ? 0.25 : speedMult) * 26;
+      for (let i = 0; i < 4; i++) {
+        atbVals[i] = (atbVals[i] + dt * rate * (0.85 + i * 0.12)) % 100;
+        $('atb' + i).style.width = atbVals[i].toFixed(1) + '%';
+      }
+    }
+
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+
+  // Initial state: Parry & Guard in crisp Perfect Parry hero shot
+  switchTab('parry');
+})();
+</script>
+</body>
+</html>

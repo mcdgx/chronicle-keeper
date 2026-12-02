@@ -199,6 +199,7 @@ const HEADGEAR_ID_MAP = {
 };
 
 const HAIR_ID_MAP = {
+  ronin_hair: 'ronin_hair',
   alden_spiky: 'alden_hair',
   kael_dark: 'ronin_hair',
   sera_auburn: 'sera_hat',
@@ -307,6 +308,7 @@ export function drawHeroGearPreview(canvas, rigParts, slot, itemId) {
       cape_crimson: ['alden_cloak'],
       scarf_emerald: ['kael_cloak', 'kael_scarf'],
       mantle_indigo: ['sera_cloak'],
+      ronin_cape: ['ronin_cloak'],
       cobalt_cape: ['cobalt_cloak'],
     };
     const names = map[itemId] ?? [];
@@ -362,6 +364,7 @@ export function resolveHeroRigLoadout(unit) {
   if (lo.cape === 'cape_crimson') cape = outfitKey === 'ronin_haori' ? 'ronin_cape' : 'alden_cape';
   else if (lo.cape === 'scarf_emerald') cape = 'kael_cape';
   else if (lo.cape === 'mantle_indigo') cape = 'sera_cape';
+  else if (lo.cape === 'ronin_cape') cape = 'ronin_cape';
   else if (lo.cape === 'cobalt_cape') cape = 'cobalt_cape';
   else if ((!lo.cape || lo.cape === 'none') && outfitKey === 'cleric_ivory') cape = 'lyra_cape';
 

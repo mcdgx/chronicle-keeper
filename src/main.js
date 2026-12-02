@@ -173,6 +173,7 @@ const ABILITY_DESC = {
   sb_sera: 'Fire starfall across all enemies',
   sb_kael: '3-hit Ice & Wind aerial dive',
   sb_lyra: 'Full-party heal + steady regen',
+  sb_ronin: 'Four Wind-infused katana strikes on one foe',
   ember_snap: 'Quick Fire burst with leaping embers',
   spark_jolt: 'Snappy Lightning bolt with jinking sparks',
   frost_shard: 'Sharp Frost icicle that shatters into snow',
@@ -355,7 +356,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   const alertEl = byId('w-alert');
   const boss = battle.enemies.find((enemy) => enemy.boss);
   const ultName = boss?.cast?.key ?? boss?.ultimate ?? 'Inferno Breath';
-  const dupRound = battle.banner.style === 'round' && /^ROUND\s+\d+/i.test(battle.banner.name);
+  const dupRound = battle.banner.style === 'round';
   const alertText = charging ? 'Charging ' + ultName : enraging ? boss.name + ' enrages' : (showAction && !dupRound) ? battle.banner.name : '';
   attribute(alertEl, 'aria-hidden', !alertText);
   if (alertText) {
@@ -835,9 +836,15 @@ async function load() {
         }
         return ok;
       },
-      triggerRound(round) {
+      triggerRound(round, { restart = false } = {}) {
+        if (!Number.isInteger(round) || !ROUNDS[round - 1]) return false;
+        if (restart) battle.reset();
+        if (navigator.userActivation?.isActive) gameAudio.unlock();
         const entered = battle.triggerRound(round);
-        if (entered) setPaused(false);
+        if (entered) {
+          setPaused(false);
+          renderer.draw(battle);
+        }
         return entered;
       },
       setPaused,
@@ -854,6 +861,15 @@ async function load() {
         },
       } : {}),
     });
+    if (sandbox) {
+      const unlockBattleAudio = () => {
+        gameAudio.unlock();
+        document.removeEventListener('pointerdown', unlockBattleAudio);
+        document.removeEventListener('keydown', unlockBattleAudio);
+      };
+      document.addEventListener('pointerdown', unlockBattleAudio);
+      document.addEventListener('keydown', unlockBattleAudio);
+    }
     if (sandbox && parent !== window) parent.postMessage({ type: 'chronicle-ready' }, location.origin);
     requestAnimationFrame(frame);
   } catch (error) {

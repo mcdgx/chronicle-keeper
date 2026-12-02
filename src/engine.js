@@ -69,6 +69,9 @@ export class Battle {
     this.combatTime = 0;
     this.hitStop = 0;
     this.nextWave = 0;
+    this.waveClearedAt = -10;
+    this.roundEnteredAt = -10;
+    this.nextWaveCurtain = null;
     this.cutIn = null;
     this.spellFreeze = null;
     this.pendingEvents = [];
@@ -105,6 +108,7 @@ export class Battle {
 
   enterRound(round) {
     if (!Number.isInteger(round) || !ROUNDS[round - 1]) return false;
+    const fromWave = this.mode === 'wave' && Boolean(this.nextWaveCurtain);
     this.round = round;
     this.mode = 'battle';
     this.paused = false;
@@ -112,6 +116,7 @@ export class Battle {
     this.spellFreeze = null;
     this.hitStop = 0;
     this.nextWave = 0;
+    this.roundEnteredAt = this.now;
     this.pendingEvents = [];
     this.enemies = ROUNDS[round - 1].enemies.map((spec, index) => ({
       ...makeUnit(spec, spec.boss ? .28 : .16 + index * .19),
@@ -120,7 +125,21 @@ export class Battle {
         .map((key) => [key, ENEMY_MOVES[key].uses])),
     }));
     this.targetId = this.enemies[0].id;
-    this.setBanner(this.enemies.some((unit) => unit.boss) ? 'BOSS BATTLE' : 'ROUND ' + round + '/' + ROUNDS.length, 1.25, 'round');
+    const isBoss = this.enemies.some((unit) => unit.boss);
+    const label = isBoss ? 'BOSS ROUND' : 'ROUND ' + round + '/' + ROUNDS.length;
+    if (!fromWave) {
+      // Crisp brief Dark Curtain lift when starting Round 1 or jumping to a round directly
+      this.nextWaveCurtain = {
+        startAt: this.now - 0.16,
+        peakInAt: this.now - 0.02,
+        swapAt: this.now,
+        liftAt: this.now + 0.24,
+        endAt: this.now + 0.44,
+        label,
+        isBoss,
+      };
+    }
+    this.setBanner(label, 1.25, 'round');
     this.emit({ type: 'round' });
     this.selectReady();
     return true;
@@ -966,10 +985,32 @@ export class Battle {
       this.emit({ type: 'sound', name: 'defeat' });
     } else if (!live(this.enemies).length) {
       for (const hero of this.heroes) this.cancelCast(hero);
-      this.nextWave = this.now + (this.round === ROUNDS.length ? 1.65 : 1.95);
+      const hadBoss = this.enemies.some((enemy) => enemy.boss);
+      this.waveClearedAt = this.now;
       this.mode = 'wave';
       this.activeId = null;
-      if (this.round < ROUNDS.length) this.setBanner('GATE CLEARED', 1.65, 'round');
+      if (this.round < ROUNDS.length) {
+        const nextSpec = ROUNDS[this.round];
+        const nextIsBoss = nextSpec.enemies.some((enemy) => enemy.boss);
+        const nextLabel = nextIsBoss ? 'BOSS ROUND' : 'ROUND ' + (this.round + 1) + '/' + ROUNDS.length;
+        // Wait for regular mob unravel (~0.84s real) or full 8s boss disintegration before curtain sweeps in
+        const curtainStart = this.now + (hadBoss ? 3.92 : 0.42);
+        const swapAt = curtainStart + 0.30;
+        this.nextWave = swapAt;
+        this.nextWaveCurtain = {
+          startAt: curtainStart,
+          peakInAt: curtainStart + 0.14,
+          swapAt,
+          liftAt: swapAt + 0.14,
+          endAt: swapAt + 0.34,
+          label: nextLabel,
+          isBoss: nextIsBoss,
+        };
+      } else {
+        // Final round cleared: hold 8.3s real time on a Boss so the full 8s bottom-to-top dissolve plays out
+        this.nextWave = this.now + (hadBoss ? 4.15 : 0.65);
+        this.nextWaveCurtain = null;
+      }
     }
     if (!live(this.enemies).some((enemy) => enemy.id === this.targetId)) {
       this.targetId = live(this.enemies)[0]?.id ?? null;
