@@ -283,10 +283,10 @@ if (/\*\s*0\.94\s*\+\s*0\.5/.test(hd2dSrc) || /texture2D\(\s*u_mid\b/.test(hd2dS
   ok('src/hd2d.js: background sky/far/mid/ground all use crisp 1:1 pixel snapping');
 }
 
-if (!/Math\.abs\(rotDeg\)\s*<\s*0\.85\s*&&\s*epx\.raw/.test(heroFxSrc)) {
-  fail('src/hero-pixelfx.js: missing exact 1:1 raw pixel-copy fast path for unrotated hero parts');
+if (!/Math\.abs\(rotDeg\)\s*<\s*0\.85\s*&&\s*epx\.raw/.test(heroFxSrc) || !/sp\.bladeDeg\s*-\s*restDeg/.test(heroFxSrc)) {
+  fail('src/hero-pixelfx.js: missing exact 1:1 raw pixel-copy fast path or zero-rotation idle weapon delta (prevents double-rotated jagged blades)');
 } else {
-  ok('src/hero-pixelfx.js: exact 1:1 raw pixel copy enabled for unrotated hero faces/armor');
+  ok('src/hero-pixelfx.js: exact 1:1 raw pixel copy & zero-rotation idle weapons enabled');
 }
 
 if (/1160px/.test(cssSrc) || !/width:\s*960px/.test(cssSrc) || !/#hd2d-bg,\s*#hd2d-frame\s*\{[^}]*image-rendering:\s*pixelated/.test(cssSrc)) {

@@ -79,32 +79,32 @@ const ARM_PALETTES = {
 
 const WEAPON_META = {
   ronin_katana: {
-    kind: 'sword', part: 'weapon_ronin_katana', bladeLen: 27, pivotX: 35, pivotY: 11,
+    kind: 'sword', part: 'weapon_ronin_katana', bladeLen: 24, pivotX: 30, pivotY: 20, restDeg: 25.5,
     core: packRGBA(255, 253, 244), mid: packRGBA(248, 206, 124), outer: packRGBA(158, 198, 232), streak: packRGBA(232, 242, 255),
     glowRGB: [255, 212, 132], coolRGB: [130, 196, 255], sparkA: packRGBA(255, 248, 215), sparkB: packRGBA(242, 194, 112),
   },
   cobalt_sword: {
-    kind: 'sword', part: 'weapon_cobalt_sword', bladeLen: 28, pivotX: 35, pivotY: 11,
+    kind: 'sword', part: 'weapon_cobalt_sword', bladeLen: 24, pivotX: 30, pivotY: 20, restDeg: 25.5,
     core: packRGBA(252, 254, 255), mid: packRGBA(158, 214, 255), outer: packRGBA(72, 126, 224), streak: packRGBA(224, 244, 255),
     glowRGB: [136, 206, 255], coolRGB: [88, 148, 255], sparkA: packRGBA(240, 250, 255), sparkB: packRGBA(126, 188, 255),
   },
   flame_brand: {
-    kind: 'sword', part: 'weapon_flame_brand', bladeLen: 29, pivotX: 35, pivotY: 11, emissiveFire: true,
+    kind: 'sword', part: 'weapon_flame_brand', bladeLen: 22, pivotX: 30, pivotY: 26, restDeg: 47.0, emissiveFire: true,
     core: packRGBA(255, 254, 232), mid: packRGBA(255, 168, 48), outer: packRGBA(224, 64, 28), streak: packRGBA(255, 224, 118),
     glowRGB: [255, 138, 44], coolRGB: [255, 86, 36], sparkA: packRGBA(255, 246, 178), sparkB: packRGBA(255, 118, 36),
   },
   dragoon_halberd: {
-    kind: 'halberd', part: 'weapon_dragoon_halberd', bladeLen: 32, pivotX: 34, pivotY: 11,
+    kind: 'halberd', part: 'weapon_dragoon_halberd', bladeLen: 29, pivotX: 34, pivotY: 21, restDeg: 24.1,
     core: packRGBA(246, 255, 252), mid: packRGBA(126, 246, 206), outer: packRGBA(36, 168, 126), streak: packRGBA(212, 255, 238),
     glowRGB: [104, 244, 192], coolRGB: [44, 186, 144], sparkA: packRGBA(236, 255, 246), sparkB: packRGBA(82, 232, 176),
   },
   sapphire_staff: {
-    kind: 'arcane_staff', part: 'weapon_sapphire_staff', bladeLen: 26, pivotX: 30, pivotY: 9, emissiveOrb: 'sapphire',
+    kind: 'arcane_staff', part: 'weapon_sapphire_staff', bladeLen: 20, pivotX: 28, pivotY: 20, restDeg: 24.7, emissiveOrb: 'sapphire',
     core: packRGBA(244, 252, 255), mid: packRGBA(108, 198, 255), outer: packRGBA(48, 108, 236), streak: packRGBA(210, 240, 255),
     glowRGB: [98, 186, 255], coolRGB: [58, 122, 255], sparkA: packRGBA(232, 248, 255), sparkB: packRGBA(92, 176, 255),
   },
   lunar_staff: {
-    kind: 'lunar_staff', part: 'weapon_lunar_staff', bladeLen: 26, pivotX: 30, pivotY: 9, emissiveOrb: 'lunar',
+    kind: 'lunar_staff', part: 'weapon_lunar_staff', bladeLen: 19, pivotX: 28, pivotY: 21, restDeg: 28.9, emissiveOrb: 'lunar',
     core: packRGBA(255, 254, 240), mid: packRGBA(255, 224, 128), outer: packRGBA(232, 158, 56), streak: packRGBA(255, 248, 204),
     glowRGB: [255, 218, 118], coolRGB: [255, 176, 78], sparkA: packRGBA(255, 252, 224), sparkB: packRGBA(255, 204, 96),
   },
@@ -631,11 +631,11 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
         if (emissiveOrb === 'sapphire' && light && b > 160 && b > r + 40) {
           addLight(light, cw, ch, sx, sy, 90, 188, 255, 0.52);
         }
-        if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 14) {
+        if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 18 && ly < 20) {
           addLight(light, cw, ch, sx, sy, 255, 218, 120, 0.48);
         }
         if (glint) {
-          const bu = (glint.pivotX - lx) / glint.len;
+          const bu = ((glint.pivotX - lx) * (glint.ax ?? 1) + (glint.pivotY - ly) * (glint.ay ?? 0)) / glint.len;
           if (bu >= 0 && bu <= 1.05) {
             const dg = Math.abs(bu - glint.u);
             if (dg < glint.width) {
@@ -707,11 +707,11 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
       if (emissiveOrb === 'sapphire' && light && b > 160 && b > r + 40) {
         addLight(light, cw, ch, sx, sy, 90, 188, 255, 0.52);
       }
-      if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 14) {
+      if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 18 && ly < 20) {
         addLight(light, cw, ch, sx, sy, 255, 218, 120, 0.48);
       }
       if (glint) {
-        const bu = (glint.pivotX - lx) / glint.len;
+        const bu = ((glint.pivotX - lx) * (glint.ax ?? 1) + (glint.pivotY - ly) * (glint.ay ?? 0)) / glint.len;
         if (bu >= 0 && bu <= 1.05) {
           const dg = Math.abs(bu - glint.u);
           if (dg < glint.width) {
@@ -1088,7 +1088,7 @@ function blendPose(a, b, t) {
   return out;
 }
 
-function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0) {
+function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restDeg = 25.5) {
   const dur = HERO_CLIP_DURATIONS[clip] ?? HERO_CLIP_DURATIONS.idle;
   const looping = clip === 'idle' || clip === 'cast' || clip === 'defend' || clip === 'kneel' || clip === 'victory';
   const u = looping
@@ -1097,7 +1097,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0) {
   const uu = (u + phaseShift) % 1;
   const isPole = weaponKind !== 'sword';
   const SW = POSE_TEMPLATES.sword;
-  const BASE = isPole ? POSE_TEMPLATES.poleGuard : SW.guard;
+  const BASE = { ...(isPole ? POSE_TEMPLATES.poleGuard : SW.guard), bladeDeg: restDeg };
 
   if (clip === 'idle') {
     const s = Math.sin(uu * TAU);
@@ -1105,7 +1105,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0) {
       ...BASE,
       hipDy: s * 0.55, torsoRot: 0, headRot: 0,
       cloakRot: -4.2 * Math.sin(uu * TAU - 0.35), ribRot: -7.5 * Math.sin(uu * TAU + 0.45),
-      tsubaY: BASE.tsubaY + s * 0.45, bladeDeg: BASE.bladeDeg + s * 1.1,
+      tsubaY: BASE.tsubaY + s * 0.45, bladeDeg: BASE.bladeDeg,
       wave: { amp: 1.15, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.3, gustY: -0.1 },
       ribWave: { amp: 1.45, phase: wallT * 7.8 + phaseShift * TAU, gustX: -0.35, gustY: -0.18 },
       glintPhase: (uu * 1.4) % 1, glintBoost: uu < 0.45 ? Math.sin((uu / 0.45) * Math.PI) * 0.85 : 0.14,
@@ -1372,7 +1372,8 @@ export function renderHeroPixelFx({
   const loadout = resolveHeroRigLoadout(unit);
   const wMeta = WEAPON_META[loadout.weapon] || WEAPON_META.cobalt_sword;
   const isPole = wMeta.kind !== 'sword';
-  const sp = sampleClipPose(clipName, clipTime, wallTime, wMeta.kind, phaseShift);
+  const restDeg = wMeta.restDeg ?? (isPole ? 24.5 : 25.5);
+  const sp = sampleClipPose(clipName, clipTime, wallTime, wMeta.kind, phaseShift, restDeg);
 
   const hipX = OX + 28 + sp.hipDx + (sp.shakeX || 0);
   const hipY = OY + 33 + sp.hipDy + (sp.shakeY || 0);
@@ -1496,11 +1497,12 @@ export function renderHeroPixelFx({
     drawSwordSlashFX(color, light, sCenter, rTip + 1.0, sp.smear.thick, sp.smear.startDeg, sp.smear.endDeg, sp.smear.intensity, wMeta, sp.smear.sparks, sp.smear.seed);
   }
 
-  // 9. Authentic Original Weapon (EPX 4× inverse-affine blitted!)
-  blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(wMeta.part), wMeta.pivotX, wMeta.pivotY, wPivot[0], wPivot[1], sp.bladeDeg, {
+  // 9. Authentic Original Weapon (zero-rotation 1:1 verbatim pixels at idle, EPX 4× during swings!)
+  const restRad = restDeg * Math.PI / 180;
+  blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(wMeta.part), wMeta.pivotX, wMeta.pivotY, wPivot[0], wPivot[1], sp.bladeDeg - restDeg, {
     emissiveFire: fxOn && !sp.isKo && Boolean(wMeta.emissiveFire),
     emissiveOrb: fxOn && !sp.isKo ? wMeta.emissiveOrb : null,
-    glint: fxOn && !sp.isKo ? { pivotX: wMeta.pivotX, len: wMeta.bladeLen, u: sp.glintPhase, width: 0.28, boost: sp.glintBoost, rgb: wMeta.glowRGB } : null,
+    glint: fxOn && !sp.isKo ? { pivotX: wMeta.pivotX, pivotY: wMeta.pivotY, ax: Math.cos(restRad), ay: Math.sin(restRad), len: wMeta.bladeLen, u: sp.glintPhase, width: 0.28, boost: sp.glintBoost, rgb: wMeta.glowRGB } : null,
     flash: sp.flash, extraPad: 3,
   });
   const tipPos = [wPivot[0] + bx * wMeta.bladeLen, wPivot[1] + by * wMeta.bladeLen];
