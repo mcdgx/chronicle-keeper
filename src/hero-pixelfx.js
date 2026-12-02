@@ -870,76 +870,107 @@ function solveNaturalElbow(sh, hd, maxL1, maxL2, mode) {
   return ePlus[1] >= eMinus[1] ? ePlus : eMinus;
 }
 
+function packedToCss(col, flash = 0) {
+  let r = col & 255;
+  let g = (col >>> 8) & 255;
+  let b = (col >>> 16) & 255;
+  if (flash > 0.01) {
+    r = lerp(r, 255, flash) | 0;
+    g = lerp(g, 255, flash) | 0;
+    b = lerp(b, 255, flash) | 0;
+  }
+  return `rgb(${r},${g},${b})`;
+}
+
+function fillTaperedSeg(g, p0, p1, r0, r1, yOff = 0) {
+  const vx = p1[0] - p0[0], vy = p1[1] - p0[1], L = Math.max(1e-5, Math.hypot(vx, vy));
+  const nx = -vy / L, ny = vx / L;
+  g.beginPath();
+  g.moveTo(p0[0] + nx * r0, p0[1] + ny * r0 + yOff);
+  g.lineTo(p1[0] + nx * r1, p1[1] + ny * r1 + yOff);
+  g.lineTo(p1[0] - nx * r1, p1[1] - ny * r1 + yOff);
+  g.lineTo(p0[0] - nx * r0, p0[1] - ny * r0 + yOff);
+  g.closePath();
+  g.fill();
+}
+
 function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
-  const { color, maskA, maskB, maskC, maskD } = buf;
+  flushHeroPx();
   const pal = ARM_PALETTES[armorKey] || ARM_PALETTES.ronin_haori;
-  maskA.fill(0); maskB.fill(0); maskC.fill(0); maskD.fill(0);
+  const g = buf.hiG;
+  const s = buf.hiScale;
   const wr = [lerp(el[0], hd[0], 0.78), lerp(el[1], hd[1], 0.78)];
   const midF = [lerp(el[0], wr[0], 0.52), lerp(el[1], wr[1], 0.52)];
-  const segPoly = (mask, p0, p1, r0, r1) => {
-    const vx = p1[0] - p0[0], vy = p1[1] - p0[1], L = Math.max(1e-5, Math.hypot(vx, vy));
-    const nx = -vy / L, ny = vx / L;
-    fillPolyMask(mask, FW, FH, [
-      [p0[0] + nx * r0, p0[1] + ny * r0],
-      [p1[0] + nx * r1, p1[1] + ny * r1],
-      [p1[0] - nx * r1, p1[1] - ny * r1],
-      [p0[0] - nx * r0, p0[1] - ny * r0],
-    ]);
-  };
-  segPoly(maskA, sh, el, 1.32, 1.22);
-  const ex = Math.round(el[0]), ey = Math.round(el[1]);
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      if (dx * dx + dy * dy <= 2 && ex + dx >= 1 && ex + dx < FW - 1 && ey + dy >= 1 && ey + dy <= FOOT_Y) {
-        maskA[(ey + dy) * FW + (ex + dx)] = 1;
-      }
-    }
-  }
-  segPoly(maskB, el, midF, 1.18, 1.02);
-  segPoly(maskC, midF, wr, 1.02, 0.92);
-  const hx = Math.round(hd[0]), hy = Math.round(hd[1]);
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      if (Math.abs(dx) + Math.abs(dy) <= 1 || (dx === -1 && dy === 0)) {
-        const px = hx + dx, py = hy + dy;
-        if (px >= 1 && px < FW - 1 && py >= 1 && py <= FOOT_Y) maskD[py * FW + px] = 1;
-      }
-    }
-  }
-  if (hx + 1 < FW - 1 && hy >= 1 && hy <= FOOT_Y) maskD[hy * FW + hx + 1] = 1;
 
-  for (let y = 1; y <= FOOT_Y; y++) {
-    const row = y * FW;
-    for (let x = 1; x < FW - 1; x++) {
-      if (maskA[row + x] | maskB[row + x] | maskC[row + x] | maskD[row + x]) continue;
-      if ((maskA[row + x - 1] | maskB[row + x - 1] | maskC[row + x - 1] | maskD[row + x - 1])
-        | (maskA[row + x + 1] | maskB[row + x + 1] | maskC[row + x + 1] | maskD[row + x + 1])
-        | (maskA[row - FW + x] | maskB[row - FW + x] | maskC[row - FW + x] | maskD[row - FW + x])
-        | (y < FOOT_Y && (maskA[row + FW + x] | maskB[row + FW + x] | maskC[row + FW + x] | maskD[row + FW + x]))) {
-        color[row + x] = C_OUTLINE;
-      }
-    }
-  }
-  const cD = isNear ? pal.fDark : pal.bDark, cM = isNear ? pal.fMid : pal.bMid, cL = isNear ? pal.fLit : pal.bLit;
-  const brM = isNear ? pal.brF : pal.brB, brL = isNear ? pal.brFL : pal.brBL;
-  const skD = isNear ? pal.skFD : pal.skBD, skM = isNear ? pal.skFM : pal.skBM, skL = isNear ? pal.skFL : pal.skBL;
-  const applyF = (col) => (flash <= 0.01 ? col : packRGBA(
-    lerp(col & 255, 255, flash) | 0,
-    lerp((col >>> 8) & 255, 255, flash) | 0,
-    lerp((col >>> 16) & 255, 255, flash) | 0,
-  ));
-  for (let y = 1; y <= FOOT_Y; y++) {
-    const row = y * FW;
-    for (let x = 1; x < FW - 1; x++) {
-      const i = row + x;
-      if (maskD[i]) color[i] = applyF(y < hy ? skL : (y === hy && x <= hx ? skL : y === hy ? skM : skD));
-      else if (maskC[i]) color[i] = applyF(!maskC[i - FW] ? brL : brM);
-      else if (maskA[i] || maskB[i]) {
-        color[i] = applyF(!(maskA[i - FW] | maskB[i - FW]) ? cL : (y === FOOT_Y || !(maskA[i + FW] | maskB[i + FW])) ? cD : cM);
-      }
-    }
-  }
-  _heroPxDirty = true;
+  const cD = packedToCss(isNear ? pal.fDark : pal.bDark, flash);
+  const cM = packedToCss(isNear ? pal.fMid : pal.bMid, flash);
+  const cL = packedToCss(isNear ? pal.fLit : pal.bLit, flash);
+  const brM = packedToCss(isNear ? pal.brF : pal.brB, flash);
+  const brL = packedToCss(isNear ? pal.brFL : pal.brBL, flash);
+  const skD = packedToCss(isNear ? pal.skFD : pal.skBD, flash);
+  const skM = packedToCss(isNear ? pal.skFM : pal.skBM, flash);
+  const skL = packedToCss(isNear ? pal.skFL : pal.skBL, flash);
+  const outCss = packedToCss(C_OUTLINE, 0);
+
+  g.save();
+  g.setTransform(s, 0, 0, s, 0, 0);
+  g.beginPath();
+  g.rect(0, 0, FW, FOOT_Y + 1);
+  g.clip();
+
+  // 1. Crisp 1px midnight-ink outline around the entire arm silhouette
+  const pad = 0.88;
+  g.fillStyle = outCss;
+  fillTaperedSeg(g, sh, el, 1.32 + pad, 1.22 + pad);
+  g.beginPath();
+  g.arc(el[0], el[1], 1.25 + pad, 0, TAU);
+  g.fill();
+  fillTaperedSeg(g, el, midF, 1.18 + pad, 1.02 + pad);
+  fillTaperedSeg(g, midF, wr, 1.02 + pad, 0.92 + pad);
+  g.beginPath();
+  g.ellipse(hd[0] + 0.1, hd[1], 1.48 + pad, 1.24 + pad, 0, 0, TAU);
+  g.fill();
+
+  // 2. Sleeve (upper arm + elbow + upper forearm) with top highlight & bottom shadow
+  g.fillStyle = cD;
+  fillTaperedSeg(g, sh, el, 1.32, 1.22);
+  g.beginPath();
+  g.arc(el[0], el[1], 1.25, 0, TAU);
+  g.fill();
+  fillTaperedSeg(g, el, midF, 1.18, 1.02);
+
+  g.fillStyle = cL;
+  fillTaperedSeg(g, sh, el, 1.15, 1.05, -0.22);
+  fillTaperedSeg(g, el, midF, 1.02, 0.88, -0.20);
+
+  g.fillStyle = cM;
+  fillTaperedSeg(g, sh, el, 0.96, 0.88, 0.14);
+  g.beginPath();
+  g.arc(el[0], el[1], 0.96, 0, TAU);
+  g.fill();
+  fillTaperedSeg(g, el, midF, 0.86, 0.74, 0.12);
+
+  // 3. Bracer / wrist cuff
+  g.fillStyle = brL;
+  fillTaperedSeg(g, midF, wr, 1.02, 0.92);
+  g.fillStyle = brM;
+  fillTaperedSeg(g, midF, wr, 0.84, 0.76, 0.24);
+
+  // 4. Hand with warm top highlight & lower shadow
+  g.fillStyle = skD;
+  g.beginPath();
+  g.ellipse(hd[0] + 0.1, hd[1], 1.48, 1.24, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = skM;
+  g.beginPath();
+  g.ellipse(hd[0] + 0.05, hd[1] - 0.12, 1.28, 0.98, 0, 0, TAU);
+  g.fill();
+  g.fillStyle = skL;
+  g.beginPath();
+  g.ellipse(hd[0] - 0.15, hd[1] - 0.36, 0.95, 0.62, 0, 0, TAU);
+  g.fill();
+
+  g.restore();
 }
 
 function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
@@ -2373,8 +2404,15 @@ export function renderHeroPixelFx({
   drawSleekArm(buf, shNear, elNear, handLower, true, loadout.armor, sp.flash);
   const pal = ARM_PALETTES[loadout.armor] || ARM_PALETTES.alden_plate;
   if (!sp.farHandPos && handUpper[1] <= FOOT_Y) {
-    putPx(color, FW, FH, Math.round(handUpper[0]), Math.round(handUpper[1]), pal.skFL);
-    putPx(color, FW, FH, Math.round(handUpper[0]) + 1, Math.round(handUpper[1]), pal.skFM);
+    const g = buf.hiG;
+    const s = buf.hiScale;
+    g.save();
+    g.setTransform(s, 0, 0, s, 0, 0);
+    g.fillStyle = packedToCss(pal.skFL, sp.flash);
+    g.fillRect(handUpper[0] - 0.5, handUpper[1] - 0.5, 1.0, 1.0);
+    g.fillStyle = packedToCss(pal.skFM, sp.flash);
+    g.fillRect(handUpper[0] + 0.5, handUpper[1] - 0.5, 1.0, 1.0);
+    g.restore();
   }
   if (loadout.pauldron === 'alden_pauldrons') {
     blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('alden_pauldron_near'), 32, 17, shNear[0] + 0.6, shNear[1] - 2.2 + sp.pauldDy, sp.pauldNearRot, { flash: sp.flash, extraPad: 2 });
