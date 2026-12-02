@@ -5,7 +5,7 @@ import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MONSTER_CLASSIFIC
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
   readStudioDraft } from '../assets.js';
 import { Hd2dStage } from '../hd2d.js';
-import { Renderer } from '../renderer.js';
+import { Renderer } from '../renderer.js?v=5';
 import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js';
 import { BattleAudio } from '../audio.js';
 
@@ -1606,6 +1606,9 @@ function roundsTab() {
   const art = canvas(480, 270, 'Editable battle stage');
   const stage = el('div', 'stage-picture', art);
   const painter = new Renderer(art, assets);
+  painter.arenaScale = Math.round(art.width / 480);
+  painter.viewW = 480;
+  painter.viewH = 270;
   const heroes = draft.HEROES.map((hero) => ({ ...hero, maxHp: hero.hp, status: {} }));
   const battle = { now: 0, combatTime: 0, stage: round.stage, heroes };
   const enemies = round.enemies.map((enemy, index) => ({ ...templates[enemy.template], ...enemy,
