@@ -744,7 +744,6 @@ export class Battle {
           enemy.hitCrit = critical || multiplier > 1;
           this.hurt(enemy, damage, popupTag, move.hits);
           if (isBowShot) {
-            this.emit({ type: 'hitEffect', target: enemy, effect: 'spear-pierce', ox: 0, oy: 6, flip: true });
             this.emit({ type: 'sound', name: 'slash' });
           }
           if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });

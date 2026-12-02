@@ -2473,7 +2473,7 @@ export class Renderer {
   paintProjectiles(now, battle, hd) {
     if (!this.projectiles?.length) return;
     const { ctx } = this;
-    const impactDur = 0.08; // 0.16s real-time impact ring + sparks
+    const impactDur = 0.15; // 0.30s real-time luminous arrow-pierce impact burst
     this.projectiles = this.projectiles.filter((proj) => now <= proj.startAt + proj.duration + impactDur);
     for (const proj of this.projectiles) {
       if (now < proj.startAt) continue;
@@ -2501,18 +2501,16 @@ export class Renderer {
         const trailLen = Math.min(34, Math.hypot(dx, dy) * u + 8);
         ctx.fillStyle = 'rgba(142, 212, 112, 0.35)';
         ctx.fillRect(-trailLen, -2, trailLen - 4, 4);
-        ctx.fillStyle = 'rgba(255, 224, 136, 0.68)';
+        ctx.fillStyle = 'rgba(255, 224, 136, 0.72)';
         ctx.fillRect(-trailLen * 0.72, -1, trailLen * 0.72 - 2, 2);
         // Crisp pixel arrow shaft + white fletching + gleaming barbed head
         ctx.fillStyle = '#080616';
         ctx.fillRect(-13, -1, 15, 3);
         ctx.fillStyle = '#9b6738';
         ctx.fillRect(-11, 0, 10, 1);
-        // White fletching feathers at tail
         ctx.fillStyle = '#f2f2ea';
         ctx.fillRect(-13, -1, 3, 1);
         ctx.fillRect(-13, 1, 3, 1);
-        // Bright steel/gold arrowhead at front
         ctx.fillStyle = '#fffde8';
         ctx.fillRect(0, 0, 4, 1);
         ctx.fillStyle = '#f8cc6c';
@@ -2523,27 +2521,76 @@ export class Renderer {
           this.actorGlows.push({ x: px, y: py, radius: 18, rgb: [255, 218, 122], alpha: 0.24 });
         }
       } else {
-        // Crisp directional arrow-pierce impact burst right when the arrow lands!
+        // Pure luminous arrow-pierce impact star, shattering arc, shards & brief arrow stick (zero dark outlines!)
         const iu = clamp((now - (proj.startAt + proj.duration)) / impactDur, 0, 1);
-        const ia = (1 - iu) * (1 - iu);
-        const r = 3 + iu * 11;
+        const fade = Math.max(0, 1 - iu);
         ctx.save();
         ctx.translate(Math.round(ex), Math.round(ey));
-        ctx.strokeStyle = `rgba(255, 246, 206, ${(0.92 * ia).toFixed(3)})`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(0, 0, r, 0, Math.PI * 2);
-        ctx.stroke();
-        // 5 flying pierce sparks bursting out from the hit point
-        for (let i = 0; i < 5; i++) {
-          const sa = ang + Math.PI + (i - 2) * 0.48;
-          const sd = 3 + iu * (12 + (i % 2) * 5);
-          ctx.fillStyle = i % 2 === 0 ? `rgba(255, 252, 224, ${ia.toFixed(3)})` : `rgba(248, 204, 108, ${ia.toFixed(3)})`;
-          ctx.fillRect(Math.round(Math.cos(sa) * sd), Math.round(Math.sin(sa) * sd), 2, 2);
+
+        // 1. Brief vibrating arrow tail on impact
+        if (iu < 0.48) {
+          const vib = Math.sin(iu * 75) * (1 - iu / 0.48) * 0.18;
+          ctx.save();
+          ctx.rotate(ang + vib);
+          ctx.fillStyle = '#9b6738';
+          ctx.fillRect(-9, 0, 9, 1);
+          ctx.fillStyle = '#f2f2ea';
+          ctx.fillRect(-10, -1, 3, 1);
+          ctx.fillRect(-10, 1, 3, 1);
+          ctx.restore();
+        }
+
+        // 2. Luminous 4-point impact star + diagonal emerald-gold flares (no dark outline)
+        if (iu < 0.55) {
+          const su = iu / 0.55;
+          const sa = 1 - su * su;
+          const rMain = Math.round(14 + Math.sin(su * Math.PI) * 10);
+          const rCross = Math.round(7 + Math.sin(su * Math.PI) * 6);
+          ctx.fillStyle = `rgba(248, 204, 108, ${(0.95 * sa).toFixed(3)})`;
+          ctx.fillRect(-rMain, -1, rMain * 2, 3);
+          ctx.fillRect(-1, -rMain, 3, rMain * 2);
+          ctx.fillStyle = `rgba(255, 253, 236, ${sa.toFixed(3)})`;
+          ctx.fillRect(-Math.round(rMain * 0.65), 0, Math.round(rMain * 1.3), 1);
+          ctx.fillRect(0, -Math.round(rMain * 0.65), 1, Math.round(rMain * 1.3));
+          ctx.fillRect(-3, -3, 7, 7);
+          for (let d = -rCross; d <= rCross; d += 2) {
+            ctx.fillStyle = Math.abs(d) < 4
+              ? `rgba(255, 253, 236, ${sa.toFixed(2)})`
+              : `rgba(142, 212, 112, ${(0.85 * sa).toFixed(2)})`;
+            ctx.fillRect(d, d, 2, 2);
+            ctx.fillRect(d, -d, 2, 2);
+          }
+        }
+
+        // 3. Shattering directional arc + 8 luminous bursting shards (no dark outline)
+        const arcR = 6 + iu * 16;
+        ctx.save();
+        ctx.rotate(ang);
+        for (let i = -3; i <= 3; i++) {
+          const a = i * 0.32;
+          const axp = Math.round(Math.cos(a) * arcR * 0.65);
+          const ayp = Math.round(Math.sin(a) * arcR);
+          ctx.fillStyle = `rgba(255, 246, 206, ${(0.92 * fade).toFixed(3)})`;
+          ctx.fillRect(axp - 1, ayp - 1, 3, 2);
+        }
+        ctx.restore();
+
+        for (let i = 0; i < 8; i++) {
+          const spread = (i - 3.5) * 0.42 + (i % 2 ? 0.14 : -0.10);
+          const sa = ang + (i < 5 ? 0 : Math.PI) + spread;
+          const dist = 4 + iu * (18 + (i % 3) * 7);
+          const sxp = Math.round(Math.cos(sa) * dist);
+          const syp = Math.round(Math.sin(sa) * dist);
+          ctx.fillStyle = i % 3 === 0
+            ? `rgba(255, 253, 232, ${fade.toFixed(3)})`
+            : i % 3 === 1
+              ? `rgba(248, 204, 108, ${fade.toFixed(3)})`
+              : `rgba(142, 212, 112, ${fade.toFixed(3)})`;
+          ctx.fillRect(sxp, syp, 2, 2);
         }
         ctx.restore();
         if (hd) {
-          this.actorGlows.push({ x: ex, y: ey, radius: 24, rgb: [255, 216, 120], alpha: 0.32 * ia });
+          this.actorGlows.push({ x: ex, y: ey, radius: 32, rgb: [255, 224, 134], alpha: 0.42 * fade });
         }
       }
     }
