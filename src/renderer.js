@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=8';
+import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=10';
 import { createLootSystem } from './loot-pixelfx.js';
 
 const AOE_MOOD = {

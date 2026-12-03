@@ -1,9 +1,9 @@
-import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=8';
+import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=10';
 import { BattleAudio } from './audio.js';
 import { ABILITIES, DOLL_CATALOG, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES, abilityMpCost, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
 import { Battle } from './engine.js';
-import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=8';
-import { Renderer } from './renderer.js?v=8';
+import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=10';
+import { Renderer } from './renderer.js?v=10';
 
 const byId = (id) => document.getElementById(id);
 const put = (node, value) => {
