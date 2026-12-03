@@ -156,8 +156,8 @@ ${scopes.join('\n')}
 
 let standalone = html
   .replace(/<link rel="icon" href="\.\/assets\/icon\.svg" type="image\/svg\+xml">/, `<link rel="icon" href="${iconSvgUri}" type="image/svg+xml">`)
-  .replace(/<link rel="stylesheet" href="\.\/styles\.css">/, `<style>\n${css}\n  </style>`)
-  .replace(/<script type="module" src="\.\/src\/main\.js"><\/script>/, '')
+  .replace(/<link rel="stylesheet" href="\.\/styles\.css(?:\?[^"]*)?">/, `<style>\n${css}\n  </style>`)
+  .replace(/<script type="module" src="\.\/src\/main\.js(?:\?[^"]*)?"><\/script>/, '')
   .replace(/<\/body>/, () => `  <script>\n${bundleJs}\n  </script>\n</body>`);
 
 const outPath = resolve(root, 'chronicle-keeper.html');

@@ -16,6 +16,7 @@ const isEnemyAreaMove = (move) => Boolean(
 const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
+  'ice-fang-fx': 2.15,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'earthsplitter': 2.45,
   meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
 };

@@ -16,6 +16,7 @@ export const HERO_CLIP_DURATIONS = {
   attack: 0.94,
   triple_slash: 1.96,
   holy_smite: 1.55,
+  ice_fang: 4.30,
   cast: 1.25,
   defend: 0.90,
   hurt: 0.44,
@@ -30,6 +31,7 @@ const smoothstep = (a, b, x) => {
   const t = clamp((x - a) / (b - a));
   return t * t * (3 - 2 * t);
 };
+const easeOutQuad = (x) => 1 - (1 - clamp(x)) * (1 - clamp(x));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const packRGBA = (r, g, b, a = 255) => ((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
 const C_OUTLINE = packRGBA(8, 6, 22, 255);
@@ -106,6 +108,11 @@ const WEAPON_META = {
     kind: 'sword', part: 'weapon_holy_blade', bladeLen: 27, pivotX: 30, pivotY: 26, restDeg: 45.0,
     core: packRGBA(255, 255, 246), mid: packRGBA(255, 224, 108), outer: packRGBA(224, 142, 24), streak: packRGBA(255, 246, 188),
     glowRGB: [255, 218, 88], coolRGB: [242, 162, 34], sparkA: packRGBA(255, 252, 220), sparkB: packRGBA(248, 190, 50),
+  },
+  frostfang: {
+    kind: 'halberd', part: 'weapon_frostfang', bladeLen: 30, pivotX: 35, pivotY: 22, restDeg: 24.1, emissiveFrost: true,
+    core: packRGBA(255, 255, 255), mid: packRGBA(120, 236, 255), outer: packRGBA(30, 130, 232), streak: packRGBA(212, 251, 255),
+    glowRGB: [88, 224, 255], coolRGB: [36, 148, 245], sparkA: packRGBA(255, 255, 255), sparkB: packRGBA(120, 236, 255),
   },
   dragoon_halberd: {
     kind: 'halberd', part: 'weapon_dragoon_halberd', bladeLen: 29, pivotX: 35, pivotY: 22, restDeg: 24.1,
@@ -246,6 +253,14 @@ export const POSE_TEMPLATES = {
     finisherHold: { hipDx: -6.4, hipDy: 2.8,  torsoRot: -14.2, headRot: 6.0,  ffX: OX + 9.8,  ffLift: 0,   bfX: OX + 34.8, bfLift: 0,   cloakRot: -8,  ribRot: -12, pauldFarRot: -14, pauldNearRot: 10,  pauldDy: 0.2,  tsubaX: -14.2, tsubaY: -4.0,  bladeDeg: -27, farMode: 'lunge_below',    nearMode: 'lunge_below' },
     retreatAir:   { hipDx: -1.5, hipDy: 0.3,  torsoRot: -3.5,  headRot: 1.8,  ffX: OX + 17.8, ffLift: 2.6, bfX: OX + 37.2, bfLift: 1.6, shinRotF: 5, shinRotB: -6, cloakRot: 8, ribRot: 11, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0, tsubaX: -6.2, tsubaY: -6.8, bladeDeg: 15, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
+  iceFang: {
+    crouch:       { hipDx: 2.0,  hipDy: 3.6,  torsoRot: -11.0, headRot: 5.5,  ffX: OX + 18.4, ffLift: 0,   bfX: OX + 40.5, bfLift: 0,   cloakRot: -18, ribRot: -24, pauldFarRot: -8,  pauldNearRot: 8,   pauldDy: 0.4,  tsubaX: 1.5,  tsubaY: -5.2,  bladeDeg: 18,  farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    skyLaunch:    { hipDx: -1.5, hipDy: -2.0, torsoRot: 11.0,  headRot: -5.0, ffX: OX + 17.5, ffLift: 5.0, bfX: OX + 36.8, bfLift: 3.2, shinRotF: 10, shinRotB: -12, cloakRot: 28, ribRot: 36, pauldFarRot: 18, pauldNearRot: -14, pauldDy: -1.2, tsubaX: -5.5, tsubaY: -18.5, bladeDeg: 64, farMode: 'high_front', nearMode: 'high_front' },
+    diveThrust:   { hipDx: -3.2, hipDy: 0.4,  torsoRot: -20.0, headRot: 9.0,  ffX: OX + 14.5, ffLift: 3.8, bfX: OX + 36.2, bfLift: 1.8, shinRotF: 10, shinRotB: -12, cloakRot: 32, ribRot: 42, pauldFarRot: -14, pauldNearRot: 12, pauldDy: 0, tsubaX: -5.5, tsubaY: -12.0, bladeDeg: -54, farMode: 'lunge_below', nearMode: 'high_front' },
+    groundImpale: { hipDx: -6.5, hipDy: 3.0,  torsoRot: -18.0, headRot: 8.5,  ffX: OX + 9.8,  ffLift: 0,   bfX: OX + 34.8, bfLift: 0,   cloakRot: -34, ribRot: -44, pauldFarRot: -16, pauldNearRot: 14, pauldDy: 0.2,  tsubaX: -7.8, tsubaY: -10.5, bladeDeg: -46, farMode: 'lunge_below', nearMode: 'high_front' },
+    yankFree:     { hipDx: 1.5,  hipDy: 1.0,  torsoRot: 8.5,   headRot: -3.5, ffX: OX + 18.2, ffLift: 0,   bfX: OX + 40.2, bfLift: 0,   cloakRot: 12,  ribRot: 16,  pauldFarRot: 14,  pauldNearRot: -10, pauldDy: -0.6, tsubaX: 1.2,  tsubaY: -7.0,  bladeDeg: 10,  farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    retreatAir:   { hipDx: -1.5, hipDy: 0.2,  torsoRot: -4.0,  headRot: 2.0,  ffX: OX + 17.8, ffLift: 3.2, bfX: OX + 37.2, bfLift: 2.2, shinRotF: 6,  shinRotB: -8,  cloakRot: 12, ribRot: 16, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0, tsubaX: -5.2, tsubaY: -7.2, bladeDeg: 18, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+  },
   holySmite: {
     coil:        { hipDx: 1.8,  hipDy: 2.2,  torsoRot: -8.5,  headRot: 4.0,  ffX: OX + 18.6, ffLift: 0,   bfX: OX + 40.4, bfLift: 0,   cloakRot: -18, ribRot: -24, pauldFarRot: -6,  pauldNearRot: 6,   pauldDy: 0.2,  tsubaX: -6.0,  tsubaY: -4.2,  bladeDeg: -10, farMode: 'far_outer_down', nearMode: 'near_back_down' },
     skyBrandish: { hipDx: 2.4,  hipDy: -0.6, torsoRot: 10.5,  headRot: -4.0, ffX: OX + 19.2, ffLift: 1.8, bfX: OX + 39.8, bfLift: 0,   cloakRot: 16,  ribRot: 22,  pauldFarRot: 30,  pauldNearRot: -24, pauldDy: -1.8, tsubaX: -4.4,  tsubaY: -26.5, bladeDeg: 148, farMode: 'high_front',     nearMode: 'high_front' },
@@ -300,6 +315,7 @@ const WEAPON_ID_MAP = {
   sword_holy_blade: 'holy_blade',
   staff_sapphire_orb: 'sapphire_staff',
   spear_dragoon_halberd: 'dragoon_halberd',
+  spear_frostfang: 'frostfang',
   staff_lunar_crescent: 'lunar_staff',
   ronin_katana: 'ronin_katana',
   bow_hunting_longbow: 'hunting_bow',
@@ -747,7 +763,7 @@ function fillPolyColor(color, light, cw, ch, pts, col, alpha, glowRGB, glowK, ma
 
 function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, rotDeg = 0, opts = {}) {
   if (!epx || epx.x1 < 0) return;
-  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveOrb = null, extraPad = 4, maxClipY = FOOT_Y + 2 } = opts;
+  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveFrost = false, emissiveOrb = null, extraPad = 4, maxClipY = FOOT_Y + 2 } = opts;
 
   // Fast exact 1:1 native-pixel copy when unrotated & non-waving (zero EPX blur on faces, helms, armor & boots!)
   if (!wave && Math.abs(rotDeg) < 0.85 && epx.raw) {
@@ -769,6 +785,9 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
         const sy = ly + oy;
         if (emissiveFire && light && r > 200 && g > 90 && b < 110) {
           addLight(light, cw, ch, sx, sy, 255, 130, 38, 0.44);
+        }
+        if (emissiveFrost && light && b > 175 && g > 130 && b > r + 30) {
+          addLight(light, cw, ch, sx, sy, 88, 224, 255, 0.44);
         }
         if (emissiveOrb === 'sapphire' && light && b > 160 && b > r + 40) {
           addLight(light, cw, ch, sx, sy, 90, 188, 255, 0.52);
@@ -845,6 +864,9 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
       let r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
       if (emissiveFire && light && r > 200 && g > 90 && b < 110) {
         addLight(light, cw, ch, sx, sy, 255, 130, 38, 0.44);
+      }
+      if (emissiveFrost && light && b > 175 && g > 130 && b > r + 30) {
+        addLight(light, cw, ch, sx, sy, 88, 224, 255, 0.44);
       }
       if (emissiveOrb === 'sapphire' && light && b > 160 && b > r + 40) {
         addLight(light, cw, ch, sx, sy, 90, 188, 255, 0.52);
@@ -1842,6 +1864,88 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     };
   }
 
+  if (clip === 'ice_fang') {
+    const IF = POSE_TEMPLATES.iceFang;
+    const realT = u * dur;
+    let p = BASE, thrustFx = null, star = 0, glintBoost = 0.55, glintPhase = 0.6, shakeX = 0, shakeY = 0;
+    let gust = 0, retreatGust = 0;
+
+    if (realT < 0.16) {
+      const k = smoothstep(0.0, 0.16, realT);
+      p = blendPose(BASE, IF.crouch, k);
+      gust = 0.6 * k;
+      glintBoost = 0.8;
+    } else if (realT < 0.44) {
+      const t = seg(realT, 0.16, 0.44);
+      p = blendPose(IF.crouch, IF.skyLaunch, easeOutQuad(t));
+      gust = 1.6;
+      glintBoost = 1.5;
+      glintPhase = lerp(0.2, 0.9, t);
+    } else if (realT < 2.05) {
+      p = { ...IF.skyLaunch };
+      gust = 1.2;
+      glintBoost = 1.4;
+    } else if (realT < 2.18) {
+      const t = seg(realT, 2.05, 2.18);
+      p = blendPose(IF.skyLaunch, IF.diveThrust, smoothstep(0, 0.35, t));
+      gust = 2.1;
+      star = t < 0.45 ? 1.0 - t : 0.4;
+      thrustFx = { intensity: 1.0, prog: t * 0.65 };
+      glintBoost = 2.0;
+      glintPhase = lerp(0.15, 0.98, t);
+    } else if (realT < 2.26) {
+      const t = seg(realT, 2.18, 2.26);
+      const snap = 1 - Math.pow(1 - t, 3.2);
+      p = blendPose(IF.diveThrust, IF.groundImpale, snap);
+      gust = 1.8 * (1 - t * 0.3);
+      thrustFx = t < 0.72 ? { intensity: 0.9 * (1 - t / 0.72), prog: 0.65 + (t / 0.72) * 0.35 } : null;
+      glintBoost = 1.8;
+      shakeX = Math.sin(u * 760) * 1.4 * (1 - t);
+      shakeY = Math.cos(u * 680) * 0.8 * (1 - t);
+    } else if (realT < 2.88) {
+      const t = seg(realT, 2.26, 2.88);
+      const vib = realT > 2.74 ? Math.sin(realT * 92) * 0.35 : 0;
+      p = { ...IF.groundImpale, tsubaX: IF.groundImpale.tsubaX + vib, cloakRot: IF.groundImpale.cloakRot + Math.sin(t * TAU) * 3.5 };
+      gust = 0.75 * (1 - smoothstep(0, 0.55, t));
+      glintBoost = 0.7 + (realT > 2.74 ? 0.9 : 0);
+    } else if (realT < 3.15) {
+      const t = seg(realT, 2.88, 3.15);
+      p = blendPose(IF.groundImpale, IF.yankFree, smoothstep(0, 1, t));
+      gust = 1.3;
+      star = Math.sin(t * Math.PI) * 1.15;
+      glintBoost = 1.6;
+    } else if (realT < 3.88) {
+      const t = seg(realT, 3.15, 3.88);
+      p = t < 0.55
+        ? blendPose(IF.yankFree, IF.retreatAir, smoothstep(0, 0.55, t))
+        : blendPose(IF.retreatAir, BASE, smoothstep(0.55, 1.0, t));
+      retreatGust = Math.sin(t * Math.PI);
+      glintBoost = 0.65;
+    } else {
+      const t = seg(realT, 3.88, 4.30);
+      const cushion = Math.sin(t * Math.PI) * 1.1;
+      p = { ...BASE, hipDy: BASE.hipDy + cushion, cloakRot: 2.5 * Math.sin(t * Math.PI) };
+      glintBoost = 0.45;
+    }
+
+    return {
+      ...p,
+      wave: {
+        amp: 1.2 + gust * 1.6 + retreatGust * 1.2,
+        phase: wallT * (10.5 + gust * 4.2),
+        gustX: retreatGust > 0.05 ? 1.6 * retreatGust : (-0.35 - gust * 2.5),
+        gustY: -0.15 - gust * 1.1,
+      },
+      ribWave: {
+        amp: 1.5 + gust * 1.9 + retreatGust * 1.4,
+        phase: wallT * (13.0 + gust * 4.8),
+        gustX: retreatGust > 0.05 ? 1.9 * retreatGust : (-0.45 - gust * 3.0),
+        gustY: -0.2 - gust * 1.3,
+      },
+      thrustFx, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
+    };
+  }
+
   if (clip === 'holy_smite') {
     const H = POSE_TEMPLATES.holySmite;
     const lowClamp = (pose) => isPole
@@ -2485,6 +2589,7 @@ export function renderHeroPixelFx({
   }
   blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(wMeta.part), wMeta.pivotX, wMeta.pivotY, wPivot[0], wPivot[1], wRotDeg, {
     emissiveFire: fxOn && !sp.isKo && Boolean(wMeta.emissiveFire),
+    emissiveFrost: fxOn && !sp.isKo && Boolean(wMeta.emissiveFrost),
     emissiveOrb: fxOn && !sp.isKo ? wMeta.emissiveOrb : null,
     glint: fxOn && !sp.isKo && sp.glintBoost > 0.01 ? { pivotX: wMeta.pivotX, pivotY: wMeta.pivotY, ax: Math.cos(restRad), ay: Math.sin(restRad), len: wMeta.bladeLen, u: sp.glintPhase, width: 0.28, boost: sp.glintBoost, rgb: wMeta.glowRGB } : null,
     flash: sp.flash, extraPad: 3,
@@ -2610,7 +2715,7 @@ export function renderHeroPixelFx({
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 34, rgb: wMeta.glowRGB, alpha: 0.22 * activeFx };
     } else if (clipName === 'cast' || clipName === 'victory' || sp.star > 0.25) {
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 26, rgb: wMeta.glowRGB, alpha: 0.14 };
-    } else if (wMeta.emissiveFire || wMeta.emissiveOrb) {
+    } else if (wMeta.emissiveFire || wMeta.emissiveFrost || wMeta.emissiveOrb) {
       const pulse = 0.8 + 0.2 * Math.sin(wallTime * 5.2);
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 18, rgb: wMeta.glowRGB, alpha: 0.10 * pulse };
     }

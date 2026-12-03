@@ -12,7 +12,7 @@ export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin'
     'stone-jab': 'power_break', 'quake-pillar': 'power_break', 'titan-avalanche': 'power_break', earthsplitter: 'power_break',
     'glimmer-ray': 'aegis_guard', 'radiant-lance': 'aegis_guard', 'seraph-radiance': 'aegis_guard', 'soulblade-judgment': 'aegis_guard', 'holy-smite-fx': 'aegis_guard',
     'shadow-needle': 'armor_break', 'umbral-rend': 'armor_break', 'eclipse-cataclysm': 'armor_break',
-    'spear-pierce': 'frost_jump', 'staff-hit': 'haste', 'blunt-strike': 'power_break',
+    'spear-pierce': 'frost_jump', 'ice-fang-fx': 'frost_jump', 'staff-hit': 'haste', 'blunt-strike': 'power_break',
     'knife-slice': 'armor_break', 'guard-block': 'defend',
     heal: 'curaga', 'mend-dew': 'curaga', 'verdant-grace': 'curaga', 'blossom-canopy': 'sb_lyra',
     'heal-aoe': 'sb_lyra', 'spring-mist': 'sb_lyra', 'tidal-surge': 'sb_lyra', 'moonlit-rain': 'sb_lyra' })[move.effect] ??
@@ -123,7 +123,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
   };
   const [mobManifest, heroRigManifest, ...stageRigs] = await Promise.all([
     embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json'),
-    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=6'),
+    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=8'),
     ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
   ]);
   results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
@@ -159,7 +159,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
       items.filter(({ rigOnly }) => !rigOnly).map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
     ...(heroRigManifest?.parts ?? []).map((part) => [
       results.heroRig.parts, part,
-      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=6'),
+      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=8'),
     ]),
     ...Object.entries(mobManifest).flatMap(([mobId, cfg]) =>
       cfg.layers.map((part) => [results.mobs.parts[mobId], part, () => image(mobPath(mobId, part))])),

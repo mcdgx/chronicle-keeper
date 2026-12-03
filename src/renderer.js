@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=6';
+import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=8';
 
 const AOE_MOOD = {
   'eclipse-cataclysm': { tint: [0.46, 0.14, 0.44], dimBoost: 0.42, side: 'enemy' },
@@ -13,6 +13,7 @@ const AOE_MOOD = {
   'titan-avalanche': { tint: [0.76, 0.54, 0.26], dimBoost: 0.22, side: 'enemy' },
   'seraph-radiance': { tint: [1.0, 0.88, 0.46], dimBoost: 0.14, side: 'enemy' },
   'soulblade-judgment': { tint: [1.0, 0.85, 0.38], dimBoost: 0.16, side: 'enemy' },
+  'ice-fang-fx': { tint: [0.18, 0.62, 0.96], dimBoost: 0.22, side: 'enemy' },
   'blossom-canopy': { tint: [0.98, 0.62, 0.78], dimBoost: 0.08, side: 'ally' },
   'moonlit-rain': { tint: [0.28, 0.82, 0.86], dimBoost: 0.14, side: 'ally' },
 };
@@ -92,6 +93,7 @@ const FX_BLOOM = {
   'earthsplitter':     { rgb: [0.18, 0.94, 0.84], bloom: 0.96, floor: 0.66, radius: 0.42, peak: 0.72, flare: 0.74, yOff: -32 },
   'triple-slash-fx':   { rgb: [0.58, 0.84, 1.00], bloom: 0.90, floor: 0.52, radius: 0.30, peak: 0.62, flare: 0.60, yOff: -26 },
   'holy-smite-fx':     { rgb: [1.00, 0.86, 0.36], bloom: 0.92, floor: 0.44, radius: 0.30, peak: 0.48, flare: 0.62, yOff: -34 },
+  'ice-fang-fx':       { rgb: [0.34, 0.88, 1.00], bloom: 0.94, floor: 0.62, radius: 0.34, peak: 0.62, flare: 0.68, yOff: -44 },
   // 27 Randomized On-Hit & On-Heal Bursts
   'hit-fire-1':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
   'hit-fire-2':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
@@ -733,13 +735,14 @@ export class Renderer {
     const fxTint = { color, tintStrength, hueShift };
     if (AOE_SPELLS.has(effect)) {
       const mood = AOE_MOOD[effect];
-      const [x, y] = !group && targets.length === 1 ? this.unitPos(targets[0], battle) : AOE_ANCHORS[mood.side];
+      const unitAnchored = !group && targets.length === 1;
+      const [x, y] = unitAnchored ? this.unitPos(targets[0], battle) : AOE_ANCHORS[mood.side];
       const sheets = this.assets.effects;
       const [first, front] = this.effectSheets(effect);
       const primary = front && sheets[front].duration >= sheets[first].duration ? front : first;
       const pushLayer = (name, layer) => this.effects.push({
         name, baseName: effect, layer, x, y, flip: false, start: now + delay,
-        waveTimes: event.waveTimes, mood, primary: name === primary, ...fxTint,
+        waveTimes: event.waveTimes, mood, unitAnchored, primary: name === primary, ...fxTint,
       });
       if (front) {
         pushLayer(first, 'back');
@@ -935,10 +938,10 @@ export class Renderer {
   }
 
   sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
-    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite') return null;
+    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang') return null;
     const dur = HERO_CLIP_DURATIONS[unit.actClip];
     if (realT < 0 || realT >= dur) return null;
-    const target = battle.enemies.find((e) => e.id === unit.actTargetId) ?? battle.enemies[0];
+    const target = battle.enemies?.find((e) => e.id === unit.actTargetId) ?? battle.enemies?.[0];
     const [tx, ty] = target ? this.unitPos(target, battle) : [ux - 140, uy];
     const strikeX = tx + (target?.boss ? 72 : 54);
     const strikeY = ty;
@@ -947,6 +950,53 @@ export class Renderer {
       const k = clamp((x - a) / (b - a), 0, 1);
       return k * k * (3 - 2 * k);
     };
+    if (unit.actClip === 'ice_fang') {
+      const fangStrikeX = tx + (target?.boss ? 58 : 36);
+      const fangStrikeY = ty;
+      if (realT < 0.16) {
+        return { x: ux, y: uy, jumpY: 0, hidden: false, shadowFade: 1, ghost: false };
+      }
+      if (realT < 0.44) {
+        const lt = clamp((realT - 0.16) / 0.28, 0, 1);
+        const jumpY = -Math.pow(lt, 1.35) * 310;
+        const x = ux + 10 * lt;
+        const shadowFade = clamp(1 - Math.abs(jumpY) / 36, 0, 1);
+        return { x, y: uy, jumpY, hidden: uy + jumpY < -14, shadowFade, ghost: true, ghostOffsets: [0.045, 0.022] };
+      }
+      if (realT < 2.05) {
+        return { x: fangStrikeX + 82, y: fangStrikeY, jumpY: -260, hidden: true, shadowFade: 0, ghost: false };
+      }
+      if (realT < 2.18) {
+        const dt = clamp((realT - 2.05) / 0.13, 0, 1);
+        const easeDive = Math.pow(dt, 0.85);
+        const x = (fangStrikeX + 82) + (fangStrikeX - (fangStrikeX + 82)) * easeDive;
+        const jumpY = -172 * (1 - easeDive);
+        const shadowFade = clamp(1 - Math.abs(jumpY) / 56, 0, 1);
+        return { x, y: fangStrikeY, jumpY, hidden: false, shadowFade, ghost: true, ghostOffsets: [0.042, 0.022] };
+      }
+      if (realT < 2.88) {
+        return { x: fangStrikeX, y: fangStrikeY, jumpY: 0, hidden: false, shadowFade: 1, ghost: false };
+      }
+      if (realT < 3.15) {
+        const yt = smooth(2.88, 3.15, realT);
+        return { x: fangStrikeX + 8 * yt, y: fangStrikeY, jumpY: 0, hidden: false, shadowFade: 1, ghost: false };
+      }
+      if (realT < 3.88) {
+        const rt = clamp((realT - 3.15) / 0.73, 0, 1);
+        const easeR = smooth(0, 1, rt);
+        const jumpY = -Math.sin(rt * Math.PI) * 38;
+        return {
+          x: (fangStrikeX + 8) + (ux - (fangStrikeX + 8)) * easeR,
+          y: fangStrikeY + (uy - fangStrikeY) * easeR,
+          jumpY,
+          hidden: false,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 54, 0.2, 1),
+          ghost: true,
+          ghostOffsets: [0.055, 0.028],
+        };
+      }
+      return { x: ux, y: uy, jumpY: 0, hidden: false, shadowFade: 1, ghost: false };
+    }
     if (unit.actClip === 'holy_smite') {
       let x = ux, y = uy, jumpY = 0;
       if (u < 0.12) {
@@ -994,11 +1044,11 @@ export class Renderer {
     return { x, y, jumpY, ghost: (realT > 0.03 && realT < 0.30) || (realT > 1.52 && realT < 1.88) };
   }
 
-  drawHeroAfterimages(unit, battle, ux, uy, realT, depthShift) {
+  drawHeroAfterimages(unit, battle, ux, uy, realT, depthShift, ghostOffsets = null) {
     const heroRig = this.assets.heroRig;
     if (!heroRig?.parts) return;
     const isDash = realT < 0.5;
-    const offsets = isDash ? [0.06, 0.035] : [0.055, 0.028];
+    const offsets = ghostOffsets ?? (isDash ? [0.06, 0.035] : [0.055, 0.028]);
     const rgb = getHeroWeaponGlowRGB(unit);
     if (!this._heroGhostC) {
       this._heroGhostC = document.createElement('canvas');
@@ -1010,7 +1060,7 @@ export class Renderer {
     for (let i = 0; i < offsets.length; i++) {
       const gt = Math.max(0, realT - offsets[i]);
       const gloc = this.sampleHeroSkillLocomotion(unit, battle, ux, uy, gt);
-      if (!gloc) continue;
+      if (!gloc || gloc.hidden) continue;
       const gRes = renderHeroPixelFx({
         renderer: this, rigParts: heroRig.parts, unit,
         clipName: unit.actClip, clipTime: gt, wallTime: gt, phaseShift: 0, fxOn: false, scale: 1,
@@ -1789,8 +1839,9 @@ export class Renderer {
     const x = skillLoc ? Math.round(skillLoc.x + depthShift) : Math.round(ux + depthShift + step + recoil + attack);
     const y = skillLoc ? Math.round(skillLoc.y + skillLoc.jumpY) : (uy + bob - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0));
     if (skillLoc?.ghost && useHeroRig) {
-      this.drawHeroAfterimages(unit, battle, ux, uy, skillRealT, depthShift);
+      this.drawHeroAfterimages(unit, battle, ux, uy, skillRealT, depthShift, skillLoc.ghostOffsets);
     }
+    if (skillLoc?.hidden) return;
     const heroRigH = useHeroRig ? (this.assets.heroRig.manifest.heroHeights?.[unit.id] ?? 50) : null;
     const mobSize = useMobRig ? this.assets.mobs.manifest[unit.sprite].size : null;
     const width = useHeroRig ? 48 : useDoll ? 36 : mobSize ? mobSize[0] : image.width;
@@ -1950,10 +2001,12 @@ export class Renderer {
     // 1) Octopath-style soft projected ground shadow + grounded boot contact occlusion
     const footKey = useHeroRig ? (alive ? 'herorig_' + unit.id : 'herorig_ko') : useDoll ? (alive ? 'doll' : 'doll_ko') : unit.sprite;
     const footOffset = useHeroRig ? 0 : this.measureFootOffset(footKey, useHeroLayer);
-    const shadowAlpha = koDissolve > 0
+    const shadowAlpha = (koDissolve > 0
       ? (unit.boss ? Math.max(0, 1 - Math.max(0, koDissolve - 0.10) / 0.45) : Math.max(0, 1 - koDissolve * 1.45))
-      : actorAlpha;
-    this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, footOffset, light, shadowAlpha, hd, width, useHeroLayer);
+      : actorAlpha) * (skillLoc?.shadowFade ?? 1);
+    if (shadowAlpha > 0.01) {
+      this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, footOffset, light, shadowAlpha, hd, width, useHeroLayer);
+    }
 
     // 2) Black-preserving multiply + soft-light character lighting + crisp specular hit-flash / KO dissolve
     let finalSprite = aBuf;
@@ -2237,7 +2290,7 @@ export class Renderer {
       const frame = sheet.frames.find((part) => elapsed < part.until);
       if (!frame) return false;
       const [px, py] = sheet.pivot;
-      const drawX = effect.x + (!effect.mood && hd && this.hd2d ? this.hd2d.spriteShift(effect.y) : 0);
+      const drawX = effect.x + ((!effect.mood || effect.unitAnchored) && hd && this.hd2d ? this.hd2d.spriteShift(effect.y) : 0);
       const hasTint = (Boolean(effect.color) && (effect.tintStrength ?? 0) > 0.005) || Math.abs(effect.hueShift ?? 0) >= 1;
       const tinted = hasTint
         ? colorizeRegion(this, '_fxTintCanvas', sheet.image, frame.x, frame.y, frame.w, frame.h, {
@@ -2360,7 +2413,7 @@ export class Renderer {
       if (env <= 0.04) continue;
       const [r, g, b] = bloom.rgb;
       lights.push({
-        x: effect.x + (effect.mood ? 0 : this.hd2d.spriteShift(effect.y)),
+        x: effect.x + (!effect.mood || effect.unitAnchored ? this.hd2d.spriteShift(effect.y) : 0),
         y: effect.y + 4,
         radius: this.wide ? bloom.radius * 0.85 : bloom.radius,
         r, g, b,

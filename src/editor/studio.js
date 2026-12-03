@@ -3,10 +3,10 @@ import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MONSTER_CLASSIFIC
   exportGameData, inferMonsterClassification, inferSkillClassification, mergeGameUpdate,
   mergeMobUpdate, moveKind, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
-  readStudioDraft } from '../assets.js?v=6';
+  readStudioDraft } from '../assets.js?v=8';
 import { Hd2dStage } from '../hd2d.js';
-import { Renderer } from '../renderer.js?v=6';
-import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=6';
+import { Renderer } from '../renderer.js?v=8';
+import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=8';
 import { BattleAudio } from '../audio.js';
 import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js';
 import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';
@@ -20,6 +20,7 @@ const heroPoseNames = {
   attack: 'Attack',
   triple_slash: 'Triple Slash',
   holy_smite: 'Holy Smite',
+  ice_fang: 'Ice Fang',
   cast: 'Before Attack / Cast',
   defend: 'Guard / Parry',
   hurt: 'Hit Flinch',
@@ -788,7 +789,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
   painter.reduceMotion = { get matches() { return reducedMotion.matches && !playing; } };
   const actor = { ...unit, id: unit.id ?? 'preview-monster', x: unit.x ?? (enemy ? 138 : 360), y: unit.y ?? 206, maxHp: unit.hp, atb: 0, status: {}, actAt: -Infinity, hitAt: -Infinity };
   const dummy = { ...opponent, id: 'training-dummy', x: opponent.x ?? (enemy ? 336 : 120), y: opponent.y ?? 206, maxHp: opponent.hp, atb: 0, status: {}, actAt: -Infinity, hitAt: -Infinity };
-  const battle = { now: 0, combatTime: 0, stage: 'forest', heroes: [enemy ? dummy : actor] };
+  const battle = { now: 0, combatTime: 0, stage: 'forest', heroes: [enemy ? dummy : actor], enemies: [enemy ? actor : dummy] };
   const normalHeroClip = painter.pickHeroRigClip.bind(painter);
   const normalMobClip = painter.pickMobClip.bind(painter);
   let sequence = null;

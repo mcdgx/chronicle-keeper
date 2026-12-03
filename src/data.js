@@ -250,6 +250,16 @@ export let ABILITIES = {
     waveWeights: [1.0],
     shakes: [[0.62, 3.6]],
   },
+  ice_fang: {
+    name: 'Ice Fang', label: 'Ice Fang', folder: 'Soul Arts',
+    uses: 6, cast: .55, power: 2.65, target: 'enemy',
+    elements: ['Ice'], effect: 'ice-fang-fx', sound: 'ice',
+    clip: 'ice_fang',
+    waveTimes: [2.18, 2.38, 2.56, 3.12],
+    waveWeights: [0.22, 0.18, 0.22, 0.38],
+    hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
+    shakes: [[2.18, 3.4], [2.38, 2.4], [2.56, 3.6], [3.12, 5.0]],
+  },
 };
 
 export const DOLL_CATALOG = {
@@ -261,6 +271,7 @@ export const DOLL_CATALOG = {
     { id: 'sword_holy_blade', label: 'Holy Blade', rigOnly: true },
     { id: 'staff_sapphire_orb', label: 'Sapphire Staff' },
     { id: 'spear_dragoon_halberd', label: 'Dragoon Spear' },
+    { id: 'spear_frostfang', label: 'Frostfang', rigOnly: true },
     { id: 'staff_lunar_crescent', label: 'Lunar Staff' },
   ],
   outfit: [
@@ -559,7 +570,7 @@ export let ENEMY_MOVES = {
 
 export const LAYERED_VFX = [
   'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
-  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'blossom-canopy', 'moonlit-rain',
+  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'ice-fang-fx', 'blossom-canopy', 'moonlit-rain',
 ];
 
 export const VFX = [
