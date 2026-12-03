@@ -13,6 +13,12 @@ const isAreaOrSoulMove = (move) => Boolean(
 const isEnemyAreaMove = (move) => Boolean(
   move && (move.party || move.target === 'allEnemies' || move.target === 'party')
 );
+export const PARRY_WARN_LEAD_SEC = 0.5;
+export const PARRY_WARN_FLASH_SEC = 0.2;
+export const PARRY_WINDOW_SEC = 0.2;
+const PARRY_WARN_LEAD_B = PARRY_WARN_LEAD_SEC * GAME_TIME_SCALE;
+const PARRY_WINDOW_B = PARRY_WINDOW_SEC * GAME_TIME_SCALE;
+const PARRY_ARTS_GAIN = 20; // +1 full Arts bar segment (arts = sb / 20)
 const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
@@ -52,6 +58,8 @@ function makeUnit(spec, initialAtb) {
   return {
     ...spec, maxHp: spec.hp, maxMp, mp: maxMp, atb: initialAtb, arts: 0, atbPhase: 'attack',
     cast: null, status: {}, hitAt: -10, actAt: -10, koAt: -10,
+    parryAt: -10, parryUntil: -10, parrySucceededAt: -10, parryWarnAt: -10,
+    parryLocked: false, parryHit: false, parryChain: 0,
   };
 }
 
@@ -83,6 +91,13 @@ export class Battle {
     for (const hero of this.heroes ?? []) {
       hero.actClip = null;
       hero.actTargetId = null;
+      hero.parryAt = -10;
+      hero.parryUntil = -10;
+      hero.parrySucceededAt = -10;
+      hero.parryWarnAt = -10;
+      hero.parryLocked = false;
+      hero.parryHit = false;
+      hero.parryChain = 0;
     }
     this.banner = { name: 'Citadel of Ash', until: 0 };
     this.stats = { actions: 0, damage: 0, bossIce: 0 };
@@ -156,6 +171,13 @@ export class Battle {
     for (const hero of this.heroes ?? []) {
       hero.actClip = null;
       hero.actTargetId = null;
+      hero.parryAt = -10;
+      hero.parryUntil = -10;
+      hero.parrySucceededAt = -10;
+      hero.parryWarnAt = -10;
+      hero.parryLocked = false;
+      hero.parryHit = false;
+      hero.parryChain = 0;
     }
     this.enemies = ROUNDS[round - 1].enemies.map((spec, index) => ({
       ...makeUnit(spec, spec.boss ? .28 : .16 + index * .19),
@@ -272,6 +294,52 @@ export class Battle {
     return false;
   }
 
+  canParry(hero) {
+    return Boolean(
+      hero && this.mode === 'battle' && !this.paused && !this.cutIn &&
+      hero.hp > 0 && !hero.parryLocked && hero.parryUntil <= this.now
+    );
+  }
+
+  parry(heroId) {
+    const hero = this.heroes.find((unit) => unit.id === heroId);
+    if (!this.canParry(hero)) return false;
+    hero.parryAt = this.now;
+    hero.parryUntil = this.now + PARRY_WINDOW_B;
+    hero.parryHit = false;
+    this.emit({ type: 'sound', name: 'parry-stance' });
+    return true;
+  }
+
+  warnParryTargets(targets) {
+    for (const hero of targets) {
+      if (hero && hero.hp > 0) hero.parryWarnAt = this.now;
+    }
+  }
+
+  tryParryHit(enemy, hero) {
+    if (!hero || hero.hp <= 0 || hero.parryUntil < this.now) return false;
+    hero.parryHit = true;
+    hero.parryUntil = -10;
+    hero.parrySucceededAt = this.now;
+    hero.parryLocked = false;
+    hero.parryChain = (hero.parryChain ?? 0) + 1;
+    this.gain(hero, PARRY_ARTS_GAIN);
+    this.emit({
+      type: 'popup',
+      target: hero,
+      value: 'PARRY!',
+      tag: '+1 ARTS',
+      parry: true,
+      life: 0.72,
+    });
+    this.showEffect(enemy, [hero], { effect: 'guard-block' });
+    this.emit({ type: 'sound', name: 'parry', chain: hero.parryChain });
+    this.hitStop = Math.max(this.hitStop, 0.055);
+    this.emit({ type: 'shake', strength: 1.6, dirX: 1, heavy: false, target: hero });
+    return true;
+  }
+
   cycleTarget() {
     if (!this.interactive) return;
     const enemies = live(this.enemies);
@@ -320,11 +388,16 @@ export class Battle {
     this.stats.actions++;
     this.allyId = null;
     hero.atb = 0;
+    hero.parryLocked = false;
     delete hero.status.guard;
     for (const target of targets) {
       if (item.kind === 'aegis') this.applyStatus(target, 'aegis', item.power);
       if (item.kind === 'heal') this.heal(target, item.power);
-      if (item.kind === 'revive') this.heal(target, Math.max(1, Math.round(target.maxHp * item.power / 100)));
+      if (item.kind === 'revive') {
+        this.heal(target, Math.max(1, Math.round(target.maxHp * item.power / 100)));
+        target.parryLocked = false;
+        target.parryUntil = -10;
+      }
       if (item.kind === 'restore') {
         const mpGain = Math.max(60, Math.round(target.maxMp * 0.5));
         const restoredMp = Math.min(mpGain, target.maxMp - target.mp);
@@ -806,6 +879,7 @@ export class Battle {
     hero.actClip = move.clip ?? null;
     hero.actTargetId = null;
     hero.jumped = move.jump ?? false;
+    hero.parryLocked = false;
     this.stats.actions++;
     this.setBanner(move.name);
     let resolvedAction = move;
@@ -1003,6 +1077,11 @@ export class Battle {
 
     times.forEach((sec, wi) => {
       const isLast = wi === times.length - 1;
+      const warnAt = t0 + Math.max(0, sec - PARRY_WARN_LEAD_SEC) * GAME_TIME_SCALE;
+      this.pendingEvents.push({
+        at: warnAt,
+        run: () => this.warnParryTargets(states.map((st) => st.hero)),
+      });
       const at = t0 + sec * GAME_TIME_SCALE;
       this.pendingEvents.push({
         at,
@@ -1012,6 +1091,7 @@ export class Battle {
           for (const st of states) {
             const { hero } = st;
             if (hero.hp <= 0) continue;
+            if (this.tryParryHit(enemy, hero)) continue;
             anyHit = true;
             const guarded = active(hero, 'guard', this.combatTime);
             const critical = this.random() < (isLast ? .12 : .06);
@@ -1130,7 +1210,10 @@ export class Battle {
       return;
     }
     let anyCrit = false;
+    let anyLanded = false;
     for (const hero of targets) {
+      if (this.tryParryHit(enemy, hero)) continue;
+      anyLanded = true;
       const guarded = active(hero, 'guard', this.combatTime);
       const critical = this.random() < .08;
       const pierced = guarded && critical;
@@ -1154,15 +1237,17 @@ export class Battle {
       if (hero.hp && move.status) this.applyStatus(hero, move.status, move.duration);
       this.gain(hero, group ? 23 : 14);
     }
-    this.hitStop = group ? .1 : anyCrit ? .07 : .035;
-    this.emit({
-      type: 'shake',
-      strength: group || anyCrit ? 3.2 : 1.35,
-      dirX: 1,
-      heavy: group || anyCrit,
-      crit: anyCrit,
-      target: targets[0],
-    });
+    if (anyLanded) {
+      this.hitStop = group ? .1 : anyCrit ? .07 : .035;
+      this.emit({
+        type: 'shake',
+        strength: group || anyCrit ? 3.2 : 1.35,
+        dirX: 1,
+        heavy: group || anyCrit,
+        crit: anyCrit,
+        target: targets[0],
+      });
+    }
     this.updateOutcome();
   }
 
@@ -1220,6 +1305,17 @@ export class Battle {
       return;
     }
     if (this.mode !== 'battle') return;
+    for (const hero of this.heroes) {
+      if (hero.parryUntil > 0 && hero.parryUntil < this.now) {
+        if (!hero.parryHit && hero.hp > 0) {
+          hero.parryLocked = true;
+          hero.parryChain = 0;
+          this.emit({ type: 'sound', name: 'parry-miss' });
+        }
+        hero.parryUntil = -10;
+        hero.parryHit = false;
+      }
+    }
     if (this.pendingEvents.length) {
       const due = [];
       const rest = [];
@@ -1265,7 +1361,7 @@ export class Battle {
         hero.cast.remaining -= step;
         if (hero.cast.remaining <= 0) this.resolveHero(hero);
         if (this.cutIn || this.spellFreeze || this.mode !== 'battle') return;
-      } else {
+      } else if (hero.parryUntil <= this.now) {
         const haste = active(hero, 'haste', this.combatTime) ? 1.55 : 1;
         hero.atb = Math.min(1, hero.atb + step * this.speed * .19 * hero.rate * haste);
       }
@@ -1278,6 +1374,17 @@ export class Battle {
       }
       if (enemy.cast) {
         enemy.cast.remaining -= step;
+        if (!enemy.cast.warned && enemy.cast.remaining <= PARRY_WARN_LEAD_B) {
+          enemy.cast.warned = true;
+          const move = ENEMY_MOVES[enemy.cast.key];
+          const kind = move ? moveKind(move) : 'damage';
+          if (move && !['guard', 'heal', 'buff'].includes(kind) && !move.waveTimes?.length) {
+            const allies = live(this.heroes);
+            const group = move.target === 'allEnemies' || move.party;
+            const target = allies.find((hero) => hero.id === enemy.cast.targetId) ?? allies[0];
+            this.warnParryTargets(group ? allies : target ? [target] : []);
+          }
+        }
         if (enemy.cast.remaining <= 0) this.resolveEnemy(enemy);
         if (this.spellFreeze || this.mode !== 'battle') return;
       } else if (enemy.breatheNext && this.now >= enemy.enrageUntil) {

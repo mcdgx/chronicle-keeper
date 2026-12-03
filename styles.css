@@ -872,6 +872,7 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 
 .h-port {
+  position: relative;
   width: 20px;
   height: 20px;
   border-radius: 3px;
@@ -882,11 +883,47 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+  transition: border-color 100ms var(--ease), box-shadow 100ms var(--ease);
+}
+.h-parry-key {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  min-width: 8px;
+  height: 8px;
+  padding: 0 1.5px;
+  border-radius: 0 2px 0 0;
+  background: rgba(8, 10, 16, 0.88);
+  border-top: 1px solid rgba(228, 201, 142, 0.48);
+  border-right: 1px solid rgba(228, 201, 142, 0.48);
+  color: #f3dfb0;
+  font: 700 6px/7px var(--mono);
+  text-align: center;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .h-parry-key { display: none; }
 }
 .hero-strip.ready .h-port {
   border-color: #f6dc93;
   box-shadow: 0 0 0 1px #06070b, 0 0 7px rgba(246, 214, 134, 0.65);
+}
+.hero-strip.parry-warn .h-port {
+  border-color: #ff4550;
+  box-shadow: 0 0 0 1px #280408, 0 0 9px rgba(255, 52, 62, 0.95);
+}
+.hero-strip.parrying .h-port {
+  border-color: #9ce6ff;
+  box-shadow: 0 0 0 1px #061420, 0 0 9px rgba(156, 230, 255, 0.9);
+}
+.hero-strip.parry-locked .h-parry-key {
+  opacity: 0.34;
+  color: #8c93a3;
+  border-color: rgba(140, 147, 163, 0.25);
+}
+.hero-strip.parrying .h-ready-tag {
+  opacity: 1;
+  color: #9ce6ff;
 }
 .wh-port {
   width: 18px;
@@ -1097,6 +1134,12 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .field-atb-fill.cast { background-image: var(--atb-cast); }
 .field-atb-fill.ult { background-image: var(--atb-ult); }
+.field-atb-wrap.parrying {
+  background: linear-gradient(180deg, #b8ecff 0%, #2a5d7c 60%, #7fd8ff 100%);
+}
+.field-atb-wrap.parrying .field-atb-fill {
+  animation-play-state: paused;
+}
 
 /* ==========================================================================
    5. ACTION MENU — Shortened Space, NO Numbers, Pulled Right

@@ -1078,6 +1078,7 @@ export class Renderer {
     const alive = unit.hp > 0;
     if (!alive) return 'ko';
     if (battle.mode === 'victory') return Math.floor(now * 3.4) % 2 === 0 ? 'victory_0' : 'victory_1';
+    if (unit.parryUntil > now || (now - (unit.parrySucceededAt ?? -10) >= 0 && now - (unit.parrySucceededAt ?? -10) < .16)) return 'defend';
     const sinceHit = now - unit.hitAt;
     if (sinceHit >= 0 && sinceHit < .24) return isActive(unit, 'guard', battle) ? 'defend' : 'hurt';
     const sinceAct = now - unit.actAt;
@@ -1144,6 +1145,13 @@ export class Renderer {
         ? Math.max(0, (now - battle.victoryAt) * realScale)
         : now * realScale;
       return { name: 'victory', time: vicElapsed, phase: ((unit.x * 0.011) % 1 + 1) % 1 };
+    }
+    const sinceParryWin = now - (unit.parrySucceededAt ?? -10);
+    if (unit.parryUntil > now) {
+      return { name: 'defend', time: Math.max(0, (now - (unit.parryAt ?? now)) * realScale), phase: 0 };
+    }
+    if (sinceParryWin >= 0 && sinceParryWin < 0.16) {
+      return { name: 'defend', time: sinceParryWin * realScale, phase: 0 };
     }
     const sinceHit = now - unit.hitAt;
     const hurtWindowBattle = HERO_CLIP_DURATIONS.hurt * GAME_TIME_SCALE;
@@ -2281,6 +2289,42 @@ export class Renderer {
       aCtx.restore();
     }
 
+    // 2.2) Guard Parry visual feedback: 0.20s red incoming-attack flash, active parry stance sheen, golden deflect flash
+    if (hero && alive) {
+      const sinceWarn = now - (unit.parryWarnAt ?? -10);
+      const isParryWarn = sinceWarn >= 0 && sinceWarn < (0.20 * GAME_TIME_SCALE);
+      const isParrying = (unit.parryUntil ?? -10) > now;
+      const sinceParryOk = now - (unit.parrySucceededAt ?? -10);
+      const isParryOkFlash = sinceParryOk >= 0 && sinceParryOk < (0.22 * GAME_TIME_SCALE);
+      if (isParryOkFlash || isParrying || isParryWarn) {
+        const fCtx = finalSprite.getContext('2d');
+        fCtx.save();
+        fCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fCtx.globalCompositeOperation = 'source-atop';
+        if (isParryOkFlash) {
+          const a = 0.72 * (1 - sinceParryOk / (0.22 * GAME_TIME_SCALE));
+          fCtx.fillStyle = `rgba(255, 240, 152, ${a.toFixed(3)})`;
+        } else if (isParrying) {
+          fCtx.fillStyle = 'rgba(182, 232, 255, 0.36)';
+        } else {
+          // Crisp vivid red telegraph flash (0.20s real time)
+          const pulse = 0.58 + 0.24 * Math.sin((sinceWarn / (0.20 * GAME_TIME_SCALE)) * Math.PI);
+          fCtx.fillStyle = `rgba(255, 36, 44, ${pulse.toFixed(3)})`;
+        }
+        fCtx.fillRect(0, 0, finalSprite.width, finalSprite.height);
+        fCtx.restore();
+        if (this.actorGlows) {
+          if (isParryOkFlash) {
+            this.actorGlows.push({ x: drawX, y: drawY - height * 0.52, radius: 28, rgb: [255, 230, 118], alpha: 0.34 });
+          } else if (isParrying) {
+            this.actorGlows.push({ x: drawX, y: drawY - height * 0.50, radius: 22, rgb: [164, 228, 255], alpha: 0.22 });
+          } else if (isParryWarn) {
+            this.actorGlows.push({ x: drawX, y: drawY - height * 0.50, radius: 24, rgb: [255, 48, 56], alpha: 0.30 });
+          }
+        }
+      }
+    }
+
     // 2.5) Optional looping PixelFX mob floor/back aura (e.g., Moss Golem's rune circle during Charge)
     const aura = useMobRig && alive ? mobCfg?.auraFx : null;
     const auraAllowed = aura && (!aura.clips || (mobClip && aura.clips.includes(mobClip.name)));
@@ -2488,6 +2532,7 @@ export class Renderer {
           y: sby,
           atbRatio: clamp(unit.cast ? progress : unit.atb, 0, 1),
           phase: unit.atbPhase ?? (unit.cast ? 'cast' : 'attack'),
+          parrying: (unit.parryUntil ?? -10) > now,
         });
       }
     } else if (this.frameCurtainAlpha <= 0.35) {

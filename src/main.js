@@ -1,6 +1,6 @@
 import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=8';
 import { BattleAudio } from './audio.js';
-import { ABILITIES, DOLL_CATALOG, HEROES, ITEMS, ROUNDS, ZONES, abilityMpCost, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
+import { ABILITIES, DOLL_CATALOG, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES, abilityMpCost, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
 import { Battle } from './engine.js';
 import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=8';
 import { Renderer } from './renderer.js?v=8';
@@ -244,6 +244,7 @@ function syncWideHeroAtbBars() {
     fillMeter(node.fill, bar.atbRatio);
     node.fill.classList.toggle('cast', bar.phase === 'cast');
     node.fill.classList.toggle('ult', bar.phase === 'ult');
+    node.root.classList.toggle('parrying', Boolean(bar.parrying));
   }
   for (const [id, node] of wideHeroAtbNodes) {
     if (!activeIds.has(id)) {
@@ -337,18 +338,23 @@ function syncHeroPortrait(node, unit) {
   if (drawHeroPortrait(node.portCanvas, parts, unit)) node.headKey = headKey;
 }
 
+const PARRY_KEYS = ['Q', 'W', 'E', 'R'];
+
 function ensureWideParty() {
   if (!widePartyEl || !battle.heroes.length) return;
   if (widePartyNodes.size === battle.heroes.length && battle.heroes.every((h) => widePartyNodes.has(h.id))) return;
   widePartyEl.replaceChildren();
   widePartyNodes.clear();
-  for (const hero of battle.heroes) {
+  battle.heroes.forEach((hero, heroIndex) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'hero-strip';
+    const keyLabel = PARRY_KEYS[heroIndex] ?? '';
     const segHtml = '<div class="arts-seg"><div class="arts-seg-well"><div class="arts-seg-fill tier1"></div><div class="arts-seg-fill tier2"></div></div></div>';
     btn.innerHTML =
-      '<div class="h-port"><canvas class="wh-port" width="22" height="22" aria-hidden="true"></canvas></div>' +
+      '<div class="h-port"><canvas class="wh-port" width="22" height="22" aria-hidden="true"></canvas>' +
+        (keyLabel ? '<span class="h-parry-key" aria-hidden="true">' + keyLabel + '</span>' : '') +
+      '</div>' +
       '<div class="h-col">' +
         '<div class="h-top-row"><span class="h-name"></span><span class="h-ready-tag"></span></div>' +
         '<div class="h-bar-stack">' +
@@ -363,7 +369,19 @@ function ensureWideParty() {
           '<div class="h-arts-row">' + segHtml.repeat(5) + '</div>' +
         '</div>' +
       '</div>';
+    btn.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (openDrawerCat === 'items' || openDrawerCat === 'skills') return;
+      if (battle.parry(hero.id)) {
+        event.preventDefault();
+        btn._parryHandled = true;
+      }
+    });
     btn.addEventListener('click', () => {
+      if (btn._parryHandled) {
+        btn._parryHandled = false;
+        return;
+      }
       if (battle.target(hero.id)) gameAudio.play('select');
     });
     widePartyEl.append(btn);
@@ -389,7 +407,7 @@ function ensureWideParty() {
       ghostDelayUntil: 0,
       round: 0,
     });
-  }
+  });
 }
 
 function categoryKeys(hero, cat) {
@@ -576,10 +594,16 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
 
     const isReady = !unit.cast && unit.atb >= 1 && unit.hp > 0;
     const isActing = battle.activeId === unit.id && unit.hp > 0;
-    put(node.readyTag, unit.hp <= 0 ? 'KO' : isReady ? 'READY' : '');
+    const isParrying = unit.hp > 0 && (unit.parryUntil ?? -10) > battle.now;
+    const sinceWarn = battle.now - (unit.parryWarnAt ?? -10);
+    const isParryWarn = unit.hp > 0 && sinceWarn >= 0 && sinceWarn < (0.20 * GAME_TIME_SCALE);
+    put(node.readyTag, unit.hp <= 0 ? 'KO' : isParrying ? 'PARRY' : isReady ? 'READY' : '');
     node.btn.classList.toggle('ready', isReady);
     node.btn.classList.toggle('active', isActing);
     node.btn.classList.toggle('ko', unit.hp <= 0);
+    node.btn.classList.toggle('parrying', isParrying);
+    node.btn.classList.toggle('parry-warn', isParryWarn);
+    node.btn.classList.toggle('parry-locked', unit.hp > 0 && Boolean(unit.parryLocked));
   }
 
   if (drawerHeroId !== hero?.id) {
@@ -941,8 +965,24 @@ canvas.addEventListener('pointermove', (event) => {
   }
 });
 canvas.addEventListener('pointerleave', () => { lastHoverEnemyId = null; });
+let parryHandledDown = false;
+canvas.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  parryHandledDown = false;
+  if (!battle || battle.mode !== 'battle' || battle.paused) return;
+  if (openDrawerCat === 'items' || openDrawerCat === 'skills') return;
+  const picked = renderer?.pick(event.clientX, event.clientY);
+  if (picked && battle.heroes.some((unit) => unit.id === picked && unit.hp > 0)) {
+    battle.parry(picked);
+    parryHandledDown = true;
+  }
+});
 canvas.addEventListener('pointerup', (event) => {
   if (event.button !== 0) return;
+  if (parryHandledDown) {
+    parryHandledDown = false;
+    return;
+  }
   if (openDrawerCat) {
     openDrawerCat = null;
     updateHud();
@@ -988,6 +1028,13 @@ window.addEventListener('keydown', (event) => {
   } else if (/^[1-5]$/.test(key)) {
     event.preventDefault();
     triggerActionSlot(Number(key) - 1);
+  } else if (key === 'q' || key === 'w' || key === 'e' || key === 'r') {
+    const idx = 'qwer'.indexOf(key);
+    const targetHero = battle.heroes[idx];
+    if (targetHero && battle.mode === 'battle' && !battle.paused) {
+      event.preventDefault();
+      battle.parry(targetHero.id);
+    }
   }
 });
 
@@ -1010,7 +1057,7 @@ async function load() {
     const draft = sandbox ? readStudioDraft(GAME_DRAFT_KEY) : null;
     applyGameData(draft ?? saved?.gameData ?? {});
     battle = new Battle({ emit(event) {
-      if (event.type === 'sound') gameAudio.play(event.name);
+      if (event.type === 'sound') gameAudio.play(event.name, event);
       else renderer?.handle(event, battle.now, battle);
     } });
     const mobEdits = (sandbox ? readStudioDraft(MOB_DRAFT_KEY) : null) ?? saved?.mobManifest ?? null;
@@ -1040,6 +1087,7 @@ async function load() {
     window.__GAME__ = Object.freeze({
       get state() { return battle.snapshot(); },
       startBattle: begin,
+      parry: (id) => battle.parry(id),
       setZone,
       setSpeed,
       toggleAuto,

@@ -80,6 +80,7 @@ export const POPUP_PALETTES = {
   buffTag:  { top: '#fffff4', mid: '#ffea6e', bot: '#d8941e', outline: '#181005' },
   white:    { top: '#ffffff', mid: '#f2f6ff', bot: '#b8c8e2', outline: '#0c1020' },
   gold:     { top: '#fffef2', mid: '#f9d875', bot: '#c98a26', outline: '#160d04' },
+  parry:    { top: '#ffffff', mid: '#ffe878', bot: '#e08e1c', outline: '#180c04' },
   flash:    { top: '#ffffff', mid: '#ffffff', bot: '#f5f9ff', outline: '#100c14' },
 };
 
@@ -238,7 +239,8 @@ export function drawAnimatedPopup(ctx, popup, elapsed, x, y, reduceMotion = fals
   const isResist = upperTag === 'RESIST';
   const isGuardHit = upperTag === 'GUARD' && isNumeric;
   const isBreak = rawText === 'BREAK!';
-  const isBigHit = isWeak || isCrit;
+  const isParry = Boolean(popup.parry) || rawText === 'PARRY!';
+  const isBigHit = isWeak || isCrit || isParry;
   const totalLife = popup.life ?? (isBigHit ? 1.32 : 1.18);
   if (elapsed < 0 || elapsed > totalLife) return false;
 
@@ -247,9 +249,10 @@ export function drawAnimatedPopup(ctx, popup, elapsed, x, y, reduceMotion = fals
   // - Critical / Pierce / Weak Crit hits -> Vivid Purple-Red
   // - Resist & Guarded hits -> Greyed-out Muted Steel
   // - Normal hero hits -> Warm Ivory-Gold; enemy hits -> Crimson-Orange; heals -> Mint Emerald
-  const mainPal = heal
-    ? (rawText === 'GUARD' || rawText === 'AEGIS' ? 'aegisTag'
-      : rawText === 'HASTE' || rawText.startsWith('USES') ? 'buffTag' : 'heal')
+  const mainPal = isParry ? 'parry'
+    : heal
+      ? (rawText === 'GUARD' || rawText === 'AEGIS' ? 'aegisTag'
+        : rawText === 'HASTE' || rawText.startsWith('USES') ? 'buffTag' : 'heal')
     : isBreak ? 'breakTag'
     : isCrit ? 'crit'
     : isWeak ? 'weak'
@@ -257,7 +260,8 @@ export function drawAnimatedPopup(ctx, popup, elapsed, x, y, reduceMotion = fals
     : isHeroTarget ? 'enemy'
     : 'damage';
 
-  const tagPal = isWeak ? 'weakTag'
+  const tagPal = isParry ? 'gold'
+    : isWeak ? 'weakTag'
     : isWeakCrit ? 'weakTag'
     : isCrit ? 'critTag'
     : (isResist || isGuardHit) ? 'guardTag'

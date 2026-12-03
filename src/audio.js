@@ -14,6 +14,8 @@ const CUES = {
   'loot-box': { wave: 'triangle', notes: [[44, 0, .09, .085, 34], [74, .035, .07, .05, 81], [86, .075, .16, .055]] },
   'loot-silver': { wave: 'triangle', notes: [[76, 0, .22, .055], [83, .035, .24, .052], [88, .075, .28, .05], [95, .115, .32, .045]] },
   'loot-gold': { wave: 'triangle', notes: [[40, 0, .16, .11, 28], [67, .04, .18, .06], [72, .09, .18, .06], [76, .14, .22, .062], [79, .19, .26, .065], [84, .25, .42, .07], [91, .32, .48, .052]] },
+  'parry-stance': { wave: 'triangle', notes: [[74, 0, .045, .042, 81]] },
+  'parry-miss': { wave: 'triangle', notes: [[52, 0, .085, .045, 42]] },
 };
 
 const LEAD = [
@@ -88,8 +90,17 @@ export class BattleAudio {
     oscillator.stop(time + length + .012);
   }
 
-  play(name) {
+  play(name, extra = null) {
     if (!this.context || this.muted) return;
+    if (name === 'parry') {
+      const now = this.context.currentTime + .005;
+      const chain = Math.min(8, Math.max(0, (extra?.chain ?? 1) - 1));
+      const shift = chain * 2;
+      this.note('triangle', 62 + shift, now, .07, .09, this.output, 48 + shift);
+      this.note('triangle', 84 + shift, now + .008, .18, .075, this.output, 88 + shift);
+      this.note('sine', 96 + shift, now + .018, .24, .052, this.output, 99 + shift);
+      return;
+    }
     if (name === 'coin') {
       const now = this.context.currentTime + .005;
       if (this.lastCoinAt && now - this.lastCoinAt < .22) this.coinStreak = Math.min(12, (this.coinStreak ?? 0) + 1);

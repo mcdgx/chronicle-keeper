@@ -885,6 +885,7 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 
 .h-port {
+  position: relative;
   width: 20px;
   height: 20px;
   border-radius: 3px;
@@ -895,11 +896,47 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease);
+  transition: border-color 100ms var(--ease), box-shadow 100ms var(--ease);
+}
+.h-parry-key {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  min-width: 8px;
+  height: 8px;
+  padding: 0 1.5px;
+  border-radius: 0 2px 0 0;
+  background: rgba(8, 10, 16, 0.88);
+  border-top: 1px solid rgba(228, 201, 142, 0.48);
+  border-right: 1px solid rgba(228, 201, 142, 0.48);
+  color: #f3dfb0;
+  font: 700 6px/7px var(--mono);
+  text-align: center;
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .h-parry-key { display: none; }
 }
 .hero-strip.ready .h-port {
   border-color: #f6dc93;
   box-shadow: 0 0 0 1px #06070b, 0 0 7px rgba(246, 214, 134, 0.65);
+}
+.hero-strip.parry-warn .h-port {
+  border-color: #ff4550;
+  box-shadow: 0 0 0 1px #280408, 0 0 9px rgba(255, 52, 62, 0.95);
+}
+.hero-strip.parrying .h-port {
+  border-color: #9ce6ff;
+  box-shadow: 0 0 0 1px #061420, 0 0 9px rgba(156, 230, 255, 0.9);
+}
+.hero-strip.parry-locked .h-parry-key {
+  opacity: 0.34;
+  color: #8c93a3;
+  border-color: rgba(140, 147, 163, 0.25);
+}
+.hero-strip.parrying .h-ready-tag {
+  opacity: 1;
+  color: #9ce6ff;
 }
 .wh-port {
   width: 18px;
@@ -1110,6 +1147,12 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .field-atb-fill.cast { background-image: var(--atb-cast); }
 .field-atb-fill.ult { background-image: var(--atb-ult); }
+.field-atb-wrap.parrying {
+  background: linear-gradient(180deg, #b8ecff 0%, #2a5d7c 60%, #7fd8ff 100%);
+}
+.field-atb-wrap.parrying .field-atb-fill {
+  animation-play-state: paused;
+}
 
 /* ==========================================================================
    5. ACTION MENU — Shortened Space, NO Numbers, Pulled Right
@@ -3030,7 +3073,7 @@ async function loadAssets(report = () => {}, mobEdits = null) {
   };
   const [mobManifest, heroRigManifest, ...stageRigs] = await Promise.all([
     embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json'),
-    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=8'),
+    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=9'),
     ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
   ]);
   results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
@@ -3066,7 +3109,7 @@ async function loadAssets(report = () => {}, mobEdits = null) {
       items.filter(({ rigOnly }) => !rigOnly).map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
     ...(heroRigManifest?.parts ?? []).map((part) => [
       results.heroRig.parts, part,
-      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=8'),
+      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=9'),
     ]),
     ...Object.entries(mobManifest).flatMap(([mobId, cfg]) =>
       cfg.layers.map((part) => [results.mobs.parts[mobId], part, () => image(mobPath(mobId, part))])),
@@ -3098,6 +3141,8 @@ const CUES = {
   'loot-box': { wave: 'triangle', notes: [[44, 0, .09, .085, 34], [74, .035, .07, .05, 81], [86, .075, .16, .055]] },
   'loot-silver': { wave: 'triangle', notes: [[76, 0, .22, .055], [83, .035, .24, .052], [88, .075, .28, .05], [95, .115, .32, .045]] },
   'loot-gold': { wave: 'triangle', notes: [[40, 0, .16, .11, 28], [67, .04, .18, .06], [72, .09, .18, .06], [76, .14, .22, .062], [79, .19, .26, .065], [84, .25, .42, .07], [91, .32, .48, .052]] },
+  'parry-stance': { wave: 'triangle', notes: [[74, 0, .045, .042, 81]] },
+  'parry-miss': { wave: 'triangle', notes: [[52, 0, .085, .045, 42]] },
 };
 
 const LEAD = [
@@ -3172,8 +3217,17 @@ class BattleAudio {
     oscillator.stop(time + length + .012);
   }
 
-  play(name) {
+  play(name, extra = null) {
     if (!this.context || this.muted) return;
+    if (name === 'parry') {
+      const now = this.context.currentTime + .005;
+      const chain = Math.min(8, Math.max(0, (extra?.chain ?? 1) - 1));
+      const shift = chain * 2;
+      this.note('triangle', 62 + shift, now, .07, .09, this.output, 48 + shift);
+      this.note('triangle', 84 + shift, now + .008, .18, .075, this.output, 88 + shift);
+      this.note('sine', 96 + shift, now + .018, .24, .052, this.output, 99 + shift);
+      return;
+    }
     if (name === 'coin') {
       const now = this.context.currentTime + .005;
       if (this.lastCoinAt && now - this.lastCoinAt < .22) this.coinStreak = Math.min(12, (this.coinStreak ?? 0) + 1);
@@ -3227,6 +3281,12 @@ const isAreaOrSoulMove = (move) => Boolean(
 const isEnemyAreaMove = (move) => Boolean(
   move && (move.party || move.target === 'allEnemies' || move.target === 'party')
 );
+const PARRY_WARN_LEAD_SEC = 0.5;
+const PARRY_WARN_FLASH_SEC = 0.2;
+const PARRY_WINDOW_SEC = 0.2;
+const PARRY_WARN_LEAD_B = PARRY_WARN_LEAD_SEC * GAME_TIME_SCALE;
+const PARRY_WINDOW_B = PARRY_WINDOW_SEC * GAME_TIME_SCALE;
+const PARRY_ARTS_GAIN = 20; // +1 full Arts bar segment (arts = sb / 20)
 const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
@@ -3266,6 +3326,8 @@ function makeUnit(spec, initialAtb) {
   return {
     ...spec, maxHp: spec.hp, maxMp, mp: maxMp, atb: initialAtb, arts: 0, atbPhase: 'attack',
     cast: null, status: {}, hitAt: -10, actAt: -10, koAt: -10,
+    parryAt: -10, parryUntil: -10, parrySucceededAt: -10, parryWarnAt: -10,
+    parryLocked: false, parryHit: false, parryChain: 0,
   };
 }
 
@@ -3297,6 +3359,13 @@ class Battle {
     for (const hero of this.heroes ?? []) {
       hero.actClip = null;
       hero.actTargetId = null;
+      hero.parryAt = -10;
+      hero.parryUntil = -10;
+      hero.parrySucceededAt = -10;
+      hero.parryWarnAt = -10;
+      hero.parryLocked = false;
+      hero.parryHit = false;
+      hero.parryChain = 0;
     }
     this.banner = { name: 'Citadel of Ash', until: 0 };
     this.stats = { actions: 0, damage: 0, bossIce: 0 };
@@ -3370,6 +3439,13 @@ class Battle {
     for (const hero of this.heroes ?? []) {
       hero.actClip = null;
       hero.actTargetId = null;
+      hero.parryAt = -10;
+      hero.parryUntil = -10;
+      hero.parrySucceededAt = -10;
+      hero.parryWarnAt = -10;
+      hero.parryLocked = false;
+      hero.parryHit = false;
+      hero.parryChain = 0;
     }
     this.enemies = ROUNDS[round - 1].enemies.map((spec, index) => ({
       ...makeUnit(spec, spec.boss ? .28 : .16 + index * .19),
@@ -3486,6 +3562,52 @@ class Battle {
     return false;
   }
 
+  canParry(hero) {
+    return Boolean(
+      hero && this.mode === 'battle' && !this.paused && !this.cutIn &&
+      hero.hp > 0 && !hero.parryLocked && hero.parryUntil <= this.now
+    );
+  }
+
+  parry(heroId) {
+    const hero = this.heroes.find((unit) => unit.id === heroId);
+    if (!this.canParry(hero)) return false;
+    hero.parryAt = this.now;
+    hero.parryUntil = this.now + PARRY_WINDOW_B;
+    hero.parryHit = false;
+    this.emit({ type: 'sound', name: 'parry-stance' });
+    return true;
+  }
+
+  warnParryTargets(targets) {
+    for (const hero of targets) {
+      if (hero && hero.hp > 0) hero.parryWarnAt = this.now;
+    }
+  }
+
+  tryParryHit(enemy, hero) {
+    if (!hero || hero.hp <= 0 || hero.parryUntil < this.now) return false;
+    hero.parryHit = true;
+    hero.parryUntil = -10;
+    hero.parrySucceededAt = this.now;
+    hero.parryLocked = false;
+    hero.parryChain = (hero.parryChain ?? 0) + 1;
+    this.gain(hero, PARRY_ARTS_GAIN);
+    this.emit({
+      type: 'popup',
+      target: hero,
+      value: 'PARRY!',
+      tag: '+1 ARTS',
+      parry: true,
+      life: 0.72,
+    });
+    this.showEffect(enemy, [hero], { effect: 'guard-block' });
+    this.emit({ type: 'sound', name: 'parry', chain: hero.parryChain });
+    this.hitStop = Math.max(this.hitStop, 0.055);
+    this.emit({ type: 'shake', strength: 1.6, dirX: 1, heavy: false, target: hero });
+    return true;
+  }
+
   cycleTarget() {
     if (!this.interactive) return;
     const enemies = live(this.enemies);
@@ -3534,11 +3656,16 @@ class Battle {
     this.stats.actions++;
     this.allyId = null;
     hero.atb = 0;
+    hero.parryLocked = false;
     delete hero.status.guard;
     for (const target of targets) {
       if (item.kind === 'aegis') this.applyStatus(target, 'aegis', item.power);
       if (item.kind === 'heal') this.heal(target, item.power);
-      if (item.kind === 'revive') this.heal(target, Math.max(1, Math.round(target.maxHp * item.power / 100)));
+      if (item.kind === 'revive') {
+        this.heal(target, Math.max(1, Math.round(target.maxHp * item.power / 100)));
+        target.parryLocked = false;
+        target.parryUntil = -10;
+      }
       if (item.kind === 'restore') {
         const mpGain = Math.max(60, Math.round(target.maxMp * 0.5));
         const restoredMp = Math.min(mpGain, target.maxMp - target.mp);
@@ -4020,6 +4147,7 @@ class Battle {
     hero.actClip = move.clip ?? null;
     hero.actTargetId = null;
     hero.jumped = move.jump ?? false;
+    hero.parryLocked = false;
     this.stats.actions++;
     this.setBanner(move.name);
     let resolvedAction = move;
@@ -4217,6 +4345,11 @@ class Battle {
 
     times.forEach((sec, wi) => {
       const isLast = wi === times.length - 1;
+      const warnAt = t0 + Math.max(0, sec - PARRY_WARN_LEAD_SEC) * GAME_TIME_SCALE;
+      this.pendingEvents.push({
+        at: warnAt,
+        run: () => this.warnParryTargets(states.map((st) => st.hero)),
+      });
       const at = t0 + sec * GAME_TIME_SCALE;
       this.pendingEvents.push({
         at,
@@ -4226,6 +4359,7 @@ class Battle {
           for (const st of states) {
             const { hero } = st;
             if (hero.hp <= 0) continue;
+            if (this.tryParryHit(enemy, hero)) continue;
             anyHit = true;
             const guarded = active(hero, 'guard', this.combatTime);
             const critical = this.random() < (isLast ? .12 : .06);
@@ -4344,7 +4478,10 @@ class Battle {
       return;
     }
     let anyCrit = false;
+    let anyLanded = false;
     for (const hero of targets) {
+      if (this.tryParryHit(enemy, hero)) continue;
+      anyLanded = true;
       const guarded = active(hero, 'guard', this.combatTime);
       const critical = this.random() < .08;
       const pierced = guarded && critical;
@@ -4368,15 +4505,17 @@ class Battle {
       if (hero.hp && move.status) this.applyStatus(hero, move.status, move.duration);
       this.gain(hero, group ? 23 : 14);
     }
-    this.hitStop = group ? .1 : anyCrit ? .07 : .035;
-    this.emit({
-      type: 'shake',
-      strength: group || anyCrit ? 3.2 : 1.35,
-      dirX: 1,
-      heavy: group || anyCrit,
-      crit: anyCrit,
-      target: targets[0],
-    });
+    if (anyLanded) {
+      this.hitStop = group ? .1 : anyCrit ? .07 : .035;
+      this.emit({
+        type: 'shake',
+        strength: group || anyCrit ? 3.2 : 1.35,
+        dirX: 1,
+        heavy: group || anyCrit,
+        crit: anyCrit,
+        target: targets[0],
+      });
+    }
     this.updateOutcome();
   }
 
@@ -4434,6 +4573,17 @@ class Battle {
       return;
     }
     if (this.mode !== 'battle') return;
+    for (const hero of this.heroes) {
+      if (hero.parryUntil > 0 && hero.parryUntil < this.now) {
+        if (!hero.parryHit && hero.hp > 0) {
+          hero.parryLocked = true;
+          hero.parryChain = 0;
+          this.emit({ type: 'sound', name: 'parry-miss' });
+        }
+        hero.parryUntil = -10;
+        hero.parryHit = false;
+      }
+    }
     if (this.pendingEvents.length) {
       const due = [];
       const rest = [];
@@ -4479,7 +4629,7 @@ class Battle {
         hero.cast.remaining -= step;
         if (hero.cast.remaining <= 0) this.resolveHero(hero);
         if (this.cutIn || this.spellFreeze || this.mode !== 'battle') return;
-      } else {
+      } else if (hero.parryUntil <= this.now) {
         const haste = active(hero, 'haste', this.combatTime) ? 1.55 : 1;
         hero.atb = Math.min(1, hero.atb + step * this.speed * .19 * hero.rate * haste);
       }
@@ -4492,6 +4642,17 @@ class Battle {
       }
       if (enemy.cast) {
         enemy.cast.remaining -= step;
+        if (!enemy.cast.warned && enemy.cast.remaining <= PARRY_WARN_LEAD_B) {
+          enemy.cast.warned = true;
+          const move = ENEMY_MOVES[enemy.cast.key];
+          const kind = move ? moveKind(move) : 'damage';
+          if (move && !['guard', 'heal', 'buff'].includes(kind) && !move.waveTimes?.length) {
+            const allies = live(this.heroes);
+            const group = move.target === 'allEnemies' || move.party;
+            const target = allies.find((hero) => hero.id === enemy.cast.targetId) ?? allies[0];
+            this.warnParryTargets(group ? allies : target ? [target] : []);
+          }
+        }
         if (enemy.cast.remaining <= 0) this.resolveEnemy(enemy);
         if (this.spellFreeze || this.mode !== 'battle') return;
       } else if (enemy.breatheNext && this.now >= enemy.enrageUntil) {
@@ -5664,6 +5825,7 @@ const POPUP_PALETTES = {
   buffTag:  { top: '#fffff4', mid: '#ffea6e', bot: '#d8941e', outline: '#181005' },
   white:    { top: '#ffffff', mid: '#f2f6ff', bot: '#b8c8e2', outline: '#0c1020' },
   gold:     { top: '#fffef2', mid: '#f9d875', bot: '#c98a26', outline: '#160d04' },
+  parry:    { top: '#ffffff', mid: '#ffe878', bot: '#e08e1c', outline: '#180c04' },
   flash:    { top: '#ffffff', mid: '#ffffff', bot: '#f5f9ff', outline: '#100c14' },
 };
 
@@ -5822,7 +5984,8 @@ function drawAnimatedPopup(ctx, popup, elapsed, x, y, reduceMotion = false) {
   const isResist = upperTag === 'RESIST';
   const isGuardHit = upperTag === 'GUARD' && isNumeric;
   const isBreak = rawText === 'BREAK!';
-  const isBigHit = isWeak || isCrit;
+  const isParry = Boolean(popup.parry) || rawText === 'PARRY!';
+  const isBigHit = isWeak || isCrit || isParry;
   const totalLife = popup.life ?? (isBigHit ? 1.32 : 1.18);
   if (elapsed < 0 || elapsed > totalLife) return false;
 
@@ -5831,9 +5994,10 @@ function drawAnimatedPopup(ctx, popup, elapsed, x, y, reduceMotion = false) {
   // - Critical / Pierce / Weak Crit hits -> Vivid Purple-Red
   // - Resist & Guarded hits -> Greyed-out Muted Steel
   // - Normal hero hits -> Warm Ivory-Gold; enemy hits -> Crimson-Orange; heals -> Mint Emerald
-  const mainPal = heal
-    ? (rawText === 'GUARD' || rawText === 'AEGIS' ? 'aegisTag'
-      : rawText === 'HASTE' || rawText.startsWith('USES') ? 'buffTag' : 'heal')
+  const mainPal = isParry ? 'parry'
+    : heal
+      ? (rawText === 'GUARD' || rawText === 'AEGIS' ? 'aegisTag'
+        : rawText === 'HASTE' || rawText.startsWith('USES') ? 'buffTag' : 'heal')
     : isBreak ? 'breakTag'
     : isCrit ? 'crit'
     : isWeak ? 'weak'
@@ -5841,7 +6005,8 @@ function drawAnimatedPopup(ctx, popup, elapsed, x, y, reduceMotion = false) {
     : isHeroTarget ? 'enemy'
     : 'damage';
 
-  const tagPal = isWeak ? 'weakTag'
+  const tagPal = isParry ? 'gold'
+    : isWeak ? 'weakTag'
     : isWeakCrit ? 'weakTag'
     : isCrit ? 'critTag'
     : (isResist || isGuardHit) ? 'guardTag'
@@ -12214,6 +12379,7 @@ class Renderer {
     const alive = unit.hp > 0;
     if (!alive) return 'ko';
     if (battle.mode === 'victory') return Math.floor(now * 3.4) % 2 === 0 ? 'victory_0' : 'victory_1';
+    if (unit.parryUntil > now || (now - (unit.parrySucceededAt ?? -10) >= 0 && now - (unit.parrySucceededAt ?? -10) < .16)) return 'defend';
     const sinceHit = now - unit.hitAt;
     if (sinceHit >= 0 && sinceHit < .24) return isActive(unit, 'guard', battle) ? 'defend' : 'hurt';
     const sinceAct = now - unit.actAt;
@@ -12280,6 +12446,13 @@ class Renderer {
         ? Math.max(0, (now - battle.victoryAt) * realScale)
         : now * realScale;
       return { name: 'victory', time: vicElapsed, phase: ((unit.x * 0.011) % 1 + 1) % 1 };
+    }
+    const sinceParryWin = now - (unit.parrySucceededAt ?? -10);
+    if (unit.parryUntil > now) {
+      return { name: 'defend', time: Math.max(0, (now - (unit.parryAt ?? now)) * realScale), phase: 0 };
+    }
+    if (sinceParryWin >= 0 && sinceParryWin < 0.16) {
+      return { name: 'defend', time: sinceParryWin * realScale, phase: 0 };
     }
     const sinceHit = now - unit.hitAt;
     const hurtWindowBattle = HERO_CLIP_DURATIONS.hurt * GAME_TIME_SCALE;
@@ -13417,6 +13590,42 @@ class Renderer {
       aCtx.restore();
     }
 
+    // 2.2) Guard Parry visual feedback: 0.20s red incoming-attack flash, active parry stance sheen, golden deflect flash
+    if (hero && alive) {
+      const sinceWarn = now - (unit.parryWarnAt ?? -10);
+      const isParryWarn = sinceWarn >= 0 && sinceWarn < (0.20 * GAME_TIME_SCALE);
+      const isParrying = (unit.parryUntil ?? -10) > now;
+      const sinceParryOk = now - (unit.parrySucceededAt ?? -10);
+      const isParryOkFlash = sinceParryOk >= 0 && sinceParryOk < (0.22 * GAME_TIME_SCALE);
+      if (isParryOkFlash || isParrying || isParryWarn) {
+        const fCtx = finalSprite.getContext('2d');
+        fCtx.save();
+        fCtx.setTransform(1, 0, 0, 1, 0, 0);
+        fCtx.globalCompositeOperation = 'source-atop';
+        if (isParryOkFlash) {
+          const a = 0.72 * (1 - sinceParryOk / (0.22 * GAME_TIME_SCALE));
+          fCtx.fillStyle = `rgba(255, 240, 152, ${a.toFixed(3)})`;
+        } else if (isParrying) {
+          fCtx.fillStyle = 'rgba(182, 232, 255, 0.36)';
+        } else {
+          // Crisp vivid red telegraph flash (0.20s real time)
+          const pulse = 0.58 + 0.24 * Math.sin((sinceWarn / (0.20 * GAME_TIME_SCALE)) * Math.PI);
+          fCtx.fillStyle = `rgba(255, 36, 44, ${pulse.toFixed(3)})`;
+        }
+        fCtx.fillRect(0, 0, finalSprite.width, finalSprite.height);
+        fCtx.restore();
+        if (this.actorGlows) {
+          if (isParryOkFlash) {
+            this.actorGlows.push({ x: drawX, y: drawY - height * 0.52, radius: 28, rgb: [255, 230, 118], alpha: 0.34 });
+          } else if (isParrying) {
+            this.actorGlows.push({ x: drawX, y: drawY - height * 0.50, radius: 22, rgb: [164, 228, 255], alpha: 0.22 });
+          } else if (isParryWarn) {
+            this.actorGlows.push({ x: drawX, y: drawY - height * 0.50, radius: 24, rgb: [255, 48, 56], alpha: 0.30 });
+          }
+        }
+      }
+    }
+
     // 2.5) Optional looping PixelFX mob floor/back aura (e.g., Moss Golem's rune circle during Charge)
     const aura = useMobRig && alive ? mobCfg?.auraFx : null;
     const auraAllowed = aura && (!aura.clips || (mobClip && aura.clips.includes(mobClip.name)));
@@ -13624,6 +13833,7 @@ class Renderer {
           y: sby,
           atbRatio: clamp(unit.cast ? progress : unit.atb, 0, 1),
           phase: unit.atbPhase ?? (unit.cast ? 'cast' : 'attack'),
+          parrying: (unit.parryUntil ?? -10) > now,
         });
       }
     } else if (this.frameCurtainAlpha <= 0.35) {
@@ -14476,6 +14686,7 @@ function syncWideHeroAtbBars() {
     fillMeter(node.fill, bar.atbRatio);
     node.fill.classList.toggle('cast', bar.phase === 'cast');
     node.fill.classList.toggle('ult', bar.phase === 'ult');
+    node.root.classList.toggle('parrying', Boolean(bar.parrying));
   }
   for (const [id, node] of wideHeroAtbNodes) {
     if (!activeIds.has(id)) {
@@ -14569,18 +14780,23 @@ function syncHeroPortrait(node, unit) {
   if (drawHeroPortrait(node.portCanvas, parts, unit)) node.headKey = headKey;
 }
 
+const PARRY_KEYS = ['Q', 'W', 'E', 'R'];
+
 function ensureWideParty() {
   if (!widePartyEl || !battle.heroes.length) return;
   if (widePartyNodes.size === battle.heroes.length && battle.heroes.every((h) => widePartyNodes.has(h.id))) return;
   widePartyEl.replaceChildren();
   widePartyNodes.clear();
-  for (const hero of battle.heroes) {
+  battle.heroes.forEach((hero, heroIndex) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'hero-strip';
+    const keyLabel = PARRY_KEYS[heroIndex] ?? '';
     const segHtml = '<div class="arts-seg"><div class="arts-seg-well"><div class="arts-seg-fill tier1"></div><div class="arts-seg-fill tier2"></div></div></div>';
     btn.innerHTML =
-      '<div class="h-port"><canvas class="wh-port" width="22" height="22" aria-hidden="true"></canvas></div>' +
+      '<div class="h-port"><canvas class="wh-port" width="22" height="22" aria-hidden="true"></canvas>' +
+        (keyLabel ? '<span class="h-parry-key" aria-hidden="true">' + keyLabel + '</span>' : '') +
+      '</div>' +
       '<div class="h-col">' +
         '<div class="h-top-row"><span class="h-name"></span><span class="h-ready-tag"></span></div>' +
         '<div class="h-bar-stack">' +
@@ -14595,7 +14811,19 @@ function ensureWideParty() {
           '<div class="h-arts-row">' + segHtml.repeat(5) + '</div>' +
         '</div>' +
       '</div>';
+    btn.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (openDrawerCat === 'items' || openDrawerCat === 'skills') return;
+      if (battle.parry(hero.id)) {
+        event.preventDefault();
+        btn._parryHandled = true;
+      }
+    });
     btn.addEventListener('click', () => {
+      if (btn._parryHandled) {
+        btn._parryHandled = false;
+        return;
+      }
       if (battle.target(hero.id)) gameAudio.play('select');
     });
     widePartyEl.append(btn);
@@ -14621,7 +14849,7 @@ function ensureWideParty() {
       ghostDelayUntil: 0,
       round: 0,
     });
-  }
+  });
 }
 
 function categoryKeys(hero, cat) {
@@ -14808,10 +15036,16 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
 
     const isReady = !unit.cast && unit.atb >= 1 && unit.hp > 0;
     const isActing = battle.activeId === unit.id && unit.hp > 0;
-    put(node.readyTag, unit.hp <= 0 ? 'KO' : isReady ? 'READY' : '');
+    const isParrying = unit.hp > 0 && (unit.parryUntil ?? -10) > battle.now;
+    const sinceWarn = battle.now - (unit.parryWarnAt ?? -10);
+    const isParryWarn = unit.hp > 0 && sinceWarn >= 0 && sinceWarn < (0.20 * GAME_TIME_SCALE);
+    put(node.readyTag, unit.hp <= 0 ? 'KO' : isParrying ? 'PARRY' : isReady ? 'READY' : '');
     node.btn.classList.toggle('ready', isReady);
     node.btn.classList.toggle('active', isActing);
     node.btn.classList.toggle('ko', unit.hp <= 0);
+    node.btn.classList.toggle('parrying', isParrying);
+    node.btn.classList.toggle('parry-warn', isParryWarn);
+    node.btn.classList.toggle('parry-locked', unit.hp > 0 && Boolean(unit.parryLocked));
   }
 
   if (drawerHeroId !== hero?.id) {
@@ -15173,8 +15407,24 @@ canvas.addEventListener('pointermove', (event) => {
   }
 });
 canvas.addEventListener('pointerleave', () => { lastHoverEnemyId = null; });
+let parryHandledDown = false;
+canvas.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'mouse' && event.button !== 0) return;
+  parryHandledDown = false;
+  if (!battle || battle.mode !== 'battle' || battle.paused) return;
+  if (openDrawerCat === 'items' || openDrawerCat === 'skills') return;
+  const picked = renderer?.pick(event.clientX, event.clientY);
+  if (picked && battle.heroes.some((unit) => unit.id === picked && unit.hp > 0)) {
+    battle.parry(picked);
+    parryHandledDown = true;
+  }
+});
 canvas.addEventListener('pointerup', (event) => {
   if (event.button !== 0) return;
+  if (parryHandledDown) {
+    parryHandledDown = false;
+    return;
+  }
   if (openDrawerCat) {
     openDrawerCat = null;
     updateHud();
@@ -15220,6 +15470,13 @@ window.addEventListener('keydown', (event) => {
   } else if (/^[1-5]$/.test(key)) {
     event.preventDefault();
     triggerActionSlot(Number(key) - 1);
+  } else if (key === 'q' || key === 'w' || key === 'e' || key === 'r') {
+    const idx = 'qwer'.indexOf(key);
+    const targetHero = battle.heroes[idx];
+    if (targetHero && battle.mode === 'battle' && !battle.paused) {
+      event.preventDefault();
+      battle.parry(targetHero.id);
+    }
   }
 });
 
@@ -15242,7 +15499,7 @@ async function load() {
     const draft = sandbox ? readStudioDraft(GAME_DRAFT_KEY) : null;
     applyGameData(draft ?? saved?.gameData ?? {});
     battle = new Battle({ emit(event) {
-      if (event.type === 'sound') gameAudio.play(event.name);
+      if (event.type === 'sound') gameAudio.play(event.name, event);
       else renderer?.handle(event, battle.now, battle);
     } });
     const mobEdits = (sandbox ? readStudioDraft(MOB_DRAFT_KEY) : null) ?? saved?.mobManifest ?? null;
@@ -15272,6 +15529,7 @@ async function load() {
     window.__GAME__ = Object.freeze({
       get state() { return battle.snapshot(); },
       startBattle: begin,
+      parry: (id) => battle.parry(id),
       setZone,
       setSpeed,
       toggleAuto,
