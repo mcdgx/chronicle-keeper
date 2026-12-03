@@ -104,7 +104,7 @@ const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
 const css = readFileSync(join(root, 'styles.css'), 'utf8');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 
-const modules = ['data', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'renderer', 'main'];
+const modules = ['data', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'renderer', 'main'];
 const exportsByModule = {
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
   audio: 'BattleAudio',
@@ -113,6 +113,7 @@ const exportsByModule = {
   pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',
   'mob-pixelfx': 'renderMobPixelFx',
   'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',
+  'loot-pixelfx': 'createLootSystem',
   renderer: 'Renderer, getEffectAcceleration, getEffectBloom',
 };
 

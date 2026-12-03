@@ -991,4 +991,61 @@ export class Hd2dStage {
     fctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
     fctx.restore();
   }
+
+  paintLootBloom(lights, cam = null) {
+    if (!this.fctx || !lights?.length) return;
+    const fctx = this.fctx;
+    const sx = this.fgCanvas.width / 480;
+    const sy = this.fgCanvas.height / 270;
+    fctx.save();
+    this.applyCamTransform(fctx, this.fgCanvas.width, this.fgCanvas.height, cam);
+    fctx.globalCompositeOperation = 'lighter';
+    for (const l of lights) {
+      const intensity = Math.max(0, Math.min(1.5, l.intensity ?? 0));
+      if (intensity <= 0.01) continue;
+      const gx = l.x * sx;
+      const gy = l.y * sy;
+      const [r, g, b] = l.rgb ?? [1, 0.85, 0.35];
+      const rgbStr = `${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}`;
+
+      const rad = (l.radius ?? 20) * sx;
+      if (rad > 1) {
+        const a = Math.min(0.32, 0.24 * intensity);
+        const grad = fctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+        grad.addColorStop(0, `rgba(255, 255, 255, ${(a * 0.95).toFixed(3)})`);
+        grad.addColorStop(0.36, `rgba(${rgbStr}, ${a.toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${rgbStr}, 0)`);
+        fctx.fillStyle = grad;
+        fctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+      }
+
+      if (l.pillarHeight > 1 && l.pillarWidth > 0.5) {
+        const pw = l.pillarWidth * sx;
+        const ph = l.pillarHeight * sy;
+        const pa = Math.min(0.34, 0.26 * intensity);
+        const pGrad = fctx.createLinearGradient(gx, gy, gx, gy - ph);
+        pGrad.addColorStop(0, `rgba(255, 255, 255, ${(pa * 0.9).toFixed(3)})`);
+        pGrad.addColorStop(0.22, `rgba(${rgbStr}, ${pa.toFixed(3)})`);
+        pGrad.addColorStop(1, `rgba(${rgbStr}, 0)`);
+        fctx.fillStyle = pGrad;
+        fctx.fillRect(gx - pw * 0.5, gy - ph, pw, ph);
+      }
+
+      if (l.flare > 0.05) {
+        fctx.save();
+        const rx = (28 + 34 * l.flare) * sx;
+        const fa = Math.min(0.24, 0.16 * intensity * l.flare);
+        fctx.translate(gx, gy);
+        fctx.scale(2.2, 0.2);
+        const lg = fctx.createRadialGradient(0, 0, 1, 0, 0, rx * 0.5);
+        lg.addColorStop(0, `rgba(255, 255, 255, ${(fa * 1.3).toFixed(3)})`);
+        lg.addColorStop(0.34, `rgba(${rgbStr}, ${fa.toFixed(3)})`);
+        lg.addColorStop(1, `rgba(${rgbStr}, 0)`);
+        fctx.fillStyle = lg;
+        fctx.fillRect(-rx * 0.55, -rx * 0.55, rx * 1.1, rx * 1.1);
+        fctx.restore();
+      }
+    }
+    fctx.restore();
+  }
 }

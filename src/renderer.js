@@ -3,6 +3,7 @@ import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=8';
+import { createLootSystem } from './loot-pixelfx.js';
 
 const AOE_MOOD = {
   'eclipse-cataclysm': { tint: [0.46, 0.14, 0.44], dimBoost: 0.42, side: 'enemy' },
@@ -473,6 +474,12 @@ export class Renderer {
     this.hd2d = this.hd2dEnabled ? new Hd2dStage(bgCanvas, fgCanvas, assets.stages, frameCanvas, assets.stageFx) : null;
     this.hd2d?.setLayout();
     this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    this.lootCallbacks = {
+      onSound: options.onSound ?? null,
+      onGoldCollect: options.onGoldCollect ?? null,
+    };
+    this.lootSystem = createLootSystem({ floorY: 218, targetX: 158, targetY: 10 });
+    this._lastLootMs = null;
     this.reset();
   }
 
@@ -545,6 +552,84 @@ export class Renderer {
     this.targetAnim = { id: null, x: 0, y: 0, topY: 0, ringRx: 18, lastMs: null, switchAt: -10 };
     this.bgDim = 0;
     this._lastDimNow = null;
+  }
+
+  setLootCallbacks({ onSound, onGoldCollect } = {}) {
+    if (onSound !== undefined) this.lootCallbacks.onSound = onSound;
+    if (onGoldCollect !== undefined) this.lootCallbacks.onGoldCollect = onGoldCollect;
+  }
+
+  setLootTarget(x, y) {
+    this.lootSystem?.setDefaults({ targetX: x, targetY: y });
+  }
+
+  clearLoot() {
+    this.lootSystem?.clear();
+    this._lastLootMs = null;
+  }
+
+  addLoot(event, battle = null) {
+    if (!this.lootSystem || !event) return;
+    const hd = battle ? this.usesHd2d(battle) : this.hd2dEnabled;
+    let [ex, ey] = event.enemy ? this.unitPos(event.enemy, battle) : [event.x ?? 120, event.y ?? 200];
+    if (!Number.isFinite(ex)) ex = event.x ?? 120;
+    if (!Number.isFinite(ey)) ey = event.y ?? 200;
+    const shift = hd && this.hd2d ? this.hd2d.spriteShift(ey) : 0;
+    const sx = ex + shift;
+    const floorY = clamp(ey + 2, 175, 240);
+
+    const onSound = (kind, arg) => {
+      if (kind === 'coin_collect') this.lootCallbacks.onSound?.('coin');
+      else if (kind === 'open' && arg) this.lootCallbacks.onSound?.(`loot-${arg}`);
+    };
+    const onShake = (strength, dur = 0.18) => {
+      if (!battle) return;
+      this.triggerCameraImpact({
+        strength: clamp((strength ?? 2) * 0.35, 0.5, 2.2),
+        dirX: 0,
+        dirY: 1,
+        heavy: (strength ?? 0) >= 3,
+      }, battle);
+    };
+    const onGoldCollect = (val) => {
+      this.lootCallbacks.onGoldCollect?.(val);
+    };
+
+    const totalGold = Math.max(0, Math.round(event.gold || 0));
+    const list = Array.isArray(event.containers) ? event.containers : [];
+    const directGold = list.length ? Math.round(totalGold * 0.4) : totalGold;
+    const chestPool = Math.max(0, totalGold - directGold);
+
+    if (directGold > 0) {
+      this.lootSystem.spawnGold(sx, ey - 14, directGold, {
+        floorY,
+        onSound,
+        onGoldCollect,
+      });
+    }
+
+    if (list.length) {
+      let rem = chestPool;
+      const batch = list.map((c, idx) => {
+        const share = idx === list.length - 1
+          ? rem
+          : Math.floor(chestPool / list.length);
+        rem -= share;
+        return {
+          tier: c.tier,
+          label: c.label,
+          items: c.itemIcon ? [{ kind: c.itemIcon, label: c.label }] : [],
+          gold: share,
+        };
+      });
+      this.lootSystem.spawnBatch(sx, ey - 10, batch, {
+        floorY,
+        delay: 0.06,
+        onSound,
+        onShake,
+        onGoldCollect,
+      });
+    }
   }
 
   updateTargetAnim(battle, hd) {
@@ -823,7 +908,14 @@ export class Renderer {
   }
 
   handle(event, now, battle = null) {
-    if (event.type === 'round') this.reset();
+    if (event.type === 'round') {
+      this.reset();
+      this.lootSystem?.fastCollect();
+    }
+    if (event.type === 'loot') {
+      this.addLoot(event, battle);
+      return;
+    }
     if (event.type === 'popup') {
       const start = now + (event.delay ?? 0);
       if (event.total) {
@@ -2960,6 +3052,14 @@ export class Renderer {
     for (const actor of actors) this.actor(actor, battle);
     this.paintProjectiles(battle.now, battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
+    if (this.lootSystem) {
+      const nowMs = performance.now() * 0.001;
+      const lootDt = this._lastLootMs === null ? 0.008 : clamp(nowMs - this._lastLootMs, 0.001, 0.05);
+      this._lastLootMs = nowMs;
+      if (!battle.paused) this.lootSystem.update(lootDt);
+      const lootCtx = this.vfxFrontCtx ?? ctx;
+      this.lootSystem.render(lootCtx);
+    }
     this.paintTargetChevron(battle);
     if (this.vfxBackCtx) this.vfxBackCtx.restore();
     if (this.heroCtx) this.heroCtx.restore();
@@ -2967,6 +3067,7 @@ export class Renderer {
     if (hd && this.hd2d) {
       this.hd2d.paintActorGlows(this.actorGlows, cam);
       this.hd2d.paintEffectBloom([...backFx, ...frontFx], cam, this.reduceMotion.matches);
+      if (this.lootSystem) this.hd2d.paintLootBloom(this.lootSystem.getBloomLights(), cam);
       if (this.cam.impactFlash) {
         const fl = this.cam.impactFlash;
         const age = performance.now() * 0.001 - fl.since;

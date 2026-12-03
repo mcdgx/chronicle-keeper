@@ -46,6 +46,11 @@ const wideEnemyBarNodes = new Map();
 const wideHeroAtbWrap = byId('w-hero-atb');
 const wideHeroAtbNodes = new Map();
 const wideTopPill = byId('w-top-pill');
+const wideLootPill = byId('w-loot-pill');
+const wideGoldTxt = byId('w-gold');
+const wideLootDropsTxt = byId('w-loot-drops');
+let displayedGold = 0;
+let lootPopTimeout = 0;
 const wideBossHud = byId('w-boss-hud');
 const wideBossName = byId('w-boss-name');
 const wideBossHpTxt = byId('w-boss-hp-txt');
@@ -476,6 +481,26 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   const boss = battle.enemies.find((enemy) => enemy.boss);
   const isBossRound = Boolean(boss);
   wideTopPill?.classList.toggle('boss-pos', isBossRound);
+  wideLootPill?.classList.toggle('boss-pos', isBossRound);
+  if (wideGoldTxt) put(wideGoldTxt, displayedGold.toLocaleString('en-US') + ' G');
+  if (wideLootDropsTxt) {
+    const d = battle.lootDrops ?? {};
+    const totalDrops = (d.bag ?? 0) + (d.box ?? 0) + (d.silver ?? 0) + (d.gold ?? 0);
+    put(wideLootDropsTxt, String(totalDrops));
+  }
+  if (renderer) {
+    if (wideLootPill && canvas) {
+      const cr = canvas.getBoundingClientRect();
+      const pr = wideLootPill.getBoundingClientRect();
+      if (cr.width > 0 && pr.width > 0) {
+        const tx = ((pr.left + 12 - cr.left) / cr.width) * 480;
+        const ty = ((pr.top + pr.height * 0.5 - cr.top) / cr.height) * 270;
+        renderer.setLootTarget(tx, ty);
+      } else {
+        renderer.setLootTarget(isBossRound ? 14 : 158, isBossRound ? 34 : 11);
+      }
+    }
+  }
   put(byId('w-round'), 'Round ' + battle.round + ' / ' + ROUNDS.length);
   put(byId('w-loc'), isBossRound ? (ZONES[activeZoneId]?.bossName ?? name) : (ZONES[activeZoneId]?.title ?? name));
 
@@ -603,7 +628,14 @@ function showResult(won) {
     const total = ratings.reduce((sum, rating) => sum + rating.medals, 0);
     put(byId('result-stamp'), (total === 9 ? 'MASTERED!' : 'CHAMPION') + '  \u00b7  ' + total + '/9 MEDALS');
     put(byId('result-title'), zone.victoryTitle);
-    put(byId('result-summary'), zone.victorySummary + ' Loot recovered: ' + battle.loot + ' orbs.');
+    const drops = battle.lootDrops ?? {};
+    const chests = (drops.box ?? 0) + (drops.silver ?? 0) + (drops.gold ?? 0);
+    const bags = drops.bag ?? 0;
+    const lootParts = [`+${(battle.gold ?? 0).toLocaleString('en-US')} G`];
+    if (chests > 0) lootParts.push(`${chests} chest${chests === 1 ? '' : 's'}`);
+    if (bags > 0) lootParts.push(`${bags} pouch${bags === 1 ? '' : 'es'}`);
+    lootParts.push(`${battle.loot} orbs`);
+    put(byId('result-summary'), `${zone.victorySummary} Recovered ${lootParts.join(' \u00b7 ')}.`);
     for (const rating of ratings) {
       const row = document.createElement('li');
       const label = document.createElement('span');
@@ -680,6 +712,8 @@ function setZone(zoneId) {
 
 function returnToTitle() {
   setPaused(false);
+  displayedGold = 0;
+  renderer?.clearLoot();
   battle.reset();
   updateZoneUI();
   updateScreen();
@@ -713,6 +747,8 @@ function begin() {
   if (!renderer) return false;
   gameAudio.unlock();
   gameAudio.play('select');
+  displayedGold = 0;
+  renderer.clearLoot();
   battle.startBattle();
   setPaused(false);
   updateScreen();
@@ -982,6 +1018,18 @@ async function load() {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
     }, mobEdits);
     renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
+    renderer.setLootCallbacks({
+      onSound: (name) => gameAudio.play(name),
+      onGoldCollect: (val) => {
+        displayedGold += val;
+        if (wideGoldTxt) put(wideGoldTxt, displayedGold.toLocaleString('en-US') + ' G');
+        if (wideLootPill) {
+          wideLootPill.classList.add('pop');
+          clearTimeout(lootPopTimeout);
+          lootPopTimeout = setTimeout(() => wideLootPill.classList.remove('pop'), 110);
+        }
+      },
+    });
     battle.effectDuration = (action) => renderer?.effectDuration(action) ?? 0;
     updateZoneUI();
     applyLayout();
@@ -1013,7 +1061,11 @@ async function load() {
       },
       triggerRound(round, { restart = false } = {}) {
         if (!Number.isInteger(round) || !ROUNDS[round - 1]) return false;
-        if (restart) battle.reset();
+        if (restart) {
+          displayedGold = 0;
+          renderer?.clearLoot();
+          battle.reset();
+        }
         if (navigator.userActivation?.isActive) gameAudio.unlock();
         const entered = battle.triggerRound(round);
         if (entered) {

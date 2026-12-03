@@ -444,6 +444,58 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   pointer-events: none;
 }
 
+/* Gold & Loot Pill (Top-left beside Top Utility Pill, below Boss Bar in Boss mode) */
+.loot-pill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-176px);
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: var(--obs);
+  border: 1px solid rgba(228, 201, 142, 0.24);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 244, 214, 0.14);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: 600 9.5px/1 var(--mono, var(--sans));
+  font-variant-numeric: tabular-nums;
+  color: #ffe675;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 7;
+  transition: transform 240ms var(--ease), border-color 140ms var(--ease);
+}
+.loot-pill.boss-pos {
+  top: 58px;
+  transform: translateX(-470px);
+}
+.loot-pill.pop {
+  border-color: rgba(255, 230, 117, 0.78);
+}
+.loot-pill.pop .loot-coin {
+  transform: scale(1.28);
+}
+.loot-coin {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff7c2 0%, #f7be38 55%, #a85a0c 100%);
+  border: 1px solid #080616;
+  box-shadow: 0 0 4px rgba(255, 212, 71, 0.55);
+  flex-shrink: 0;
+  transition: transform 110ms var(--ease);
+}
+.loot-gold {
+  color: #ffe675;
+  letter-spacing: 0.02em;
+}
+.loot-count {
+  color: var(--stone);
+  font-weight: 500;
+}
+
 .wide-alert {
   position: absolute;
   top: 37px;

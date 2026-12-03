@@ -10,6 +10,10 @@ const CUES = {
   warning: { wave: 'sawtooth', notes: [[43, 0, .22, .052], [49, .2, .19, .052], [43, .41, .29, .055]] },
   victory: { wave: 'square', notes: [[60, 0, .16, .05], [64, .16, .17, .05], [67, .33, .18, .05], [72, .49, .55, .05], [76, .66, .41, .037], [79, .79, .46, .03]] },
   defeat: { wave: 'triangle', notes: [[65, 0, .25, .07], [64, .23, .26, .065], [60, .47, .3, .064], [53, .73, .67, .065]] },
+  'loot-bag': { wave: 'triangle', notes: [[54, 0, .06, .065, 62], [79, .028, .12, .052], [86, .065, .15, .042]] },
+  'loot-box': { wave: 'triangle', notes: [[44, 0, .09, .085, 34], [74, .035, .07, .05, 81], [86, .075, .16, .055]] },
+  'loot-silver': { wave: 'triangle', notes: [[76, 0, .22, .055], [83, .035, .24, .052], [88, .075, .28, .05], [95, .115, .32, .045]] },
+  'loot-gold': { wave: 'triangle', notes: [[40, 0, .16, .11, 28], [67, .04, .18, .06], [72, .09, .18, .06], [76, .14, .22, .062], [79, .19, .26, .065], [84, .25, .42, .07], [91, .32, .48, .052]] },
 };
 
 const LEAD = [
@@ -85,7 +89,18 @@ export class BattleAudio {
   }
 
   play(name) {
-    if (!this.context || this.muted || !CUES[name]) return;
+    if (!this.context || this.muted) return;
+    if (name === 'coin') {
+      const now = this.context.currentTime + .005;
+      if (this.lastCoinAt && now - this.lastCoinAt < .22) this.coinStreak = Math.min(12, (this.coinStreak ?? 0) + 1);
+      else this.coinStreak = 0;
+      this.lastCoinAt = now;
+      const shift = this.coinStreak;
+      this.note('triangle', 86 + shift, now, .065, .045, this.output, 93 + shift);
+      this.note('sine', 98 + shift, now + .018, .085, .032, this.output);
+      return;
+    }
+    if (!CUES[name]) return;
     const { wave, notes } = CUES[name];
     const now = this.context.currentTime + .01;
     for (const [note, delay, length, volume, end] of notes) {

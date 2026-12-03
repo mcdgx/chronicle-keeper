@@ -87,6 +87,8 @@ export class Battle {
     this.banner = { name: 'Citadel of Ash', until: 0 };
     this.stats = { actions: 0, damage: 0, bossIce: 0 };
     this.loot = 0;
+    this.gold = 0;
+    this.lootDrops = { bag: 0, box: 0, silver: 0, gold: 0, items: [] };
     this.activeId = null;
     this.items = Object.fromEntries(Object.values(ITEMS).map(({ id, qty }) => [id, qty]));
     this.targetId = null;
@@ -490,8 +492,61 @@ export class Battle {
     if (target.commands) this.cancelCast(target);
     else {
       target.cast = null;
-      this.loot += target.loot;
+      this.awardEnemyLoot(target);
     }
+  }
+
+  awardEnemyLoot(enemy) {
+    if (!enemy || enemy.lootAwarded) return;
+    enemy.lootAwarded = true;
+    const lootTier = enemy.loot ?? 1;
+    this.loot += lootTier;
+
+    let gold = 0;
+    let tiers = [];
+    if (enemy.boss) {
+      gold = 260 + Math.floor(this.random() * 161);
+      tiers = ['gold', 'silver', 'box'];
+    } else if (lootTier >= 3) {
+      gold = 95 + Math.floor(this.random() * 61);
+      tiers = ['silver', 'box'];
+      const roll = this.random();
+      if (roll < 0.1) tiers[1] = 'gold';
+      else if (roll < 0.2) tiers.push('bag');
+    } else if (lootTier === 2) {
+      gold = 48 + Math.floor(this.random() * 38);
+      tiers = ['box', 'bag'];
+      if (this.random() < 0.22) tiers[0] = 'silver';
+    } else {
+      gold = 22 + Math.floor(this.random() * 24);
+      const roll = this.random();
+      if (roll < 0.15) tiers = ['bag', 'bag'];
+      else if (roll < 0.3) tiers = ['box'];
+      else tiers = ['bag'];
+    }
+
+    const pickIcon = (pool) => pool[Math.floor(this.random() * pool.length)];
+    const containers = tiers.map((tier) => {
+      if (tier === 'gold') return { tier, label: 'ROYAL', itemIcon: 'relic' };
+      if (tier === 'silver') return { tier, label: 'SILVER', itemIcon: pickIcon(['scroll', 'mana', 'relic']) };
+      if (tier === 'box') return { tier, label: 'CHEST', itemIcon: pickIcon(['potion', 'mana', 'scroll']) };
+      return { tier: 'bag', label: 'POUCH', itemIcon: pickIcon(['potion', 'mana']) };
+    });
+
+    this.gold += gold;
+    for (const c of containers) {
+      this.lootDrops[c.tier] = (this.lootDrops[c.tier] ?? 0) + 1;
+      this.lootDrops.items.push(c.itemIcon);
+    }
+
+    this.emit({
+      type: 'loot',
+      enemy,
+      x: enemy.wideX ?? enemy.x ?? 120,
+      y: enemy.wideY ?? enemy.y ?? 200,
+      gold,
+      containers,
+    });
   }
 
   pickRandomHitFx(pool, lastPicked) {
@@ -681,7 +736,7 @@ export class Battle {
               enemy.koAt = this.now;
               enemy.atb = 0;
               enemy.cast = null;
-              this.loot += enemy.loot;
+              this.awardEnemyLoot(enemy);
               if (st.hits >= (area ? 2 : 1) && !st.finalized) {
                 st.finalized = true;
                 this.emit({ type: 'popup', target: enemy, value: st.total, total: true, delay: area ? .16 : 0 });
@@ -1249,7 +1304,8 @@ export class Battle {
       auto: this.auto, heroes: this.heroes, enemies: this.enemies, activeId: this.activeId,
       targetId: this.targetId, allyId: this.allyId, banner: this.banner, cutIn: this.cutIn,
       spellFreeze: this.spellFreeze,
-      stats: this.stats, loot: this.loot, items: this.items, medals: rateMedals(this.stats),
+      stats: this.stats, loot: this.loot, gold: this.gold, lootDrops: this.lootDrops,
+      items: this.items, medals: rateMedals(this.stats),
     });
   }
 }

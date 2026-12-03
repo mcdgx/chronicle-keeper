@@ -1,0 +1,1175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Chronicle Keeper — Loot Drop FX Preview</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+    color: var(--foreground, #eceae4);
+  }
+  .wrap {
+    width: 100%;
+    max-width: 728px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .stage-box {
+    background: var(--card, #11131b);
+    border: 1px solid var(--border, #2d3142);
+    border-radius: var(--radius, 10px);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .viewport {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: #080910;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid rgba(212, 168, 87, 0.22);
+  }
+  .viewport canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+  .viewport canvas.pixel-layer {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .viewport canvas.bloom-layer {
+    image-rendering: auto;
+    mix-blend-mode: screen;
+    pointer-events: none;
+  }
+  .hud-counter {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    background: rgba(11, 13, 20, 0.88);
+    border: 1px solid rgba(212, 168, 87, 0.45);
+    border-radius: 6px;
+    pointer-events: none;
+    transition: transform 80ms ease-out;
+  }
+  .hud-counter.pulse {
+    transform: scale(1.06);
+    border-color: rgba(255, 224, 102, 0.85);
+  }
+  .hud-coin-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff7c2, #f7be38 60%, #a85a0c);
+    border: 1px solid #080616;
+    box-shadow: 0 0 6px rgba(255, 212, 71, 0.65);
+  }
+  .hud-val {
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffe680;
+    letter-spacing: 0.03em;
+  }
+  .hud-loot {
+    font-size: 11px;
+    color: #9ec5ff;
+    border-left: 1px solid rgba(255, 255, 255, 0.14);
+    padding-left: 8px;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    border: 1px solid var(--border, #34394d);
+    background: var(--secondary, #1a1e2b);
+    color: var(--foreground, #eceae4);
+    border-radius: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 120ms, border-color 120ms;
+  }
+  .btn:hover {
+    background: #252b3d;
+    border-color: rgba(212, 168, 87, 0.5);
+  }
+  .btn.primary {
+    background: linear-gradient(180deg, #c98620, #995d10);
+    color: #fff9e6;
+    border-color: #f0be59;
+  }
+  .btn.primary:hover {
+    background: linear-gradient(180deg, #de982b, #ad6a14);
+  }
+  .btn.toggle-on {
+    background: rgba(56, 163, 255, 0.18);
+    border-color: rgba(102, 210, 255, 0.55);
+    color: #b8eeff;
+  }
+  .spacer { flex: 1; }
+  .inspect-box {
+    background: var(--card, #11131b);
+    border: 1px solid var(--border, #2d3142);
+    border-radius: var(--radius, 10px);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .inspect-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted-foreground, #9aa3b8);
+  }
+  .inspect-strip {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .inspect-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    background: rgba(8, 10, 16, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+  }
+  .inspect-item canvas {
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+  .inspect-lbl {
+    font-size: 10px;
+    color: var(--muted-foreground, #9aa3b8);
+    font-family: var(--font-mono, ui-monospace, monospace);
+  }
+  @media (max-width: 480px) {
+    .stage-box, .inspect-box { padding: 8px; }
+    .btn { padding: 4px 8px; font-size: 11px; }
+    .hud-counter { top: 6px; left: 6px; padding: 3px 7px; }
+    .hud-val { font-size: 11px; }
+    .hud-loot { font-size: 10px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage-box">
+    <div class="viewport" id="viewport">
+      <canvas class="pixel-layer" id="bgCanvas" width="480" height="270"></canvas>
+      <canvas class="pixel-layer" id="fxCanvas" width="480" height="270"></canvas>
+      <canvas class="bloom-layer" id="bloomCanvas" width="960" height="540"></canvas>
+      <div class="hud-counter" id="hudCounter">
+        <div class="hud-coin-dot"></div>
+        <span class="hud-val" id="goldVal">0 G</span>
+        <span class="hud-loot" id="lootCount">0 Drops</span>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn" id="btnGold">Gold Shower</button>
+      <button class="btn" id="btnBag">Loot Bag</button>
+      <button class="btn" id="btnBox">Wooden Box</button>
+      <button class="btn" id="btnSilver">Silver Chest</button>
+      <button class="btn" id="btnGoldChest">Gold Chest</button>
+      <button class="btn primary" id="btnBoss">Boss Batch Drop</button>
+      <span class="spacer"></span>
+      <button class="btn" id="btnSound">Sound: Off</button>
+      <button class="btn toggle-on" id="btnAuto">Auto-Showcase: On</button>
+    </div>
+  </div>
+
+  <div class="inspect-box">
+    <div class="inspect-head">
+      <span>4× Pixel Craft Inspection Strip</span>
+      <span>10×10 Coin · 18×18 Bag · 20×22 Box · 22×24 Silver · 26×26 Gold</span>
+    </div>
+    <div class="inspect-strip" id="inspectStrip"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // =========================================================================
+  // Embedded Chronicle Keeper Loot PixelFX (matches src/loot-pixelfx.js)
+  // =========================================================================
+  const INK = '#080616';
+
+  const PALETTES = {
+    coin: {
+      '.': null, 'K': INK,
+      '1': '#6e3508', '2': '#a85a0c', '3': '#d98a18',
+      '4': '#f7be38', '5': '#ffe675', '6': '#fff7c2', 'W': '#ffffff',
+    },
+    bag: {
+      '.': null, 'K': INK,
+      '1': '#33190e', '2': '#592e1a', '3': '#7d4426', '4': '#a35f36', '5': '#c9824f',
+      'S': '#422012', 'B': '#b87b22', 'G': '#f0bd48', 'H': '#fff2a6',
+      'A': '#ff9d2e', 'Y': '#ffd966', 'W': '#fff7cc',
+    },
+    box: {
+      '.': null, 'K': INK,
+      '1': '#29170e', '2': '#4a2a18', '3': '#6b3f24', '4': '#8f5732', '5': '#b07244',
+      'I': '#3c4657', 'M': '#627085', 'R': '#97a6bd',
+      'B': '#a86c16', 'G': '#f2be49',
+      'E': '#33cc80', 'L': '#8cffb8', 'Y': '#ffe680', 'W': '#ffffff',
+    },
+    silver: {
+      '.': null, 'K': INK,
+      '1': '#2b3447', '2': '#47556e', '3': '#6b7e9c', '4': '#98adc9', '5': '#cad9ed', '6': '#edf5ff',
+      'B': '#16528a', 'C': '#33a6ff', 'A': '#8cd9ff', 'F': '#4dc4ff', 'W': '#ffffff',
+    },
+    gold: {
+      '.': null, 'K': INK,
+      '1': '#421310', '2': '#6b201b', '3': '#8f3126',
+      'D': '#783f07', 'O': '#b56812', 'G': '#e69f22', 'Y': '#ffd447', 'H': '#fff199',
+      'R': '#b81438', 'P': '#ff335c', 'Q': '#ff99ad', 'C': '#ffe680', 'W': '#ffffff',
+    },
+    icons: {
+      '.': null, 'K': INK,
+      'r': '#99182e', 'R': '#e62e4d', 'p': '#ff8599',
+      'b': '#1c5ea8', 'B': '#38a3ff', 'c': '#9ee6ff',
+      's': '#8c6239', 'S': '#cfa670', 'P': '#f5deb3',
+      'd': '#a86513', 'G': '#f7c548', 'Y': '#fff2a6',
+      'v': '#6936a8', 'V': '#a866ff', 'W': '#ffffff',
+    },
+  };
+
+  const COIN_FRAMES_RAW = [
+    ['..KKKKKK..','.K565443K.','K5W433432K','K64356332K','K54365322K','K43355321K','K43344321K','K32222211K','.K322111K.','..KKKKKK..'],
+    ['...KKKK...','..K5643K..','.K5W4332K.','.K545632K.','.K446522K.','.K435421K.','.K334321K.','.K322211K.','..K2211K..','...KKKK...'],
+    ['....KK....','...KW5K...','...K64K...','...K63K...','...K53K...','...K52K...','...K42K...','...K31K...','...K21K...','....KK....'],
+    ['...KKKK...','..K4542K..','.K453321K.','.K434521K.','.K335421K.','.K324311K.','.K323311K.','.K222111K.','..K2111K..','...KKKK...'],
+    ['..KKKKKK..','.K456W43K.','K45W64332K','K34654322K','K34543321K','K33433221K','K23332211K','K22222111K','.K221111K.','..KKKKKK..'],
+    ['...KKKK...','..K5653K..','.K5W5432K.','.K544532K.','.K435422K.','.K434421K.','.K323321K.','.K322211K.','..K2211K..','...KKKK...'],
+  ];
+
+  const BAG_CLOSED_RAW = [
+    '......KKKKKK......','.....K454321K.....','.....K343221K.....','......K3221K......',
+    '.....KKGHGGKK.....','....K21BBGB12K....','...K45322G2321K...','..K543321112321K..',
+    '.K4533S32212S321K.','.K43322S221S2221K.','K4333222S2S222111K','K3332222222222111K',
+    'K3322222222221111K','K2222222222211111K','.K22222222111111K.','.K12222111111111K.',
+    '..KK1111111111KK..','....KKKKKKKKKK....',
+  ];
+
+  const BAG_OPEN_RAW = [
+    '......KKKKKK......','....KK345432KK....','...K45AAYYWW43K...','..K43AYWWYYAA21K..',
+    '..K32AAYYYYAA21K..','..K211AAYYAA111K..','..KGHGB1111BGHG...','..K543322222321K..',
+    '.K4533S32212S321K.','.K43322S221S2221K.','K4333222S2S222111K','K3332222222222111K',
+    'K3322222222221111K','K2222222222211111K','.K22222222111111K.','.K12222111111111K.',
+    '..KK1111111111KK..','....KKKKKKKKKK....',
+  ];
+
+  const BOX_CLOSED_RAW = [
+    '..KKKKKKKKKKKKKKKK..','.KRMM4433333333MMRK.','KRM34443333333223MRK','KI2333222222222222IK',
+    'KI1111111111111111IK','KMM344433GG333223MMK','KRI333322GG222222IRK','KI211111BGG1111112IK',
+    'KI234433BKKB332222IK','KI2333322BB2222211IK','KI1111111111111111IK','KI2344333333322211IK',
+    'KI2333322222222111IK','KMM22222222222111MMK','KRI11111111111111IRK','KI2344333333222211IK',
+    'KI2233222222211111IK','KRM11111111111111MRK','.KIIIIIIIIIIIIIIIIK.','..KKKKKKKKKKKKKKKK..',
+  ];
+
+  const BOX_OPEN_RAW = [
+    '..KKKKKKKKKKKKKKKK..','.KRMM5544444443MMRK.','KRM44433322222222MRK','KII11111111111111IIK',
+    '.KK23443322222211KK.','.K1EELYYWWWWYYLEE1K.','K1EELLYYWWWWYYLLEE1K','K11EELLYYYYYYLLEE11K',
+    'KMM111111GG111111MMK','KRI34433BGG333222IRK','KI233322BKKB222211IK','KI1111111BB1111111IK',
+    'KI2344333333322211IK','KI2333322222222111IK','KMM22222222222111MMK','KRI11111111111111IRK',
+    'KI2344333333222211IK','KI2233222222211111IK','KRM11111111111111MRK','.KIIIIIIIIIIIIIIIIK.',
+    '..KKKKKKKKKKKKKKKK..','....................',
+  ];
+
+  const SILVER_CLOSED_RAW = [
+    '....KKKKKKKKKKKKKK....','..KK56544565445654KK..','.K564332256433225643K.','K45332211453322145321K',
+    'K34322111343221134211K','K2321111123AA11123111K','K111111111BAWB1111111K','K453322221BCCA1222234K',
+    'K3432222111BB11222223K','K23221111111111111112K','K13443322111111223321K','K12332221111111122211K',
+    'K12222211111111111111K','K45332211111111112234K','K34322111111111111223K','K23211111111111111112K',
+    'K11111111111111111111K','.K221111111111111112K.','..KKKKKKKKKKKKKKKKKK..','......................',
+  ];
+
+  const SILVER_OPEN_RAW = [
+    '....KKKKKKKKKKKKKK....','..KK66544565445654KK..','.K564332245332245321K.','K4533221134221134211K.',
+    'K2321111111111111111K.','.K11FFAAWWWWWWAAFF11K.','K1FFAAWWWWWWWWWWAAFF1K','K1FFCCAAWWWWWWAAFFFF1K',
+    'K11FFCCCCAAAACCCCFF11K','K45111111BAWB11111145K','K34332221BCCA12222234K','K232211111BB111111123K',
+    'K11111111111111111111K','K13443322111111223321K','K12332221111111122211K','K12222211111111111111K',
+    'K45332211111111112234K','K34322111111111111223K','K23211111111111111112K','K11111111111111111111K',
+    '.K221111111111111112K.','..KKKKKKKKKKKKKKKKKK..','......................','......................',
+  ];
+
+  const GOLD_CLOSED_RAW = [
+    '.....KKKKKKKKKKKKKKKK.....','...KKHYGGOHYGGOHYGGOHKK...','..KHYG3322HYG3322HYG321K..','.KHG332211HG332211HG2211K.',
+    '.KYG322111YG322111YG2111K.','KHY2221111HY222111HY21111K','KGO2111111GO1PQ111GO11111K','KOD1111111ODRPWR11OD11111K',
+    'KHYGGOOOOOYYPPRYYYOOOOGGHK','KYG3322211DDPRRDDD112223GK','KOG32221111DDDDDD1111222OK','KDO221111111111111111111DK',
+    'KHY222111111111111111122HK','KGO332211111111111111223GK','KOD222111111111111111122DK','KHYGGOOOOOOOOYYOOOOOOOGGHK',
+    'KYG3322111111DD111112223GK','KOG221111111111111111222OK','KDO111111111111111111111DK','.KDDDDDDDDDDDDDDDDDDDDDDK.',
+    '..KKKKKKKKKKKKKKKKKKKKKK..','..........................',
+  ];
+
+  const GOLD_OPEN_RAW = [
+    '.....KKKKKKKKKKKKKKKK.....','...KKHYGGOHYGGOHYGGOHKK...','..KHYG3322HYG3322HYG321K..','.KHG332211HG332211HG2211K.',
+    '.KOD11111111111111111111K.','..K11CCWWWWWWWWWWWWCC11K..','.K1CCWWWWWWWWWWWWWWWWCC1K.','K1CCYYWWWWWWWWWWWWWWYYCC1K',
+    'K1CYYYWWWWWWWWWWWWWWYYYC1K','K11CYYYYWWWWWWWWWWYYYYC11K','KHY111111111PQ111111111GHK','KYG3322211DDPWRDDD112223GK',
+    'KOG3222111DDPRRDDD111222OK','KDO22111111DDDDDD1111111DK','KHY222111111111111111122HK','KGO332211111111111111223GK',
+    'KOD222111111111111111122DK','KHYGGOOOOOOOOYYOOOOOOOGGHK','KYG3322111111DD111112223GK','KOG221111111111111111222OK',
+    'KDO111111111111111111111DK','.KDDDDDDDDDDDDDDDDDDDDDDK.','..KKKKKKKKKKKKKKKKKKKKKK..','..........................',
+    '..........................','..........................',
+  ];
+
+  const ICON_RAW = {
+    potion: ['...KKKK...','...KsSK...','...KGGK...','..KBBcBK..','.KBRppRBK.','KBRpWWpRRK','KBRRRRRrrK','KBRRrrrrrK','.KrrrrrrK.','..KKKKKK..'],
+    mana:   ['....KK....','...KcWK...','..KcBBBK..','.KcWBBBBK.','KcBBBBbbBK','KBBBBbbbbK','.KBBbbbBK.','..KbbbbK..','...KbbK...','....KK....'],
+    scroll: ['..KKKKKK..','.KPPssPPK.','KPWWSSPPPK','.KPPSSPPK.','.KPPPRPPK.','.KPPGRPPK.','.KPPSSPPK.','KPSSSSPPPK','.KssPPssK.','..KKKKKK..'],
+    relic:  ['....KK....','...KYWK...','..KYVVYK..','.KYVWWVYK.','KYVWGGWVVK','KGVGGGGVVK','.KGVVVVGK.','..KGGGGK..','...KddK...','....KK....'],
+  };
+
+  function bakeSprite(rows, palette) {
+    const h = rows.length, w = rows[0].length;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    for (let y = 0; y < h; y++) {
+      const row = rows[y];
+      for (let x = 0; x < w; x++) {
+        const hex = palette[row[x]];
+        if (!hex) continue;
+        ctx.fillStyle = hex;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    return c;
+  }
+
+  let _cachedSprites = null;
+  function getLootSprites() {
+    if (_cachedSprites) return _cachedSprites;
+    _cachedSprites = {
+      coin: COIN_FRAMES_RAW.map((r) => bakeSprite(r, PALETTES.coin)),
+      bag: { closed: bakeSprite(BAG_CLOSED_RAW, PALETTES.bag), open: bakeSprite(BAG_OPEN_RAW, PALETTES.bag) },
+      box: { closed: bakeSprite(BOX_CLOSED_RAW, PALETTES.box), open: bakeSprite(BOX_OPEN_RAW, PALETTES.box) },
+      silver: { closed: bakeSprite(SILVER_CLOSED_RAW, PALETTES.silver), open: bakeSprite(SILVER_OPEN_RAW, PALETTES.silver) },
+      gold: { closed: bakeSprite(GOLD_CLOSED_RAW, PALETTES.gold), open: bakeSprite(GOLD_OPEN_RAW, PALETTES.gold) },
+      icons: {
+        potion: bakeSprite(ICON_RAW.potion, PALETTES.icons),
+        mana: bakeSprite(ICON_RAW.mana, PALETTES.icons),
+        scroll: bakeSprite(ICON_RAW.scroll, PALETTES.icons),
+        relic: bakeSprite(ICON_RAW.relic, PALETTES.icons),
+      },
+    };
+    return _cachedSprites;
+  }
+
+  const TIER_CONFIG = {
+    bag:    { hops: 2, gravity: 680, arcVy: -155, bounceDamp: 0.44, wobbleDur: 0.16, wobbleAmp: 0.08, shakeOnLand: 0,   shakeOnOpen: 0,   rgb: [1.0, 0.72, 0.25],  openRgb: [1.0, 0.82, 0.35],  beamHeight: 0,   beamWidth: 0,  flareOnOpen: 0,    holdDur: 2.3 },
+    box:    { hops: 1, gravity: 740, arcVy: -175, bounceDamp: 0.32, wobbleDur: 0.26, wobbleAmp: 0.11, shakeOnLand: 1.4, shakeOnOpen: 1.8, rgb: [0.35, 0.92, 0.58], openRgb: [1.0, 0.85, 0.38],  beamHeight: 28,  beamWidth: 10, flareOnOpen: 0.4,  holdDur: 2.6 },
+    silver: { hops: 1, gravity: 780, arcVy: -205, bounceDamp: 0.28, wobbleDur: 0.56, wobbleAmp: 0.15, shakeOnLand: 2.5, shakeOnOpen: 3.4, rgb: [0.32, 0.78, 1.0],  openRgb: [0.65, 0.92, 1.0],  beamHeight: 92,  beamWidth: 16, flareOnOpen: 0.85, holdDur: 3.1 },
+    gold:   { hops: 1, gravity: 820, arcVy: -235, bounceDamp: 0.24, wobbleDur: 0.86, wobbleAmp: 0.19, shakeOnLand: 4.4, shakeOnOpen: 6.0, rgb: [1.0, 0.82, 0.22],  openRgb: [1.0, 0.95, 0.65],  beamHeight: 158, beamWidth: 24, flareOnOpen: 1.25, holdDur: 3.8 },
+  };
+
+  function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
+  function easeOutCubic(t) { const u = 1 - clamp(t, 0, 1); return 1 - u * u * u; }
+  function easeInOutQuad(t) { const x = clamp(t, 0, 1); return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2; }
+
+  const MINI_FONT = {
+    '0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],
+    '3':['111','001','111','001','111'],'4':['101','101','111','001','001'],'5':['111','100','111','001','111'],
+    '6':['111','100','111','101','111'],'7':['111','001','001','010','010'],'8':['111','101','111','101','111'],
+    '9':['111','101','111','001','111'],'+':['000','010','111','010','000'],'G':['111','100','101','101','111'],
+    'X':['101','101','010','101','101'],'!':['010','010','010','000','010'],'A':['010','101','111','101','101'],
+    'B':['110','101','110','101','110'],'C':['111','100','100','100','111'],'D':['110','101','101','101','110'],
+    'E':['111','100','110','100','111'],'F':['111','100','110','100','100'],'H':['101','101','111','101','101'],
+    'I':['111','010','010','010','111'],'K':['101','101','110','101','101'],'L':['100','100','100','100','111'],
+    'M':['101','111','111','101','101'],'N':['101','111','111','111','101'],'O':['111','101','101','101','111'],
+    'P':['111','101','111','100','100'],'R':['110','101','110','101','101'],'S':['111','100','111','001','111'],
+    'T':['111','010','010','010','010'],'U':['101','101','101','101','111'],'V':['101','101','101','101','010'],
+    'W':['101','101','111','111','101'],'Y':['101','101','010','010','010'],' ':['000','000','000','000','000'],
+  };
+
+  function drawPixelLabel(ctx, text, cx, cy, color, alpha = 1) {
+    const str = String(text).toUpperCase();
+    const totalW = str.length * 4 - 1;
+    const startX = Math.round(cx - totalW / 2);
+    const startY = Math.round(cy);
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha, 0, 1);
+    ctx.fillStyle = INK;
+    for (let i = 0; i < str.length; i++) {
+      const glyph = MINI_FONT[str[i]] || MINI_FONT[' '];
+      const gx = startX + i * 4;
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (glyph[r][c] === '1') {
+        ctx.fillRect(gx + c - 1, startY + r, 3, 1);
+        ctx.fillRect(gx + c, startY + r - 1, 1, 3);
+      }
+    }
+    ctx.fillStyle = color;
+    for (let i = 0; i < str.length; i++) {
+      const glyph = MINI_FONT[str[i]] || MINI_FONT[' '];
+      const gx = startX + i * 4;
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) if (glyph[r][c] === '1') {
+        ctx.fillRect(gx + c, startY + r, 1, 1);
+      }
+    }
+    ctx.restore();
+  }
+
+  function createLootSystem(defaults = {}) {
+    const coins = [], containers = [], popItems = [], particles = [], shockwaves = [], labels = [];
+    let defaultFloorY = defaults.floorY ?? 218;
+    let defaultTargetX = defaults.targetX ?? 42;
+    let defaultTargetY = defaults.targetY ?? 22;
+
+    function emitParticle(p) {
+      particles.push({
+        x: p.x, y: p.y, vx: p.vx ?? 0, vy: p.vy ?? 0,
+        gravity: p.gravity ?? 0, drag: p.drag ?? 0.96,
+        life: 0, maxLife: p.maxLife ?? 0.45,
+        size: p.size ?? 1, color: p.color ?? '#ffe675', glowRgb: p.glowRgb ?? null,
+      });
+    }
+
+    function emitBurst(x, y, count, opts = {}) {
+      const colors = opts.colors || ['#ffffff', '#ffe675', '#f7be38'];
+      const speedMin = opts.speedMin ?? 24, speedMax = opts.speedMax ?? 88;
+      const angleBase = opts.angleBase ?? -Math.PI / 2, spread = opts.spread ?? Math.PI * 2;
+      for (let i = 0; i < count; i++) {
+        const a = angleBase + (Math.random() - 0.5) * spread;
+        const spd = speedMin + Math.random() * (speedMax - speedMin);
+        emitParticle({
+          x: x + (Math.random() - 0.5) * 4, y: y + (Math.random() - 0.5) * 4,
+          vx: Math.cos(a) * spd, vy: Math.sin(a) * spd + (opts.vyBias ?? -18),
+          gravity: opts.gravity ?? 210, drag: opts.drag ?? 0.96,
+          maxLife: (opts.life ?? 0.42) * (0.7 + Math.random() * 0.6),
+          size: opts.size ?? (Math.random() < 0.25 ? 2 : 1),
+          color: colors[i % colors.length], glowRgb: opts.glowRgb ?? null,
+        });
+      }
+    }
+
+    function spawnGold(x, y, amount, opts = {}) {
+      const total = Math.max(1, Math.round(amount || 0));
+      const count = clamp(opts.count ?? Math.ceil(total / 8), 4, 26);
+      const floorY = opts.floorY ?? defaultFloorY;
+      const targetX = opts.targetX ?? defaultTargetX;
+      const targetY = opts.targetY ?? defaultTargetY;
+      const baseDelay = opts.delay ?? 0;
+
+      let remaining = total;
+      for (let i = 0; i < count; i++) {
+        const val = i === count - 1 ? remaining : Math.max(1, Math.floor(remaining / (count - i)));
+        remaining -= val;
+        const spread = (i / Math.max(1, count - 1) - 0.5) * 2;
+        coins.push({
+          x, y,
+          vx: spread * (42 + Math.random() * 34) + (Math.random() - 0.5) * 18,
+          vy: -(135 + Math.random() * 75),
+          floorY: floorY + (Math.random() - 0.5) * 14,
+          targetX, targetY, val,
+          delay: baseDelay + i * 0.024, age: 0, phase: 'wait', bounces: 0,
+          spinPhase: Math.random() * 6, spinSpeed: 13 + Math.random() * 6,
+          squashX: 1, squashY: 1, settleDur: 0.2 + Math.random() * 0.22,
+          flyT: 0, flyDur: 0.44 + Math.random() * 0.12,
+          flyStartX: 0, flyStartY: 0, flyCtrlX: 0, flyCtrlY: 0, trailTimer: 0,
+          onCollect: opts.onGoldCollect ?? null, onSound: opts.onSound ?? null,
+        });
+      }
+    }
+
+    function spawnItemPop(x, y, iconKind, label, opts = {}) {
+      const dir = opts.dir ?? (Math.random() < 0.5 ? -1 : 1);
+      popItems.push({
+        x, y: y - 6,
+        vx: dir * (16 + Math.random() * 18), vy: -(118 + Math.random() * 28),
+        gravity: 340, floorY: (opts.floorY ?? y) - 4,
+        kind: ICON_RAW[iconKind] ? iconKind : 'relic',
+        label: label || '', age: 0, holdDur: opts.holdDur ?? 1.35,
+        color: opts.color ?? '#fff2a6', glowRgb: opts.glowRgb ?? [1, 0.85, 0.4], landed: false,
+      });
+    }
+
+    function spawnBatch(x, y, list, opts = {}) {
+      const items = Array.isArray(list) ? list : [list];
+      const floorY = opts.floorY ?? defaultFloorY;
+      const count = items.length;
+      const spacing = count <= 2 ? 42 : count <= 3 ? 38 : 34;
+
+      items.forEach((entry, idx) => {
+        const spec = typeof entry === 'string' ? { tier: entry } : { ...entry };
+        const tier = TIER_CONFIG[spec.tier] ? spec.tier : 'bag';
+        const cfg = TIER_CONFIG[tier];
+        const offsetIdx = idx - (count - 1) / 2;
+        const targetFloorX = clamp(x + offsetIdx * spacing + (Math.random() - 0.5) * 6, 56, 424);
+        const targetFloorY = clamp(floorY + (idx % 2 === 0 ? -4 : 5) + (Math.random() - 0.5) * 4, 175, 242);
+        const delay = (opts.delay ?? 0) + idx * 0.085;
+        const airTime = (2 * Math.abs(cfg.arcVy)) / cfg.gravity;
+        const vx = (targetFloorX - x) / Math.max(0.28, airTime);
+
+        containers.push({
+          tier, cfg, x, y: y - 10, vx, vy: cfg.arcVy, floorY: targetFloorY,
+          delay, age: 0, phase: 'wait', hopsLeft: cfg.hops,
+          squashX: 1, squashY: 1, rot: 0, wobbleTimer: 0, openTimer: 0, alpha: 1,
+          items: spec.items || [], gold: spec.gold || 0, label: spec.label || '',
+          targetX: opts.targetX ?? defaultTargetX, targetY: opts.targetY ?? defaultTargetY,
+          onGoldCollect: opts.onGoldCollect ?? null, onShake: opts.onShake ?? null,
+          onSound: opts.onSound ?? null, onOpen: opts.onOpen ?? null,
+        });
+      });
+    }
+
+    function update(rawDt) {
+      const dt = clamp(rawDt || 0.016, 0.001, 0.05);
+
+      for (let i = coins.length - 1; i >= 0; i--) {
+        const c = coins[i];
+        c.age += dt;
+        if (c.phase === 'wait') { if (c.age >= c.delay) { c.phase = 'arc'; c.age = 0; } continue; }
+        c.spinPhase = (c.spinPhase + c.spinSpeed * dt) % 6;
+        c.squashX += (1 - c.squashX) * Math.min(1, dt * 16);
+        c.squashY += (1 - c.squashY) * Math.min(1, dt * 16);
+
+        if (c.phase === 'arc') {
+          c.vy += 620 * dt; c.x += c.vx * dt; c.y += c.vy * dt;
+          if (c.y >= c.floorY && c.vy > 0) {
+            c.y = c.floorY; c.bounces += 1; c.squashX = 1.28; c.squashY = 0.72;
+            emitBurst(c.x, c.y + 3, 3, { colors: ['#ffe675', '#d98a18', '#b89f82'], speedMin: 12, speedMax: 34, gravity: 160, life: 0.24 });
+            if (c.onSound) c.onSound('coin_bounce', c.bounces);
+            if (c.bounces < 2) { c.vy = -Math.abs(c.vy) * 0.45; c.vx *= 0.55; }
+            else { c.vy = 0; c.vx = 0; c.phase = 'settle'; c.age = 0; }
+          }
+        } else if (c.phase === 'settle') {
+          if (c.age >= c.settleDur) {
+            c.phase = 'fly'; c.flyT = 0; c.flyStartX = c.x; c.flyStartY = c.y;
+            c.flyCtrlX = (c.x + c.targetX) * 0.5 + (Math.random() - 0.5) * 90;
+            c.flyCtrlY = Math.min(c.y, c.targetY) - 42 - Math.random() * 35;
+            c.spinSpeed = 24;
+          }
+        } else if (c.phase === 'fly') {
+          c.flyT += dt / c.flyDur;
+          const t = easeInOutQuad(c.flyT), u = 1 - t;
+          c.x = u * u * c.flyStartX + 2 * u * t * c.flyCtrlX + t * t * c.targetX;
+          c.y = u * u * c.flyStartY + 2 * u * t * c.flyCtrlY + t * t * c.targetY;
+          c.trailTimer += dt;
+          if (c.trailTimer >= 0.022) {
+            c.trailTimer = 0;
+            emitParticle({ x: c.x, y: c.y, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.5) * 14, maxLife: 0.24, size: 1, color: Math.random() < 0.4 ? '#ffffff' : '#ffe675', glowRgb: [1, 0.85, 0.3] });
+          }
+          if (c.flyT >= 1) {
+            if (c.onCollect) c.onCollect(c.val);
+            if (c.onSound) c.onSound('coin_collect');
+            emitBurst(c.targetX, c.targetY, 4, { colors: ['#ffffff', '#fff7c2', '#f7be38'], speedMin: 18, speedMax: 48, gravity: 0, life: 0.22 });
+            coins.splice(i, 1);
+          }
+        }
+      }
+
+      for (let i = containers.length - 1; i >= 0; i--) {
+        const b = containers[i], cfg = b.cfg;
+        b.age += dt;
+        if (b.phase === 'wait') { if (b.age >= b.delay) { b.phase = 'arc'; b.age = 0; } continue; }
+        b.squashX += (1 - b.squashX) * Math.min(1, dt * 15);
+        b.squashY += (1 - b.squashY) * Math.min(1, dt * 15);
+
+        if (b.phase === 'arc') {
+          b.vy += cfg.gravity * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+          if (b.y >= b.floorY && b.vy > 0) {
+            b.y = b.floorY; b.squashX = 1.24; b.squashY = 0.76;
+            if (b.hopsLeft > 0) {
+              b.hopsLeft -= 1; b.vy = cfg.arcVy * cfg.bounceDamp; b.vx *= 0.22;
+              emitBurst(b.x, b.y + 4, b.tier === 'bag' ? 5 : 8, { colors: ['#d4bfa0', '#9c8668', '#ffe675'], speedMin: 16, speedMax: 46, gravity: 140, life: 0.28 });
+              if (b.onSound) b.onSound('land', b.tier);
+            } else {
+              b.vy = 0; b.vx = 0; b.phase = 'wobble'; b.wobbleTimer = 0;
+              if (cfg.shakeOnLand && b.onShake) b.onShake(cfg.shakeOnLand, 0.18);
+              if (b.onSound) b.onSound('slam', b.tier);
+              if (b.tier === 'silver' || b.tier === 'gold') {
+                shockwaves.push({ x: b.x, y: b.floorY + 2, rx: 4, maxRx: b.tier === 'gold' ? 38 : 24, life: 0, maxLife: b.tier === 'gold' ? 0.36 : 0.28, color: b.tier === 'gold' ? '#ffe675' : '#8cd9ff' });
+              }
+              emitBurst(b.x, b.y + 4, b.tier === 'gold' ? 16 : 9, {
+                colors: b.tier === 'silver' ? ['#ffffff', '#8cd9ff', '#33a6ff'] : b.tier === 'gold' ? ['#ffffff', '#fff7c2', '#ffd447'] : ['#e6c896', '#a35f36', '#ffe675'],
+                speedMin: 22, speedMax: b.tier === 'gold' ? 92 : 55, gravity: 190, life: 0.36,
+              });
+            }
+          }
+        } else if (b.phase === 'wobble') {
+          b.wobbleTimer += dt;
+          const p = clamp(b.wobbleTimer / cfg.wobbleDur, 0, 1);
+          const freq = b.tier === 'gold' ? 28 + p * 26 : 22 + p * 14;
+          b.rot = Math.sin(b.wobbleTimer * freq) * cfg.wobbleAmp * (1 - p * 0.25);
+          b.squashX = 1 + Math.sin(b.wobbleTimer * freq * 0.5) * 0.08 * (1 + p);
+          b.squashY = 1 / b.squashX;
+          if ((b.tier === 'silver' || b.tier === 'gold') && Math.random() < dt * 26) {
+            emitParticle({ x: b.x + (Math.random() - 0.5) * 18, y: b.y + 2, vx: (Math.random() - 0.5) * 10, vy: -(28 + Math.random() * 44), gravity: -15, maxLife: 0.45, size: 1, color: b.tier === 'gold' ? '#fff7c2' : '#8cd9ff', glowRgb: cfg.rgb });
+          }
+          if (b.wobbleTimer >= cfg.wobbleDur) {
+            b.phase = 'open'; b.openTimer = 0; b.rot = 0; b.squashX = 1.32; b.squashY = 0.72;
+            if (cfg.shakeOnOpen && b.onShake) b.onShake(cfg.shakeOnOpen, 0.26);
+            if (b.onSound) b.onSound('open', b.tier);
+            if (b.onOpen) b.onOpen(b);
+            const burstColors = b.tier === 'bag' ? ['#fff7cc', '#ffd966', '#ff9d2e']
+              : b.tier === 'box' ? ['#ffffff', '#8cffb8', '#ffe680']
+              : b.tier === 'silver' ? ['#ffffff', '#b8eeff', '#33a6ff']
+              : ['#ffffff', '#fff7c2', '#ffd447', '#ff335c'];
+            emitBurst(b.x, b.y - 8, b.tier === 'gold' ? 38 : b.tier === 'silver' ? 24 : 14, {
+              colors: burstColors, speedMin: 28, speedMax: b.tier === 'gold' ? 128 : 84,
+              gravity: b.tier === 'gold' ? 185 : 210, life: b.tier === 'gold' ? 0.65 : 0.46, glowRgb: cfg.openRgb,
+            });
+            if (b.tier === 'silver' || b.tier === 'gold') {
+              shockwaves.push({ x: b.x, y: b.floorY + 2, rx: 6, maxRx: b.tier === 'gold' ? 52 : 34, life: 0, maxLife: b.tier === 'gold' ? 0.44 : 0.32, color: b.tier === 'gold' ? '#ffffff' : '#b8eeff' });
+            }
+            const popList = b.items.length ? b.items : [{ kind: 'relic', label: b.label }];
+            popList.forEach((it, idx) => {
+              const spec = typeof it === 'string' ? { kind: it } : it;
+              const dir = popList.length === 1 ? (idx % 2 === 0 ? 1 : -1) : (idx - (popList.length - 1) / 2);
+              spawnItemPop(b.x, b.y - 8, spec.kind || 'relic', spec.label || b.label, {
+                dir: dir === 0 ? 0.35 : dir, floorY: b.floorY,
+                color: b.tier === 'silver' ? '#b8eeff' : b.tier === 'box' ? '#8cffb8' : '#fff2a6', glowRgb: cfg.openRgb,
+              });
+            });
+            if (b.gold > 0) {
+              spawnGold(b.x, b.y - 10, b.gold, { floorY: b.floorY + 2, targetX: b.targetX, targetY: b.targetY, onGoldCollect: b.onGoldCollect, onSound: b.onSound });
+            }
+            if (b.label) {
+              labels.push({ x: b.x, y: b.y - 24, vy: -14, text: b.label, color: b.tier === 'silver' ? '#9ee6ff' : b.tier === 'box' ? '#8cffb8' : '#ffe675', life: 0, maxLife: 1.35 });
+            }
+          }
+        } else if (b.phase === 'open') {
+          b.openTimer += dt;
+          if (b.tier === 'gold' && b.openTimer < 0.55 && Math.random() < dt * 28) {
+            emitParticle({ x: b.x + (Math.random() - 0.5) * 14, y: b.y - 12, vx: (Math.random() - 0.5) * 44, vy: -(48 + Math.random() * 58), gravity: 160, maxLife: 0.48, size: Math.random() < 0.35 ? 2 : 1, color: Math.random() < 0.4 ? '#ffffff' : '#ffd447', glowRgb: [1, 0.9, 0.45] });
+          }
+          if (b.openTimer >= cfg.holdDur) { b.phase = 'fade'; b.openTimer = 0; }
+        } else if (b.phase === 'fade') {
+          b.openTimer += dt;
+          b.alpha = clamp(1 - b.openTimer / 0.35, 0, 1);
+          if (b.alpha <= 0) containers.splice(i, 1);
+        }
+      }
+
+      for (let i = popItems.length - 1; i >= 0; i--) {
+        const it = popItems[i];
+        it.age += dt;
+        if (!it.landed) {
+          it.vy += it.gravity * dt; it.x += it.vx * dt; it.y += it.vy * dt;
+          if (it.y >= it.floorY - 12 && it.vy > 0) {
+            it.y = it.floorY - 12; it.vy = -it.vy * 0.32; it.vx *= 0.45;
+            if (Math.abs(it.vy) < 28) { it.vy = 0; it.vx = 0; it.landed = true; it.age = 0; }
+          }
+        } else if (it.age >= it.holdDur) {
+          emitBurst(it.x, it.y, 5, { colors: ['#ffffff', it.color], speedMin: 10, speedMax: 32, gravity: -20, life: 0.25, glowRgb: it.glowRgb });
+          popItems.splice(i, 1);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.life += dt;
+        if (p.life >= p.maxLife) { particles.splice(i, 1); continue; }
+        p.vy += p.gravity * dt;
+        const damp = Math.pow(p.drag, dt * 60);
+        p.vx *= damp; p.vy *= damp; p.x += p.vx * dt; p.y += p.vy * dt;
+      }
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        shockwaves[i].life += dt;
+        if (shockwaves[i].life >= shockwaves[i].maxLife) shockwaves.splice(i, 1);
+      }
+
+      for (let i = labels.length - 1; i >= 0; i--) {
+        const l = labels[i];
+        l.life += dt; l.y += l.vy * dt; l.vy *= Math.pow(0.92, dt * 60);
+        if (l.life >= l.maxLife) labels.splice(i, 1);
+      }
+    }
+
+    function render(ctx) {
+      const sprites = getLootSprites();
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+
+      for (const c of coins) {
+        if (c.phase === 'wait' || c.phase === 'fly') continue;
+        const h = Math.max(0, c.floorY - c.y);
+        const sw = Math.max(4, Math.round(8 - h * 0.08));
+        ctx.fillStyle = 'rgba(8, 6, 22, 0.42)';
+        ctx.fillRect(Math.round(c.x - sw / 2), Math.round(c.floorY + 3), sw, 2);
+      }
+      for (const b of containers) {
+        if (b.phase === 'wait') continue;
+        const h = Math.max(0, b.floorY - b.y);
+        const baseW = b.tier === 'gold' ? 22 : b.tier === 'silver' ? 18 : b.tier === 'box' ? 16 : 14;
+        const sw = Math.max(6, Math.round(baseW - h * 0.12));
+        ctx.save(); ctx.globalAlpha = 0.48 * b.alpha; ctx.fillStyle = INK;
+        ctx.fillRect(Math.round(b.x - sw / 2), Math.round(b.floorY + 2), sw, 3); ctx.restore();
+      }
+      for (const s of shockwaves) {
+        const p = easeOutCubic(s.life / s.maxLife);
+        const rx = Math.round(4 + (s.maxRx - 4) * p), ry = Math.max(2, Math.round(rx * 0.28));
+        ctx.save(); ctx.globalAlpha = clamp(1 - p, 0, 1) * 0.9; ctx.fillStyle = s.color;
+        for (let a = 0; a < 32; a++) {
+          const ang = (a / 32) * Math.PI * 2;
+          ctx.fillRect(Math.round(s.x + Math.cos(ang) * rx), Math.round(s.y + Math.sin(ang) * ry), 2, 1);
+        }
+        ctx.restore();
+      }
+
+      const sortedContainers = [...containers].sort((a, b) => a.floorY - b.floorY);
+      for (const b of sortedContainers) {
+        if (b.phase === 'wait') continue;
+        const set = sprites[b.tier];
+        const img = (b.phase === 'open' || b.phase === 'fade') ? set.open : set.closed;
+        const w = img.width, h = img.height;
+        ctx.save(); ctx.globalAlpha = b.alpha;
+        const isUpright = Math.abs(b.rot) < 0.015 && Math.abs(b.squashX - 1) < 0.03 && Math.abs(b.squashY - 1) < 0.03;
+        if (isUpright) {
+          ctx.drawImage(img, Math.round(b.x - w / 2), Math.round(b.y - h + 3));
+        } else {
+          ctx.translate(Math.round(b.x), Math.round(b.y + 3));
+          if (Math.abs(b.rot) >= 0.015) ctx.rotate(b.rot);
+          ctx.scale(b.squashX, b.squashY);
+          ctx.drawImage(img, Math.round(-w / 2), -h);
+        }
+        ctx.restore();
+      }
+
+      for (const c of coins) {
+        if (c.phase === 'wait') continue;
+        const frame = sprites.coin[Math.floor(c.spinPhase) % 6];
+        const w = frame.width, h = frame.height;
+        const isUpright = Math.abs(c.squashX - 1) < 0.04 && Math.abs(c.squashY - 1) < 0.04;
+        if (isUpright) {
+          ctx.drawImage(frame, Math.round(c.x - w / 2), Math.round(c.y - h / 2));
+        } else {
+          ctx.save(); ctx.translate(Math.round(c.x), Math.round(c.y + 4));
+          ctx.scale(c.squashX, c.squashY);
+          ctx.drawImage(frame, Math.round(-w / 2), -h + 1); ctx.restore();
+        }
+      }
+
+      for (const it of popItems) {
+        const img = sprites.icons[it.kind] || sprites.icons.relic;
+        const bob = it.landed ? Math.round(Math.sin(it.age * 6.5) * 1.5) : 0;
+        const alpha = it.landed && it.age > it.holdDur - 0.25 ? clamp((it.holdDur - it.age) / 0.25, 0, 1) : 1;
+        ctx.save(); ctx.globalAlpha = alpha;
+        ctx.drawImage(img, Math.round(it.x - img.width / 2), Math.round(it.y - img.height / 2 + bob));
+        ctx.restore();
+      }
+
+      for (const p of particles) {
+        const t = p.life / p.maxLife;
+        const alpha = t > 0.72 ? clamp(1 - (t - 0.72) / 0.28, 0, 1) : 1;
+        ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = p.color;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size); ctx.restore();
+      }
+
+      for (const l of labels) {
+        const t = l.life / l.maxLife;
+        const alpha = t > 0.7 ? clamp(1 - (t - 0.7) / 0.3, 0, 1) : 1;
+        drawPixelLabel(ctx, l.text, l.x, l.y, l.color, alpha);
+      }
+      ctx.restore();
+    }
+
+    function getBloomLights() {
+      const lights = [];
+      for (const b of containers) {
+        if (b.phase === 'wait') continue;
+        const cfg = b.cfg;
+        if (b.phase === 'wobble') {
+          const p = clamp(b.wobbleTimer / cfg.wobbleDur, 0, 1);
+          const pulse = 0.75 + 0.25 * Math.sin(b.wobbleTimer * 18);
+          lights.push({
+            x: b.x, y: b.y - 6, rgb: cfg.rgb, intensity: (0.35 + 0.65 * p) * pulse,
+            radius: b.tier === 'gold' ? 54 : b.tier === 'silver' ? 40 : 22,
+            pillarHeight: cfg.beamHeight * (0.45 + 0.55 * p),
+            pillarWidth: cfg.beamWidth * (0.75 + 0.25 * p),
+            flare: p > 0.7 ? (p - 0.7) * 1.4 : 0,
+          });
+        } else if (b.phase === 'open' || b.phase === 'fade') {
+          const fade = b.phase === 'fade' ? b.alpha : clamp(1 - b.openTimer / (cfg.holdDur * 0.9), 0.18, 1);
+          const flash = b.phase === 'open' && b.openTimer < 0.28 ? 1 - b.openTimer / 0.28 : 0;
+          lights.push({
+            x: b.x, y: b.y - 10, rgb: cfg.openRgb, intensity: (0.55 + flash * 0.9) * fade,
+            radius: (b.tier === 'gold' ? 76 : b.tier === 'silver' ? 54 : 32) * (1 + flash * 0.35),
+            pillarHeight: cfg.beamHeight * (0.65 + flash * 0.5) * fade,
+            pillarWidth: cfg.beamWidth * (1 + flash * 0.6),
+            flare: cfg.flareOnOpen * (0.25 + flash * 1.1) * fade,
+          });
+        }
+      }
+      for (const c of coins) {
+        if (c.phase === 'fly') lights.push({ x: c.x, y: c.y, rgb: [1.0, 0.86, 0.32], intensity: 0.42, radius: 14, pillarHeight: 0, pillarWidth: 0, flare: 0 });
+      }
+      for (const it of popItems) {
+        lights.push({ x: it.x, y: it.y, rgb: it.glowRgb, intensity: 0.52, radius: 18, pillarHeight: 0, pillarWidth: 0, flare: 0.22 });
+      }
+      return lights;
+    }
+
+    function clear() { coins.length = 0; containers.length = 0; popItems.length = 0; particles.length = 0; shockwaves.length = 0; labels.length = 0; }
+    return { spawnGold, spawnBatch, update, render, getBloomLights, clear, get activeCount() { return coins.length + containers.length + popItems.length + particles.length; } };
+  }
+
+  // =========================================================================
+  // Preview Stage Backdrop (480x270 dark-fantasy stone & glade atmosphere)
+  // =========================================================================
+  function paintBackdrop(bgCanvas) {
+    const ctx = bgCanvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+    // Sky & distant Citadel/Glade gradient bands (pixelated bands, no smooth blur)
+    const skyBands = ['#090a14', '#0d0f1d', '#121629', '#181d33', '#1f243d', '#242942'];
+    skyBands.forEach((col, i) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(0, i * 24, 480, 24);
+    });
+    // Distant citadel pillars & ruined archways
+    ctx.fillStyle = '#0e1120';
+    for (let x = 20; x < 480; x += 68) {
+      ctx.fillRect(x, 42, 18, 108);
+      ctx.fillRect(x - 4, 38, 26, 6);
+      ctx.fillRect(x + 18, 66, 50, 10);
+    }
+    // Warm distant brazier glow pixels
+    const braziers = [108, 372];
+    braziers.forEach((bx) => {
+      ctx.fillStyle = '#1b1622';
+      ctx.fillRect(bx - 5, 126, 10, 24);
+      ctx.fillStyle = '#d96b1f';
+      ctx.fillRect(bx - 3, 122, 6, 4);
+      ctx.fillStyle = '#ffd452';
+      ctx.fillRect(bx - 1, 120, 2, 3);
+    });
+    // Stone battle floor (y = 148..270) with perspective flagstones
+    ctx.fillStyle = '#141724';
+    ctx.fillRect(0, 148, 480, 122);
+    for (let y = 148; y < 270; y += 14) {
+      const shade = y < 176 ? '#181c2b' : y < 216 ? '#1c2030' : '#161926';
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, y, 480, 13);
+      ctx.fillStyle = '#0c0e17';
+      ctx.fillRect(0, y + 13, 480, 1);
+      const offset = ((y / 14) % 2) * 20;
+      for (let x = offset; x < 480; x += 40) {
+        ctx.fillRect(x, y, 1, 13);
+      }
+    }
+    // Subtle moss & rune floor accents
+    ctx.fillStyle = '#22332c';
+    for (let x = 32; x < 460; x += 74) {
+      ctx.fillRect(x, 162, 6, 2);
+      ctx.fillRect(x + 18, 226, 8, 2);
+    }
+  }
+
+  // =========================================================================
+  // Additive HD-2D Bloom Overlay Renderer (960x540)
+  // =========================================================================
+  function renderBloom(bloomCtx, lights) {
+    bloomCtx.clearRect(0, 0, 960, 540);
+    bloomCtx.save();
+    bloomCtx.globalCompositeOperation = 'lighter';
+
+    for (const l of lights) {
+      const bx = l.x * 2;
+      const by = l.y * 2;
+      const rad = l.radius * 2;
+      const [rr, gg, bb] = l.rgb;
+      const rgb = `${Math.round(rr * 255)}, ${Math.round(gg * 255)}, ${Math.round(bb * 255)}`;
+      const a = clamp(l.intensity, 0, 1.4);
+
+      // Soft radial bloom
+      const g = bloomCtx.createRadialGradient(bx, by, 0, bx, by, rad);
+      g.addColorStop(0, `rgba(255, 255, 255, ${(a * 0.45).toFixed(3)})`);
+      g.addColorStop(0.28, `rgba(${rgb}, ${(a * 0.48).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${rgb}, 0)`);
+      bloomCtx.fillStyle = g;
+      bloomCtx.fillRect(bx - rad, by - rad, rad * 2, rad * 2);
+
+      // Vertical rarity light pillar
+      if (l.pillarHeight > 1 && l.pillarWidth > 1) {
+        const ph = l.pillarHeight * 2;
+        const pw = l.pillarWidth * 2;
+        const pg = bloomCtx.createLinearGradient(bx, by, bx, by - ph);
+        pg.addColorStop(0, `rgba(255, 255, 255, ${(a * 0.55).toFixed(3)})`);
+        pg.addColorStop(0.25, `rgba(${rgb}, ${(a * 0.42).toFixed(3)})`);
+        pg.addColorStop(1, `rgba(${rgb}, 0)`);
+        bloomCtx.fillStyle = pg;
+        bloomCtx.fillRect(bx - pw * 0.5, by - ph, pw, ph);
+
+        const coreW = Math.max(4, pw * 0.35);
+        bloomCtx.fillStyle = `rgba(255, 255, 255, ${(a * 0.3).toFixed(3)})`;
+        bloomCtx.fillRect(bx - coreW * 0.5, by - ph * 0.8, coreW, ph * 0.8);
+      }
+
+      // 4-point star flare
+      if (l.flare > 0.05) {
+        const fl = l.flare * 36;
+        const fw = Math.max(2, l.flare * 3.5);
+        bloomCtx.fillStyle = `rgba(255, 255, 255, ${(clamp(a * 0.75, 0, 0.9)).toFixed(3)})`;
+        bloomCtx.fillRect(bx - fl, by - fw * 0.5, fl * 2, fw);
+        bloomCtx.fillRect(bx - fw * 0.5, by - fl, fw, fl * 2);
+      }
+    }
+    bloomCtx.restore();
+  }
+
+  // =========================================================================
+  // WebAudio Synthesized Dopamine SFX
+  // =========================================================================
+  let soundEnabled = false;
+  let audioCtx = null;
+
+  function playSfx(type, detail) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'coin_bounce') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1180 + Math.random() * 240, now);
+        gain.gain.setValueAtTime(0.05, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+        osc.start(now); osc.stop(now + 0.065);
+      } else if (type === 'coin_collect') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1480, now);
+        osc.frequency.exponentialRampToValueAtTime(2120, now + 0.07);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.start(now); osc.stop(now + 0.085);
+      } else if (type === 'land' || type === 'slam') {
+        osc.type = 'triangle';
+        const base = detail === 'gold' ? 92 : detail === 'silver' ? 120 : 150;
+        osc.frequency.setValueAtTime(base, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.11);
+        gain.gain.setValueAtTime(detail === 'gold' ? 0.14 : 0.08, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.start(now); osc.stop(now + 0.125);
+      } else if (type === 'open') {
+        const notes = detail === 'gold' ? [523, 659, 784, 1046]
+          : detail === 'silver' ? [440, 587, 880]
+          : [392, 523];
+        notes.forEach((freq, idx) => {
+          const o = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          o.type = detail === 'gold' ? 'triangle' : 'sine';
+          o.frequency.setValueAtTime(freq, now + idx * 0.045);
+          g.gain.setValueAtTime(0.07, now + idx * 0.045);
+          g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.28);
+          o.connect(g); g.connect(audioCtx.destination);
+          o.start(now + idx * 0.045); o.stop(now + idx * 0.045 + 0.3);
+        });
+      }
+    } catch (_) {}
+  }
+
+  // =========================================================================
+  // Preview Loop, Triggers & Inspection Strip
+  // =========================================================================
+  const viewport = document.getElementById('viewport');
+  const bgCanvas = document.getElementById('bgCanvas');
+  const fxCanvas = document.getElementById('fxCanvas');
+  const bloomCanvas = document.getElementById('bloomCanvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  const bloomCtx = bloomCanvas.getContext('2d');
+  const hudCounter = document.getElementById('hudCounter');
+  const goldValEl = document.getElementById('goldVal');
+  const lootCountEl = document.getElementById('lootCount');
+
+  paintBackdrop(bgCanvas);
+
+  let goldTotal = 0;
+  let dropTotal = 0;
+  let shakeMag = 0;
+  let shakeTime = 0;
+  let pulseTimer = 0;
+  let autoShowcase = true;
+  let idleShowcaseTimer = 0;
+
+  const loot = createLootSystem({ floorY: 214, targetX: 44, targetY: 20 });
+
+  function onGoldCollect(val) {
+    goldTotal += val;
+    goldValEl.textContent = `${goldTotal} G`;
+    hudCounter.classList.add('pulse');
+    pulseTimer = 0.09;
+  }
+
+  function onShake(mag, dur) {
+    if (mag >= shakeMag) {
+      shakeMag = mag;
+      shakeTime = dur;
+    }
+  }
+
+  function onOpen() {
+    dropTotal += 1;
+    lootCountEl.textContent = `${dropTotal} Drop${dropTotal === 1 ? '' : 's'}`;
+  }
+
+  const commonOpts = { onGoldCollect, onShake, onSound: playSfx, onOpen };
+
+  function triggerGoldShower() {
+    loot.spawnGold(240, 128, 180, { ...commonOpts, count: 22 });
+  }
+  function triggerBag() {
+    loot.spawnBatch(240, 126, [{ tier: 'bag', items: ['potion'], gold: 32, label: 'HERB POUCH' }], commonOpts);
+  }
+  function triggerBox() {
+    loot.spawnBatch(240, 126, [{ tier: 'box', items: ['scroll'], gold: 55, label: 'OAK COFFER' }], commonOpts);
+  }
+  function triggerSilver() {
+    loot.spawnBatch(240, 126, [{ tier: 'silver', items: ['mana', 'scroll'], gold: 95, label: 'SILVER RELIC' }], commonOpts);
+  }
+  function triggerGoldChest() {
+    loot.spawnBatch(240, 126, [{ tier: 'gold', items: ['relic', 'potion', 'mana'], gold: 220, label: 'ROYAL CHEST!' }], commonOpts);
+  }
+  function triggerBossBatch() {
+    loot.spawnGold(240, 124, 160, { ...commonOpts, count: 16 });
+    loot.spawnBatch(240, 126, [
+      { tier: 'bag', items: ['potion'], gold: 25 },
+      { tier: 'box', items: ['scroll'], gold: 45 },
+      { tier: 'silver', items: ['mana'], gold: 80, label: 'RARE!' },
+      { tier: 'gold', items: ['relic', 'potion'], gold: 180, label: 'JACKPOT!' },
+    ], { ...commonOpts, delay: 0.12 });
+  }
+
+  document.getElementById('btnGold').addEventListener('click', () => { idleShowcaseTimer = 0; triggerGoldShower(); });
+  document.getElementById('btnBag').addEventListener('click', () => { idleShowcaseTimer = 0; triggerBag(); });
+  document.getElementById('btnBox').addEventListener('click', () => { idleShowcaseTimer = 0; triggerBox(); });
+  document.getElementById('btnSilver').addEventListener('click', () => { idleShowcaseTimer = 0; triggerSilver(); });
+  document.getElementById('btnGoldChest').addEventListener('click', () => { idleShowcaseTimer = 0; triggerGoldChest(); });
+  document.getElementById('btnBoss').addEventListener('click', () => { idleShowcaseTimer = 0; triggerBossBatch(); });
+
+  const btnSound = document.getElementById('btnSound');
+  btnSound.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    btnSound.textContent = soundEnabled ? 'Sound: On' : 'Sound: Off';
+    btnSound.classList.toggle('toggle-on', soundEnabled);
+    if (soundEnabled) playSfx('coin_collect');
+  });
+
+  const btnAuto = document.getElementById('btnAuto');
+  btnAuto.addEventListener('click', () => {
+    autoShowcase = !autoShowcase;
+    btnAuto.textContent = autoShowcase ? 'Auto-Showcase: On' : 'Auto-Showcase: Off';
+    btnAuto.classList.toggle('toggle-on', autoShowcase);
+  });
+
+  // Build 4x Pixel Craft Inspection Strip
+  (function buildInspectStrip() {
+    const strip = document.getElementById('inspectStrip');
+    const sp = getLootSprites();
+    const entries = [
+      ...sp.coin.map((c, idx) => ({ canvas: c, label: `Coin F${idx}` })),
+      { canvas: sp.bag.closed, label: 'Bag Closed' },
+      { canvas: sp.bag.open, label: 'Bag Open' },
+      { canvas: sp.box.closed, label: 'Box Closed' },
+      { canvas: sp.box.open, label: 'Box Open' },
+      { canvas: sp.silver.closed, label: 'Silver' },
+      { canvas: sp.silver.open, label: 'Silver Open' },
+      { canvas: sp.gold.closed, label: 'Gold' },
+      { canvas: sp.gold.open, label: 'Gold Open' },
+      { canvas: sp.icons.potion, label: 'Potion' },
+      { canvas: sp.icons.mana, label: 'Mana' },
+      { canvas: sp.icons.scroll, label: 'Scroll' },
+      { canvas: sp.icons.relic, label: 'Relic' },
+    ];
+    entries.forEach(({ canvas, label }) => {
+      const card = document.createElement('div');
+      card.className = 'inspect-item';
+      const view = document.createElement('canvas');
+      view.width = canvas.width * 4;
+      view.height = canvas.height * 4;
+      const vctx = view.getContext('2d');
+      vctx.imageSmoothingEnabled = false;
+      vctx.drawImage(canvas, 0, 0, view.width, view.height);
+      const lbl = document.createElement('span');
+      lbl.className = 'inspect-lbl';
+      lbl.textContent = label;
+      card.appendChild(view);
+      card.appendChild(lbl);
+      strip.appendChild(card);
+    });
+  })();
+
+  let lastTs = performance.now();
+  function frame(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+
+    loot.update(dt);
+
+    if (pulseTimer > 0) {
+      pulseTimer -= dt;
+      if (pulseTimer <= 0) hudCounter.classList.remove('pulse');
+    }
+
+    if (shakeTime > 0) {
+      shakeTime -= dt;
+      const ox = Math.round((Math.random() - 0.5) * 2 * shakeMag);
+      const oy = Math.round((Math.random() - 0.5) * 2 * shakeMag);
+      viewport.style.transform = `translate(${ox}px, ${oy}px)`;
+      if (shakeTime <= 0) {
+        shakeMag = 0;
+        viewport.style.transform = '';
+      }
+    }
+
+    if (autoShowcase) {
+      if (loot.activeCount === 0) {
+        idleShowcaseTimer += dt;
+        if (idleShowcaseTimer >= 1.1) {
+          idleShowcaseTimer = 0;
+          triggerBossBatch();
+        }
+      } else {
+        idleShowcaseTimer = 0;
+      }
+    }
+
+    fxCtx.clearRect(0, 0, 480, 270);
+    loot.render(fxCtx);
+    renderBloom(bloomCtx, loot.getBloomLights());
+
+    requestAnimationFrame(frame);
+  }
+
+  // Launch immediate Boss Batch Drop on load
+  triggerBossBatch();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
