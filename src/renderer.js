@@ -29,6 +29,7 @@ const ACCELERATION = {
   'radiant-lance': 2, 'umbral-rend': 2, 'verdant-grace': 2, 'tidal-surge': 2,
   'earthsplitter': 2,
   'triple-slash-fx': 2,
+  'holy-smite-fx': 2,
   'hit-fire-1': 2, 'hit-fire-2': 2, 'hit-fire-3': 2,
   'hit-lightning-1': 2, 'hit-lightning-2': 2, 'hit-lightning-3': 2,
   'hit-frost-1': 2, 'hit-frost-2': 2, 'hit-frost-3': 2,
@@ -90,6 +91,7 @@ const FX_BLOOM = {
   'moonlit-rain':      { rgb: [0.36, 0.92, 0.86], bloom: 0.86, floor: 0.52, radius: 0.34, peak: 0.55, flare: 0.44, yOff: -32 },
   'earthsplitter':     { rgb: [0.18, 0.94, 0.84], bloom: 0.96, floor: 0.66, radius: 0.42, peak: 0.72, flare: 0.74, yOff: -32 },
   'triple-slash-fx':   { rgb: [0.58, 0.84, 1.00], bloom: 0.90, floor: 0.52, radius: 0.30, peak: 0.62, flare: 0.60, yOff: -26 },
+  'holy-smite-fx':     { rgb: [1.00, 0.86, 0.36], bloom: 0.92, floor: 0.44, radius: 0.30, peak: 0.48, flare: 0.62, yOff: -34 },
   // 27 Randomized On-Hit & On-Heal Bursts
   'hit-fire-1':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
   'hit-fire-2':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
@@ -773,6 +775,7 @@ export class Renderer {
         'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
         'quake-pillar', 'radiant-lance', 'umbral-rend', 'verdant-grace', 'tidal-surge',
         'triple-slash-fx',
+        'holy-smite-fx',
       ]);
       push(effect, tx + (slash ? (flip ? shift : -shift) : 0),
         ty - (groundOrigin.has(effect) ? 0 : 11), 0, flip, event.waveTimes);
@@ -929,8 +932,8 @@ export class Renderer {
   }
 
   sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
-    if (unit.actClip !== 'triple_slash') return null;
-    const dur = HERO_CLIP_DURATIONS.triple_slash;
+    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite') return null;
+    const dur = HERO_CLIP_DURATIONS[unit.actClip];
     if (realT < 0 || realT >= dur) return null;
     const target = battle.enemies.find((e) => e.id === unit.actTargetId) ?? battle.enemies[0];
     const [tx, ty] = target ? this.unitPos(target, battle) : [ux - 140, uy];
@@ -941,6 +944,25 @@ export class Renderer {
       const k = clamp((x - a) / (b - a), 0, 1);
       return k * k * (3 - 2 * k);
     };
+    if (unit.actClip === 'holy_smite') {
+      let x = ux, y = uy, jumpY = 0;
+      if (u < 0.12) {
+        const k = 1 - Math.pow(1 - smooth(0.0, 0.12, u), 2.2);
+        x = ux + (strikeX - ux) * k;
+        y = uy + (strikeY - uy) * k;
+      } else if (u < 0.75) {
+        const step = u > 0.35 ? smooth(0.35, 0.41, u) * 8 : 0;
+        x = strikeX - step;
+        y = strikeY;
+      } else if (u < 0.93) {
+        const rt = clamp((u - 0.75) / 0.18, 0, 1);
+        const easeR = smooth(0, 1, rt);
+        x = (strikeX - 8) + (ux - (strikeX - 8)) * easeR;
+        y = strikeY + (uy - strikeY) * easeR;
+        jumpY = -Math.sin(rt * Math.PI) * 8.5;
+      }
+      return { x, y, jumpY, ghost: (u > 0.02 && u < 0.13) || (u > 0.75 && u < 0.92) };
+    }
     let x = ux, y = uy, jumpY = 0;
     if (u < 0.14) {
       const k = 1 - Math.pow(1 - smooth(0.0, 0.14, u), 2.2);

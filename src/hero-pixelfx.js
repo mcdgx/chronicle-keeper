@@ -15,6 +15,7 @@ export const HERO_CLIP_DURATIONS = {
   idle: 1.85,
   attack: 0.94,
   triple_slash: 1.96,
+  holy_smite: 1.55,
   cast: 1.25,
   defend: 0.90,
   hurt: 0.44,
@@ -101,6 +102,11 @@ const WEAPON_META = {
     core: packRGBA(255, 254, 232), mid: packRGBA(255, 168, 48), outer: packRGBA(224, 64, 28), streak: packRGBA(255, 224, 118),
     glowRGB: [255, 138, 44], coolRGB: [255, 86, 36], sparkA: packRGBA(255, 246, 178), sparkB: packRGBA(255, 118, 36),
   },
+  holy_blade: {
+    kind: 'sword', part: 'weapon_holy_blade', bladeLen: 27, pivotX: 30, pivotY: 26, restDeg: 45.0,
+    core: packRGBA(255, 255, 246), mid: packRGBA(255, 224, 108), outer: packRGBA(224, 142, 24), streak: packRGBA(255, 246, 188),
+    glowRGB: [255, 218, 88], coolRGB: [242, 162, 34], sparkA: packRGBA(255, 252, 220), sparkB: packRGBA(248, 190, 50),
+  },
   dragoon_halberd: {
     kind: 'halberd', part: 'weapon_dragoon_halberd', bladeLen: 29, pivotX: 34, pivotY: 21, restDeg: 24.1,
     core: packRGBA(246, 255, 252), mid: packRGBA(126, 246, 206), outer: packRGBA(36, 168, 126), streak: packRGBA(212, 255, 238),
@@ -145,13 +151,12 @@ export const POSE_TEMPLATES = {
     back:   { hipDx: -7.0, hipDy: 1.9, torsoRot: -6.0, headRot: 2.2, ffX: OX + 8.0, ffLift: 1.5, bfX: OX + 38.0, bfLift: 0, cloakRot: -5, ribRot: -7, pauldFarRot: -6, pauldNearRot: 4, pauldDy: 0, tsubaX: -9.8, tsubaY: -5.2, bladeDeg: -6, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
   poleGuard: { hipDx: 0, hipDy: 0, torsoRot: 0, headRot: 0, ffX: OX + 19, ffLift: 0, bfX: OX + 39, bfLift: 0, cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0, tsubaX: -3.5, tsubaY: -7.0, bladeDeg: 22, farMode: 'far_outer_down', nearMode: 'near_back_down' },
-  // Shared Staff-Wielder Mage Idle Pose (Sera & Lyra share this 1 calm upright mage stance!)
+  // Shared Staff-Wielder Mage Idle Pose (Sera & Lyra hold diagonal staves at exact restDeg!)
   staffGuard: {
-    hipDx: 0.6, hipDy: -0.5, torsoRot: 0, headRot: 0,
-    ffX: OX + 22.0, ffLift: 0, bfX: OX + 35.5, bfLift: 0,
+    hipDx: 0, hipDy: 0, torsoRot: 0, headRot: 0,
+    ffX: OX + 19, ffLift: 0, bfX: OX + 39, bfLift: 0,
     cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0,
-    tsubaX: -9.4, tsubaY: -7.2, bladeDeg: 81.5,
-    handUpperOff: 3.4, handLowerOff: -4.2,
+    tsubaX: -3.5, tsubaY: -7.0, bladeDeg: 25,
     farMode: 'far_outer_down', nearMode: 'near_back_down',
   },
   // Shared Bow-Wielder Archer Idle Pose (zero-rotation 1:1 bow sharpness, quiver-ready right hand!)
@@ -232,6 +237,13 @@ export const POSE_TEMPLATES = {
     finisherHold: { hipDx: -6.4, hipDy: 2.8,  torsoRot: -14.2, headRot: 6.0,  ffX: OX + 9.8,  ffLift: 0,   bfX: OX + 34.8, bfLift: 0,   cloakRot: -8,  ribRot: -12, pauldFarRot: -14, pauldNearRot: 10,  pauldDy: 0.2,  tsubaX: -14.2, tsubaY: -4.0,  bladeDeg: -27, farMode: 'lunge_below',    nearMode: 'lunge_below' },
     retreatAir:   { hipDx: -1.5, hipDy: 0.3,  torsoRot: -3.5,  headRot: 1.8,  ffX: OX + 17.8, ffLift: 2.6, bfX: OX + 37.2, bfLift: 1.6, shinRotF: 5, shinRotB: -6, cloakRot: 8, ribRot: 11, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0, tsubaX: -6.2, tsubaY: -6.8, bladeDeg: 15, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
+  holySmite: {
+    coil:        { hipDx: 1.8,  hipDy: 2.2,  torsoRot: -8.5,  headRot: 4.0,  ffX: OX + 18.6, ffLift: 0,   bfX: OX + 40.4, bfLift: 0,   cloakRot: -18, ribRot: -24, pauldFarRot: -6,  pauldNearRot: 6,   pauldDy: 0.2,  tsubaX: -6.0,  tsubaY: -4.2,  bladeDeg: -10, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    skyBrandish: { hipDx: 2.4,  hipDy: -0.6, torsoRot: 10.5,  headRot: -4.0, ffX: OX + 19.2, ffLift: 1.8, bfX: OX + 39.8, bfLift: 0,   cloakRot: 16,  ribRot: 22,  pauldFarRot: 30,  pauldNearRot: -24, pauldDy: -1.8, tsubaX: -4.4,  tsubaY: -26.5, bladeDeg: 148, farMode: 'high_front',     nearMode: 'high_front' },
+    smiteImpact: { hipDx: -6.5, hipDy: 2.8,  torsoRot: -16.2, headRot: 7.2,  ffX: OX + 9.6,  ffLift: 0,   bfX: OX + 34.8, bfLift: 0,   cloakRot: -34, ribRot: -44, pauldFarRot: -16, pauldNearRot: 14,  pauldDy: 0,    tsubaX: -15.0, tsubaY: -4.2,  bladeDeg: -26, farMode: 'lunge_below',    nearMode: 'lunge_below' },
+    smiteHold:   { hipDx: -6.2, hipDy: 2.6,  torsoRot: -14.5, headRot: 6.2,  ffX: OX + 9.8,  ffLift: 0,   bfX: OX + 35.0, bfLift: 0,   cloakRot: -10, ribRot: -14, pauldFarRot: -14, pauldNearRot: 10,  pauldDy: 0.2,  tsubaX: -14.2, tsubaY: -3.8,  bladeDeg: -28, farMode: 'lunge_below',    nearMode: 'lunge_below' },
+    retreatAir:  { hipDx: -1.5, hipDy: 0.3,  torsoRot: -3.5,  headRot: 1.8,  ffX: OX + 17.8, ffLift: 2.6, bfX: OX + 37.2, bfLift: 1.6, shinRotF: 5, shinRotB: -6, cloakRot: 8, ribRot: 11, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0, tsubaX: -6.2, tsubaY: -6.8, bladeDeg: 15, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+  },
   kneel: {
     hipDx: 1.0, hipDy: 6.2, torsoRot: -9.5, headRot: 5.5,
     ffX: OX + 17.0, ffLift: 0, bfX: OX + 38.5, bfLift: 0,
@@ -276,6 +288,7 @@ export const POSE_TEMPLATES = {
 const WEAPON_ID_MAP = {
   sword_knight_steel: 'cobalt_sword',
   sword_flame_brand: 'flame_brand',
+  sword_holy_blade: 'holy_blade',
   staff_sapphire_orb: 'sapphire_staff',
   spear_dragoon_halberd: 'dragoon_halberd',
   staff_lunar_crescent: 'lunar_staff',
@@ -556,70 +569,38 @@ function getHeroPartEpx(cache, img) {
       }
     }
   }
-  entry = { img, w, h, raw: src, x0, y0, x1, y1 };
+  const e2 = epx2x(src, w, h);
+  entry = { w, h, raw: src, w4: w * 4, h4: h * 4, epx4: epx2x(e2, w * 2, h * 2), x0, y0, x1, y1 };
   cache.set(img, entry);
   return entry;
 }
 
-function ensureRigBuffers(renderer, scale = 1) {
-  let buf = renderer._heroRigBuf;
-  if (!buf) {
-    const wc = document.createElement('canvas');
-    wc.width = FW;
-    wc.height = FH;
-    const wg = wc.getContext('2d');
-    wg.imageSmoothingEnabled = false;
-    const wi = wg.createImageData(FW, FH);
+function ensureRigBuffers(renderer) {
+  if (renderer._heroRigBuf) return renderer._heroRigBuf;
+  const wc = document.createElement('canvas');
+  wc.width = FW;
+  wc.height = FH;
+  const wg = wc.getContext('2d');
+  wg.imageSmoothingEnabled = false;
+  const wi = wg.createImageData(FW, FH);
 
-    const lc = document.createElement('canvas');
-    lc.width = FW;
-    lc.height = FH;
-    const lg = lc.getContext('2d');
-    lg.imageSmoothingEnabled = false;
-    const li = lg.createImageData(FW, FH);
+  const lc = document.createElement('canvas');
+  lc.width = FW;
+  lc.height = FH;
+  const lg = lc.getContext('2d');
+  lg.imageSmoothingEnabled = false;
+  const li = lg.createImageData(FW, FH);
 
-    const hiC = document.createElement('canvas');
-    hiC.width = FW * scale;
-    hiC.height = FH * scale;
-    const hiG = hiC.getContext('2d');
-    hiG.imageSmoothingEnabled = false;
-
-    buf = {
-      wc, wg, wi, color: new Uint32Array(wi.data.buffer),
-      lc, lg, li, light: new Uint32Array(li.data.buffer),
-      hiC, hiG, hiScale: scale,
-      maskA: new Uint8Array(FW * FH),
-      maskB: new Uint8Array(FW * FH),
-      maskC: new Uint8Array(FW * FH),
-      maskD: new Uint8Array(FW * FH),
-      epxCache: new WeakMap(),
-    };
-    renderer._heroRigBuf = buf;
-  }
-  const pw = FW * scale;
-  const ph = FH * scale;
-  if (buf.hiC.width !== pw || buf.hiC.height !== ph) {
-    buf.hiC.width = pw;
-    buf.hiC.height = ph;
-    buf.hiG.imageSmoothingEnabled = false;
-  }
-  buf.hiScale = scale;
-  return buf;
-}
-
-let _activeHeroBuf = null;
-let _heroPxDirty = false;
-
-function flushHeroPx() {
-  if (!_activeHeroBuf || !_heroPxDirty) return;
-  const buf = _activeHeroBuf;
-  const s = buf.hiScale;
-  buf.wg.putImageData(buf.wi, 0, 0);
-  buf.hiG.setTransform(s, 0, 0, s, 0, 0);
-  buf.hiG.imageSmoothingEnabled = false;
-  buf.hiG.drawImage(buf.wc, 0, 0);
-  buf.color.fill(0);
-  _heroPxDirty = false;
+  renderer._heroRigBuf = {
+    wc, wg, wi, color: new Uint32Array(wi.data.buffer),
+    lc, lg, li, light: new Uint32Array(li.data.buffer),
+    maskA: new Uint8Array(FW * FH),
+    maskB: new Uint8Array(FW * FH),
+    maskC: new Uint8Array(FW * FH),
+    maskD: new Uint8Array(FW * FH),
+    epxCache: new WeakMap(),
+  };
+  return renderer._heroRigBuf;
 }
 
 function putPx(color, cw, ch, x, y, col) {
@@ -627,14 +608,12 @@ function putPx(color, cw, ch, x, y, col) {
   const iy = y | 0;
   if (!col || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
   color[iy * cw + ix] = col;
-  _heroPxDirty = true;
 }
 
 function blendPx(color, cw, ch, x, y, col, a) {
   const ix = x | 0;
   const iy = y | 0;
   if (!col || a <= 0.004 || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
-  _heroPxDirty = true;
   if (a >= 0.995) {
     color[iy * cw + ix] = col;
     return;
@@ -758,81 +737,34 @@ function fillPolyColor(color, light, cw, ch, pts, col, alpha, glowRGB, glowK, ma
 }
 
 function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, rotDeg = 0, opts = {}) {
-  if (!epx || epx.x1 < 0 || !epx.img) return;
-  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveOrb = null, maxClipY = FOOT_Y + 2 } = opts;
+  if (!epx || epx.x1 < 0) return;
+  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveOrb = null, extraPad = 4, maxClipY = FOOT_Y + 2 } = opts;
 
-  // Flush any procedural 1x layer (arms/smears/motes) drawn behind this body part
-  flushHeroPx();
-
-  const buf = _activeHeroBuf;
-  const s = buf.hiScale;
-  const g = buf.hiG;
-  const rad = rotDeg * Math.PI / 180;
-  const cosA = Math.cos(rad);
-  const sinA = Math.sin(rad);
-
-  // Draw crisp original pixel-art part directly at high display resolution (zero EPX4 geometric ripple!)
-  g.save();
-  if (maxClipY < ch - 1) {
-    g.setTransform(s, 0, 0, s, 0, 0);
-    g.beginPath();
-    g.rect(0, 0, cw, maxClipY + 1);
-    g.clip();
-  }
-  g.imageSmoothingEnabled = false;
-  const tx = destX - (pivotX * cosA - pivotY * sinA);
-  const ty = destY - (pivotX * sinA + pivotY * cosA);
-  g.setTransform(cosA * s, sinA * s, -sinA * s, cosA * s, tx * s, ty * s);
-
-  if (wave) {
-    const w = epx.w;
-    const midX = (epx.x0 + epx.x1) * 0.5;
-    const sampleWave = (ly) => {
-      const dist = Math.hypot((midX - wave.ax) * wave.sx, (ly - wave.ay) * wave.sy);
-      const wMask = smoothstep(wave.minD, wave.maxD, dist);
-      if (wMask <= 0.001) return [0, 0];
-      const travel = (midX - wave.ax) * wave.freqX + (ly - wave.ay) * wave.freqY;
-      const w1 = Math.sin(wave.phase - travel);
-      const w2 = Math.sin(wave.phase * 1.72 - travel * 1.48 + 1.1) * 0.40;
-      const amp = wave.amp * wMask;
-      return [
-        (w1 * 0.42 + w2 * 0.22) * amp + wave.gustX * wMask,
-        (w1 * 0.52 + w2 * 0.24) * amp + wave.gustY * wMask * 0.6,
-      ];
-    };
-    let [dx, dy] = sampleWave(epx.y0);
-    for (let ly = epx.y0; ly <= epx.y1; ly++) {
-      const [nextDx, nextDy] = sampleWave(ly + 1);
-      const stripH = Math.max(1.05, (ly + 1 + nextDy) - (ly + dy) + 0.08);
-      g.drawImage(epx.img, 0, ly, w, 1, dx, ly + dy, w, stripH);
-      dx = nextDx;
-      dy = nextDy;
-    }
-  } else {
-    g.drawImage(epx.img, 0, 0);
-  }
-  g.restore();
-
-  // Feed additive emissive light (fire/sapphire/lunar orbs & weapon glint) into light buffer
-  if (light && (emissiveFire || emissiveOrb || glint)) {
+  // Fast exact 1:1 native-pixel copy when unrotated & non-waving (zero EPX blur on faces, helms, armor & boots!)
+  if (!wave && Math.abs(rotDeg) < 0.85 && epx.raw) {
+    const ox = Math.round(destX - pivotX);
+    const oy = Math.round(destY - pivotY);
     const { w: sw, raw, x0, y0, x1, y1 } = epx;
-    for (let ly = y0; ly <= y1; ly++) {
+    const ly0 = Math.max(y0, -oy);
+    const ly1 = Math.min(y1, Math.min(maxClipY, ch - 1) - oy);
+    const lx0 = Math.max(x0, -ox);
+    const lx1 = Math.min(x1, cw - 1 - ox);
+    for (let ly = ly0; ly <= ly1; ly++) {
       const sRow = ly * sw;
-      for (let lx = x0; lx <= x1; lx++) {
+      const dRow = (ly + oy) * cw + ox;
+      for (let lx = lx0; lx <= lx1; lx++) {
         const col = raw[sRow + lx];
         if ((col >>> 24) < 128) continue;
-        const r = col & 255, gr = (col >>> 8) & 255, b = (col >>> 16) & 255;
-        const dx = lx - pivotX;
-        const dy = ly - pivotY;
-        const sx = dx * cosA - dy * sinA + destX;
-        const sy = dx * sinA + dy * cosA + destY;
-        if (emissiveFire && r > 200 && gr > 90 && b < 110) {
+        let r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+        const sx = lx + ox;
+        const sy = ly + oy;
+        if (emissiveFire && light && r > 200 && g > 90 && b < 110) {
           addLight(light, cw, ch, sx, sy, 255, 130, 38, 0.44);
         }
-        if (emissiveOrb === 'sapphire' && b > 160 && b > r + 40) {
+        if (emissiveOrb === 'sapphire' && light && b > 160 && b > r + 40) {
           addLight(light, cw, ch, sx, sy, 90, 188, 255, 0.52);
         }
-        if (emissiveOrb === 'lunar' && r > 210 && gr > 170 && lx < 18 && ly < 20) {
+        if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 18 && ly < 20) {
           addLight(light, cw, ch, sx, sy, 255, 218, 120, 0.48);
         }
         if (glint) {
@@ -842,11 +774,95 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
             if (dg < glint.width) {
               const gk = 1 - dg / glint.width;
               const boost = gk * gk * glint.boost;
-              if (boost > 0.25) addLight(light, cw, ch, sx, sy, glint.rgb[0], glint.rgb[1], glint.rgb[2], boost * 0.46);
+              r = Math.min(255, r + boost * glint.rgb[0] * 0.65) | 0;
+              g = Math.min(255, g + boost * glint.rgb[1] * 0.65) | 0;
+              b = Math.min(255, b + boost * glint.rgb[2] * 0.65) | 0;
+              if (light && boost > 0.25) addLight(light, cw, ch, sx, sy, glint.rgb[0], glint.rgb[1], glint.rgb[2], boost * 0.46);
             }
           }
         }
+        if (flash > 0.01) {
+          r = lerp(r, 255, flash) | 0;
+          g = lerp(g, 255, flash) | 0;
+          b = lerp(b, 255, flash) | 0;
+        }
+        color[dRow + lx] = 0xff000000 | (b << 16) | (g << 8) | r;
       }
+    }
+    return;
+  }
+
+  const rad = rotDeg * Math.PI / 180;
+  const cosA = Math.cos(rad), sinA = Math.sin(rad);
+  const bx0 = epx.x0 - extraPad, bx1 = epx.x1 + extraPad, by0 = epx.y0 - extraPad, by1 = epx.y1 + extraPad;
+  const corners = [[bx0, by0], [bx1, by0], [bx0, by1], [bx1, by1]];
+  let sx0 = cw, sx1 = -1, sy0 = ch, sy1 = -1;
+  for (const [cx, cy] of corners) {
+    const lx = cx - pivotX, ly = cy - pivotY;
+    const dx = lx * cosA - ly * sinA + destX;
+    const dy = lx * sinA + ly * cosA + destY;
+    if (dx < sx0) sx0 = dx; if (dx > sx1) sx1 = dx;
+    if (dy < sy0) sy0 = dy; if (dy > sy1) sy1 = dy;
+  }
+  sx0 = Math.max(0, Math.floor(sx0)); sx1 = Math.min(cw - 1, Math.ceil(sx1));
+  sy0 = Math.max(0, Math.floor(sy0)); sy1 = Math.min(maxClipY, Math.min(ch - 1, Math.ceil(sy1)));
+
+  const { epx4, w4, h4 } = epx;
+  for (let sy = sy0; sy <= sy1; sy++) {
+    const dy = sy + 0.5 - destY;
+    const dRow = sy * cw;
+    for (let sx = sx0; sx <= sx1; sx++) {
+      const dx = sx + 0.5 - destX;
+      let lx = dx * cosA + dy * sinA + pivotX;
+      let ly = -dx * sinA + dy * cosA + pivotY;
+      if (wave) {
+        const dist = Math.hypot((lx - wave.ax) * wave.sx, (ly - wave.ay) * wave.sy);
+        const wMask = smoothstep(wave.minD, wave.maxD, dist);
+        if (wMask > 0.001) {
+          const travel = (lx - wave.ax) * wave.freqX + (ly - wave.ay) * wave.freqY;
+          const w1 = Math.sin(wave.phase - travel);
+          const w2 = Math.sin(wave.phase * 1.72 - travel * 1.48 + 1.1) * 0.40;
+          const amp = wave.amp * wMask;
+          lx -= (w1 * 0.42 + w2 * 0.22) * amp + wave.gustX * wMask;
+          ly -= (w1 * 0.98 + w2 * 0.48) * amp + wave.gustY * wMask;
+        }
+      }
+      const ex = Math.floor(lx * 4);
+      const ey = Math.floor(ly * 4);
+      if (ex < 0 || ey < 0 || ex >= w4 || ey >= h4) continue;
+      const col = epx4[ey * w4 + ex];
+      if ((col >>> 24) < 128) continue;
+
+      let r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+      if (emissiveFire && light && r > 200 && g > 90 && b < 110) {
+        addLight(light, cw, ch, sx, sy, 255, 130, 38, 0.44);
+      }
+      if (emissiveOrb === 'sapphire' && light && b > 160 && b > r + 40) {
+        addLight(light, cw, ch, sx, sy, 90, 188, 255, 0.52);
+      }
+      if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 18 && ly < 20) {
+        addLight(light, cw, ch, sx, sy, 255, 218, 120, 0.48);
+      }
+      if (glint) {
+        const bu = ((glint.pivotX - lx) * (glint.ax ?? 1) + (glint.pivotY - ly) * (glint.ay ?? 0)) / glint.len;
+        if (bu >= 0 && bu <= 1.05) {
+          const dg = Math.abs(bu - glint.u);
+          if (dg < glint.width) {
+            const gk = 1 - dg / glint.width;
+            const boost = gk * gk * glint.boost;
+            r = Math.min(255, r + boost * glint.rgb[0] * 0.65) | 0;
+            g = Math.min(255, g + boost * glint.rgb[1] * 0.65) | 0;
+            b = Math.min(255, b + boost * glint.rgb[2] * 0.65) | 0;
+            if (light && boost > 0.25) addLight(light, cw, ch, sx, sy, glint.rgb[0], glint.rgb[1], glint.rgb[2], boost * 0.46);
+          }
+        }
+      }
+      if (flash > 0.01) {
+        r = lerp(r, 255, flash) | 0;
+        g = lerp(g, 255, flash) | 0;
+        b = lerp(b, 255, flash) | 0;
+      }
+      color[dRow + sx] = 0xff000000 | (b << 16) | (g << 8) | r;
     }
   }
 }
@@ -939,7 +955,6 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
       }
     }
   }
-  _heroPxDirty = true;
 }
 
 function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
@@ -1570,7 +1585,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
   const BASE = isBow
     ? { ...POSE_TEMPLATES.bowGuard }
     : isStaff
-      ? { ...POSE_TEMPLATES.staffGuard }
+      ? { ...POSE_TEMPLATES.staffGuard, bladeDeg: restDeg }
       : { ...(isPole ? POSE_TEMPLATES.poleGuard : SW.guard), bladeDeg: restDeg };
 
   if (clip === 'idle') {
@@ -1593,7 +1608,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         ...BASE,
         hipDy: BASE.hipDy + s * 0.48, torsoRot: 0, headRot: 0,
         cloakRot: -3.6 * Math.sin(uu * TAU - 0.35), ribRot: -6.0 * Math.sin(uu * TAU + 0.45),
-        tsubaY: BASE.tsubaY + s * 0.18, bladeDeg: BASE.bladeDeg + s * 0.55,
+        tsubaY: BASE.tsubaY + s * 0.38, bladeDeg: BASE.bladeDeg,
         wave: { amp: 1.05, phase: wallT * 4.8 + phaseShift * TAU, gustX: -0.25, gustY: -0.08 },
         ribWave: { amp: 1.30, phase: wallT * 6.8 + phaseShift * TAU, gustX: -0.30, gustY: -0.14 },
         glintPhase: (uu * 1.3) % 1, glintBoost: uu < 0.45 ? Math.sin((uu / 0.45) * Math.PI) * 0.78 : 0.18,
@@ -1810,6 +1825,96 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         phase: wallT * (13.0 + gust * 4.5),
         gustX: retreatGust > 0.05 ? 1.8 * retreatGust : (-0.45 - gust * 2.9),
         gustY: -0.2 - gust * 1.2,
+      },
+      smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
+    };
+  }
+
+  if (clip === 'holy_smite') {
+    const H = POSE_TEMPLATES.holySmite;
+    const lowClamp = (pose) => isPole
+      ? { ...pose, bladeDeg: Math.max(pose.bladeDeg, -13), tsubaY: Math.min(pose.tsubaY, -5.2) }
+      : pose;
+    const highClamp = (pose) => isPole
+      ? { ...pose, tsubaY: Math.max(pose.tsubaY, -21.0) }
+      : pose;
+    const coil = lowClamp(H.coil);
+    const brandish = highClamp(H.skyBrandish);
+    const impact = lowClamp(H.smiteImpact);
+    const hold = lowClamp(H.smiteHold);
+
+    let p = BASE, smear = null, star = 0, glintBoost = 0.45, glintPhase = 0.5, shakeX = 0, shakeY = 0;
+    let gust = 0, retreatGust = 0;
+
+    if (u < 0.12) {
+      const k = smoothstep(0.0, 0.12, u);
+      p = blendPose(BASE, coil, k);
+      gust = 0.7 * k;
+      glintBoost = 0.6 + 0.4 * k;
+      glintPhase = lerp(0.2, 0.65, k);
+    } else if (u < 0.26) {
+      const t = seg(u, 0.12, 0.26);
+      const over = t < 0.85 ? smoothstep(0, 0.85, t) * 1.04 : lerp(1.04, 1.0, (t - 0.85) / 0.15);
+      p = blendPose(coil, brandish, over);
+      gust = 1.1;
+      glintBoost = lerp(1.0, 1.85, t);
+      glintPhase = lerp(0.5, 0.95, t);
+    } else if (u < 0.35) {
+      const t = seg(u, 0.26, 0.35);
+      p = { ...brandish, hipDx: brandish.hipDx + t * 1.3, bladeDeg: brandish.bladeDeg + t * 7.5, cloakRot: brandish.cloakRot + t * 6 };
+      gust = 0.95;
+      star = Math.sin(t * Math.PI) * 1.25;
+      glintBoost = 1.7 + star * 0.5;
+      glintPhase = 0.96;
+    } else if (u < 0.405) {
+      const t = seg(u, 0.35, 0.405);
+      const snap = 1 - Math.pow(1 - t, 3.6);
+      p = blendPose(brandish, impact, snap);
+      gust = 1.9;
+      smear = null;
+      glintBoost = 2.0;
+      glintPhase = lerp(0.15, 0.99, t);
+      shakeX = Math.sin(u * 680) * 1.4 * (1 - t);
+      shakeY = Math.cos(u * 620) * 0.8 * (1 - t);
+    } else if (u < 0.465) {
+      const t = seg(u, 0.405, 0.465);
+      p = { ...impact, bladeDeg: impact.bladeDeg - 1.6 * Math.sin(t * Math.PI) };
+      gust = 1.2 * (1 - t * 0.35);
+      glintBoost = lerp(1.4, 0.8, t);
+      shakeX = Math.sin(u * 820) * 1.0 * (1 - t);
+      shakeY = Math.cos(u * 760) * 0.5 * (1 - t);
+    } else if (u < 0.75) {
+      const t = seg(u, 0.465, 0.75);
+      p = blendPose(impact, hold, smoothstep(0, 0.30, t));
+      gust = (1 - smoothstep(0, 0.45, t)) * 0.7;
+      glintBoost = lerp(0.8, 0.35, t);
+    } else if (u < 0.93) {
+      const t = seg(u, 0.75, 0.93);
+      p = t < 0.42
+        ? blendPose(hold, H.retreatAir, smoothstep(0, 0.42, t))
+        : blendPose(H.retreatAir, BASE, smoothstep(0.42, 1.0, t));
+      retreatGust = Math.sin(t * Math.PI);
+      glintBoost = 0.35;
+    } else {
+      const t = seg(u, 0.93, 1.0);
+      const cushion = Math.sin(t * Math.PI) * 1.0;
+      p = { ...BASE, hipDy: BASE.hipDy + cushion, cloakRot: 2.2 * Math.sin(t * Math.PI) };
+      glintBoost = 0.25;
+    }
+
+    return {
+      ...p,
+      wave: {
+        amp: 1.2 + gust * 1.7 + retreatGust * 1.1,
+        phase: wallT * (10.5 + gust * 4.2),
+        gustX: retreatGust > 0.05 ? 1.5 * retreatGust : (-0.35 - gust * 2.5),
+        gustY: -0.15 - gust * 1.1,
+      },
+      ribWave: {
+        amp: 1.5 + gust * 2.0 + retreatGust * 1.3,
+        phase: wallT * (13.0 + gust * 4.8),
+        gustX: retreatGust > 0.05 ? 1.8 * retreatGust : (-0.45 - gust * 3.0),
+        gustY: -0.2 - gust * 1.3,
       },
       smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
     };
@@ -2170,16 +2275,11 @@ export function renderHeroPixelFx({
   wallTime = 0,
   phaseShift = 0,
   fxOn = true,
-  scale = 1,
 }) {
-  const buf = ensureRigBuffers(renderer, scale);
+  const buf = ensureRigBuffers(renderer);
   const { color, light, epxCache } = buf;
   color.fill(0);
   light.fill(0);
-  buf.hiG.setTransform(1, 0, 0, 1, 0, 0);
-  buf.hiG.clearRect(0, 0, buf.hiC.width, buf.hiC.height);
-  _activeHeroBuf = buf;
-  _heroPxDirty = false;
 
   const getPart = (name) => getHeroPartEpx(epxCache, rigParts?.[name]);
   const loadout = resolveHeroRigLoadout(unit);
@@ -2479,16 +2579,7 @@ export function renderHeroPixelFx({
     drawGlow(light, FW, FH, tipPos[0], tipPos[1], 6.0, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.32 * pulse);
   }
 
-  flushHeroPx();
-  if (sp.flash > 0.01) {
-    buf.hiG.save();
-    buf.hiG.setTransform(1, 0, 0, 1, 0, 0);
-    buf.hiG.globalCompositeOperation = 'source-atop';
-    buf.hiG.fillStyle = `rgba(255,255,255,${sp.flash.toFixed(3)})`;
-    buf.hiG.fillRect(0, 0, buf.hiC.width, buf.hiC.height);
-    buf.hiG.restore();
-  }
-  _activeHeroBuf = null;
+  buf.wg.putImageData(buf.wi, 0, 0);
   buf.lg.putImageData(buf.li, 0, 0);
 
   let bloom = null;
@@ -2505,7 +2596,7 @@ export function renderHeroPixelFx({
   }
 
   return {
-    colorCanvas: buf.hiC,
+    colorCanvas: buf.wc,
     lightCanvas: buf.lc,
     width: FW,
     height: FH,

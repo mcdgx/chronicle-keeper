@@ -241,6 +241,15 @@ export let ABILITIES = {
     waveWeights: [0.26, 0.29, 0.45],
     shakes: [[0.33, 1.5], [0.66, 2.2], [1.12, 3.4]],
   },
+  holy_smite: {
+    name: 'Holy Smite', label: 'Holy Smite', folder: 'Soul Arts',
+    uses: 6, cast: .55, power: 2.45, target: 'enemy',
+    elements: ['Light'], effect: 'holy-smite-fx', sound: 'slash',
+    clip: 'holy_smite',
+    waveTimes: [0.62],
+    waveWeights: [1.0],
+    shakes: [[0.62, 3.6]],
+  },
 };
 
 export const DOLL_CATALOG = {
@@ -249,6 +258,7 @@ export const DOLL_CATALOG = {
     { id: 'bow_hunting_longbow', label: 'Hunting Bow', rigOnly: true },
     { id: 'sword_knight_steel', label: 'Steel Sword' },
     { id: 'sword_flame_brand', label: 'Flame Brand' },
+    { id: 'sword_holy_blade', label: 'Holy Blade', rigOnly: true },
     { id: 'staff_sapphire_orb', label: 'Sapphire Staff' },
     { id: 'spear_dragoon_halberd', label: 'Dragoon Spear' },
     { id: 'staff_lunar_crescent', label: 'Lunar Staff' },
@@ -562,6 +572,7 @@ export const VFX = [
   'quake-pillar', 'radiant-lance', 'umbral-rend', 'verdant-grace', 'tidal-surge',
   ...LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']),
   'triple-slash-fx',
+  'holy-smite-fx',
   'earthsplitter',
   'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
   'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3',
