@@ -17,6 +17,7 @@ export const HERO_CLIP_DURATIONS = {
   triple_slash: 1.96,
   holy_smite: 1.55,
   ice_fang: 4.30,
+  pyre_cleave: 2.65,
   cast: 1.25,
   defend: 0.90,
   hurt: 0.44,
@@ -267,6 +268,14 @@ export const POSE_TEMPLATES = {
     smiteImpact: { hipDx: -6.5, hipDy: 2.8,  torsoRot: -16.2, headRot: 7.2,  ffX: OX + 9.6,  ffLift: 0,   bfX: OX + 34.8, bfLift: 0,   cloakRot: -34, ribRot: -44, pauldFarRot: -16, pauldNearRot: 14,  pauldDy: 0,    tsubaX: -15.0, tsubaY: -4.2,  bladeDeg: -26, farMode: 'lunge_below',    nearMode: 'lunge_below' },
     smiteHold:   { hipDx: -6.2, hipDy: 2.6,  torsoRot: -14.5, headRot: 6.2,  ffX: OX + 9.8,  ffLift: 0,   bfX: OX + 35.0, bfLift: 0,   cloakRot: -10, ribRot: -14, pauldFarRot: -14, pauldNearRot: 10,  pauldDy: 0.2,  tsubaX: -14.2, tsubaY: -3.8,  bladeDeg: -28, farMode: 'lunge_below',    nearMode: 'lunge_below' },
     retreatAir:  { hipDx: -1.5, hipDy: 0.3,  torsoRot: -3.5,  headRot: 1.8,  ffX: OX + 17.8, ffLift: 2.6, bfX: OX + 37.2, bfLift: 1.6, shinRotF: 5, shinRotB: -6, cloakRot: 8, ribRot: 11, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0, tsubaX: -6.2, tsubaY: -6.8, bladeDeg: 15, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+  },
+  pyreCleave: {
+    prep:       { hipDx: 2.4,  hipDy: 2.6,  torsoRot: 11.5,  headRot: -5.0, ffX: OX + 17.2, ffLift: 0,   bfX: OX + 40.6, bfLift: 0,   cloakRot: 14,  ribRot: 19,  pauldFarRot: 16,  pauldNearRot: -14, pauldDy: -0.4, tsubaX: 3.4,   tsubaY: -7.0,  bladeDeg: 164, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    chargeHold: { hipDx: 2.8,  hipDy: 2.9,  torsoRot: 12.5,  headRot: -5.5, ffX: OX + 17.0, ffLift: 0,   bfX: OX + 40.8, bfLift: 0,   cloakRot: 18,  ribRot: 24,  pauldFarRot: 18,  pauldNearRot: -16, pauldDy: -0.5, tsubaX: 3.8,   tsubaY: -6.8,  bladeDeg: 168, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    sweepMid:   { hipDx: -4.5, hipDy: 3.2,  torsoRot: -8.0,  headRot: 3.5,  ffX: OX + 12.0, ffLift: 0.8, bfX: OX + 37.2, bfLift: 0,   cloakRot: -16, ribRot: -22, pauldFarRot: -4,  pauldNearRot: 4,   pauldDy: 0,    tsubaX: -9.5,  tsubaY: -6.4,  bladeDeg: 38,  farMode: 'lunge_below',    nearMode: 'near_back_down' },
+    sweepEnd:   { hipDx: -8.2, hipDy: 3.3,  torsoRot: -15.5, headRot: 6.8,  ffX: OX + 9.8,  ffLift: 0,   bfX: OX + 35.2, bfLift: 0,   cloakRot: -34, ribRot: -44, pauldFarRot: -16, pauldNearRot: 14,  pauldDy: 0,    tsubaX: -14.2, tsubaY: -5.2,  bladeDeg: -16, farMode: 'lunge_below',    nearMode: 'lunge_below' },
+    followHold: { hipDx: -7.6, hipDy: 3.0,  torsoRot: -13.5, headRot: 5.8,  ffX: OX + 10.2, ffLift: 0,   bfX: OX + 35.4, bfLift: 0,   cloakRot: -14, ribRot: -19, pauldFarRot: -13, pauldNearRot: 11,  pauldDy: 0.2,  tsubaX: -13.4, tsubaY: -4.8,  bladeDeg: -21, farMode: 'lunge_below',    nearMode: 'lunge_below' },
+    retreatAir: { hipDx: -1.8, hipDy: 0.4,  torsoRot: -3.5,  headRot: 1.8,  ffX: OX + 17.6, ffLift: 2.4, bfX: OX + 37.4, bfLift: 1.5, shinRotF: 5, shinRotB: -6, cloakRot: 9, ribRot: 12, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0, tsubaX: -6.0, tsubaY: -6.8, bladeDeg: 16, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
   kneel: {
     hipDx: 1.0, hipDy: 6.2, torsoRot: -9.5, headRot: 5.5,
@@ -954,7 +963,7 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
     }
   }
 
-  // Only paint 1px dark rim where arm meets transparent backdrop or subtle bottom shadow — never stamp heavy black bars across torso interior!
+  // Crisp full 1px dark ink outline around dynamic attack/cast arms so horizontal & raised arms always read bold & opaque!
   for (let y = 1; y <= FOOT_Y; y++) {
     const row = y * FW;
     for (let x = 1; x < FW - 1; x++) {
@@ -1113,6 +1122,49 @@ function drawSwordSlashFX(color, light, center, outerR, thickness, startDeg, end
         if (light) drawGlow(light, FW, FH, px, py, 2.4, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.45 * a);
       }
     }
+  }
+}
+
+// VFX 1B: BLADE FIRE CHARGE AURA (synced to any weapon's pivot, angle, and bladeLen!)
+function drawBladeFireChargeFX(color, light, wPivot, bx, by, bladeLen, fc, wallTime) {
+  const intensity = clamp(fc.intensity ?? 0, 0, 1);
+  if (intensity <= 0.02) return;
+  const prog = clamp(fc.prog ?? 0, 0, 1);
+  const ignite = clamp(fc.ignite ?? 0, 0, 1);
+  const nx = -by, ny = bx;
+  const cCrim = packRGBA(214, 56, 14, 255);
+  const cOrng = packRGBA(255, 118, 24, 255);
+  const cGold = packRGBA(255, 212, 72, 255);
+  const cHot  = packRGBA(255, 250, 218, 255);
+  const count = Math.max(5, Math.round(5 + prog * 7));
+
+  for (let i = 0; i < count; i++) {
+    const f = 0.18 + (i / Math.max(1, count - 1)) * 0.88;
+    const d = f * bladeLen;
+    const flick = Math.sin(wallTime * 22 + i * 2.1);
+    const jitter = Math.cos(wallTime * 17 + i * 1.7) * (1.1 + prog * 1.4);
+    const px = wPivot[0] + bx * d + nx * jitter;
+    const py = wPivot[1] + by * d + ny * jitter - (1.0 + prog * 2.8) * Math.max(0, flick * 0.5 + 0.5);
+    if (px >= 1 && px < FW - 1 && py >= 1 && py <= FOOT_Y) {
+      const col = ignite > 0.35 || (prog > 0.78 && i % 2 === 0)
+        ? cHot
+        : prog > 0.45 ? cGold : (i % 2 === 0 ? cOrng : cCrim);
+      putPx(color, FW, FH, px, py, col);
+      if (prog > 0.35 && py - 1 >= 1) {
+        putPx(color, FW, FH, px, py - 1, prog > 0.75 ? cGold : cOrng);
+      }
+      if (light && i % 2 === 0) {
+        drawGlow(light, FW, FH, px, py, 2.6 + prog * 2.2, 255, 132, 36, 0.34 * intensity * (0.45 + 0.55 * prog));
+      }
+    }
+  }
+  if (light) {
+    const midX = wPivot[0] + bx * (bladeLen * 0.58);
+    const midY = wPivot[1] + by * (bladeLen * 0.58);
+    const tipX = wPivot[0] + bx * bladeLen;
+    const tipY = wPivot[1] + by * bladeLen;
+    drawGlow(light, FW, FH, midX, midY, 6.5 + prog * 5.0, 255, 118, 30, 0.38 * intensity * (0.35 + 0.65 * prog));
+    drawGlow(light, FW, FH, tipX, tipY, 5.5 + ignite * 7.0, 255, 198, 78, 0.45 * intensity * (0.3 + 0.7 * Math.max(prog, ignite)));
   }
 }
 
@@ -1621,16 +1673,16 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       : { ...(isPole ? POSE_TEMPLATES.poleGuard : SW.guard), bladeDeg: restDeg };
 
   if (clip === 'idle') {
-    const s = Math.sin(uu * TAU);
+    const breath = 0.5 - 0.5 * Math.cos(uu * TAU);
     if (isBow) {
       return {
         ...BASE,
-        hipDy: BASE.hipDy + s * 0.45, torsoRot: 0, headRot: 0, lockLegs: true,
-        cloakRot: -4.2 * Math.sin(uu * TAU - 0.35), ribRot: -6.8 * Math.sin(uu * TAU + 0.45),
+        hipDy: BASE.hipDy + breath * 1.15, torsoRot: 0, headRot: 0, lockLegs: true,
+        cloakRot: -5.5 * Math.sin(uu * TAU - 0.35), ribRot: -8.5 * Math.sin(uu * TAU + 0.45),
         tsubaY: BASE.tsubaY, bladeDeg: 0,
         nearHandPos: [BASE.nearHandPos[0], BASE.nearHandPos[1]],
-        wave: { amp: 1.20, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.35, gustY: -0.10 },
-        ribWave: { amp: 1.45, phase: wallT * 7.6 + phaseShift * TAU, gustX: -0.40, gustY: -0.16 },
+        wave: { amp: 1.45, phase: wallT * 5.6 + phaseShift * TAU, gustX: -0.45, gustY: -0.12 },
+        ribWave: { amp: 1.75, phase: wallT * 8.0 + phaseShift * TAU, gustX: -0.50, gustY: -0.18 },
         glintPhase: 0, glintBoost: 0,
         flash: 0, shakeX: 0, shakeY: 0,
       };
@@ -1638,22 +1690,22 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     if (isStaff) {
       return {
         ...BASE,
-        hipDy: BASE.hipDy + s * 0.45, torsoRot: 0, headRot: 0, lockLegs: true,
-        cloakRot: -3.6 * Math.sin(uu * TAU - 0.35), ribRot: -6.0 * Math.sin(uu * TAU + 0.45),
+        hipDy: BASE.hipDy + breath * 1.15, torsoRot: 0, headRot: 0, lockLegs: true,
+        cloakRot: -4.8 * Math.sin(uu * TAU - 0.35), ribRot: -7.5 * Math.sin(uu * TAU + 0.45),
         tsubaY: BASE.tsubaY, bladeDeg: BASE.bladeDeg,
-        wave: { amp: 1.05, phase: wallT * 4.8 + phaseShift * TAU, gustX: -0.25, gustY: -0.08 },
-        ribWave: { amp: 1.30, phase: wallT * 6.8 + phaseShift * TAU, gustX: -0.30, gustY: -0.14 },
+        wave: { amp: 1.35, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.35, gustY: -0.10 },
+        ribWave: { amp: 1.60, phase: wallT * 7.4 + phaseShift * TAU, gustX: -0.40, gustY: -0.16 },
         glintPhase: 0, glintBoost: 0,
         flash: 0, shakeX: 0, shakeY: 0,
       };
     }
     return {
       ...BASE,
-      hipDy: s * 0.45, torsoRot: 0, headRot: 0, lockLegs: true,
-      cloakRot: -4.2 * Math.sin(uu * TAU - 0.35), ribRot: -7.5 * Math.sin(uu * TAU + 0.45),
+      hipDy: breath * 1.15, torsoRot: 0, headRot: 0, lockLegs: true,
+      cloakRot: -5.5 * Math.sin(uu * TAU - 0.35), ribRot: -9.0 * Math.sin(uu * TAU + 0.45),
       tsubaY: BASE.tsubaY, bladeDeg: BASE.bladeDeg,
-      wave: { amp: 1.15, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.3, gustY: -0.1 },
-      ribWave: { amp: 1.45, phase: wallT * 7.8 + phaseShift * TAU, gustX: -0.35, gustY: -0.18 },
+      wave: { amp: 1.45, phase: wallT * 5.6 + phaseShift * TAU, gustX: -0.40, gustY: -0.12 },
+      ribWave: { amp: 1.75, phase: wallT * 8.2 + phaseShift * TAU, gustX: -0.45, gustY: -0.20 },
       glintPhase: 0, glintBoost: 0,
       flash: 0, shakeX: 0, shakeY: 0,
     };
@@ -1687,7 +1739,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         headRot: kn.headRot - s * 0.6,
         cloakRot: kn.cloakRot + s * 2.0,
         ribRot: kn.ribRot + s * 2.5,
-        tsubaX: -11.5, tsubaY: -5.8 + s * 0.35, bladeDeg: -8 + s * 0.8,
+        tsubaX: -11.5, tsubaY: -5.8 + s * 0.35, bladeDeg: 0,
         handUpperOff: 0, nearHandPos: [-1.2, -3.6 + s * 0.3],
         wave: { amp: 0.75, phase: wallT * 4.2 + phaseShift * TAU, gustX: -0.15, gustY: 0.05 },
         ribWave: { amp: 0.95, phase: wallT * 5.6 + phaseShift * TAU, gustX: -0.2, gustY: 0.05 },
@@ -2031,6 +2083,113 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         gustY: -0.2 - gust * 1.3,
       },
       smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
+    };
+  }
+
+  if (clip === 'pyre_cleave') {
+    const PC = POSE_TEMPLATES.pyreCleave;
+    const realT = u * dur;
+    const lowClamp = (pose) => isPole
+      ? { ...pose, bladeDeg: Math.max(pose.bladeDeg, -12), tsubaY: Math.min(pose.tsubaY, -5.2) }
+      : pose;
+    const prep = lowClamp(PC.prep);
+    const charge = lowClamp(PC.chargeHold);
+    const mid = lowClamp(PC.sweepMid);
+    const end = lowClamp(PC.sweepEnd);
+    const hold = lowClamp(PC.followHold);
+
+    let p = BASE, smear = null, fireCharge = null, star = 0, glintBoost = 0.45, glintPhase = 0.5, shakeX = 0, shakeY = 0;
+    let gust = 0, retreatGust = 0;
+
+    if (realT < 0.50) {
+      // Phase 1: Heavy Side-Sweep Prep (0.00s -> 0.50s)
+      const k = smoothstep(0.0, 0.50, realT);
+      p = blendPose(BASE, prep, k);
+      gust = 0.9 * k;
+      glintBoost = 0.6 + 0.5 * k;
+      glintPhase = lerp(0.2, 0.72, k);
+    } else if (realT < 1.25) {
+      // Phase 2: Blade Fire Charge (0.50s -> 1.25s)
+      const t = seg(realT, 0.50, 1.25);
+      const tremor = t > 0.25 ? Math.sin(realT * 68) * 0.35 * t : 0;
+      const baseCharge = blendPose(prep, charge, smoothstep(0.0, 0.35, t));
+      p = {
+        ...baseCharge,
+        tsubaX: baseCharge.tsubaX + tremor,
+        cloakRot: baseCharge.cloakRot + Math.sin(t * TAU * 1.5) * 3.2,
+      };
+      gust = 1.0 + t * 1.25;
+      const ignite = t > 0.86 ? Math.sin(((t - 0.86) / 0.14) * Math.PI) : 0;
+      fireCharge = { prog: t, ignite, intensity: smoothstep(0.0, 0.15, t) };
+      star = ignite * 1.35;
+      glintBoost = lerp(1.1, 2.2, t);
+      glintPhase = (realT * 2.2) % 1;
+    } else if (realT < 1.38) {
+      // Phase 3a: Explosive Wide Side Sweep (1.25s -> 1.38s)
+      const t = seg(realT, 1.25, 1.38);
+      const snap = 1 - Math.pow(1 - t, 3.0);
+      p = t < 0.46
+        ? blendPose(charge, mid, smoothstep(0, 0.46, t))
+        : blendPose(mid, end, smoothstep(0.46, 1.0, snap));
+      gust = 2.2;
+      const tail = lerp(158, 34, Math.pow(t, 1.25));
+      smear = { startDeg: tail, endDeg: p.bladeDeg - 3, thick: lerp(12.5, 6.8, t), intensity: 1.0, sparks: true, seed: 4.1, fire: true };
+      fireCharge = { prog: 1.0, ignite: 0.75 * (1 - t), intensity: 1.0 };
+      glintBoost = 2.2;
+      glintPhase = lerp(0.15, 0.99, t);
+      shakeX = Math.sin(u * 680) * 1.6 * (1 - t);
+      shakeY = Math.cos(u * 620) * 0.9 * (1 - t);
+    } else if (realT < 1.60) {
+      // Phase 3b: Hit-stop punch & blazing follow-through (1.38s -> 1.60s)
+      const t = seg(realT, 1.38, 1.60);
+      p = blendPose(end, hold, smoothstep(0, 1, t));
+      gust = 1.45 * (1 - t * 0.4);
+      if (t < 0.65) {
+        const ft = t / 0.65;
+        smear = { startDeg: lerp(34, -4, ft), endDeg: end.bladeDeg - 3, thick: lerp(6.4, 2.0, ft), intensity: 0.80 * (1 - ft), sparks: false, seed: 4.4, fire: true };
+      }
+      fireCharge = { prog: 0.85, ignite: 0, intensity: 1.0 - t * 0.35 };
+      glintBoost = lerp(1.6, 0.85, t);
+      shakeX = Math.sin(u * 780) * 0.9 * (1 - t);
+      shakeY = Math.cos(u * 720) * 0.45 * (1 - t);
+    } else if (realT < 2.10) {
+      // Phase 4a: Follow-through hold trailing fading embers (1.60s -> 2.10s)
+      const t = seg(realT, 1.60, 2.10);
+      p = { ...hold, cloakRot: hold.cloakRot + Math.sin(t * Math.PI) * 3.0 };
+      gust = 0.85 * (1 - smoothstep(0, 0.7, t));
+      fireCharge = t < 0.85 ? { prog: 0.45 * (1 - t), ignite: 0, intensity: 0.65 * (1 - t / 0.85) } : null;
+      glintBoost = lerp(0.85, 0.38, t);
+    } else if (realT < 2.52) {
+      // Phase 4b: Smooth recovery step-back (2.10s -> 2.52s)
+      const t = seg(realT, 2.10, 2.52);
+      p = t < 0.45
+        ? blendPose(hold, PC.retreatAir, smoothstep(0, 0.45, t))
+        : blendPose(PC.retreatAir, BASE, smoothstep(0.45, 1.0, t));
+      retreatGust = Math.sin(t * Math.PI);
+      glintBoost = 0.35;
+    } else {
+      // Phase 4c: Landing cushion (2.52s -> 2.65s)
+      const t = seg(realT, 2.52, 2.65);
+      const cushion = Math.sin(t * Math.PI) * 1.1;
+      p = { ...BASE, hipDy: BASE.hipDy + cushion, cloakRot: 2.4 * Math.sin(t * Math.PI) };
+      glintBoost = 0.25;
+    }
+
+    return {
+      ...p,
+      wave: {
+        amp: 1.2 + gust * 1.7 + retreatGust * 1.1,
+        phase: wallT * (10.5 + gust * 4.2),
+        gustX: retreatGust > 0.05 ? 1.5 * retreatGust : (-0.35 - gust * 2.5),
+        gustY: -0.15 - gust * 1.1,
+      },
+      ribWave: {
+        amp: 1.5 + gust * 2.0 + retreatGust * 1.3,
+        phase: wallT * (13.0 + gust * 4.8),
+        gustX: retreatGust > 0.05 ? 1.8 * retreatGust : (-0.45 - gust * 3.0),
+        gustY: -0.2 - gust * 1.3,
+      },
+      smear, fireCharge, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
     };
   }
 
@@ -2535,7 +2694,8 @@ export function renderHeroPixelFx({
   if (fxOn && sp.smear) {
     const sCenter = [hipX - 11, hipY - 7.5];
     const rTip = Math.hypot((wPivot[0] + bx * wMeta.bladeLen) - sCenter[0], (wPivot[1] + by * wMeta.bladeLen) - sCenter[1]);
-    drawSwordSlashFX(color, light, sCenter, Math.min(rTip + 1.0, sCenter[1] - 2.5), sp.smear.thick, sp.smear.startDeg, sp.smear.endDeg, sp.smear.intensity, wMeta, sp.smear.sparks, sp.smear.seed);
+    const smearStyle = sp.smear.fire ? WEAPON_META.flame_brand : wMeta;
+    drawSwordSlashFX(color, light, sCenter, Math.min(rTip + 1.0, sCenter[1] - 2.5), sp.smear.thick, sp.smear.startDeg, sp.smear.endDeg, sp.smear.intensity, smearStyle, sp.smear.sparks, sp.smear.seed);
   }
 
   // 9. Authentic Original Weapon (zero-rotation 1:1 verbatim pixels at idle, EPX 4× during swings!)
@@ -2593,6 +2753,9 @@ export function renderHeroPixelFx({
     flash: sp.flash, extraPad: 3,
   });
   const tipPos = arrowTipPos || (isBow ? [wPivot[0] - 4, wPivot[1] - 1] : [wPivot[0] + bx * wMeta.bladeLen, wPivot[1] + by * wMeta.bladeLen]);
+  if (fxOn && !sp.isKo && sp.fireCharge) {
+    drawBladeFireChargeFX(color, light, wPivot, bx, by, wMeta.bladeLen, sp.fireCharge, wallTime);
+  }
 
   // 10. Near/right camera-facing arm + near shoulder guard (authentic painted idle arm at rest, clean IK during actions!)
   if (useIdleArms) {
@@ -2710,7 +2873,10 @@ export function renderHeroPixelFx({
   if (fxOn && !sp.isKo && tipPos) {
     const activeFx = sp.smear?.intensity || sp.thrustFx?.intensity || sp.boltFx?.intensity || sp.lunarFx?.intensity || sp.arrowFx?.intensity || 0;
     if (activeFx > 0.05) {
-      bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 34, rgb: wMeta.glowRGB, alpha: 0.22 * activeFx };
+      const rgb = sp.smear?.fire ? WEAPON_META.flame_brand.glowRGB : wMeta.glowRGB;
+      bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 34, rgb, alpha: 0.22 * activeFx };
+    } else if (sp.fireCharge && sp.fireCharge.intensity > 0.05) {
+      bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 26 + 10 * sp.fireCharge.prog, rgb: [255, 138, 44], alpha: 0.24 * sp.fireCharge.intensity };
     } else if (clipName === 'cast' || clipName === 'victory' || sp.star > 0.25) {
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 26, rgb: wMeta.glowRGB, alpha: 0.14 };
     } else if (wMeta.emissiveFire || wMeta.emissiveFrost || wMeta.emissiveOrb) {

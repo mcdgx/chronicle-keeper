@@ -7,7 +7,7 @@ export const iconPath = (name) => embedded?.icons[name] ?? './assets/icons/' + n
 export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin' ? 'sb_kael' : ICONS.includes(key) ? key :
   ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara', 'glacial-hailstorm': 'blizzara',
     thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara',
-    meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera',
+    meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'pyre-cleave-fx': 'sb_sera',
     'double-slash': 'armor_break', 'triple-slash-fx': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael', 'razor-gale': 'sb_kael',
     'stone-jab': 'power_break', 'quake-pillar': 'power_break', 'titan-avalanche': 'power_break', earthsplitter: 'power_break',
     'glimmer-ray': 'aegis_guard', 'radiant-lance': 'aegis_guard', 'seraph-radiance': 'aegis_guard', 'soulblade-judgment': 'aegis_guard', 'holy-smite-fx': 'aegis_guard', 'holy-revival': 'sb_lyra',

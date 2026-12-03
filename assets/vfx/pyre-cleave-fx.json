@@ -1,0 +1,1777 @@
+{
+ "frames": [
+  {
+   "filename": "pyre-cleave-fx 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 1",
+   "frame": {
+    "x": 240,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 2",
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 3",
+   "frame": {
+    "x": 720,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 4",
+   "frame": {
+    "x": 960,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 5",
+   "frame": {
+    "x": 1200,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 6",
+   "frame": {
+    "x": 1440,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 7",
+   "frame": {
+    "x": 1680,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 8",
+   "frame": {
+    "x": 1920,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 9",
+   "frame": {
+    "x": 2160,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 10",
+   "frame": {
+    "x": 0,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 11",
+   "frame": {
+    "x": 240,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 12",
+   "frame": {
+    "x": 480,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 13",
+   "frame": {
+    "x": 720,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 14",
+   "frame": {
+    "x": 960,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 15",
+   "frame": {
+    "x": 1200,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 16",
+   "frame": {
+    "x": 1440,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 17",
+   "frame": {
+    "x": 1680,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 18",
+   "frame": {
+    "x": 1920,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 19",
+   "frame": {
+    "x": 2160,
+    "y": 270,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 20",
+   "frame": {
+    "x": 0,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 21",
+   "frame": {
+    "x": 240,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 22",
+   "frame": {
+    "x": 480,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 23",
+   "frame": {
+    "x": 720,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 24",
+   "frame": {
+    "x": 960,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 25",
+   "frame": {
+    "x": 1200,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 26",
+   "frame": {
+    "x": 1440,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 27",
+   "frame": {
+    "x": 1680,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 28",
+   "frame": {
+    "x": 1920,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 29",
+   "frame": {
+    "x": 2160,
+    "y": 540,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 30",
+   "frame": {
+    "x": 0,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 31",
+   "frame": {
+    "x": 240,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 32",
+   "frame": {
+    "x": 480,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 33",
+   "frame": {
+    "x": 720,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 34",
+   "frame": {
+    "x": 960,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 35",
+   "frame": {
+    "x": 1200,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 36",
+   "frame": {
+    "x": 1440,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 37",
+   "frame": {
+    "x": 1680,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 38",
+   "frame": {
+    "x": 1920,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 39",
+   "frame": {
+    "x": 2160,
+    "y": 810,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 40",
+   "frame": {
+    "x": 0,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 41",
+   "frame": {
+    "x": 240,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 42",
+   "frame": {
+    "x": 480,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 43",
+   "frame": {
+    "x": 720,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 44",
+   "frame": {
+    "x": 960,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 45",
+   "frame": {
+    "x": 1200,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 46",
+   "frame": {
+    "x": 1440,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 47",
+   "frame": {
+    "x": 1680,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 48",
+   "frame": {
+    "x": 1920,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 49",
+   "frame": {
+    "x": 2160,
+    "y": 1080,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 50",
+   "frame": {
+    "x": 0,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 51",
+   "frame": {
+    "x": 240,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 52",
+   "frame": {
+    "x": 480,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 53",
+   "frame": {
+    "x": 720,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 54",
+   "frame": {
+    "x": 960,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 55",
+   "frame": {
+    "x": 1200,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 56",
+   "frame": {
+    "x": 1440,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 57",
+   "frame": {
+    "x": 1680,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 58",
+   "frame": {
+    "x": 1920,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 59",
+   "frame": {
+    "x": 2160,
+    "y": 1350,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 60",
+   "frame": {
+    "x": 0,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 61",
+   "frame": {
+    "x": 240,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 62",
+   "frame": {
+    "x": 480,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 63",
+   "frame": {
+    "x": 720,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 64",
+   "frame": {
+    "x": 960,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 65",
+   "frame": {
+    "x": 1200,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 66",
+   "frame": {
+    "x": 1440,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 67",
+   "frame": {
+    "x": 1680,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 68",
+   "frame": {
+    "x": 1920,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 69",
+   "frame": {
+    "x": 2160,
+    "y": 1620,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 70",
+   "frame": {
+    "x": 0,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 71",
+   "frame": {
+    "x": 240,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 72",
+   "frame": {
+    "x": 480,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 73",
+   "frame": {
+    "x": 720,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 74",
+   "frame": {
+    "x": 960,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 75",
+   "frame": {
+    "x": 1200,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 76",
+   "frame": {
+    "x": 1440,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 77",
+   "frame": {
+    "x": 1680,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  },
+  {
+   "filename": "pyre-cleave-fx 78",
+   "frame": {
+    "x": 1920,
+    "y": 1890,
+    "w": 240,
+    "h": 270
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 240,
+    "h": 270
+   },
+   "sourceSize": {
+    "w": 240,
+    "h": 270
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "pyre-cleave-fx.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 2400,
+   "h": 2160
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "pyre-cleave-fx",
+    "from": 0,
+    "to": 78,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/pyre-cleave-fx",
+   "name": "Pyre cleave fx",
+   "fps": 30,
+   "loop": false,
+   "frames": 79,
+   "frameSize": [
+    240,
+    270
+   ],
+   "pivot": [
+    120,
+    206
+   ],
+   "columns": 10
+  }
+ }
+}
