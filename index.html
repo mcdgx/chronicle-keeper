@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600;700&amp;display=swap">
   <link rel="stylesheet" href="./styles.css?v=9">
   <script type="module" src="./src/main.js?v=9"></script>
 </head>
@@ -26,60 +26,88 @@
       <canvas id="hd2d-fg" width="960" height="540" aria-hidden="true"></canvas>
 
       <div id="wide-hud" class="wide-hud" hidden inert>
-        <div class="wide-vignette" aria-hidden="true"></div>
-        <div class="wide-scrim" aria-hidden="true"></div>
-        <div id="w-enemy-bars" class="wide-enemy-bars" aria-hidden="true"></div>
-        <div class="wide-top-left">
-          <div class="wide-top-pill">
-            <span id="w-round" class="wide-round"></span>
-            <span class="wide-dot" aria-hidden="true"></span>
-            <span id="w-loc" class="wide-loc"></span>
-            <span id="w-loot" class="wide-loot"></span>
-            <span class="wide-top-divider" aria-hidden="true"></span>
-            <button id="w-skip" class="wide-chip" type="button" aria-label="Skip to the next ready hero">Skip</button>
-            <button id="w-auto" class="wide-chip" type="button" aria-pressed="false">Auto</button>
-            <button id="w-pause" class="wide-chip" type="button" aria-label="Pause battle">Pause</button>
+        <div id="w-hud-stage" class="wide-hud-stage">
+          <div class="wide-vignette" aria-hidden="true"></div>
+          <div class="wide-scrim" aria-hidden="true"></div>
+          <div id="w-enemy-bars" class="mob-layer"></div>
+          <div id="w-hero-atb" class="hero-atb-layer" aria-hidden="true"></div>
+
+          <div id="w-top-pill" class="top-pill">
+            <span id="w-round" class="pill-round"></span>
+            <span id="w-loc" class="pill-zone"></span>
+            <span class="pill-sep" aria-hidden="true"></span>
+            <button id="w-skip" class="pill-btn" type="button" aria-label="Skip to the next ready hero">Skip</button>
+            <button id="w-auto" class="pill-btn" type="button" aria-pressed="false">Auto</button>
+            <button id="w-pause" class="pill-btn" type="button" aria-label="Pause battle">Pause</button>
           </div>
           <span id="w-alert" class="wide-alert" aria-hidden="true"></span>
-        </div>
 
-        <div id="w-party" class="wide-party" aria-label="Party status"></div>
-
-        <div class="wide-action-wrap" aria-label="Battle commands">
-          <div id="w-drawer" class="wide-drawer" inert>
-            <div class="wide-drawer-head">
-              <span id="w-drawer-title"></span>
-              <span id="w-drawer-sub"></span>
+          <div id="w-boss-hud" class="boss-hud hidden" aria-hidden="true">
+            <div class="boss-head">
+              <span class="boss-title-wrap">
+                <span class="boss-crest">BOSS</span>
+                <span id="w-boss-name" class="boss-name"></span>
+              </span>
+              <span id="w-boss-hp-txt" class="boss-hp-num"></span>
             </div>
-            <div id="w-drawer-list" class="wide-drawer-list"></div>
+            <div class="boss-forged-shell">
+              <div class="boss-forged-inner">
+                <div class="boss-hp-track">
+                  <div id="w-boss-hp-ghost" class="boss-hp-ghost"></div>
+                  <div id="w-boss-hp-fill" class="boss-hp-fill"></div>
+                  <div class="boss-ticks" aria-hidden="true"></div>
+                </div>
+              </div>
+            </div>
+            <div class="boss-sub-row">
+              <div class="boss-atb-cradle">
+                <div class="boss-atb-track">
+                  <div id="w-boss-atb-fill" class="boss-atb-fill"></div>
+                </div>
+              </div>
+              <span id="w-boss-intent" class="boss-intent">Attack</span>
+              <span id="w-boss-weak" class="boss-weak" aria-hidden="true"></span>
+            </div>
           </div>
 
-          <div class="wide-cmd-card">
-            <div class="wide-cmd-head">
-              <span id="w-cmd-hero" class="wide-cmd-hero" aria-live="polite"></span>
-              <span id="w-cmd-sb" class="wide-cmd-sb"></span>
+          <div id="w-party" class="party-hud" aria-label="Party status"></div>
+
+          <div class="cmd-anchor" aria-label="Battle commands">
+            <div id="w-drawer" class="cmd-drawer" inert>
+              <div class="drawer-head">
+                <span id="w-drawer-title" class="drawer-title"></span>
+                <span id="w-drawer-sub" class="drawer-sub"></span>
+              </div>
+              <div id="w-drawer-list" class="drawer-list"></div>
             </div>
-            <div id="w-cats" class="wide-cats" role="group" aria-label="Battle actions">
-              <button type="button" class="wide-cat wide-cat-primary" data-action="attack">
-                <span class="wide-cat-name">Attack</span>
-                <span class="wide-kcap">1</span>
-              </button>
-              <button type="button" class="wide-cat" data-cat="skills">
-                <span class="wide-cat-name">Skills</span>
-                <span class="wide-cat-right"><span class="wide-cat-meta" id="w-meta-skills"></span><span class="wide-kcap">2</span></span>
-              </button>
-              <button type="button" class="wide-cat wide-cat-sb" data-cat="sb">
-                <span class="wide-cat-name">Soul Break</span>
-                <span class="wide-cat-right"><span class="wide-cat-meta" id="w-meta-sb"></span><span class="wide-kcap">3</span></span>
-              </button>
-              <button type="button" class="wide-cat" data-action="defend">
-                <span class="wide-cat-name">Defend</span>
-                <span class="wide-kcap">4</span>
-              </button>
-              <button type="button" class="wide-cat" data-cat="items">
-                <span class="wide-cat-name">Items</span>
-                <span class="wide-cat-right"><span class="wide-cat-meta" id="w-meta-items">0</span><span class="wide-kcap">5</span></span>
-              </button>
+
+            <div class="cmd-panel">
+              <div class="cmd-head">
+                <span id="w-cmd-hero" class="cmd-hero" aria-live="polite"></span>
+                <span id="w-cmd-dot" class="cmd-dot" aria-hidden="true"></span>
+              </div>
+              <div id="w-cats" class="cmd-cats" role="group" aria-label="Battle actions">
+                <button type="button" class="cmd-btn selected" data-action="attack">
+                  <span>Attack</span>
+                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                </button>
+                <button type="button" class="cmd-btn" data-cat="skills">
+                  <span>Magic</span>
+                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                </button>
+                <button type="button" class="cmd-btn" data-cat="sb">
+                  <span>Arts</span>
+                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                </button>
+                <button type="button" class="cmd-btn" data-action="defend">
+                  <span>Defend</span>
+                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                </button>
+                <button type="button" class="cmd-btn" data-cat="items">
+                  <span>Items</span>
+                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                </button>
+              </div>
             </div>
           </div>
         </div>

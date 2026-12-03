@@ -1,5 +1,6 @@
 export const SPEEDS = [1, 2, 3, 5];
 export const GAME_TIME_SCALE = 0.5;
+export const MAX_BATTLE_HEROES = 4;
 
 export let ABILITIES = {
   sb_ronin: { name: 'Iaijutsu Gale', folder: 'Soul Breaks', label: 'Iaijutsu', cost: 100, cast: .9, power: 5.6,
@@ -9,35 +10,35 @@ export let ABILITIES = {
   attack: { name: 'Attack', cast: .6, power: 1, effect: 'sword-slash', sound: 'slash' },
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
   armor_break: {
-    name: 'Armor Break', uses: 4, cast: .8, power: 1.35, status: 'armorBreak', duration: 15,
+    name: 'Armor Break', uses: 4, mp: 18, cast: .8, power: 1.35, status: 'armorBreak', duration: 15,
     effect: 'double-slash', sound: 'slash',
   },
   aegis_guard: {
-    name: 'Aegis Guard', uses: 3, cast: .8, kind: 'buff', target: 'party', status: 'aegis',
+    name: 'Aegis Guard', uses: 3, mp: 26, cast: .8, kind: 'buff', target: 'party', status: 'aegis',
     duration: 20, effect: 'heal-aoe', sound: 'buff',
   },
   blizzara: {
-    name: 'Blizzara', uses: 6, cast: 1, power: 1.9, magic: true, elements: ['Ice'],
+    name: 'Blizzara', uses: 6, mp: 24, cast: 1, power: 1.9, magic: true, elements: ['Ice'],
     effect: 'frost-nova', sound: 'ice',
   },
   thundara: {
-    name: 'Thundara', uses: 6, cast: .9, power: 1.9, magic: true, elements: ['Lightning'],
+    name: 'Thundara', uses: 6, mp: 22, cast: .9, power: 1.9, magic: true, elements: ['Lightning'],
     effect: 'thunderclap', sound: 'thunder',
   },
   frost_jump: {
-    name: 'Frost Jump', uses: 6, cast: .85, power: 1.85, elements: ['Ice'], jump: true,
+    name: 'Frost Jump', uses: 6, mp: 20, cast: .85, power: 1.85, elements: ['Ice'], jump: true,
     effect: 'frost-nova', sound: 'ice',
   },
   power_break: {
-    name: 'Power Break', uses: 4, cast: .75, power: 1.4, status: 'powerBreak', duration: 15,
+    name: 'Power Break', uses: 4, mp: 18, cast: .75, power: 1.4, status: 'powerBreak', duration: 15,
     effect: 'double-slash', sound: 'slash',
   },
   curaga: {
-    name: 'Curaga', uses: 6, cast: .8, kind: 'heal', target: 'ally', heal: 1650,
+    name: 'Curaga', uses: 6, mp: 28, cast: .8, kind: 'heal', target: 'ally', heal: 1650,
     effect: 'heal', sound: 'heal',
   },
   haste: {
-    name: 'Haste', uses: 4, cast: .85, kind: 'buff', target: 'ally', status: 'haste',
+    name: 'Haste', uses: 4, mp: 22, cast: .85, kind: 'buff', target: 'ally', status: 'haste',
     duration: 20, effect: 'heal', sound: 'buff',
   },
   sb_alden: {
@@ -57,103 +58,103 @@ export let ABILITIES = {
     target: 'party', heal: 1400, status: 'regen', duration: 16, effect: 'heal-aoe', sound: 'heal',
   },
   ember_snap: {
-    name: 'Ember Snap', folder: 'Low-Level', uses: 8, cast: .65, power: 1.35, magic: true,
+    name: 'Ember Snap', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
     elements: ['Fire'], effect: 'ember-snap', sound: 'thunder', hitDelay: 0.12,
   },
   spark_jolt: {
-    name: 'Spark Jolt', folder: 'Low-Level', uses: 8, cast: .6, power: 1.35, magic: true,
+    name: 'Spark Jolt', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
     elements: ['Lightning'], effect: 'spark-jolt', sound: 'thunder', hitDelay: 0.04,
   },
   frost_shard: {
-    name: 'Frost Shard', folder: 'Low-Level', uses: 8, cast: .65, power: 1.35, magic: true,
+    name: 'Frost Shard', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
     elements: ['Ice'], effect: 'frost-shard', sound: 'ice', hitDelay: 0.23,
   },
   gale_slice: {
-    name: 'Gale Slice', folder: 'Low-Level', uses: 8, cast: .6, power: 1.35, magic: true,
+    name: 'Gale Slice', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
     elements: ['Wind'], effect: 'gale-slice', sound: 'slash',
     waveTimes: [0.09, 0.22], waveWeights: [0.46, 0.54],
   },
   stone_jab: {
-    name: 'Stone Jab', folder: 'Low-Level', uses: 8, cast: .7, power: 1.4, magic: true,
+    name: 'Stone Jab', folder: 'Low-Level', uses: 8, mp: 12, cast: .7, power: 1.4, magic: true,
     elements: ['Earth'], effect: 'stone-jab', sound: 'slash', hitDelay: 0.16,
   },
   glimmer_ray: {
-    name: 'Glimmer Ray', folder: 'Low-Level', uses: 8, cast: .65, power: 1.35, magic: true,
+    name: 'Glimmer Ray', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
     elements: ['Light'], effect: 'glimmer-ray', sound: 'heal', hitDelay: 0.21,
   },
   shadow_needle: {
-    name: 'Shadow Needle', folder: 'Low-Level', uses: 8, cast: .6, power: 1.35, magic: true,
+    name: 'Shadow Needle', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
     elements: ['Dark'], effect: 'shadow-needle', sound: 'slash', hitDelay: 0.24,
   },
   mend_dew: {
-    name: 'Mend Dew', folder: 'Low-Level', uses: 8, cast: .65, kind: 'heal',
+    name: 'Mend Dew', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, kind: 'heal',
     target: 'ally', heal: 750, effect: 'mend-dew', sound: 'heal', hitDelay: 0.28,
   },
   spring_mist: {
-    name: 'Spring Mist', folder: 'Low-Level', uses: 8, cast: .7, kind: 'heal',
+    name: 'Spring Mist', folder: 'Low-Level', uses: 8, mp: 12, cast: .7, kind: 'heal',
     target: 'ally', heal: 680, elements: ['Water'], status: 'regen', duration: 12,
     effect: 'spring-mist', sound: 'heal', hitDelay: 0.26,
   },
   spear_pierce: {
-    name: 'Spear Pierce', folder: 'Weapon', uses: 8, cast: .6, power: 1.25,
+    name: 'Spear Pierce', folder: 'Weapon', uses: 8, mp: 10, cast: .6, power: 1.25,
     effect: 'spear-pierce', sound: 'slash', hitDelay: 0.05,
   },
   staff_hit: {
-    name: 'Staff Hit', folder: 'Weapon', uses: 8, cast: .55, power: .85, magic: true,
+    name: 'Staff Hit', folder: 'Weapon', uses: 8, mp: 10, cast: .55, power: .85, magic: true,
     effect: 'staff-hit', sound: 'buff', hitDelay: 0.02,
   },
   blunt_strike: {
-    name: 'Blunt Strike', folder: 'Weapon', uses: 8, cast: .65, power: 1.3,
+    name: 'Blunt Strike', folder: 'Weapon', uses: 8, mp: 10, cast: .65, power: 1.3,
     effect: 'blunt-strike', sound: 'slash', hitDelay: 0.03,
   },
   knife_slice: {
-    name: 'Knife Slice', folder: 'Weapon', uses: 8, cast: .5, power: 1.15,
+    name: 'Knife Slice', folder: 'Weapon', uses: 8, mp: 10, cast: .5, power: 1.15,
     effect: 'knife-slice', sound: 'slash',
     waveTimes: [0.035, 0.135], waveWeights: [0.48, 0.52],
   },
   blaze_burst: {
-    name: 'Blaze Burst', folder: 'Medium', uses: 6, cast: .85, power: 1.85, magic: true,
+    name: 'Blaze Burst', folder: 'Medium', uses: 6, mp: 24, cast: .85, power: 1.85, magic: true,
     elements: ['Fire'], effect: 'blaze-burst', sound: 'thunder',
     waveTimes: [0.10, 0.30, 0.54], waveWeights: [0.28, 0.32, 0.40],
   },
   volt_surge: {
-    name: 'Volt Surge', folder: 'Medium', uses: 6, cast: .8, power: 1.85, magic: true,
+    name: 'Volt Surge', folder: 'Medium', uses: 6, mp: 24, cast: .8, power: 1.85, magic: true,
     elements: ['Lightning'], effect: 'volt-surge', sound: 'thunder', hitDelay: 0.08,
   },
   glacier_spike: {
-    name: 'Glacier Spike', folder: 'Medium', uses: 6, cast: .85, power: 1.85, magic: true,
+    name: 'Glacier Spike', folder: 'Medium', uses: 6, mp: 24, cast: .85, power: 1.85, magic: true,
     elements: ['Ice'], effect: 'glacier-spike', sound: 'ice',
     waveTimes: [0.20, 0.62], waveWeights: [0.40, 0.60],
   },
   tempest_cyclone: {
-    name: 'Tempest Cyclone', folder: 'Medium', uses: 6, cast: .8, power: 1.85, magic: true,
+    name: 'Tempest Cyclone', folder: 'Medium', uses: 6, mp: 24, cast: .8, power: 1.85, magic: true,
     elements: ['Wind'], effect: 'tempest-cyclone', sound: 'slash',
     waveTimes: [0.16, 0.42, 0.68], waveWeights: [0.28, 0.32, 0.40],
   },
   quake_pillar: {
-    name: 'Quake Pillar', folder: 'Medium', uses: 6, cast: .9, power: 1.9, magic: true,
+    name: 'Quake Pillar', folder: 'Medium', uses: 6, mp: 24, cast: .9, power: 1.9, magic: true,
     elements: ['Earth'], effect: 'quake-pillar', sound: 'thunder',
     waveTimes: [0.08, 0.54, 0.92], waveWeights: [0.26, 0.30, 0.44],
   },
   radiant_lance: {
-    name: 'Radiant Lance', folder: 'Medium', uses: 6, cast: .85, power: 1.85, magic: true,
+    name: 'Radiant Lance', folder: 'Medium', uses: 6, mp: 24, cast: .85, power: 1.85, magic: true,
     elements: ['Light'], effect: 'radiant-lance', sound: 'heal', hitDelay: 0.18,
   },
   umbral_rend: {
-    name: 'Umbral Rend', folder: 'Medium', uses: 6, cast: .8, power: 1.85, magic: true,
+    name: 'Umbral Rend', folder: 'Medium', uses: 6, mp: 24, cast: .8, power: 1.85, magic: true,
     elements: ['Dark'], effect: 'umbral-rend', sound: 'slash', hitDelay: 0.44,
   },
   verdant_grace: {
-    name: 'Verdant Grace', folder: 'Medium', uses: 6, cast: .85, kind: 'heal',
+    name: 'Verdant Grace', folder: 'Medium', uses: 6, mp: 24, cast: .85, kind: 'heal',
     target: 'ally', heal: 1250, effect: 'verdant-grace', sound: 'heal', hitDelay: 0.38,
   },
   tidal_surge: {
-    name: 'Tidal Surge', folder: 'Medium', uses: 6, cast: .9, kind: 'heal',
+    name: 'Tidal Surge', folder: 'Medium', uses: 6, mp: 24, cast: .9, kind: 'heal',
     target: 'ally', heal: 1120, elements: ['Water'], status: 'regen', duration: 15,
     effect: 'tidal-surge', sound: 'heal', hitDelay: 0.32,
   },
   phoenix_sweep: {
-    name: 'Phoenix Sweep', folder: 'AoE', uses: 4, cast: 1.05, power: 2.5, magic: true,
+    name: 'Phoenix Sweep', folder: 'AoE', uses: 4, mp: 36, cast: 1.05, power: 2.5, magic: true,
     target: 'allEnemies', elements: ['Fire'], effect: 'phoenix-sweep', sound: 'thunder',
     waveTimes: [2.18, 2.52, 2.86, 3.22],
     waveWeights: [.20, .22, .23, .35],
@@ -161,7 +162,7 @@ export let ABILITIES = {
     shakes: [[2.18, 3.2], [2.86, 2.2], [3.22, 4.2]],
   },
   thunder_tempest: {
-    name: 'Thunder Tempest', folder: 'AoE', uses: 4, cast: 1.05, power: 2.45, magic: true,
+    name: 'Thunder Tempest', folder: 'AoE', uses: 4, mp: 36, cast: 1.05, power: 2.45, magic: true,
     target: 'allEnemies', elements: ['Lightning'], effect: 'thunder-tempest', sound: 'thunder',
     waveTimes: [1.24, 1.58, 2.05, 2.45, 2.92],
     waveWeights: [.15, .16, .17, .18, .34],
@@ -169,7 +170,7 @@ export let ABILITIES = {
     shakes: [[1.24, 2.0], [1.58, 2.2], [2.45, 2.4], [2.92, 4.5]],
   },
   glacial_hailstorm: {
-    name: 'Glacial Hailstorm', folder: 'AoE', uses: 4, cast: 1.05, power: 2.45, magic: true,
+    name: 'Glacial Hailstorm', folder: 'AoE', uses: 4, mp: 36, cast: 1.05, power: 2.45, magic: true,
     target: 'allEnemies', elements: ['Ice'], effect: 'glacial-hailstorm', sound: 'ice',
     waveTimes: [1.28, 1.70, 2.18, 2.62, 3.06],
     waveWeights: [.16, .16, .18, .18, .32],
@@ -177,7 +178,7 @@ export let ABILITIES = {
     shakes: [[1.28, 1.8], [2.18, 2.2], [3.06, 4.0]],
   },
   razor_gale: {
-    name: 'Razor Gale', folder: 'AoE', uses: 4, cast: 1.0, power: 2.4, magic: true,
+    name: 'Razor Gale', folder: 'AoE', uses: 4, mp: 36, cast: 1.0, power: 2.4, magic: true,
     target: 'allEnemies', elements: ['Wind'], effect: 'razor-gale', sound: 'slash',
     waveTimes: [1.18, 1.56, 1.98, 2.44, 2.96],
     waveWeights: [.15, .16, .17, .18, .34],
@@ -185,7 +186,7 @@ export let ABILITIES = {
     shakes: [[1.18, 1.6], [1.98, 2.0], [2.96, 3.8]],
   },
   titan_avalanche: {
-    name: 'Titan Avalanche', folder: 'AoE', uses: 4, cast: 1.1, power: 2.55, magic: true,
+    name: 'Titan Avalanche', folder: 'AoE', uses: 4, mp: 36, cast: 1.1, power: 2.55, magic: true,
     target: 'allEnemies', elements: ['Earth'], effect: 'titan-avalanche', sound: 'thunder',
     waveTimes: [1.33, 1.72, 2.20, 2.68, 3.16],
     waveWeights: [.15, .16, .17, .18, .34],
@@ -193,7 +194,7 @@ export let ABILITIES = {
     shakes: [[.30, 1.2], [1.33, 2.6], [2.20, 3.0], [2.68, 3.2], [3.16, 5.0]],
   },
   eclipse_cataclysm: {
-    name: 'Eclipse Cataclysm', folder: 'AoE', uses: 4, cast: 1.1, power: 2.55, magic: true,
+    name: 'Eclipse Cataclysm', folder: 'AoE', uses: 4, mp: 36, cast: 1.1, power: 2.55, magic: true,
     target: 'allEnemies', elements: ['Dark'], effect: 'eclipse-cataclysm', sound: 'thunder',
     waveTimes: [1.48, 2.05, 2.60, 3.22],
     waveWeights: [.18, .22, .22, .38],
@@ -201,7 +202,7 @@ export let ABILITIES = {
     shakes: [[1.48, 3.4], [2.60, 2.8], [3.22, 4.8]],
   },
   seraph_radiance: {
-    name: 'Seraph Radiance', folder: 'AoE', uses: 4, cast: 1.05, power: 2.45, magic: true,
+    name: 'Seraph Radiance', folder: 'AoE', uses: 4, mp: 36, cast: 1.05, power: 2.45, magic: true,
     target: 'allEnemies', elements: ['Light'], effect: 'seraph-radiance', sound: 'heal',
     waveTimes: [1.66, 2.05, 2.44, 2.92],
     waveWeights: [.20, .22, .24, .34],
@@ -209,7 +210,7 @@ export let ABILITIES = {
     shakes: [[1.66, 2.0], [2.44, 3.0], [2.92, 3.6]],
   },
   soulblade_judgment: {
-    name: 'Soulblade Judgment', folder: 'Medium', uses: 5, cast: 0.95, power: 2.75, magic: true,
+    name: 'Soulblade Judgment', folder: 'Medium', uses: 5, mp: 28, cast: 0.95, power: 2.75, magic: true,
     target: 'enemy', elements: ['Light'], effect: 'soulblade-judgment', sound: 'heal',
     waveTimes: [2.30, 2.58, 2.93],
     waveWeights: [.26, .28, .46],
@@ -217,7 +218,7 @@ export let ABILITIES = {
     shakes: [[2.30, 2.4], [2.58, 2.8], [2.93, 4.6]],
   },
   holy_revival: {
-    name: 'Holy Revival', folder: 'Medium', uses: 4, cast: 0.95, kind: 'heal',
+    name: 'Holy Revival', folder: 'Medium', uses: 4, mp: 32, cast: 0.95, kind: 'heal',
     target: 'ally', heal: 2200, revive: 70, elements: ['Light'], status: 'regen', duration: 16,
     effect: 'holy-revival', sound: 'heal',
     waveTimes: [2.20, 2.62],
@@ -225,14 +226,14 @@ export let ABILITIES = {
     hitFx: ['hit-revival-1', 'hit-revival-2', 'hit-revival-3'],
   },
   blossom_canopy: {
-    name: 'Blossom Canopy', folder: 'AoE', uses: 4, cast: 1.0, kind: 'heal',
+    name: 'Blossom Canopy', folder: 'AoE', uses: 4, mp: 36, cast: 1.0, kind: 'heal',
     target: 'party', heal: 1680, effect: 'blossom-canopy', sound: 'heal',
     waveTimes: [1.15, 1.95, 2.75],
     waveWeights: [.28, .32, .40],
     hitFx: ['hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3'],
   },
   moonlit_rain: {
-    name: 'Moonlit Rain', folder: 'AoE', uses: 4, cast: 1.0, kind: 'heal',
+    name: 'Moonlit Rain', folder: 'AoE', uses: 4, mp: 36, cast: 1.0, kind: 'heal',
     target: 'party', heal: 1500, elements: ['Water'], status: 'regen', duration: 18,
     effect: 'moonlit-rain', sound: 'heal',
     waveTimes: [1.10, 1.90, 2.70],
@@ -242,7 +243,7 @@ export let ABILITIES = {
   // Reusable Soul Arts (hero-agnostic & gear-agnostic motion + synced slash FX)
   triple_slash: {
     name: 'Triple Slash', label: 'Triple Slash', folder: 'Soul Arts',
-    uses: 6, cast: .55, power: 2.35, target: 'enemy',
+    uses: 6, mp: 24, cast: .55, power: 2.35, target: 'enemy',
     elements: [], effect: 'triple-slash-fx', sound: 'slash',
     clip: 'triple_slash',
     waveTimes: [0.33, 0.66, 1.12],
@@ -251,7 +252,7 @@ export let ABILITIES = {
   },
   holy_smite: {
     name: 'Holy Smite', label: 'Holy Smite', folder: 'Soul Arts',
-    uses: 6, cast: .55, power: 2.45, target: 'enemy',
+    uses: 6, mp: 24, cast: .55, power: 2.45, target: 'enemy',
     elements: ['Light'], effect: 'holy-smite-fx', sound: 'slash',
     clip: 'holy_smite',
     waveTimes: [0.62],
@@ -260,13 +261,23 @@ export let ABILITIES = {
   },
   ice_fang: {
     name: 'Ice Fang', label: 'Ice Fang', folder: 'Soul Arts',
-    uses: 6, cast: .55, power: 2.65, target: 'enemy',
+    uses: 6, mp: 24, cast: .55, power: 2.65, target: 'enemy',
     elements: ['Ice'], effect: 'ice-fang-fx', sound: 'ice',
     clip: 'ice_fang',
     waveTimes: [2.18, 2.38, 2.56, 3.12],
     waveWeights: [0.22, 0.18, 0.22, 0.38],
     hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
     shakes: [[2.18, 3.4], [2.38, 2.4], [2.56, 3.6], [3.12, 5.0]],
+  },
+  pyre_cleave: {
+    name: 'Pyre Cleave', label: 'Pyre Cleave', folder: 'Soul Arts',
+    uses: 5, mp: 24, cast: .65, power: 2.75, target: 'allEnemies',
+    elements: ['Fire'], effect: 'pyre-cleave-fx', sound: 'slash',
+    clip: 'pyre_cleave', effectDelay: 0.625,
+    waveTimes: [1.42, 1.85, 2.38],
+    waveWeights: [0.26, 0.30, 0.44],
+    hitFx: ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
+    shakes: [[1.25, 2.4], [1.42, 3.2], [1.85, 2.8], [2.38, 4.6]],
   },
 };
 
@@ -327,24 +338,24 @@ const sharedNewSkills = Object.keys(ABILITIES)
   .sort((a, b) => (FOLDER_ORDER[ABILITIES[a].folder] ?? 9) - (FOLDER_ORDER[ABILITIES[b].folder] ?? 9));
 
 export let HEROES = [
-  { id: 'alden', name: 'Alden', job: 'Knight', row: 'Front', hp: 3600, attack: 415,
-    magic: 170, def: .22, res: .16, rate: 1, x: 198, y: 224, skills: ['armor_break', 'aegis_guard'],
+  { id: 'alden', name: 'Alden', job: 'Knight', row: 'Front', hp: 3600, mp: 180, attack: 415,
+    magic: 170, def: .22, res: .16, rate: 1, x: 198, y: 224, wideX: 306, wideY: 160, skills: ['armor_break', 'aegis_guard'],
     loadout: { cape: 'cape_crimson', outfit: 'knight_cobalt', hair: 'alden_spiky', headgear: 'none', weapon: 'sword_knight_steel' } },
-  { id: 'sera', name: 'Sera', job: 'Black Mage', row: 'Back', hp: 2450, attack: 210,
-    magic: 530, def: .12, res: .25, rate: .94, x: 228, y: 262, skills: ['blizzara', 'thundara'],
+  { id: 'sera', name: 'Sera', job: 'Black Mage', row: 'Back', hp: 2450, mp: 260, attack: 210,
+    magic: 530, def: .12, res: .25, rate: .94, x: 228, y: 262, wideX: 352, wideY: 178, skills: ['blizzara', 'thundara'],
     loadout: { cape: 'mantle_indigo', outfit: 'archmage_indigo', hair: 'sera_auburn', headgear: 'hat_archmage_indigo', weapon: 'staff_sapphire_orb' } },
-  { id: 'kael', name: 'Kael', job: 'Dragoon', row: 'Front', hp: 3100, attack: 450,
-    magic: 220, def: .18, res: .15, rate: 1.16, x: 192, y: 300, skills: ['frost_jump', 'power_break'],
+  { id: 'kael', name: 'Kael', job: 'Dragoon', row: 'Front', hp: 3100, mp: 170, attack: 450,
+    magic: 220, def: .18, res: .15, rate: 1.16, x: 192, y: 300, wideX: 318, wideY: 208, skills: ['frost_jump', 'power_break'],
     loadout: { cape: 'scarf_emerald', outfit: 'dragoon_emerald', hair: 'kael_dark', headgear: 'helm_dragoon_silver', weapon: 'spear_dragoon_halberd' } },
-  { id: 'lyra', name: 'Lyra', job: 'White Mage', row: 'Back', hp: 2600, attack: 225,
-    magic: 400, def: .13, res: .23, rate: 1.04, x: 230, y: 340, skills: ['curaga', 'haste'],
+  { id: 'lyra', name: 'Lyra', job: 'White Mage', row: 'Back', hp: 2600, mp: 240, attack: 225,
+    magic: 400, def: .13, res: .23, rate: 1.04, x: 230, y: 340, wideX: 360, wideY: 232, skills: ['curaga', 'haste'],
     loadout: { cape: 'none', outfit: 'cleric_ivory', hair: 'lyra_blonde', headgear: 'hood_cathedral_ivory', weapon: 'staff_lunar_crescent' } },
-  { id: 'ronin', name: 'Ronin', job: 'Samurai', row: 'Front', hp: 3250, attack: 465,
-    magic: 210, def: .17, res: .16, rate: 1.12, x: 212, y: 374, skills: ['armor_break', 'power_break'],
+  { id: 'ronin', name: 'Ronin', job: 'Samurai', row: 'Front', hp: 3250, mp: 160, attack: 465,
+    magic: 210, def: .17, res: .16, rate: 1.12, x: 212, y: 374, wideX: 306, wideY: 160, skills: ['armor_break', 'power_break'],
     sprite: 'hero_alden', portrait: 'portrait_alden',
     loadout: { cape: 'ronin_cape', outfit: 'ronin_haori', hair: 'ronin_hair', headgear: 'none', weapon: 'ronin_katana' } },
-  { id: 'rowan', name: 'Rowan', job: 'Ranger', row: 'Back', hp: 2950, attack: 445,
-    magic: 240, def: .15, res: .18, rate: 1.18, x: 234, y: 242, skills: ['armor_break', 'power_break'],
+  { id: 'rowan', name: 'Rowan', job: 'Ranger', row: 'Back', hp: 2950, mp: 190, attack: 445,
+    magic: 240, def: .15, res: .18, rate: 1.18, x: 234, y: 242, wideX: 352, wideY: 178, skills: ['armor_break', 'power_break'],
     sprite: 'hero_alden', portrait: 'portrait_alden',
     loadout: { cape: 'cape_ranger_amber', outfit: 'ranger_woodland', hair: 'rowan_messy', headgear: 'none', weapon: 'bow_hunting_longbow' } },
 ].map((hero) => {
@@ -361,7 +372,7 @@ export let HEROES = [
 export let ITEMS = {
   potion: { id: 'potion', name: 'Potion', qty: 5, kind: 'heal', power: 600, desc: 'Restore 600 HP to one ally.' },
   hi_potion: { id: 'hi_potion', name: 'Hi-Potion', qty: 3, kind: 'heal', power: 1500, desc: 'Restore 1,500 HP to one ally.' },
-  ether: { id: 'ether', name: 'Ether', qty: 2, kind: 'restore', power: 2, desc: 'Restore up to 2 uses to each skill of one ally.' },
+  ether: { id: 'ether', name: 'Ether', qty: 2, kind: 'restore', power: 2, desc: 'Restore 50% MP and up to 2 uses to each skill of one ally.' },
   phoenix_down: { id: 'phoenix_down', name: 'Phoenix Down', qty: 2, kind: 'revive', power: 30, desc: 'Revive a fallen ally with 30% HP.' },
   aegis_tonic: { id: 'aegis_tonic', name: 'Aegis Tonic', qty: 2, kind: 'aegis', power: 16, desc: 'Protect the party for 16 seconds.' },
 };
@@ -592,8 +603,10 @@ export const VFX = [
   ...LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']),
   'triple-slash-fx',
   'holy-smite-fx',
+  'pyre-cleave-fx',
   'earthsplitter',
   'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
+  'hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3',
   'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3',
   'hit-frost-1', 'hit-frost-2', 'hit-frost-3',
   'hit-wind-1', 'hit-wind-2', 'hit-wind-3',
@@ -624,6 +637,15 @@ export const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite
 export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard'];
 export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis'];
 export const moveKind = (move) => move.kind ?? (move.magic ? 'magic' : 'damage');
+export function abilityMpCost(key, move = ABILITIES[key]) {
+  if (!move || key === 'attack' || key === 'defend' || move.cost) return 0;
+  if (move.mp !== undefined) return move.mp;
+  if (move.folder === 'AoE') return 36;
+  if (move.folder === 'Medium' || move.folder === 'Soul Arts') return 24;
+  if (move.folder === 'Low-Level') return 12;
+  if (move.folder === 'Weapon') return 10;
+  return 20;
+}
 
 export const SKILL_CLASSIFICATIONS = {
   Fire: '#f06a38',
@@ -940,7 +962,8 @@ function checkMove(key, move, enemy) {
     optional(move.revive, (v) => inRange(v, 0, 100)) &&
     (!['damage', 'magic'].includes(kind) || move.power !== undefined) &&
     (kind !== 'heal' || move.heal !== undefined) &&
-    optional(move.uses, (v) => whole(v, 0, 999)) && optional(move.cost, (v) => !enemy && whole(v, 1, 300)) &&
+    optional(move.uses, (v) => whole(v, 0, 999)) && optional(move.mp, (v) => whole(v, 0, 999)) &&
+    optional(move.cost, (v) => !enemy && whole(v, 1, 300)) &&
     !(move.uses !== undefined && move.cost !== undefined) &&
     optional(move.hits, (v) => whole(v, 1, 30)) && optional(move.elements, textList) &&
     optional(move.target, (v) => ['enemy', 'allEnemies', 'self', 'ally', 'party'].includes(v)) &&
@@ -989,6 +1012,7 @@ export function validateGameData(overrides = {}) {
         continue;
       }
       const saved = data.ABILITIES[key];
+      if (isRecord(saved) && saved.mp === undefined && move.mp !== undefined) saved.mp = move.mp;
       // Older Studio saves store whole moves without the new single-target timing fields.
       if (!isRecord(saved) || saved.effect !== move.effect ||
           saved.hitDelay !== undefined || saved.waveTimes !== undefined) continue;
@@ -1036,7 +1060,10 @@ export function validateGameData(overrides = {}) {
     new Set(heroes.map((hero) => hero?.id)).size === heroes.length, 'Use 1?12 heroes with unique IDs.');
   for (const hero of heroes) {
     requireData(checkUnit(hero) && idValid(hero.id) && name(hero.job) && ['Front', 'Back'].includes(hero.row) &&
-      whole(hero.attack, 0, 100000) && whole(hero.magic, 0, 100000) && inRange(hero.x, 0, 270) && inRange(hero.y, 0, 480) &&
+      whole(hero.attack, 0, 100000) && whole(hero.magic, 0, 100000) &&
+      optional(hero.mp, (v) => whole(v, 1, 9999)) &&
+      inRange(hero.x, 0, 270) && inRange(hero.y, 0, 480) &&
+      optional(hero.wideX, (v) => inRange(v, 0, 480)) && optional(hero.wideY, (v) => inRange(v, 0, 270)) &&
       HERO_ART.includes(hero.sprite) && HERO_ART.includes(hero.portrait) &&
       isRecord(hero.loadout) && Object.entries(DOLL_CATALOG).every(([slot, options]) =>
         options.some(({ id }) => id === hero.loadout[slot])) &&
@@ -1044,6 +1071,10 @@ export function validateGameData(overrides = {}) {
       Array.isArray(hero.skills) && hero.skills.every((key) => known(abilities, key) && !abilities[key].cost) &&
       Array.isArray(hero.souls ?? []) && (hero.souls ?? []).every((key) => known(abilities, key) && abilities[key].cost),
     'Invalid hero: ' + (hero?.id ?? 'missing ID') + '.');
+    const defHero = defaults.HEROES.find((h) => h.id === hero.id);
+    hero.mp ??= defHero?.mp ?? 180;
+    if (defHero?.wideX !== undefined && hero.wideX === undefined) hero.wideX = defHero.wideX;
+    if (defHero?.wideY !== undefined && hero.wideY === undefined) hero.wideY = defHero.wideY;
     hero.souls ??= (Array.isArray(hero.commands) ? hero.commands : []).filter((key) => known(abilities, key) && abilities[key].cost);
     const missingShared = sharedNewSkills.filter((key) => known(abilities, key) && !abilities[key].cost &&
       !hero.skills.includes(key) && !hero.unequipped?.includes(key));

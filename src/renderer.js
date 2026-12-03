@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=9';
+import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=8';
 
 const AOE_MOOD = {
   'eclipse-cataclysm': { tint: [0.46, 0.14, 0.44], dimBoost: 0.42, side: 'enemy' },
@@ -14,6 +14,7 @@ const AOE_MOOD = {
   'seraph-radiance': { tint: [1.0, 0.88, 0.46], dimBoost: 0.14, side: 'enemy' },
   'soulblade-judgment': { tint: [1.0, 0.85, 0.38], dimBoost: 0.16, side: 'enemy' },
   'ice-fang-fx': { tint: [0.18, 0.62, 0.96], dimBoost: 0.22, side: 'enemy' },
+  'pyre-cleave-fx': { tint: [0.98, 0.42, 0.12], dimBoost: 0.22, side: 'enemy' },
   'holy-revival': { tint: [1.0, 0.90, 0.56], dimBoost: 0.14, side: 'ally' },
   'blossom-canopy': { tint: [0.98, 0.62, 0.78], dimBoost: 0.08, side: 'ally' },
   'moonlit-rain': { tint: [0.28, 0.82, 0.86], dimBoost: 0.14, side: 'ally' },
@@ -33,6 +34,7 @@ const ACCELERATION = {
   'triple-slash-fx': 2,
   'holy-smite-fx': 2,
   'hit-fire-1': 2, 'hit-fire-2': 2, 'hit-fire-3': 2,
+  'hit-pyre-1': 2, 'hit-pyre-2': 2, 'hit-pyre-3': 2,
   'hit-lightning-1': 2, 'hit-lightning-2': 2, 'hit-lightning-3': 2,
   'hit-frost-1': 2, 'hit-frost-2': 2, 'hit-frost-3': 2,
   'hit-wind-1': 2, 'hit-wind-2': 2, 'hit-wind-3': 2,
@@ -97,10 +99,14 @@ const FX_BLOOM = {
   'triple-slash-fx':   { rgb: [0.58, 0.84, 1.00], bloom: 0.90, floor: 0.52, radius: 0.30, peak: 0.62, flare: 0.60, yOff: -26 },
   'holy-smite-fx':     { rgb: [1.00, 0.86, 0.36], bloom: 0.92, floor: 0.44, radius: 0.30, peak: 0.48, flare: 0.62, yOff: -34 },
   'ice-fang-fx':       { rgb: [0.34, 0.88, 1.00], bloom: 0.94, floor: 0.62, radius: 0.34, peak: 0.62, flare: 0.68, yOff: -44 },
+  'pyre-cleave-fx':    { rgb: [1.00, 0.48, 0.14], bloom: 0.94, floor: 0.64, radius: 0.36, peak: 0.62, flare: 0.68, yOff: -32 },
   // 27 Randomized On-Hit & On-Heal Bursts
   'hit-fire-1':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
   'hit-fire-2':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
   'hit-fire-3':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.22, flare: 0.38, yOff: 0 },
+  'hit-pyre-1':      { rgb: [1.0, 0.50, 0.14], bloom: 0.86, floor: 0.36, radius: 0.19, peak: 0.18, flare: 0.46, yOff: 0 },
+  'hit-pyre-2':      { rgb: [1.0, 0.48, 0.14], bloom: 0.86, floor: 0.36, radius: 0.19, peak: 0.18, flare: 0.44, yOff: 0 },
+  'hit-pyre-3':      { rgb: [1.0, 0.52, 0.16], bloom: 0.88, floor: 0.38, radius: 0.20, peak: 0.20, flare: 0.48, yOff: 0 },
   'hit-lightning-1': { rgb: [0.36, 0.76, 1.0], bloom: 0.86, floor: 0.36, radius: 0.19, peak: 0.18, flare: 0.48, yOff: 0 },
   'hit-lightning-2': { rgb: [0.36, 0.76, 1.0], bloom: 0.86, floor: 0.36, radius: 0.19, peak: 0.18, flare: 0.46, yOff: 0 },
   'hit-lightning-3': { rgb: [0.36, 0.76, 1.0], bloom: 0.86, floor: 0.36, radius: 0.19, peak: 0.18, flare: 0.48, yOff: 0 },
@@ -253,13 +259,19 @@ const PALETTE = {
   cast: ['#a674fa', '#e6d2ff'], ready: ['#e6efff', '#fff'],
   enemy: ['#e44836', '#ffa276'],
 };
+const WIDE_HERO_SLOTS = [
+  [306, 160],
+  [352, 178],
+  [318, 208],
+  [360, 232],
+];
 const WIDE_HERO_POS = {
-  alden: [312, 144],
-  sera: [322, 164],
-  kael: [332, 184],
-  lyra: [342, 204],
-  ronin: [352, 224],
-  rowan: [364, 156],
+  alden: [306, 160],
+  sera: [352, 178],
+  kael: [318, 208],
+  lyra: [360, 232],
+  ronin: [306, 160],
+  rowan: [352, 178],
 };
 const BUF_W = 236;
 const BUF_H = 220;
@@ -485,8 +497,9 @@ export class Renderer {
 
   unitPos(unit, battle) {
     if (unit.commands) {
-      const index = Math.max(0, battle.heroes.indexOf(unit));
-      return WIDE_HERO_POS[unit.id] ?? [304 - (index % 4) * 18 - Math.floor(index / 4) * 28, 152 + (index % 4) * 23];
+      const index = battle?.heroes ? battle.heroes.indexOf(unit) : -1;
+      if (index >= 0 && index < WIDE_HERO_SLOTS.length) return WIDE_HERO_SLOTS[index];
+      return WIDE_HERO_POS[unit.id] ?? [306 + (Math.max(0, index) % 2) * 44, 160 + Math.floor(Math.max(0, index) / 2) * 48];
     }
     return [unit.wideX, unit.wideY];
   }
@@ -529,8 +542,129 @@ export class Renderer {
       lastMs: null,
     };
     this.frameCam = { zoom: 1, panX: 0, panY: 0 };
+    this.targetAnim = { id: null, x: 0, y: 0, topY: 0, ringRx: 18, lastMs: null, switchAt: -10 };
     this.bgDim = 0;
     this._lastDimNow = null;
+  }
+
+  updateTargetAnim(battle, hd) {
+    const ta = this.targetAnim ??= { id: null, x: 0, y: 0, topY: 0, ringRx: 18, lastMs: null, switchAt: -10 };
+    if (!['battle', 'wave'].includes(battle.mode) || this.frameCurtainAlpha > 0.35) {
+      ta.id = null;
+      return;
+    }
+    const targeted = battle.enemies?.find((e) => e.id === battle.targetId && e.hp > 0);
+    if (!targeted) {
+      ta.id = null;
+      return;
+    }
+    const [tx, ty] = this.unitPos(targeted, battle);
+    const depthShift = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
+    const goalX = tx + depthShift;
+    const goalY = ty;
+    const goalTopY = ty - this.unitHeight(targeted);
+    const mobW = this.assets.mobs?.manifest?.[targeted.sprite]?.size?.[0] ?? this.assets.sprites?.[targeted.sprite]?.width ?? 34;
+    const goalRingRx = targeted.boss ? 26 : clamp(Math.round(mobW * 0.44), 12, 22);
+    const nowSec = performance.now() * 0.001;
+    const dt = ta.lastMs === null ? 0.008 : clamp(nowSec - ta.lastMs, 0.001, 0.05);
+    ta.lastMs = nowSec;
+    if (!ta.id || this.reduceMotion.matches) {
+      ta.x = goalX;
+      ta.y = goalY;
+      ta.topY = goalTopY;
+      ta.ringRx = goalRingRx;
+    } else {
+      const alpha = 1 - Math.exp(-dt * 20);
+      ta.x += (goalX - ta.x) * alpha;
+      ta.y += (goalY - ta.y) * alpha;
+      ta.topY += (goalTopY - ta.topY) * alpha;
+      ta.ringRx += (goalRingRx - ta.ringRx) * alpha;
+    }
+    if (ta.id !== targeted.id) {
+      ta.id = targeted.id;
+      ta.switchAt = nowSec;
+    }
+  }
+
+  paintTargetGroundRing(battle) {
+    const ta = this.targetAnim;
+    if (!ta?.id || !['battle', 'wave'].includes(battle.mode) || this.frameCurtainAlpha > 0.35) return;
+    const { ctx } = this;
+    const nowSec = performance.now() * 0.001;
+    const motion = !this.reduceMotion.matches;
+    const switchAge = nowSec - ta.switchAt;
+    const lockPop = motion && switchAge >= 0 && switchAge < 0.24 ? Math.sin((switchAge / 0.24) * Math.PI) * 2.5 : 0;
+    const pulse = motion ? 0.72 + 0.28 * Math.sin(nowSec * 5.2) : 0.85;
+    const cx = Math.round(ta.x);
+    const cy = Math.round(ta.y + 1);
+    const rx = Math.round(ta.ringRx + lockPop);
+    const ry = Math.max(4, Math.round(rx * 0.32));
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    // Pixel-stepped hollow ground ellipse (dark ink shadow + glowing brass/coral ring)
+    for (let dy = -ry; dy <= ry; dy++) {
+      const t = dy / (ry + 0.35);
+      const span = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
+      const nextT = (Math.abs(dy) + 1) / (ry + 0.35);
+      const innerSpan = Math.abs(dy) >= ry - 1 ? 0 : Math.round((rx - 2) * Math.sqrt(Math.max(0, 1 - nextT * nextT)));
+      const segW = Math.max(1, span - innerSpan);
+      ctx.fillStyle = `rgba(12, 8, 20, ${(0.42 * pulse).toFixed(3)})`;
+      ctx.fillRect(cx - span - 1, cy + dy + 1, segW + 1, 1);
+      ctx.fillRect(cx + innerSpan, cy + dy + 1, segW + 1, 1);
+      ctx.fillStyle = dy > 0
+        ? `rgba(246, 214, 113, ${(0.70 * pulse).toFixed(3)})`
+        : `rgba(255, 134, 114, ${(0.56 * pulse).toFixed(3)})`;
+      ctx.fillRect(cx - span, cy + dy, segW, 1);
+      ctx.fillRect(cx + innerSpan, cy + dy, segW, 1);
+    }
+    // 4 crisp corner target brackets around feet
+    const bx = rx + 2;
+    const by = ry + 1;
+    const bLen = 4;
+    const drawBracket = (sx, sy) => {
+      const ox = cx + sx * bx;
+      const oy = cy + sy * by;
+      ctx.fillStyle = 'rgba(12, 8, 20, 0.72)';
+      ctx.fillRect(sx < 0 ? ox - 1 : ox - bLen, oy - (sy < 0 ? 1 : 0), bLen + 1, 2);
+      ctx.fillStyle = `rgba(255, 240, 184, ${(0.92 * pulse).toFixed(3)})`;
+      ctx.fillRect(sx < 0 ? ox : ox - bLen + 1, oy, bLen, 1);
+      ctx.fillRect(ox, sy < 0 ? oy : oy - 2, 1, 3);
+    };
+    drawBracket(-1, -1);
+    drawBracket(1, -1);
+    drawBracket(-1, 1);
+    drawBracket(1, 1);
+    ctx.restore();
+  }
+
+  paintTargetChevron(battle) {
+    const ta = this.targetAnim;
+    if (!ta?.id || !['battle', 'wave'].includes(battle.mode) || this.frameCurtainAlpha > 0.35) return;
+    const outCtx = this.vfxFrontCtx ?? this.ctx;
+    const nowSec = performance.now() * 0.001;
+    const motion = !this.reduceMotion.matches;
+    const bob = motion ? Math.sin(nowSec * 6.0) * 1.4 : 0;
+    const switchAge = nowSec - ta.switchAt;
+    const pop = motion && switchAge >= 0 && switchAge < 0.20 ? Math.sin((switchAge / 0.20) * Math.PI) * -2.2 : 0;
+    const x = Math.round(ta.x);
+    const topY = Math.round(clamp(ta.topY - 8 + bob + pop, 8, this.viewH - 16));
+    const ptrRect = (rx, ry, rw, rh, col) => {
+      outCtx.fillStyle = col;
+      outCtx.fillRect(Math.round(rx), Math.round(ry), rw, rh);
+    };
+    outCtx.save();
+    outCtx.imageSmoothingEnabled = false;
+    ptrRect(x - 4, topY - 1, 9, 2, '#0c0814');
+    ptrRect(x - 3, topY + 1, 7, 1, '#0c0814');
+    ptrRect(x - 2, topY + 2, 5, 1, '#0c0814');
+    ptrRect(x - 1, topY + 3, 3, 1, '#0c0814');
+    ptrRect(x, topY + 4, 1, 1, '#0c0814');
+    ptrRect(x - 3, topY, 7, 1, '#fff3bf');
+    ptrRect(x - 2, topY + 1, 5, 1, '#f6c958');
+    ptrRect(x - 1, topY + 2, 3, 1, '#ff7866');
+    ptrRect(x, topY + 3, 1, 1, '#ff6e66');
+    outCtx.restore();
   }
 
   worldToScreen(wx, wy) {
@@ -944,7 +1078,7 @@ export class Renderer {
   }
 
   sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
-    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang') return null;
+    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave') return null;
     const dur = HERO_CLIP_DURATIONS[unit.actClip];
     if (realT < 0 || realT >= dur) return null;
     const target = battle.enemies?.find((e) => e.id === unit.actTargetId) ?? battle.enemies?.[0];
@@ -956,6 +1090,30 @@ export class Renderer {
       const k = clamp((x - a) / (b - a), 0, 1);
       return k * k * (3 - 2 * k);
     };
+    if (unit.actClip === 'pyre_cleave') {
+      const prepX = ux - 16;
+      const cleaveX = ux - 34;
+      if (realT < 0.50) {
+        const k = smooth(0.0, 0.50, realT);
+        return { x: ux + (prepX - ux) * k, y: uy, jumpY: 0, ghost: false };
+      }
+      if (realT < 1.25) {
+        return { x: prepX, y: uy, jumpY: 0, ghost: false };
+      }
+      if (realT < 1.38) {
+        const k = 1 - Math.pow(1 - smooth(1.25, 1.38, realT), 2.4);
+        return { x: prepX + (cleaveX - prepX) * k, y: uy, jumpY: 0, ghost: true, ghostOffsets: [0.04, 0.02] };
+      }
+      if (realT < 2.10) {
+        return { x: cleaveX, y: uy, jumpY: 0, ghost: false };
+      }
+      if (realT < 2.52) {
+        const rt = clamp((realT - 2.10) / 0.42, 0, 1);
+        const easeR = smooth(0, 1, rt);
+        return { x: cleaveX + (ux - cleaveX) * easeR, y: uy, jumpY: -Math.sin(rt * Math.PI) * 5.5, ghost: true };
+      }
+      return { x: ux, y: uy, jumpY: 0, ghost: false };
+    }
     if (unit.actClip === 'ice_fang') {
       const fangStrikeX = tx + (target?.boss ? 58 : 36);
       const fangStrikeY = ty;
@@ -2228,13 +2386,18 @@ export class Renderer {
       this.bounds.set(unit.id, { x: bx0, y: by0, w: bx1 - bx0, h: by1 - by0 });
     }
     if (this.wide && hero) {
-      const barGap = useHeroRig ? 27 : Math.min(width / 2, 16) + 6;
-      const [srx, sy] = this.worldToScreen((ux + depthShift) + barGap, uy - height * 0.78);
-      this.heroBars?.push({
-        id: unit.id,
-        rx: srx,
-        y: sy,
-      });
+      if (alive && this.frameCurtainAlpha <= 0.35) {
+        const barCx = ux + depthShift;
+        const barY = uy + 1;
+        const [scx, sby] = this.worldToScreen(barCx, barY);
+        this.heroBars?.push({
+          id: unit.id,
+          cx: scx,
+          y: sby,
+          atbRatio: clamp(unit.cast ? progress : unit.atb, 0, 1),
+          phase: unit.atbPhase ?? (unit.cast ? 'cast' : 'attack'),
+        });
+      }
     } else if (this.frameCurtainAlpha <= 0.35) {
       const w = hero ? 34 : unit.boss ? (this.wide ? 74 : 86) : (this.wide ? 42 : 46);
       const barCx = ux + depthShift + enterOffsetX;
@@ -2249,6 +2412,7 @@ export class Renderer {
           hpRatio: clamp(unit.hp / unit.maxHp, 0, 1),
           atbRatio: clamp(unit.cast ? progress : unit.atb, 0, 1),
           casting: Boolean(unit.cast),
+          phase: unit.atbPhase ?? (unit.cast ? 'cast' : 'attack'),
           boss: Boolean(unit.boss),
           targeted: battle.targetId === unit.id,
         });
@@ -2261,9 +2425,9 @@ export class Renderer {
       }
     }
 
-    if (battle.targetId === unit.id || battle.allyId === unit.id) {
-      const color = hero ? '#8af0db' : '#ff6e66';
-      const hi = hero ? '#dcfff6' : '#ffd0c6';
+    if (hero && battle.allyId === unit.id) {
+      const color = '#8af0db';
+      const hi = '#dcfff6';
       const bobPtr = motion ? Math.round(Math.sin(now * 6) * 1) : 0;
       const topY = clamp(top - 7 + bobPtr, 8, this.viewH - 16);
       const ptrRect = (rx, ry, rw, rh, col) => {
@@ -2790,10 +2954,13 @@ export class Renderer {
     this.actorGlows = [];
     this.enemyBars = [];
     this.heroBars = [];
+    this.updateTargetAnim(battle, hd);
     const backFx = this.paintEffects(battle.now, hd, 'back');
+    this.paintTargetGroundRing(battle);
     for (const actor of actors) this.actor(actor, battle);
     this.paintProjectiles(battle.now, battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
+    this.paintTargetChevron(battle);
     if (this.vfxBackCtx) this.vfxBackCtx.restore();
     if (this.heroCtx) this.heroCtx.restore();
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();

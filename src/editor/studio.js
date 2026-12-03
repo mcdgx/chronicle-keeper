@@ -1,17 +1,17 @@
-import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MONSTER_CLASSIFICATIONS,
+import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES, MONSTER_CLASSIFICATIONS,
   SKILL_CLASSIFICATIONS, SOUND_CUES, STATUS_NAMES, VFX, applyMobEdits, classificationColor,
   exportGameData, inferMonsterClassification, inferSkillClassification, mergeGameUpdate,
   mergeMobUpdate, moveKind, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
-  readStudioDraft } from '../assets.js?v=9';
+  readStudioDraft } from '../assets.js?v=8';
 import { Hd2dStage } from '../hd2d.js';
-import { Renderer } from '../renderer.js?v=9';
-import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=9';
+import { Renderer } from '../renderer.js?v=8';
+import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=8';
 import { BattleAudio } from '../audio.js';
 import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js';
 import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';
 
-const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library', 'Monster Library'];
+const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library', 'Monster Library', 'Monster Library V2'];
 const slots = { weapon: 'Weapons', outfit: 'Outfits', headgear: 'Headgear', cape: 'Capes', hair: 'Hair' };
 const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)' };
 const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum', classic: 'Classic 2D' };
@@ -21,6 +21,7 @@ const heroPoseNames = {
   triple_slash: 'Triple Slash',
   holy_smite: 'Holy Smite',
   ice_fang: 'Ice Fang',
+  pyre_cleave: 'Pyre Cleave',
   cast: 'Before Attack / Cast',
   defend: 'Guard / Parry',
   hurt: 'Hit Flinch',
@@ -1069,6 +1070,7 @@ function heroesTab() {
     section('Identity', grid(textField(hero, 'name', 'Name'), textField(hero, 'job', 'Job')),
       folderField(hero, 'folder', roster.datalistId, roster.refresh), choice(hero, 'row', 'Row', options(['Front', 'Back']))),
     section('Combat stats', grid(numberField(hero, 'hp', 'HP', 1, 1000000),
+      numberField(hero, 'mp', 'MP', 1, 9999),
       numberField(hero, 'rate', 'Speed', .05, 10, .01),
       numberField(hero, 'attack', 'ATK', 0, 100000), numberField(hero, 'magic', 'MAG', 0, 100000),
       numberField(hero, 'def', 'DEF', 0, 1, .01), numberField(hero, 'res', 'RES', 0, 1, .01))),
@@ -1414,6 +1416,7 @@ function moveInspector(key, move, enemy, roster, rig, onPreview) {
       basic ? field('Uses', el('span', 'note', 'Unlimited')) :
         soul ? numberField(move, 'cost', 'Soul Break cost', 1, 300) :
           numberField(move, 'uses', 'Uses', 0, 999, 1, true)),
+      ...(!enemy && !basic && !soul ? [numberField(move, 'mp', 'MP cost', 0, 999, 1, true)] : []),
       input('Elements', listText(move.elements ?? []), (value) => { set(move, 'elements', parseList(value)); roster?.refresh(); }),
       grid(choice(move, 'status', 'Status', [['', 'None'], ...options(STATUS_NAMES)], ''),
         numberField(move, 'duration', 'Duration (s)', 0, 300, .01, true))),
@@ -1641,7 +1644,7 @@ function roundsTab() {
   painter.arenaScale = Math.round(art.width / 480);
   painter.viewW = 480;
   painter.viewH = 270;
-  const heroes = draft.HEROES.map((hero) => ({ ...hero, maxHp: hero.hp, status: {} }));
+  const heroes = draft.HEROES.slice(0, MAX_BATTLE_HEROES).map((hero) => ({ ...hero, maxHp: hero.hp, status: {} }));
   const battle = { now: 0, combatTime: 0, stage: round.stage, heroes };
   const enemies = round.enemies.map((enemy, index) => ({ ...templates[enemy.template], ...enemy,
     id: 'placement-' + index, maxHp: enemy.hp ?? templates[enemy.template].hp, atb: 0, index }));
@@ -1836,7 +1839,8 @@ window.addEventListener('message', (event) => {
 const renderers = { 'Heroes & Skills': heroesTab, Monsters: monstersTab,
   'Gear & Items': gearTab, 'Rounds & Battle': roundsTab,
   'Skill Library': () => renderSkillLibraryTab(report),
-  'Monster Library': () => renderMonsterLibraryTab(report) };
+  'Monster Library': () => renderMonsterLibraryTab(report),
+  'Monster Library V2': () => renderMonsterLibraryTab(report, true) };
 
 function render() {
   cancelAnimationFrame(frameId);

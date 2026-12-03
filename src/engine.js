@@ -1,4 +1,4 @@
-import { ABILITIES, DOLL_CATALOG, ENEMY_MOVES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, SPEEDS, moveKind, rateMedals } from './data.js';
+import { ABILITIES, DOLL_CATALOG, ENEMY_MOVES, GAME_TIME_SCALE, HEROES, ITEMS, MAX_BATTLE_HEROES, ROUNDS, SPEEDS, abilityMpCost, moveKind, rateMedals } from './data.js';
 
 const live = (units) => units.filter((unit) => unit.hp > 0);
 const ready = (hero) => hero.hp > 0 && hero.atb >= 1 && !hero.cast;
@@ -16,8 +16,7 @@ const isEnemyAreaMove = (move) => Boolean(
 const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
-  'ice-fang-fx': 2.15,
-  'holy-revival': 1.95,
+  'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'earthsplitter': 2.45,
   meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
 };
@@ -49,9 +48,10 @@ function affinity(move, unit) {
 }
 
 function makeUnit(spec, initialAtb) {
+  const maxMp = spec.mp ?? 180;
   return {
-    ...spec, maxHp: spec.hp, atb: initialAtb, cast: null, status: {},
-    hitAt: -10, actAt: -10, koAt: -10,
+    ...spec, maxHp: spec.hp, maxMp, mp: maxMp, atb: initialAtb, arts: 0, atbPhase: 'attack',
+    cast: null, status: {}, hitAt: -10, actAt: -10, koAt: -10,
   };
 }
 
@@ -88,18 +88,42 @@ export class Battle {
     this.stats = { actions: 0, damage: 0, bossIce: 0 };
     this.loot = 0;
     this.activeId = null;
-    this.displayId = HEROES[0].id;
     this.items = Object.fromEntries(Object.values(ITEMS).map(({ id, qty }) => [id, qty]));
     this.targetId = null;
     this.allyId = null;
-    this.heroes = HEROES.map((spec, index) => ({
+    this.heroes = HEROES.slice(0, MAX_BATTLE_HEROES).map((spec, index) => ({
       ...makeUnit(spec, [.62, .65, .72, .55][index % 4]),
       loadout: { ...spec.loadout },
-      sb: 50,
+      sb: 0,
+      arts: 0,
       charges: Object.fromEntries(spec.commands.filter((key) => ABILITIES[key].uses !== undefined)
         .map((key) => [key, ABILITIES[key].uses])),
     }));
+    this.displayId = this.heroes[0]?.id ?? HEROES[0].id;
     this.enemies = [];
+    this.syncAtbPhases();
+  }
+
+  computeAtbPhase(unit) {
+    if (!unit || unit.hp <= 0) return 'attack';
+    if (unit.commands) {
+      if (!unit.cast) return 'attack';
+      const move = ABILITIES[unit.cast.key];
+      if (move?.cost > 0 || move?.folder === 'Soul Arts') return 'ult';
+      if (unit.cast.key === 'attack' || unit.cast.key === 'defend') return 'attack';
+      return 'cast';
+    }
+    if (unit.cast) {
+      if (unit.cast.inferno || unit.cast.key === unit.ultimate) return 'ult';
+      if (ENEMY_MOVES[unit.cast.key]?.magic) return 'cast';
+      return 'attack';
+    }
+    return unit.breatheNext ? 'ult' : 'attack';
+  }
+
+  syncAtbPhases() {
+    for (const hero of this.heroes ?? []) hero.atbPhase = this.computeAtbPhase(hero);
+    for (const enemy of this.enemies ?? []) enemy.atbPhase = this.computeAtbPhase(enemy);
   }
 
   setHeroGear(heroId, slot, value) {
@@ -155,6 +179,7 @@ export class Battle {
     this.setBanner(label, 1.25, 'round');
     this.emit({ type: 'round' });
     this.selectReady();
+    this.syncAtbPhases();
     return true;
   }
 
@@ -254,7 +279,9 @@ export class Battle {
 
   canUse(hero, key) {
     const move = ABILITIES[key];
+    const mpCost = abilityMpCost(key, move);
     return !!move && !!hero && ready(hero) && hero.commands.includes(key) &&
+      hero.mp >= mpCost &&
       (move.cost === undefined || hero.sb >= move.cost) &&
       (move.uses === undefined || hero.charges[key] > 0);
   }
@@ -270,7 +297,7 @@ export class Battle {
     if (item.kind === 'aegis') return allies;
     const eligible = item.kind === 'revive' ? this.heroes.filter((unit) => !unit.hp)
       : item.kind === 'restore' ? allies.filter((unit) =>
-        Object.entries(unit.charges).some(([key, uses]) => uses < ABILITIES[key].uses))
+        unit.mp < unit.maxMp || Object.entries(unit.charges).some(([key, uses]) => uses < ABILITIES[key].uses))
       : allies.filter((unit) => unit.hp < unit.maxHp);
     const selected = eligible.find((unit) => unit.id === this.allyId);
     const fallback = item.kind === 'heal' ? weakest(eligible) : eligible.find((unit) => unit === hero) ?? eligible[0];
@@ -297,19 +324,25 @@ export class Battle {
       if (item.kind === 'heal') this.heal(target, item.power);
       if (item.kind === 'revive') this.heal(target, Math.max(1, Math.round(target.maxHp * item.power / 100)));
       if (item.kind === 'restore') {
-        for (const key of Object.keys(target.charges)) {
-          target.charges[key] = Math.min(ABILITIES[key].uses, target.charges[key] + item.power);
+        const mpGain = Math.max(60, Math.round(target.maxMp * 0.5));
+        const restoredMp = Math.min(mpGain, target.maxMp - target.mp);
+        target.mp += restoredMp;
+        if (restoredMp > 0) this.emit({ type: 'popup', target, value: '+' + restoredMp + ' MP', heal: true });
+        for (const cKey of Object.keys(target.charges)) {
+          target.charges[cKey] = Math.min(ABILITIES[cKey].uses, target.charges[cKey] + item.power);
         }
       }
     }
     this.setBanner(item.name);
     this.showEffect(hero, targets, { effect: item.kind === 'aegis' ? 'heal-aoe' : 'heal', sound: 'heal', party: item.kind === 'aegis' });
     this.selectReady(hero.id);
+    this.syncAtbPhases();
     return true;
   }
 
   queue(hero, key, chosen) {
     const move = ABILITIES[key];
+    const mpCost = abilityMpCost(key, move);
     const fallen = move.revive ? this.heroes.filter((unit) => unit.hp <= 0) : [];
     const target = move.target === 'self' ? hero : move.target === 'ally'
       ? chosen
@@ -319,21 +352,30 @@ export class Battle {
       : chosen ?? live(this.enemies).find((unit) => unit.id === this.targetId);
     if (move.target === 'ally' && !chosen) this.allyId = null;
     if (move.uses !== undefined) hero.charges[key]--;
-    if (move.cost) hero.sb -= move.cost;
+    if (mpCost) hero.mp = Math.max(0, hero.mp - mpCost);
+    if (move.cost) {
+      hero.sb = Math.max(0, hero.sb - move.cost);
+      hero.arts = Math.min(10, hero.sb / 20);
+    }
     if (move.kind !== 'guard') delete hero.status.guard;
     hero.cast = { key, targetId: target?.id, remaining: move.cast, duration: move.cast };
     hero.atb = 0;
+    hero.atbPhase = this.computeAtbPhase(hero);
     if (hero.id === this.activeId) this.selectReady(hero.id);
     this.emit({ type: 'sound', name: 'select' });
   }
 
   cancelCast(hero) {
     if (!hero.cast) return;
-    const { uses, cost } = ABILITIES[hero.cast.key];
+    const move = ABILITIES[hero.cast.key];
+    const { uses, cost } = move;
+    const mpCost = abilityMpCost(hero.cast.key, move);
     if (uses) hero.charges[hero.cast.key]++;
+    if (mpCost) hero.mp = Math.min(hero.maxMp, hero.mp + mpCost);
     if (cost) this.gain(hero, cost);
     hero.cast = null;
     if (hero.hp > 0) hero.atb = 1;
+    hero.atbPhase = this.computeAtbPhase(hero);
   }
 
   autoTurn(hero) {
@@ -390,6 +432,7 @@ export class Battle {
 
   gain(hero, amount) {
     hero.sb = Math.min(300, hero.sb + amount);
+    hero.arts = Math.min(10, hero.sb / 20);
   }
 
   applyStatus(unit, status, duration = 15) {
@@ -1196,9 +1239,11 @@ export class Battle {
 
     if (!this.activeHero || !ready(this.activeHero)) this.selectReady();
     if (this.auto && this.activeHero) this.autoTurn(this.activeHero);
+    this.syncAtbPhases();
   }
 
   snapshot() {
+    this.syncAtbPhases();
     return structuredClone({
       mode: this.mode, round: this.round, speed: this.speed, paused: this.paused,
       auto: this.auto, heroes: this.heroes, enemies: this.enemies, activeId: this.activeId,

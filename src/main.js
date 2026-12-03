@@ -1,9 +1,9 @@
-import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=9';
+import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=8';
 import { BattleAudio } from './audio.js';
-import { ABILITIES, DOLL_CATALOG, HEROES, ITEMS, ROUNDS, ZONES, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
+import { ABILITIES, DOLL_CATALOG, HEROES, ITEMS, ROUNDS, ZONES, abilityMpCost, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
 import { Battle } from './engine.js';
-import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=9';
-import { Renderer } from './renderer.js?v=9';
+import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=8';
+import { Renderer } from './renderer.js?v=8';
 
 const byId = (id) => document.getElementById(id);
 const put = (node, value) => {
@@ -28,6 +28,7 @@ const vfxFrontCanvas = byId('vfx-front');
 const frameCanvas = byId('hd2d-frame');
 const fgCanvas = byId('hd2d-fg');
 const wideHud = byId('wide-hud');
+const wideHudStage = byId('w-hud-stage');
 const overlay = byId('overlay');
 const start = byId('start');
 const loadStatus = byId('load-status');
@@ -39,8 +40,21 @@ let previousFrame;
 const isWide = true;
 let openDrawerCat = null;
 let drawerHeroId = null;
+let lastHoverEnemyId = null;
 const wideEnemyBarWrap = byId('w-enemy-bars');
 const wideEnemyBarNodes = new Map();
+const wideHeroAtbWrap = byId('w-hero-atb');
+const wideHeroAtbNodes = new Map();
+const wideTopPill = byId('w-top-pill');
+const wideBossHud = byId('w-boss-hud');
+const wideBossName = byId('w-boss-name');
+const wideBossHpTxt = byId('w-boss-hp-txt');
+const wideBossHpGhost = byId('w-boss-hp-ghost');
+const wideBossHpFill = byId('w-boss-hp-fill');
+const wideBossAtbFill = byId('w-boss-atb-fill');
+const wideBossIntent = byId('w-boss-intent');
+const wideBossWeak = byId('w-boss-weak');
+const bossGhostState = { lastRatio: 1, ghostTarget: 1, ghostDelayUntil: 0, round: 0, weakSig: '' };
 
 const emblemPaths = {
   sword: 'M4 19l8-9 8-6-5 10-9 7zm1-6 6 6m-8 2 4-4',
@@ -86,16 +100,47 @@ function fillMeter(node, value) {
   }
 }
 
+function updateGhostMeter(state, ratio, fillEl, ghostEl, roundId = 0) {
+  fillMeter(fillEl, ratio);
+  const nowMs = performance.now();
+  if (state.round !== roundId) {
+    state.round = roundId;
+    state.lastRatio = ratio;
+    state.ghostTarget = ratio;
+    state.ghostDelayUntil = 0;
+    fillMeter(ghostEl, ratio);
+    return;
+  }
+  if (ratio < state.lastRatio - 0.002) {
+    state.ghostTarget = ratio;
+    state.ghostDelayUntil = nowMs + 180;
+  } else if (ratio > state.lastRatio + 0.002) {
+    state.ghostTarget = ratio;
+    state.ghostDelayUntil = 0;
+    fillMeter(ghostEl, ratio);
+  }
+  state.lastRatio = ratio;
+  if (nowMs >= (state.ghostDelayUntil ?? 0)) {
+    fillMeter(ghostEl, state.ghostTarget ?? ratio);
+  }
+}
+
 let cachedStageW = 0;
 let cachedStageH = 0;
+function syncHudScale() {
+  const sw = cachedStageW || stageEl?.clientWidth || 960;
+  if (wideHudStage) wideHudStage.style.setProperty('--hud-scale', String(sw / 960));
+}
 if (typeof ResizeObserver !== 'undefined' && stageEl) {
   new ResizeObserver((entries) => {
     const r = entries[0]?.contentRect;
     if (r) {
       cachedStageW = r.width;
       cachedStageH = r.height;
+      syncHudScale();
       if (battle && isWide) {
         syncWideEnemyBars();
+        syncWideHeroAtbBars();
       }
     }
   }).observe(stageEl);
@@ -103,60 +148,102 @@ if (typeof ResizeObserver !== 'undefined' && stageEl) {
 
 function syncWideEnemyBars() {
   if (!wideEnemyBarWrap) return;
-  const sw = cachedStageW || stageEl.clientWidth || 960;
-  const sh = cachedStageH || stageEl.clientHeight || 540;
-  const bars = renderer?.enemyBars ?? [];
+  const bars = (renderer?.enemyBars ?? []).filter((bar) => !bar.boss);
   const activeIds = new Set();
   for (const bar of bars) {
     activeIds.add(bar.id);
     let node = wideEnemyBarNodes.get(bar.id);
     if (!node) {
       const root = document.createElement('div');
-      root.className = 'w-ebar';
+      root.className = 'mob-bar-wrap';
+      const inner = document.createElement('div');
+      inner.className = 'mob-bar-inner';
+      const hpShell = document.createElement('div');
+      hpShell.className = 'mob-hp-shell';
       const hpTrack = document.createElement('div');
-      hpTrack.className = 'w-ebar-hp-track';
+      hpTrack.className = 'mob-hp-track';
+      const hpGhost = document.createElement('div');
+      hpGhost.className = 'mob-hp-ghost';
       const hpFill = document.createElement('div');
-      hpFill.className = 'w-ebar-hp-fill';
-      hpTrack.append(hpFill);
+      hpFill.className = 'mob-hp-fill';
+      hpTrack.append(hpGhost, hpFill);
+      hpShell.append(hpTrack);
+      const atbShell = document.createElement('div');
+      atbShell.className = 'mob-atb-shell';
       const atbTrack = document.createElement('div');
-      atbTrack.className = 'w-ebar-atb-track';
+      atbTrack.className = 'mob-atb-track';
       const atbFill = document.createElement('div');
-      atbFill.className = 'w-ebar-atb-fill';
+      atbFill.className = 'mob-atb-fill';
       atbTrack.append(atbFill);
-      const weaknesses = document.createElement('span');
-      weaknesses.className = 'weaknesses';
-      root.append(hpTrack, atbTrack, weaknesses);
+      atbShell.append(atbTrack);
+      inner.append(hpShell, atbShell);
+      root.append(inner);
+      root.addEventListener('pointerenter', () => {
+        if (battle?.interactive && battle.targetId !== bar.id) battle.target(bar.id);
+      });
+      root.addEventListener('click', () => {
+        if (battle?.target(bar.id)) gameAudio.play('select');
+      });
       wideEnemyBarWrap.append(root);
-      node = { root, hpFill, atbFill, weaknesses };
+      node = { root, hpGhost, hpFill, atbFill, lastRatio: bar.hpRatio, ghostTarget: bar.hpRatio, ghostDelayUntil: 0, round: battle.round };
       wideEnemyBarNodes.set(bar.id, node);
     }
-    const pxX = Math.round((bar.cx - bar.w / 2) * sw / 480);
-    const pxY = Math.round(bar.y * sh / 270);
+    const pxX = Math.round(bar.cx * 2 - 28);
+    const pxY = Math.round(bar.y * 2);
     const pos = 'translate3d(' + pxX + 'px,' + pxY + 'px,0)';
     if (node.pos !== pos) {
       node.pos = pos;
       node.root.style.transform = pos;
     }
-    const pxW = Math.round(bar.w * sw / 480);
-    if (node.width !== pxW) {
-      node.width = pxW;
-      node.root.style.width = pxW + 'px';
-    }
     node.root.classList.toggle('targeted', bar.targeted);
-    const weak = bar.targeted ? battle.enemies.find(e => e.id === bar.id)?.weak ?? [] : [];
-    const signature = weak.join(',');
-    if (node.weak !== signature) {
-      node.weak = signature;
-      node.weaknesses.replaceChildren(...weak.map(element => emblem(element.toLowerCase())));
-    }
-    fillMeter(node.hpFill, bar.hpRatio);
+    updateGhostMeter(node, bar.hpRatio, node.hpFill, node.hpGhost, battle.round);
     fillMeter(node.atbFill, bar.atbRatio);
-    node.atbFill.classList.toggle('cast', bar.casting);
+    node.atbFill.classList.toggle('cast', bar.phase === 'cast');
+    node.atbFill.classList.toggle('ult', bar.phase === 'ult');
   }
   for (const [id, node] of wideEnemyBarNodes) {
     if (!activeIds.has(id)) {
       node.root.remove();
       wideEnemyBarNodes.delete(id);
+    }
+  }
+}
+
+function syncWideHeroAtbBars() {
+  if (!wideHeroAtbWrap) return;
+  const bars = renderer?.heroBars ?? [];
+  const activeIds = new Set();
+  for (const bar of bars) {
+    activeIds.add(bar.id);
+    let node = wideHeroAtbNodes.get(bar.id);
+    if (!node) {
+      const root = document.createElement('div');
+      root.className = 'field-atb-wrap';
+      const track = document.createElement('div');
+      track.className = 'field-atb-track';
+      const fill = document.createElement('div');
+      fill.className = 'field-atb-fill';
+      track.append(fill);
+      root.append(track);
+      wideHeroAtbWrap.append(root);
+      node = { root, fill };
+      wideHeroAtbNodes.set(bar.id, node);
+    }
+    const pxX = Math.round(bar.cx * 2 - 18);
+    const pxY = Math.round(bar.y * 2);
+    const pos = 'translate3d(' + pxX + 'px,' + pxY + 'px,0)';
+    if (node.pos !== pos) {
+      node.pos = pos;
+      node.root.style.transform = pos;
+    }
+    fillMeter(node.fill, bar.atbRatio);
+    node.fill.classList.toggle('cast', bar.phase === 'cast');
+    node.fill.classList.toggle('ult', bar.phase === 'ult');
+  }
+  for (const [id, node] of wideHeroAtbNodes) {
+    if (!activeIds.has(id)) {
+      node.root.remove();
+      wideHeroAtbNodes.delete(id);
     }
   }
 }
@@ -218,6 +305,7 @@ let battle;
 function applyLayout() {
   attribute(stageEl, 'data-layout', 'wide');
   attribute(shellEl, 'data-layout', 'wide');
+  syncHudScale();
   renderer?.setLayout();
   const fighting = ['battle', 'wave'].includes(battle.mode);
   if (wideHud) {
@@ -232,7 +320,8 @@ const wideDrawerEl = byId('w-drawer');
 const wideDrawerTitle = byId('w-drawer-title');
 const wideDrawerSub = byId('w-drawer-sub');
 const wideDrawerList = byId('w-drawer-list');
-const wideCatBtns = [...document.querySelectorAll('#w-cats .wide-cat')];
+const wideCmdDot = byId('w-cmd-dot');
+const wideCatBtns = [...document.querySelectorAll('#w-cats .cmd-btn')];
 const widePartyNodes = new Map();
 
 function syncHeroPortrait(node, unit) {
@@ -244,36 +333,56 @@ function syncHeroPortrait(node, unit) {
 }
 
 function ensureWideParty() {
-  if (!widePartyEl || widePartyNodes.size || !battle.heroes.length) return;
-  widePartyEl.classList.toggle('extended-party', battle.heroes.length > 4);
+  if (!widePartyEl || !battle.heroes.length) return;
+  if (widePartyNodes.size === battle.heroes.length && battle.heroes.every((h) => widePartyNodes.has(h.id))) return;
+  widePartyEl.replaceChildren();
+  widePartyNodes.clear();
   for (const hero of battle.heroes) {
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'wide-hero';
+    btn.className = 'hero-strip';
+    const segHtml = '<div class="arts-seg"><div class="arts-seg-well"><div class="arts-seg-fill tier1"></div><div class="arts-seg-fill tier2"></div></div></div>';
     btn.innerHTML =
-      '<span class="wh-port-wrap"><canvas class="wh-port" width="22" height="22" aria-hidden="true"></canvas></span>' +
-      '<div class="wh-info">' +
-        '<div class="wh-top"><span class="wh-name"></span><span class="wh-hp"></span></div>' +
-        '<div class="wh-stack">' +
-          '<div class="wh-track wh-hp-track"><div class="wh-hp-fill"></div></div>' +
-          '<div class="wh-track thin"><div class="wh-atb-fill"></div></div>' +
+      '<div class="h-port"><canvas class="wh-port" width="22" height="22" aria-hidden="true"></canvas></div>' +
+      '<div class="h-col">' +
+        '<div class="h-top-row"><span class="h-name"></span><span class="h-ready-tag"></span></div>' +
+        '<div class="h-bar-stack">' +
+          '<div class="h-hp-bevel"><div class="h-hp-track">' +
+            '<div class="h-hp-ghost"></div><div class="h-hp-fill"></div>' +
+            '<div class="h-bar-num"><span class="h-bar-tag">HP</span><span class="h-hp-val"></span></div>' +
+          '</div></div>' +
+          '<div class="h-mp-bevel"><div class="h-mp-track">' +
+            '<div class="h-mp-fill"></div>' +
+            '<div class="h-bar-num"><span class="h-bar-tag">MP</span><span class="h-mp-val"></span></div>' +
+          '</div></div>' +
+          '<div class="h-arts-row">' + segHtml.repeat(5) + '</div>' +
         '</div>' +
-        '<div class="wh-foot"><span class="wh-sb"><i></i><i></i><i></i></span><span class="wh-tag"></span></div>' +
       '</div>';
     btn.addEventListener('click', () => {
       if (battle.target(hero.id)) gameAudio.play('select');
     });
     widePartyEl.append(btn);
+    const artsSegs = [...btn.querySelectorAll('.arts-seg')].map((seg) => ({
+      t1: seg.querySelector('.arts-seg-fill.tier1'),
+      t2: seg.querySelector('.arts-seg-fill.tier2'),
+    }));
     widePartyNodes.set(hero.id, {
       btn,
       portCanvas: btn.querySelector('.wh-port'),
       headKey: '',
-      name: btn.querySelector('.wh-name'),
-      hp: btn.querySelector('.wh-hp'),
-      hpFill: btn.querySelector('.wh-hp-fill'),
-      atbFill: btn.querySelector('.wh-atb-fill'),
-      sb: btn.querySelector('.wh-sb'),
-      tag: btn.querySelector('.wh-tag'),
+      name: btn.querySelector('.h-name'),
+      readyTag: btn.querySelector('.h-ready-tag'),
+      hpVal: btn.querySelector('.h-hp-val'),
+      hpGhost: btn.querySelector('.h-hp-ghost'),
+      hpFill: btn.querySelector('.h-hp-fill'),
+      mpVal: btn.querySelector('.h-mp-val'),
+      mpFill: btn.querySelector('.h-mp-fill'),
+      artsRow: btn.querySelector('.h-arts-row'),
+      artsSegs,
+      lastRatio: 1,
+      ghostTarget: 1,
+      ghostDelayUntil: 0,
+      round: 0,
     });
   }
 }
@@ -294,16 +403,21 @@ function renderWideDrawer(hero) {
     wideDrawerEl.inert = true;
     return;
   }
-  const labels = { main: 'Main', skills: 'Skills', sb: 'Soul Break', items: 'Items' };
+  const labels = { main: 'Main', skills: 'Magic', sb: 'Arts', items: 'Items' };
   const isItem = openDrawerCat === 'items';
   const keys = categoryKeys(hero, openDrawerCat);
   const usable = (key) => isItem ? battle.canUseItem(hero, key) : battle.canUse(hero, key);
-  put(wideDrawerTitle, hero.name + ' \u00b7 ' + labels[openDrawerCat]);
-  put(wideDrawerSub, openDrawerCat === 'sb' ? hero.sb + ' SB' : openDrawerCat === 'items' ? 'Pouch' : hero.job);
+  put(wideDrawerTitle, labels[openDrawerCat] ?? openDrawerCat);
+  put(wideDrawerSub, openDrawerCat === 'sb'
+    ? Math.floor((hero.arts ?? 0) * 10) / 10 + ' / 10 Arts'
+    : openDrawerCat === 'items'
+      ? 'Pouch'
+      : hero.mp + ' / ' + hero.maxMp + ' MP');
   wideDrawerEl.classList.add('is-open');
   wideDrawerEl.inert = false;
 
-  const sig = openDrawerCat + ':' + hero.id + ':' + keys.map((k) => k + '=' + (isItem ? battle.items[k] : hero.charges[k] ?? '') + ':' + usable(k)).join(',');
+  const sig = openDrawerCat + ':' + hero.id + ':' + hero.mp + ':' + hero.sb + ':' +
+    keys.map((k) => k + '=' + (isItem ? battle.items[k] : hero.charges[k] ?? '') + ':' + usable(k)).join(',');
   if (wideDrawerList.dataset.sig === sig) return;
   wideDrawerList.dataset.sig = sig;
   wideDrawerList.replaceChildren();
@@ -321,25 +435,27 @@ function renderWideDrawer(hero) {
     const move = (isItem ? ITEMS : ABILITIES)[key];
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'wide-item';
+    btn.className = 'drawer-item';
     attribute(btn, 'aria-disabled', !usable(key));
+    btn.title = isItem ? move.desc : ((move.desc ?? ABILITY_DESC[key] ?? '') +
+      (move.uses !== undefined ? ' (' + hero.charges[key] + ' uses left)' : ''));
     const badge = emblem(moveEmblem(key, move, isItem));
-    btn.style.setProperty('--delay', Math.min(wideDrawerList.childElementCount, 5) * 18 + 'ms');
-    btn.classList.toggle('selected', !wideDrawerList.childElementCount);
-    const main = document.createElement('div');
-    main.className = 'wide-item-main';
     const nm = document.createElement('span');
-    nm.className = 'wide-item-name';
+    nm.className = 'drawer-item-name';
     nm.textContent = move.name;
-    const desc = document.createElement('span');
-    desc.className = 'wide-item-desc';
-    desc.textContent = isItem ? move.desc : move.desc ?? ABILITY_DESC[key] ?? '';
-    main.append(nm, desc);
     const cost = document.createElement('span');
-    cost.className = 'wide-item-cost';
-    cost.textContent = isItem ? battle.items[key] + ' left' : move.cost ? move.cost + ' SB' :
-      move.uses !== undefined ? hero.charges[key] + ' left' : '\u221e';
-    btn.append(badge, main, cost);
+    const mpCost = isItem ? 0 : abilityMpCost(key, move);
+    cost.className = 'drawer-cost' + (isItem ? ' item' : move.cost ? ' ult' : '');
+    cost.textContent = isItem
+      ? battle.items[key] + ' left'
+      : move.cost
+        ? Math.max(1, Math.round(move.cost / 20)) + ' Seg'
+        : mpCost > 0
+          ? mpCost + ' MP'
+          : move.uses !== undefined
+            ? hero.charges[key] + ' left'
+            : '\u221e';
+    btn.append(badge, nm, cost);
     btn.addEventListener('click', () => {
       if (!(isItem ? battle.useItem(key) : battle.command(key))) return;
       openDrawerCat = null;
@@ -355,11 +471,16 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   if (!wideHud || !isWide) return;
   ensureWideParty();
   syncWideEnemyBars();
-  put(byId('w-round'), 'Round ' + battle.round + ' / ' + ROUNDS.length);
-  put(byId('w-loc'), name);
-  put(byId('w-loot'), String(battle.loot));
-  const alertEl = byId('w-alert');
+  syncWideHeroAtbBars();
+
   const boss = battle.enemies.find((enemy) => enemy.boss);
+  const isBossRound = Boolean(boss);
+  wideTopPill?.classList.toggle('boss-pos', isBossRound);
+  put(byId('w-round'), 'Round ' + battle.round + ' / ' + ROUNDS.length);
+  put(byId('w-loc'), isBossRound ? (ZONES[activeZoneId]?.bossName ?? name) : (ZONES[activeZoneId]?.title ?? name));
+
+  const alertEl = byId('w-alert');
+  alertEl?.classList.toggle('boss-pos', isBossRound);
   const ultName = boss?.cast?.key ?? boss?.ultimate ?? 'Inferno Breath';
   const dupRound = battle.banner.style === 'round';
   const alertText = charging ? 'Charging ' + ultName : enraging ? boss.name + ' enrages' : (showAction && !dupRound) ? battle.banner.name : '';
@@ -371,28 +492,68 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   attribute(byId('w-auto'), 'aria-pressed', battle.auto);
   attribute(byId('w-skip'), 'aria-disabled', !canSkip);
 
+  if (wideBossHud) {
+    wideBossHud.classList.toggle('hidden', !isBossRound);
+    attribute(wideBossHud, 'aria-hidden', !isBossRound);
+    if (isBossRound) {
+      put(wideBossName, boss.name);
+      put(wideBossHpTxt, boss.hp.toLocaleString('en-US'));
+      const hpRatio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
+      updateGhostMeter(bossGhostState, hpRatio, wideBossHpFill, wideBossHpGhost, battle.round);
+      const bProgress = boss.hp <= 0 ? 0 : (boss.cast ? 1 - boss.cast.remaining / boss.cast.duration : boss.atb);
+      fillMeter(wideBossAtbFill, Math.max(0, Math.min(1, bProgress)));
+      const bPhase = boss.atbPhase ?? (boss.cast?.inferno ? 'ult' : boss.cast ? 'cast' : 'attack');
+      wideBossAtbFill.classList.toggle('cast', bPhase === 'cast');
+      wideBossAtbFill.classList.toggle('ult', bPhase === 'ult');
+      const intentLabel = boss.hp <= 0
+        ? 'Defeated'
+        : boss.cast
+          ? (bPhase === 'ult' ? 'Ult \u00b7 ' : bPhase === 'cast' ? 'Cast \u00b7 ' : '') + boss.cast.key
+          : boss.breatheNext
+            ? 'Ult \u00b7 ' + (boss.ultimate ?? 'Ultimate')
+            : 'Attack';
+      put(wideBossIntent, intentLabel);
+      wideBossIntent.classList.toggle('cast', bPhase === 'cast');
+      wideBossIntent.classList.toggle('ult', bPhase === 'ult');
+      const weak = boss.weak ?? [];
+      const sig = weak.join(',');
+      if (bossGhostState.weakSig !== sig && wideBossWeak) {
+        bossGhostState.weakSig = sig;
+        wideBossWeak.replaceChildren(...weak.map((el) => emblem(el.toLowerCase())));
+      }
+    }
+  }
+
   for (const unit of battle.heroes) {
     const node = widePartyNodes.get(unit.id);
     if (!node) continue;
     syncHeroPortrait(node, unit);
     put(node.name, unit.name);
-    put(node.hp, unit.hp.toLocaleString('en-US'));
-    const hpPct = Math.round(Math.max(0, Math.min(1, unit.hp / unit.maxHp)) * 100);
-    const isLow = unit.hp > 0 && hpPct <= 30;
-    fillMeter(node.hpFill, unit.hp / unit.maxHp);
+    put(node.hpVal, unit.hp.toLocaleString('en-US') + ' / ' + unit.maxHp.toLocaleString('en-US'));
+    const hpRatio = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
+    const hpPct = Math.round(hpRatio * 100);
+    const isCrit = unit.hp > 0 && hpPct <= 25;
+    const isLow = unit.hp > 0 && !isCrit && hpPct <= 50;
+    updateGhostMeter(node, hpRatio, node.hpFill, node.hpGhost, battle.round);
     node.hpFill.classList.toggle('low', isLow);
-    node.hp.classList.toggle('low', isLow);
-    const progress = unit.cast ? 1 - unit.cast.remaining / unit.cast.duration : unit.atb;
+    node.hpFill.classList.toggle('crit', isCrit);
+
+    const mpRatio = unit.maxMp ? Math.max(0, Math.min(1, unit.mp / unit.maxMp)) : 0;
+    fillMeter(node.mpFill, mpRatio);
+    put(node.mpVal, unit.mp + ' / ' + unit.maxMp);
+
+    const artsVal = Math.max(0, Math.min(10, unit.arts ?? (unit.sb / 20)));
+    node.artsRow.classList.toggle('max-arts', artsVal >= 10);
+    node.artsSegs.forEach((seg, sIdx) => {
+      fillMeter(seg.t1, Math.max(0, Math.min(1, artsVal - sIdx)));
+      fillMeter(seg.t2, Math.max(0, Math.min(1, artsVal - (5 + sIdx))));
+    });
+
     const isReady = !unit.cast && unit.atb >= 1 && unit.hp > 0;
-    fillMeter(node.atbFill, progress);
-    node.atbFill.classList.toggle('cast', Boolean(unit.cast));
-    node.atbFill.classList.toggle('ready', isReady);
-    const sbFull = unit.sb >= 100;
-    attribute(node.sb, 'aria-label', 'Soul Break ' + Math.floor(unit.sb) + '%');
-    [33, 66, 100].forEach((level, index) => node.sb.children[index].classList.toggle('lit', unit.sb >= level));
-    node.sb.classList.toggle('full', sbFull);
-    put(node.tag, unit.hp <= 0 ? 'KO' : unit.cast ? 'Cast' : isReady ? 'Ready' : isLow ? 'Low' : '');
-    node.btn.classList.toggle('acting', battle.activeId === unit.id && unit.hp > 0);
+    const isActing = battle.activeId === unit.id && unit.hp > 0;
+    put(node.readyTag, unit.hp <= 0 ? 'KO' : isReady ? 'READY' : '');
+    node.btn.classList.toggle('ready', isReady);
+    node.btn.classList.toggle('active', isActing);
     node.btn.classList.toggle('ko', unit.hp <= 0);
   }
 
@@ -403,24 +564,19 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   const canAct = battle.interactive && !battle.auto && Boolean(battle.activeHero);
   const cmdHeroEl = byId('w-cmd-hero');
   if (cmdHeroEl) {
-    put(cmdHeroEl, hero ? hero.name + ' \u00b7 ' + (canAct ? 'Ready' : battle.auto ? 'Auto' : hero.cast ? 'Casting' : 'Wait') : '');
+    put(cmdHeroEl, hero ? hero.name : '');
   }
-  const cmdSbEl = byId('w-cmd-sb');
-  const sbReady = Boolean(hero?.souls.some((key) => hero.sb >= ABILITIES[key].cost));
-  if (cmdSbEl) {
-    const sbBars = hero ? Math.min(3, Math.floor(hero.sb / 33.34)) : 0;
-    put(cmdSbEl, sbReady ? 'SB Ready' : 'SB ' + sbBars + '/3');
-    cmdSbEl.classList.toggle('ready', sbReady);
+  if (wideCmdDot) {
+    const dotPhase = !canAct ? 'wait' : (hero?.sb >= 100 || hero?.atbPhase === 'ult') ? 'ult' : hero?.atbPhase === 'cast' ? 'cast' : '';
+    wideCmdDot.className = 'cmd-dot' + (dotPhase ? ' ' + dotPhase : '');
   }
-  const skillsCount = categoryKeys(hero, 'skills').length;
-  put(byId('w-meta-skills'), String(skillsCount));
-  put(byId('w-meta-items'), String(Object.values(battle.items).reduce((total, qty) => total + qty, 0)));
-  put(byId('w-meta-sb'), sbReady ? 'Ready' : '');
   for (const btn of wideCatBtns) {
     const cat = btn.dataset.cat;
+    const action = btn.dataset.action;
     attribute(btn, 'aria-disabled', !canAct);
     if (cat) attribute(btn, 'aria-expanded', openDrawerCat === cat);
-    if (cat === 'sb') btn.classList.toggle('ready', sbReady);
+    const isSelected = Boolean(canAct && ((cat && openDrawerCat === cat) || (!openDrawerCat && action === 'attack')));
+    btn.classList.toggle('selected', isSelected);
   }
   renderWideDrawer(hero);
 }
@@ -735,6 +891,20 @@ pauseMenu.addEventListener('cancel', (event) => {
   event.preventDefault();
   setPaused(false);
 });
+canvas.addEventListener('pointermove', (event) => {
+  if (!battle?.interactive) {
+    lastHoverEnemyId = null;
+    return;
+  }
+  const picked = renderer?.pick(event.clientX, event.clientY);
+  const isEnemy = Boolean(picked && battle.enemies.some((unit) => unit.id === picked && unit.hp > 0));
+  const hoverId = isEnemy ? picked : null;
+  if (hoverId !== lastHoverEnemyId) {
+    lastHoverEnemyId = hoverId;
+    if (hoverId && battle.targetId !== hoverId) battle.target(hoverId);
+  }
+});
+canvas.addEventListener('pointerleave', () => { lastHoverEnemyId = null; });
 canvas.addEventListener('pointerup', (event) => {
   if (event.button !== 0) return;
   if (openDrawerCat) {
