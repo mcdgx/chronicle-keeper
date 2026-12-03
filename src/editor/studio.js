@@ -1408,6 +1408,7 @@ function moveInspector(key, move, enemy, roster, rig, onPreview) {
       grid(kind === 'heal' ? numberField(move, 'heal', 'Heal', 0, 100000) :
         numberField(move, 'power', 'Power', 0, 100000, .01, !['damage', 'magic'].includes(kind)),
       numberField(move, 'hits', 'Hits', 1, 30, 1, true)),
+      ...(kind === 'heal' ? [numberField(move, 'revive', 'Revive (% HP)', 0, 100, 1, true)] : []),
       grid(input('Cast (s)', move.cast ?? (key === 'Inferno Breath' ? 3.2 : .74), (value) => set(move, 'cast', value),
         { type: 'number', min: .05, max: 30, step: .01 }),
       basic ? field('Uses', el('span', 'note', 'Unlimited')) :

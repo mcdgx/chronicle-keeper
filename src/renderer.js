@@ -14,6 +14,7 @@ const AOE_MOOD = {
   'seraph-radiance': { tint: [1.0, 0.88, 0.46], dimBoost: 0.14, side: 'enemy' },
   'soulblade-judgment': { tint: [1.0, 0.85, 0.38], dimBoost: 0.16, side: 'enemy' },
   'ice-fang-fx': { tint: [0.18, 0.62, 0.96], dimBoost: 0.22, side: 'enemy' },
+  'holy-revival': { tint: [1.0, 0.90, 0.56], dimBoost: 0.14, side: 'ally' },
   'blossom-canopy': { tint: [0.98, 0.62, 0.78], dimBoost: 0.08, side: 'ally' },
   'moonlit-rain': { tint: [0.28, 0.82, 0.86], dimBoost: 0.14, side: 'ally' },
 };
@@ -39,6 +40,7 @@ const ACCELERATION = {
   'hit-dark-1': 2, 'hit-dark-2': 2, 'hit-dark-3': 2,
   'hit-light-1': 2, 'hit-light-2': 2, 'hit-light-3': 2,
   'hit-soulblade-1': 2, 'hit-soulblade-2': 2, 'hit-soulblade-3': 2,
+  'hit-revival-1': 2, 'hit-revival-2': 2, 'hit-revival-3': 2,
   'hit-blossom-1': 2, 'hit-blossom-2': 2, 'hit-blossom-3': 2,
   'hit-moonlit-1': 2, 'hit-moonlit-2': 2, 'hit-moonlit-3': 2,
 };
@@ -88,6 +90,7 @@ const FX_BLOOM = {
   'eclipse-cataclysm': { rgb: [0.88, 0.32, 0.92], bloom: 0.94, floor: 0.62, radius: 0.36, peak: 0.66, flare: 0.62, yOff: -38 },
   'seraph-radiance':   { rgb: [1.0, 0.88, 0.38], bloom: 0.94, floor: 0.62, radius: 0.36, peak: 0.58, flare: 0.66, yOff: -36 },
   'soulblade-judgment': { rgb: [1.0, 0.84, 0.34], bloom: 0.96, floor: 0.66, radius: 0.34, peak: 0.72, flare: 0.72, yOff: -34 },
+  'holy-revival':      { rgb: [1.0, 0.90, 0.50], bloom: 0.94, floor: 0.60, radius: 0.34, peak: 0.56, flare: 0.64, yOff: -30 },
   'blossom-canopy':    { rgb: [0.98, 0.54, 0.78], bloom: 0.84, floor: 0.50, radius: 0.34, peak: 0.58, flare: 0.42, yOff: -32 },
   'moonlit-rain':      { rgb: [0.36, 0.92, 0.86], bloom: 0.86, floor: 0.52, radius: 0.34, peak: 0.55, flare: 0.44, yOff: -32 },
   'earthsplitter':     { rgb: [0.18, 0.94, 0.84], bloom: 0.96, floor: 0.66, radius: 0.42, peak: 0.72, flare: 0.74, yOff: -32 },
@@ -119,6 +122,9 @@ const FX_BLOOM = {
   'hit-soulblade-1': { rgb: [1.0, 0.84, 0.34], bloom: 0.90, floor: 0.40, radius: 0.21, peak: 0.16, flare: 0.54, yOff: 0 },
   'hit-soulblade-2': { rgb: [1.0, 0.84, 0.34], bloom: 0.90, floor: 0.40, radius: 0.21, peak: 0.16, flare: 0.54, yOff: 0 },
   'hit-soulblade-3': { rgb: [1.0, 0.86, 0.36], bloom: 0.94, floor: 0.44, radius: 0.24, peak: 0.16, flare: 0.62, yOff: 0 },
+  'hit-revival-1':   { rgb: [1.0, 0.90, 0.50], bloom: 0.86, floor: 0.36, radius: 0.20, peak: 0.22, flare: 0.46, yOff: 0 },
+  'hit-revival-2':   { rgb: [1.0, 0.90, 0.54], bloom: 0.86, floor: 0.36, radius: 0.20, peak: 0.22, flare: 0.44, yOff: 0 },
+  'hit-revival-3':   { rgb: [1.0, 0.92, 0.58], bloom: 0.90, floor: 0.40, radius: 0.22, peak: 0.20, flare: 0.52, yOff: 0 },
   'hit-blossom-1':   { rgb: [0.98, 0.54, 0.78], bloom: 0.76, floor: 0.32, radius: 0.18, peak: 0.28, flare: 0.30, yOff: 0 },
   'hit-blossom-2':   { rgb: [0.98, 0.54, 0.78], bloom: 0.76, floor: 0.32, radius: 0.18, peak: 0.32, flare: 0.28, yOff: 0 },
   'hit-blossom-3':   { rgb: [0.98, 0.54, 0.78], bloom: 0.76, floor: 0.32, radius: 0.18, peak: 0.30, flare: 0.28, yOff: 0 },

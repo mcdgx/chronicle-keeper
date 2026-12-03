@@ -206,6 +206,8 @@ const ABILITY_DESC = {
   titan_avalanche: 'Wide-Area Earth — tumbling mossy boulders & titan rune slam (5 hits)',
   eclipse_cataclysm: 'Wide-Area Dark — total eclipse, obsidian spires & supernova (4 hits)',
   seraph_radiance: 'Wide-Area Light — pure light wings, sacred rune & judgment beams (4 hits)',
+  soulblade_judgment: 'Medium Light — three angelic light-swords crashing into golden cracked earth',
+  holy_revival: 'Revive a fallen ally at 70% HP + regen (or restore a living ally)',
   blossom_canopy: 'Wide-Area Healing — golden sunbeams & swirling petal shower (3 waves)',
   moonlit_rain: 'Wide-Area Water — aurora rain & lotuses restoring party + regen (3 waves)',
 };

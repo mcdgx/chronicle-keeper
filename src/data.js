@@ -216,6 +216,14 @@ export let ABILITIES = {
     hitFx: ['hit-soulblade-1', 'hit-soulblade-2', 'hit-soulblade-3'],
     shakes: [[2.30, 2.4], [2.58, 2.8], [2.93, 4.6]],
   },
+  holy_revival: {
+    name: 'Holy Revival', folder: 'Medium', uses: 4, cast: 0.95, kind: 'heal',
+    target: 'ally', heal: 2200, revive: 70, elements: ['Light'], status: 'regen', duration: 16,
+    effect: 'holy-revival', sound: 'heal',
+    waveTimes: [2.20, 2.62],
+    waveWeights: [.76, .24],
+    hitFx: ['hit-revival-1', 'hit-revival-2', 'hit-revival-3'],
+  },
   blossom_canopy: {
     name: 'Blossom Canopy', folder: 'AoE', uses: 4, cast: 1.0, kind: 'heal',
     target: 'party', heal: 1680, effect: 'blossom-canopy', sound: 'heal',
@@ -570,7 +578,7 @@ export let ENEMY_MOVES = {
 
 export const LAYERED_VFX = [
   'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
-  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'ice-fang-fx', 'blossom-canopy', 'moonlit-rain',
+  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'holy-revival', 'ice-fang-fx', 'blossom-canopy', 'moonlit-rain',
 ];
 
 export const VFX = [
@@ -593,6 +601,7 @@ export const VFX = [
   'hit-dark-1', 'hit-dark-2', 'hit-dark-3',
   'hit-light-1', 'hit-light-2', 'hit-light-3',
   'hit-soulblade-1', 'hit-soulblade-2', 'hit-soulblade-3',
+  'hit-revival-1', 'hit-revival-2', 'hit-revival-3',
   'hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3',
   'hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
@@ -928,6 +937,7 @@ function checkMove(key, move, enemy) {
     optional(move.name, name) && (enemy || name(move.name)) && optional(move.label, (v) => words(v, 48)) &&
     inRange(move.cast ?? (enemy ? .74 : NaN), .05, 30) &&
     optional(move.power, (v) => inRange(v, 0, 100000)) && optional(move.heal, (v) => whole(v, 0, 100000)) &&
+    optional(move.revive, (v) => inRange(v, 0, 100)) &&
     (!['damage', 'magic'].includes(kind) || move.power !== undefined) &&
     (kind !== 'heal' || move.heal !== undefined) &&
     optional(move.uses, (v) => whole(v, 0, 999)) && optional(move.cost, (v) => !enemy && whole(v, 1, 300)) &&

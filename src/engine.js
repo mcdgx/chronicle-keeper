@@ -17,6 +17,7 @@ const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
   'ice-fang-fx': 2.15,
+  'holy-revival': 1.95,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'earthsplitter': 2.45,
   meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
 };
@@ -309,8 +310,12 @@ export class Battle {
 
   queue(hero, key, chosen) {
     const move = ABILITIES[key];
+    const fallen = move.revive ? this.heroes.filter((unit) => unit.hp <= 0) : [];
     const target = move.target === 'self' ? hero : move.target === 'ally'
-      ? chosen ?? live(this.heroes).find((unit) => unit.id === this.allyId) ?? weakest(this.heroes)
+      ? chosen
+        ?? (move.revive ? fallen.find((unit) => unit.id === this.allyId) ?? fallen[0] : null)
+        ?? live(this.heroes).find((unit) => unit.id === this.allyId)
+        ?? weakest(this.heroes)
       : chosen ?? live(this.enemies).find((unit) => unit.id === this.targetId);
     if (move.target === 'ally' && !chosen) this.allyId = null;
     if (move.uses !== undefined) hero.charges[key]--;
@@ -337,6 +342,8 @@ export class Battle {
     const wounded = weakest(allies);
     const enemies = live(this.enemies);
     const focus = enemies.find((unit) => unit.id === this.targetId) ?? enemies[0];
+    const fallenAlly = this.heroes.find((unit) => unit.hp <= 0);
+    if (fallenAlly && use('holy_revival')) return this.queue(hero, 'holy_revival', fallenAlly);
     if (hero.id === 'lyra') {
       if (use('sb_lyra') && (allies.filter((unit) => health(unit) < .7).length >= 2 ||
           health(wounded) < .3)) return this.queue(hero, 'sb_lyra');
@@ -457,7 +464,7 @@ export class Battle {
     const wSum = weights.reduce((s, w) => s + w, 0) || 1;
     const normW = weights.map((w) => w / wSum);
     const t0 = this.now;
-    const states = targets.map((target) => ({ target, total: 0, hits: 0, lastFx: null, planned: move.heal ?? 0 }));
+    const states = targets.map((target) => ({ target, total: 0, hits: 0, lastFx: null, planned: move.heal ?? 0, revived: false }));
 
     times.forEach((sec, wi) => {
       const isLast = wi === times.length - 1;
@@ -465,17 +472,49 @@ export class Battle {
       this.pendingEvents.push({
         at,
         run: () => {
+          let anyRestored = false;
           for (const st of states) {
             const { target } = st;
-            if (target.hp <= 0) continue;
+            if (target.hp <= 0) {
+              if (!move.revive) continue;
+              const reviveHp = Math.max(1, Math.round(target.maxHp * move.revive / 100));
+              const restored = Math.min(reviveHp, target.maxHp - target.hp);
+              target.hp += restored;
+              target.koAt = -10;
+              target.atb = Math.max(target.atb, 0.25);
+              st.total += restored;
+              st.hits++;
+              st.revived = true;
+              anyRestored = true;
+              if (move.status) this.applyStatus(target, move.status, move.duration);
+              if (restored > 0) {
+                this.emit({ type: 'popup', target, value: '+' + restored, tag: 'REVIVE!', heal: true, offset: 0, life: .62 });
+              }
+              const fx = (wi === 0 && move.hitFx?.includes('hit-revival-3'))
+                ? 'hit-revival-3'
+                : this.pickRandomHitFx(move.hitFx, st.lastFx);
+              if (fx) {
+                st.lastFx = fx;
+                this.emit({
+                  type: 'hitEffect', target, effect: fx,
+                  ox: Math.round((this.random() - .5) * 8),
+                  oy: Math.round((this.random() - .5) * 6),
+                  flip: this.random() < .5,
+                  heavy: true,
+                });
+              }
+              continue;
+            }
             if (wi === 0 && move.status) this.applyStatus(target, move.status, move.duration);
-            const rawShare = isLast
+            if (st.planned <= 0) continue;
+            const rawShare = (!st.revived && isLast)
               ? Math.max(1, st.planned - st.total)
               : Math.max(1, Math.round(st.planned * normW[wi] * (.96 + this.random() * .08)));
             const restored = Math.min(rawShare, target.maxHp - target.hp);
             target.hp += restored;
             st.total += restored;
             st.hits++;
+            anyRestored = true;
             if (restored > 0) {
               this.emit({ type: 'popup', target, value: '+' + restored, heal: true, offset: (wi % 3) * 10, life: .52 });
             }
@@ -491,7 +530,7 @@ export class Battle {
               });
             }
           }
-          if (move.sound && wi > 0) this.emit({ type: 'sound', name: move.sound });
+          if (move.sound && (wi > 0 || (move.revive && anyRestored))) this.emit({ type: 'sound', name: move.sound });
         },
       });
     });
@@ -680,16 +719,29 @@ export class Battle {
       this.showEffect(hero, [hero], move);
     } else if (kind === 'heal' || kind === 'buff') {
       const allies = live(this.heroes);
-      const single = move.target === 'self' ? hero : allies.find((ally) => ally.id === targetId) ?? weakest(allies);
-      targets = move.target === 'party' ? allies : single ? [single] : [];
+      const fallen = move.revive ? this.heroes.filter((unit) => unit.hp <= 0) : [];
+      const single = move.target === 'self' ? hero
+        : this.heroes.find((ally) => ally.id === targetId && (ally.hp > 0 || move.revive))
+        ?? fallen[0]
+        ?? weakest(allies);
+      targets = move.target === 'party' ? (move.revive ? [...this.heroes] : allies) : single ? [single] : [];
       if (targets.length) this.showEffect(hero, targets, move);
-      if (move.waveTimes?.length && move.heal) {
+      if (move.waveTimes?.length && (move.heal || move.revive)) {
         this.scheduleWaveHeal(hero, targets, move);
       } else impact = (impactTargets) => {
         for (const target of impactTargets) {
-          if (move.heal) this.heal(target, move.heal);
-          if (move.status) this.applyStatus(target, move.status, move.duration);
-          if (!move.heal) this.emit({ type: 'popup', target, value: move.name === 'Haste' ? 'HASTE' : 'AEGIS', heal: true });
+          if (move.revive && target.hp <= 0) {
+            const reviveHp = Math.max(1, Math.round(target.maxHp * move.revive / 100));
+            const restored = Math.min(reviveHp, target.maxHp - target.hp);
+            target.hp += restored;
+            target.koAt = -10;
+            target.atb = Math.max(target.atb, 0.25);
+            this.emit({ type: 'popup', target, value: '+' + restored, tag: 'REVIVE!', heal: true });
+          } else if (move.heal) {
+            this.heal(target, move.heal);
+          }
+          if (move.status && target.hp > 0) this.applyStatus(target, move.status, move.duration);
+          if (!move.heal && !move.revive) this.emit({ type: 'popup', target, value: move.name === 'Haste' ? 'HASTE' : 'AEGIS', heal: true });
         }
       };
     } else {
