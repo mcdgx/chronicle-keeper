@@ -433,7 +433,7 @@ const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.c
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
 export class Renderer {
-  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, heroCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null } = {}) {
+  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, heroCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null, onSound = null, onGoldCollect = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
@@ -475,8 +475,8 @@ export class Renderer {
     this.hd2d?.setLayout();
     this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this.lootCallbacks = {
-      onSound: options.onSound ?? null,
-      onGoldCollect: options.onGoldCollect ?? null,
+      onSound,
+      onGoldCollect,
     };
     this.lootSystem = createLootSystem({ floorY: 218, targetX: 158, targetY: 10 });
     this._lastLootMs = null;
