@@ -208,6 +208,14 @@ export let ABILITIES = {
     hitFx: ['hit-light-1', 'hit-light-2', 'hit-light-3'],
     shakes: [[1.66, 2.0], [2.44, 3.0], [2.92, 3.6]],
   },
+  soulblade_judgment: {
+    name: 'Soulblade Judgment', folder: 'Medium', uses: 5, cast: 0.95, power: 2.75, magic: true,
+    target: 'enemy', elements: ['Light'], effect: 'soulblade-judgment', sound: 'heal',
+    waveTimes: [2.30, 2.58, 2.93],
+    waveWeights: [.26, .28, .46],
+    hitFx: ['hit-soulblade-1', 'hit-soulblade-2', 'hit-soulblade-3'],
+    shakes: [[2.30, 2.4], [2.58, 2.8], [2.93, 4.6]],
+  },
   blossom_canopy: {
     name: 'Blossom Canopy', folder: 'AoE', uses: 4, cast: 1.0, kind: 'heal',
     target: 'party', heal: 1680, effect: 'blossom-canopy', sound: 'heal',
@@ -541,7 +549,7 @@ export let ENEMY_MOVES = {
 
 export const LAYERED_VFX = [
   'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
-  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'blossom-canopy', 'moonlit-rain',
+  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'blossom-canopy', 'moonlit-rain',
 ];
 
 export const VFX = [
@@ -562,6 +570,7 @@ export const VFX = [
   'hit-earth-1', 'hit-earth-2', 'hit-earth-3',
   'hit-dark-1', 'hit-dark-2', 'hit-dark-3',
   'hit-light-1', 'hit-light-2', 'hit-light-3',
+  'hit-soulblade-1', 'hit-soulblade-2', 'hit-soulblade-3',
   'hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3',
   'hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',

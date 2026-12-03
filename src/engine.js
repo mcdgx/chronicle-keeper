@@ -7,14 +7,15 @@ const weakest = (units) => live(units).reduce((lowest, unit) =>
   !lowest || health(unit) < health(lowest) ? unit : lowest, null);
 const active = (unit, status, time) => (unit.status[status] ?? 0) > time;
 const isAreaOrSoulMove = (move) => Boolean(
-  move && (move.cost > 0 || move.folder === 'AoE' || move.target === 'allEnemies' || move.target === 'party')
+  move && (move.cost > 0 || move.folder === 'AoE' || move.target === 'allEnemies' || move.target === 'party'
+    || (move.waveTimes?.length && move.waveTimes[move.waveTimes.length - 1] >= 1.8))
 );
 const isEnemyAreaMove = (move) => Boolean(
   move && (move.party || move.target === 'allEnemies' || move.target === 'party')
 );
 const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
-  'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05,
+  'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'earthsplitter': 2.45,
   meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
 };

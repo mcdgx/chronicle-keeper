@@ -12,6 +12,7 @@ const AOE_MOOD = {
   'razor-gale': { tint: [0.18, 0.78, 0.58], dimBoost: 0.16, side: 'enemy' },
   'titan-avalanche': { tint: [0.76, 0.54, 0.26], dimBoost: 0.22, side: 'enemy' },
   'seraph-radiance': { tint: [1.0, 0.88, 0.46], dimBoost: 0.14, side: 'enemy' },
+  'soulblade-judgment': { tint: [1.0, 0.85, 0.38], dimBoost: 0.16, side: 'enemy' },
   'blossom-canopy': { tint: [0.98, 0.62, 0.78], dimBoost: 0.08, side: 'ally' },
   'moonlit-rain': { tint: [0.28, 0.82, 0.86], dimBoost: 0.14, side: 'ally' },
 };
@@ -35,6 +36,7 @@ const ACCELERATION = {
   'hit-earth-1': 2, 'hit-earth-2': 2, 'hit-earth-3': 2,
   'hit-dark-1': 2, 'hit-dark-2': 2, 'hit-dark-3': 2,
   'hit-light-1': 2, 'hit-light-2': 2, 'hit-light-3': 2,
+  'hit-soulblade-1': 2, 'hit-soulblade-2': 2, 'hit-soulblade-3': 2,
   'hit-blossom-1': 2, 'hit-blossom-2': 2, 'hit-blossom-3': 2,
   'hit-moonlit-1': 2, 'hit-moonlit-2': 2, 'hit-moonlit-3': 2,
 };
@@ -83,6 +85,7 @@ const FX_BLOOM = {
   'titan-avalanche':   { rgb: [0.92, 0.68, 0.32], bloom: 0.84, floor: 0.56, radius: 0.35, peak: 0.74, flare: 0.48, yOff: -24 },
   'eclipse-cataclysm': { rgb: [0.88, 0.32, 0.92], bloom: 0.94, floor: 0.62, radius: 0.36, peak: 0.66, flare: 0.62, yOff: -38 },
   'seraph-radiance':   { rgb: [1.0, 0.88, 0.38], bloom: 0.94, floor: 0.62, radius: 0.36, peak: 0.58, flare: 0.66, yOff: -36 },
+  'soulblade-judgment': { rgb: [1.0, 0.84, 0.34], bloom: 0.96, floor: 0.66, radius: 0.34, peak: 0.72, flare: 0.72, yOff: -34 },
   'blossom-canopy':    { rgb: [0.98, 0.54, 0.78], bloom: 0.84, floor: 0.50, radius: 0.34, peak: 0.58, flare: 0.42, yOff: -32 },
   'moonlit-rain':      { rgb: [0.36, 0.92, 0.86], bloom: 0.86, floor: 0.52, radius: 0.34, peak: 0.55, flare: 0.44, yOff: -32 },
   'earthsplitter':     { rgb: [0.18, 0.94, 0.84], bloom: 0.96, floor: 0.66, radius: 0.42, peak: 0.72, flare: 0.74, yOff: -32 },
@@ -109,6 +112,9 @@ const FX_BLOOM = {
   'hit-light-1':     { rgb: [1.0, 0.88, 0.36], bloom: 0.88, floor: 0.38, radius: 0.20, peak: 0.18, flare: 0.50, yOff: 0 },
   'hit-light-2':     { rgb: [1.0, 0.88, 0.36], bloom: 0.86, floor: 0.36, radius: 0.19, peak: 0.20, flare: 0.46, yOff: 0 },
   'hit-light-3':     { rgb: [1.0, 0.88, 0.36], bloom: 0.86, floor: 0.36, radius: 0.19, peak: 0.20, flare: 0.46, yOff: 0 },
+  'hit-soulblade-1': { rgb: [1.0, 0.84, 0.34], bloom: 0.90, floor: 0.40, radius: 0.21, peak: 0.16, flare: 0.54, yOff: 0 },
+  'hit-soulblade-2': { rgb: [1.0, 0.84, 0.34], bloom: 0.90, floor: 0.40, radius: 0.21, peak: 0.16, flare: 0.54, yOff: 0 },
+  'hit-soulblade-3': { rgb: [1.0, 0.86, 0.36], bloom: 0.94, floor: 0.44, radius: 0.24, peak: 0.16, flare: 0.62, yOff: 0 },
   'hit-blossom-1':   { rgb: [0.98, 0.54, 0.78], bloom: 0.76, floor: 0.32, radius: 0.18, peak: 0.28, flare: 0.30, yOff: 0 },
   'hit-blossom-2':   { rgb: [0.98, 0.54, 0.78], bloom: 0.76, floor: 0.32, radius: 0.18, peak: 0.32, flare: 0.28, yOff: 0 },
   'hit-blossom-3':   { rgb: [0.98, 0.54, 0.78], bloom: 0.76, floor: 0.32, radius: 0.18, peak: 0.30, flare: 0.28, yOff: 0 },
@@ -722,7 +728,7 @@ export class Renderer {
     const fxTint = { color, tintStrength, hueShift };
     if (AOE_SPELLS.has(effect)) {
       const mood = AOE_MOOD[effect];
-      const [x, y] = AOE_ANCHORS[mood.side];
+      const [x, y] = !group && targets.length === 1 ? this.unitPos(targets[0], battle) : AOE_ANCHORS[mood.side];
       const sheets = this.assets.effects;
       const [first, front] = this.effectSheets(effect);
       const primary = front && sheets[front].duration >= sheets[first].duration ? front : first;
@@ -1015,6 +1021,7 @@ export class Renderer {
     });
     const dx = Math.round(x - res.pivotX);
     const dy = Math.round(y - res.footY);
+    this.ctx.imageSmoothingEnabled = false;
     this.ctx.drawImage(res.colorCanvas, 0, 0, res.colorCanvas.width, res.colorCanvas.height, dx, dy, res.width, res.height);
     this.pendingHeroGlow = motion ? { canvas: res.lightCanvas, x: dx, y: dy } : null;
     if (this.actorGlows && res.bloom && unit.hp > 0) {
