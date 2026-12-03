@@ -208,7 +208,7 @@ export const POSE_TEMPLATES = {
       hipDx: -1.4, hipDy: 1.3, torsoRot: -3.5, headRot: 1.8,
       ffX: OX + 17.0, ffLift: 0, bfX: OX + 39.8, bfLift: 0,
       cloakRot: -24, ribRot: -32, pauldFarRot: -8, pauldNearRot: 8, pauldDy: 0,
-      tsubaX: -17.8, tsubaY: -13.2, bladeDeg: -5.5,
+      tsubaX: -17.0, tsubaY: -13.2, bladeDeg: 0,
       handUpperOff: 0,
       nearHandPos: [5.4, -12.6],
       farMode: 'high_front', nearMode: 'near_back_down',
@@ -217,7 +217,7 @@ export const POSE_TEMPLATES = {
       hipDx: -0.6, hipDy: 0.9, torsoRot: -1.8, headRot: 0.8,
       ffX: OX + 17.8, ffLift: 0, bfX: OX + 39.4, bfLift: 0,
       cloakRot: -10, ribRot: -14, pauldFarRot: -3, pauldNearRot: 3, pauldDy: 0,
-      tsubaX: -16.8, tsubaY: -12.2, bladeDeg: -2.5,
+      tsubaX: -16.4, tsubaY: -12.2, bladeDeg: 0,
       handUpperOff: 0,
       nearHandPos: [3.2, -11.4],
       farMode: 'far_outer_down', nearMode: 'near_back_down',
@@ -933,21 +933,21 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
       [p0[0] - nx * r0, p0[1] - ny * r0],
     ]);
   };
-  segPoly(maskA, sh, el, 1.18, 1.08);
+  segPoly(maskA, sh, el, 1.32, 1.20);
   const ex = Math.round(el[0]), ey = Math.round(el[1]);
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      if (dx * dx + dy * dy <= 1 && ex + dx >= 1 && ex + dx < FW - 1 && ey + dy >= 1 && ey + dy <= FOOT_Y) {
+      if (dx * dx + dy * dy <= 2 && ex + dx >= 1 && ex + dx < FW - 1 && ey + dy >= 1 && ey + dy <= FOOT_Y) {
         maskA[(ey + dy) * FW + (ex + dx)] = 1;
       }
     }
   }
-  segPoly(maskB, el, midF, 1.04, 0.92);
-  segPoly(maskC, midF, wr, 0.92, 0.82);
+  segPoly(maskB, el, midF, 1.18, 1.04);
+  segPoly(maskC, midF, wr, 1.04, 0.94);
   const hx = Math.round(hd[0]), hy = Math.round(hd[1]);
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      if (Math.abs(dx) + Math.abs(dy) <= 1) {
+      if (Math.abs(dx) + Math.abs(dy) <= 1 || (dx === -1 && dy === 0)) {
         const px = hx + dx, py = hy + dy;
         if (px >= 1 && px < FW - 1 && py >= 1 && py <= FOOT_Y) maskD[py * FW + px] = 1;
       }
@@ -963,9 +963,7 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
         | (maskA[row + x + 1] | maskB[row + x + 1] | maskC[row + x + 1] | maskD[row + x + 1])
         | (maskA[row - FW + x] | maskB[row - FW + x] | maskC[row - FW + x] | maskD[row - FW + x])
         | (y < FOOT_Y && (maskA[row + FW + x] | maskB[row + FW + x] | maskC[row + FW + x] | maskD[row + FW + x]))) {
-        if ((color[row + x] >>> 24) < 128) {
-          color[row + x] = C_OUTLINE;
-        }
+        color[row + x] = C_OUTLINE;
       }
     }
   }
@@ -2321,7 +2319,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         hipDx: 1.2, hipDy: 1.6 + s * 0.3, torsoRot: -5.0, headRot: 2.2,
         ffX: OX + 17.8, bfX: OX + 38.4, cloakRot: 7 + s * 1.5, ribRot: 6 + s * 2.2,
         pauldFarRot: -5, pauldNearRot: 4, pauldDy: 0.3,
-        tsubaX: -11.4, tsubaY: -9.8 + s * 0.3, bladeDeg: -12,
+        tsubaX: -11.4, tsubaY: -9.8 + s * 0.3, bladeDeg: 0,
         handUpperOff: 0, nearHandPos: [-3.8, -6.2 + s * 0.25],
         farMode: 'far_outer_down', nearMode: 'near_back_down',
         wave: { amp: 0.85, phase: wallT * 5.0, gustX: 0.15, gustY: 0.12 },
@@ -2366,7 +2364,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       ffX: (isStaff ? OX + 22.5 : OX + 20.5) + 1.8 * k, bfX: (isStaff ? OX + 36.5 : OX + 39.5) + 1.2 * k,
       cloakRot: 18 * k, ribRot: 26 * k, pauldFarRot: 10 * k, pauldNearRot: -6 * k, pauldDy: -0.5 * k,
       tsubaX: BASE.tsubaX + 2.2 * k, tsubaY: BASE.tsubaY + 1.4 * k,
-      bladeDeg: isBow ? (-12 * k) : isStaff ? (BASE.bladeDeg - 16 * k) : (14 - 14 * k),
+      bladeDeg: isBow ? 0 : isStaff ? (BASE.bladeDeg - 16 * k) : (14 - 14 * k),
       wave: { amp: 1.6, phase: wallT * 14.0, gustX: 1.8 * k, gustY: -0.4 * k },
       ribWave: { amp: 1.9, phase: wallT * 16.0, gustX: 2.2 * k, gustY: -0.6 * k },
       glintPhase: 0.4, glintBoost: 0.15,
