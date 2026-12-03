@@ -260,18 +260,18 @@ const PALETTE = {
   enemy: ['#e44836', '#ffa276'],
 };
 const WIDE_HERO_SLOTS = [
-  [306, 160],
-  [352, 178],
-  [318, 208],
-  [360, 232],
+  [316, 176],
+  [368, 194],
+  [334, 224],
+  [382, 246],
 ];
 const WIDE_HERO_POS = {
-  alden: [306, 160],
-  sera: [352, 178],
-  kael: [318, 208],
-  lyra: [360, 232],
-  ronin: [306, 160],
-  rowan: [352, 178],
+  alden: [316, 176],
+  sera: [368, 194],
+  kael: [334, 224],
+  lyra: [382, 246],
+  ronin: [316, 176],
+  rowan: [368, 194],
 };
 const BUF_W = 236;
 const BUF_H = 220;
@@ -499,7 +499,7 @@ export class Renderer {
     if (unit.commands) {
       const index = battle?.heroes ? battle.heroes.indexOf(unit) : -1;
       if (index >= 0 && index < WIDE_HERO_SLOTS.length) return WIDE_HERO_SLOTS[index];
-      return WIDE_HERO_POS[unit.id] ?? [306 + (Math.max(0, index) % 2) * 44, 160 + Math.floor(Math.max(0, index) / 2) * 48];
+      return WIDE_HERO_POS[unit.id] ?? [316 + (Math.max(0, index) % 2) * 52, 176 + Math.floor(Math.max(0, index) / 2) * 48];
     }
     return [unit.wideX, unit.wideY];
   }
