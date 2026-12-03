@@ -8,8 +8,10 @@ import { Hd2dStage } from '../hd2d.js';
 import { Renderer } from '../renderer.js?v=5';
 import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js';
 import { BattleAudio } from '../audio.js';
+import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js';
+import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';
 
-const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle'];
+const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library', 'Monster Library'];
 const slots = { weapon: 'Weapons', outfit: 'Outfits', headgear: 'Headgear', cape: 'Capes', hair: 'Hair' };
 const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)' };
 const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum', classic: 'Classic 2D' };
@@ -1822,10 +1824,14 @@ window.addEventListener('message', (event) => {
 });
 
 const renderers = { 'Heroes & Skills': heroesTab, Monsters: monstersTab,
-  'Gear & Items': gearTab, 'Rounds & Battle': roundsTab };
+  'Gear & Items': gearTab, 'Rounds & Battle': roundsTab,
+  'Skill Library': () => renderSkillLibraryTab(report),
+  'Monster Library': () => renderMonsterLibraryTab(report) };
 
 function render() {
   cancelAnimationFrame(frameId);
+  stopSkillLibraryLoop();
+  stopMonsterLibraryLoop();
   observer?.disconnect();
   const previousGame = sandbox?.iframe.contentWindow?.__GAME__;
   if (previousGame) sandboxAuto = previousGame.state.auto;
