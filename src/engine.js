@@ -75,6 +75,7 @@ export class Battle {
 
   reset() {
     this.mode = 'title';
+    this.customRounds = null;
     this.round = 0;
     this.paused = false;
     this.now = 0;
@@ -151,13 +152,54 @@ export class Battle {
     return true;
   }
 
+  get rounds() {
+    return this.customRounds ?? ROUNDS;
+  }
+
   startBattle() {
     this.reset();
     this.enterRound(1);
   }
 
+  startSingleEncounter(roundConfig, initialVitals = null) {
+    this.reset();
+    this.customRounds = [roundConfig];
+    if (initialVitals) {
+      for (const hero of this.heroes) {
+        const v = initialVitals[hero.id];
+        if (!v) continue;
+        if (typeof v.hp === 'number') hero.hp = Math.max(1, Math.min(hero.maxHp, Math.round(v.hp)));
+        if (typeof v.mp === 'number') hero.mp = Math.max(0, Math.min(hero.maxMp, Math.round(v.mp)));
+        if (typeof v.sb === 'number') {
+          hero.sb = Math.max(0, Math.min(100, Math.round(v.sb)));
+          hero.arts = Math.floor(hero.sb / 20);
+        }
+        if (v.loadout) {
+          hero.loadout = { ...hero.loadout, ...v.loadout };
+        }
+      }
+    }
+    return this.enterRound(1);
+  }
+
+  getVitals() {
+    const out = {};
+    for (const hero of this.heroes) {
+      out[hero.id] = {
+        hp: hero.hp,
+        maxHp: hero.maxHp,
+        mp: hero.mp,
+        maxMp: hero.maxMp,
+        sb: hero.sb,
+        arts: hero.arts,
+        loadout: { ...hero.loadout },
+      };
+    }
+    return out;
+  }
+
   enterRound(round) {
-    if (!Number.isInteger(round) || !ROUNDS[round - 1]) return false;
+    if (!Number.isInteger(round) || !this.rounds[round - 1]) return false;
     const fromWave = this.mode === 'wave' && Boolean(this.nextWaveCurtain);
     this.round = round;
     this.mode = 'battle';
@@ -179,7 +221,7 @@ export class Battle {
       hero.parryHit = false;
       hero.parryChain = 0;
     }
-    this.enemies = ROUNDS[round - 1].enemies.map((spec, index) => ({
+    this.enemies = this.rounds[round - 1].enemies.map((spec, index) => ({
       ...makeUnit(spec, spec.boss ? .28 : .16 + index * .19),
       id: 'enemy-' + index, turn: 0, enraged: false, breatheNext: false,
       charges: Object.fromEntries(spec.ai.filter((key) => ENEMY_MOVES[key].uses !== undefined)
@@ -187,7 +229,9 @@ export class Battle {
     }));
     this.targetId = this.enemies[0].id;
     const isBoss = this.enemies.some((unit) => unit.boss);
-    const label = isBoss ? 'BOSS ROUND' : 'ROUND ' + round + '/' + ROUNDS.length;
+    const label = this.customRounds
+      ? (this.rounds[round - 1].name ?? (isBoss ? 'BOSS ENCOUNTER' : 'ENCOUNTER'))
+      : (isBoss ? 'BOSS ROUND' : 'ROUND ' + round + '/' + this.rounds.length);
     if (!fromWave) {
       // Crisp brief Dark Curtain lift when starting Round 1 or jumping to a round directly
       this.nextWaveCurtain = {
@@ -208,7 +252,7 @@ export class Battle {
   }
 
   triggerRound(round) {
-    if (!Number.isInteger(round) || !ROUNDS[round - 1]) return false;
+    if (!Number.isInteger(round) || !this.rounds[round - 1]) return false;
     if (this.mode !== 'battle') this.reset();
     for (const hero of this.heroes) this.cancelCast(hero);
     return this.enterRound(round);
@@ -230,7 +274,7 @@ export class Battle {
   }
 
   get stage() {
-    return ROUNDS[Math.max(0, this.round - 1)].stage;
+    return this.rounds[Math.max(0, this.round - 1)].stage;
   }
 
   get activeHero() {
@@ -470,7 +514,7 @@ export class Battle {
       if (use('haste') && recipient) return this.queue(hero, 'haste', recipient);
     }
     const soul = hero.souls.find(use);
-    if (hero.id !== 'lyra' && use(soul) && (this.round === ROUNDS.length || enemies.length > 1 || focus.hp > 1100)) {
+    if (hero.id !== 'lyra' && use(soul) && (this.round === this.rounds.length || enemies.length > 1 || focus.hp > 1100)) {
       return this.queue(hero, soul, focus);
     }
 
@@ -494,7 +538,7 @@ export class Battle {
     if (use('armor_break') && !active(focus, 'armorBreak', this.combatTime) && focus.hp > 1550) {
       return this.queue(hero, 'armor_break', focus);
     }
-    const conservingIce = this.round < ROUNDS.length && counters.every((key) => ABILITIES[key].elements.includes('Ice'));
+    const conservingIce = this.round < this.rounds.length && counters.every((key) => ABILITIES[key].elements.includes('Ice'));
     const fallback = [counters.length && !conservingIce ? counters[0] : 'attack', ...hero.commands].find(use);
     if (fallback) return this.queue(hero, fallback, focus);
     hero.atb = 0;
@@ -1261,10 +1305,10 @@ export class Battle {
       this.waveClearedAt = this.now;
       this.mode = 'wave';
       this.activeId = null;
-      if (this.round < ROUNDS.length) {
-        const nextSpec = ROUNDS[this.round];
+      if (this.round < this.rounds.length) {
+        const nextSpec = this.rounds[this.round];
         const nextIsBoss = nextSpec.enemies.some((enemy) => enemy.boss);
-        const nextLabel = nextIsBoss ? 'BOSS ROUND' : 'ROUND ' + (this.round + 1) + '/' + ROUNDS.length;
+        const nextLabel = nextIsBoss ? 'BOSS ROUND' : 'ROUND ' + (this.round + 1) + '/' + this.rounds.length;
         // Wait for regular mob unravel (~0.84s real) or full 8s boss disintegration before curtain sweeps in
         const curtainStart = this.now + (hadBoss ? 3.92 : 0.42);
         const swapAt = curtainStart + 0.30;
@@ -1296,7 +1340,7 @@ export class Battle {
     const step = dt * GAME_TIME_SCALE;
     this.now += step;
     if (this.mode === 'wave' && this.now >= this.nextWave) {
-      if (this.round < ROUNDS.length) this.enterRound(this.round + 1);
+      if (this.round < this.rounds.length) this.enterRound(this.round + 1);
       else {
         this.mode = 'victory';
         this.victoryAt = this.now;

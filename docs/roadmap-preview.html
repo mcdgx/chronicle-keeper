@@ -776,7 +776,66 @@
     color: #d9b86c;
     display: flex;
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px 10px;
   }
+  .atlas-loop-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-family: var(--font-mono, monospace);
+    font-size: 9.5px;
+    color: #cbd5e1;
+  }
+  .atlas-pill {
+    padding: 3px 7px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .atlas-pill strong { color: #7ef2be; font-weight: 600; }
+
+  .upcoming-atlas-box {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 7px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .upcoming-atlas-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .up-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 5px;
+    background: rgba(0,0,0,0.28);
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+  .up-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .up-title { font-size: 11px; font-weight: 600; color: #f4efe4; }
+  .up-badge {
+    font-family: var(--font-mono, monospace);
+    font-size: 8.5px;
+    padding: 1px 5px;
+    border-radius: 3px;
+    background: rgba(201, 164, 92, 0.14);
+    border: 1px solid rgba(201, 164, 92, 0.35);
+    color: #e6c678;
+    white-space: nowrap;
+  }
+  .up-desc { font-size: 10px; color: #9fa6b5; line-height: 1.35; }
 
   /* Bonus Ideas 2x2 grid */
   .ideas-grid {
@@ -898,7 +957,7 @@
     .inv-sub { display: none; }
     .spec-strip { grid-template-columns: 1fr; }
     .poses-row { grid-template-columns: repeat(3, 1fr); }
-    .ideas-grid, .league-grid { grid-template-columns: 1fr; }
+    .ideas-grid, .league-grid, .upcoming-atlas-grid { grid-template-columns: 1fr; }
   }
 </style>
 </head>
@@ -1158,8 +1217,8 @@
 
       <div class="route-box">
         <div class="box-kicker">
-          <span>CAMPAIGN WORLD ATLAS · TRANSPARENT HEX NODES OVER WORLD MAP</span>
-          <span>GREY NORMAL · BLUE TOWN · GREEN SHRINE · RED INVASION · GOLD BOSS</span>
+          <span>CAMPAIGN WORLD ATLAS · <strong style="color:#4ade80;">✓ ALREADY LIVE IN GAME</strong></span>
+          <span>TOWN · SKIRMISH · HUNTING · WAYSTONE · SHRINE · BOUNTY · INVASION · STRONGHOLD</span>
         </div>
         <svg viewBox="0 0 660 124" width="100%" height="120" fill="none">
           <!-- Subtle continent landmass backdrop so hex transparency reads clearly -->
@@ -1175,34 +1234,69 @@
           <polygon points="74,40 95,52 95,76 74,88 53,76 53,52" fill="rgba(56,132,244,0.22)" stroke="#60a5fa" stroke-width="1.6"/>
           <text x="74" y="67" text-anchor="middle" fill="#dbeafe" font-size="9" font-weight="600">Town</text>
           <text x="74" y="102" text-anchor="middle" fill="#93c5fd" font-size="8.5">Oakhaven</text>
-          <!-- Grey Normal Hex: Glade -->
+          <!-- Grey Skirmish Hex -->
           <polygon points="162,18 182,29 182,51 162,62 142,51 142,29" fill="rgba(188,198,214,0.18)" stroke="#c8d0dc" stroke-width="1.4"/>
-          <text x="162" y="43" text-anchor="middle" fill="#e2e8f0" font-size="8.5">Normal</text>
+          <text x="162" y="43" text-anchor="middle" fill="#e2e8f0" font-size="8.2">Skirmish</text>
           <!-- Green Shrine Hex -->
           <polygon points="162,66 182,77 182,99 162,110 142,99 142,77" fill="rgba(34,197,94,0.20)" stroke="#4ade80" stroke-width="1.4"/>
           <text x="162" y="91" text-anchor="middle" fill="#bbf7d0" font-size="8.5">Shrine</text>
-          <!-- Blue Town Hex: Stonebridge -->
-          <polygon points="254,18 274,29 274,51 254,62 234,51 234,29" fill="rgba(56,132,244,0.22)" stroke="#60a5fa" stroke-width="1.6"/>
-          <text x="254" y="43" text-anchor="middle" fill="#dbeafe" font-size="8.5" font-weight="600">Town</text>
-          <!-- Grey Normal Hex: Crossing -->
-          <polygon points="254,66 274,77 274,99 254,110 234,99 234,77" fill="rgba(188,198,214,0.18)" stroke="#c8d0dc" stroke-width="1.4"/>
-          <text x="254" y="91" text-anchor="middle" fill="#e2e8f0" font-size="8.5">Normal</text>
-          <!-- Red Invasion Hex -->
+          <!-- Cyan Camp Waystone Hex -->
+          <polygon points="254,18 274,29 274,51 254,62 234,51 234,29" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1.6"/>
+          <text x="254" y="43" text-anchor="middle" fill="#e0f2fe" font-size="8" font-weight="600">Waystone</text>
+          <!-- Teal Hunting Grounds Hex -->
+          <polygon points="254,66 274,77 274,99 254,110 234,99 234,77" fill="rgba(45,212,191,0.18)" stroke="#2dd4bf" stroke-width="1.4"/>
+          <text x="254" y="91" text-anchor="middle" fill="#ccfbf1" font-size="8.2">Hunting</text>
+          <!-- Red Invasion Alert Hex -->
           <polygon points="346,18 366,29 366,51 346,62 326,51 326,29" fill="rgba(239,68,68,0.22)" stroke="#f87171" stroke-width="1.5"/>
-          <text x="346" y="43" text-anchor="middle" fill="#fecaca" font-size="8.5" font-weight="600">Invasion</text>
-          <!-- Grey Normal Hex: Ridge -->
-          <polygon points="346,66 366,77 366,99 346,110 326,99 326,77" fill="rgba(188,198,214,0.14)" stroke="#94a3b8" stroke-width="1.3"/>
-          <text x="346" y="91" text-anchor="middle" fill="#cbd5e1" font-size="8.5">Normal</text>
+          <text x="346" y="43" text-anchor="middle" fill="#fecaca" font-size="8.2" font-weight="600">Invasion</text>
+          <!-- Amber Bounty / Champion Hex -->
+          <polygon points="346,66 366,77 366,99 346,110 326,99 326,77" fill="rgba(245,158,11,0.20)" stroke="#fbbf24" stroke-width="1.4"/>
+          <text x="346" y="91" text-anchor="middle" fill="#fef3c7" font-size="8.2" font-weight="600">Bounty</text>
           <!-- Fogged Frontier Hexes -->
           <polygon points="446,18 466,29 466,51 446,62 426,51 426,29" fill="rgba(15,18,28,0.45)" stroke="rgba(180,192,210,0.34)" stroke-width="1.2" stroke-dasharray="3 2"/>
-          <text x="446" y="43" text-anchor="middle" fill="#94a3b8" font-size="8.5">Fogged</text>
+          <text x="446" y="43" text-anchor="middle" fill="#94a3b8" font-size="8.5">Quest</text>
           <polygon points="446,66 466,77 466,99 446,110 426,99 426,77" fill="rgba(15,18,28,0.45)" stroke="rgba(180,192,210,0.34)" stroke-width="1.2" stroke-dasharray="3 2"/>
           <text x="446" y="91" text-anchor="middle" fill="#94a3b8" font-size="8.5">Fogged</text>
-          <!-- Gold Boss Stronghold Hex -->
+          <!-- Gold Stronghold Boss Hex -->
           <polygon points="548,40 570,52 570,76 548,88 526,76 526,52" fill="rgba(234,179,8,0.24)" stroke="#eab308" stroke-width="1.8"/>
-          <text x="548" y="67" text-anchor="middle" fill="#fef08a" font-size="9" font-weight="600">Boss</text>
+          <text x="548" y="67" text-anchor="middle" fill="#fef08a" font-size="8.2" font-weight="600">Stronghold</text>
           <text x="548" y="102" text-anchor="middle" fill="#fde047" font-size="8.5">Citadel</text>
         </svg>
+        <div class="atlas-loop-strip">
+          <span class="atlas-pill"><strong>Live:</strong> Sunlit Glade &amp; Citadel of Ash</span>
+          <span class="atlas-pill"><strong>Vitals:</strong> Persistent HP/MP + Expedition Streak</span>
+          <span class="atlas-pill"><strong>Keys:</strong> Bounty Seals → Boss Crests</span>
+          <span class="atlas-pill"><strong>Travel:</strong> Free across cleared &amp; Waystones</span>
+        </div>
+      </div>
+
+      <div class="upcoming-atlas-box">
+        <div class="box-kicker">
+          <span>UPCOMING OVERWORLD &amp; TOWN EXPANSIONS</span>
+          <span>5 PLANNED FEATURES</span>
+        </div>
+        <div class="upcoming-atlas-grid">
+          <div class="up-item">
+            <div class="up-head"><span class="up-title">Town Services &amp; Interiors</span><span class="up-badge">UPCOMING</span></div>
+            <div class="up-desc">Interactive Weapon Shop, Item Shop, Forge, and Quest Board inside fixed Town hubs.</div>
+          </div>
+          <div class="up-item">
+            <div class="up-head"><span class="up-title">Wandering Traders &amp; Mystery Events</span><span class="up-badge">UPCOMING</span></div>
+            <div class="up-desc">Temporary risk/reward caravan bargains and rare map encounters.</div>
+          </div>
+          <div class="up-item">
+            <div class="up-head"><span class="up-title">Sealed Gates &amp; One-Way Shortcuts</span><span class="up-badge">UPCOMING</span></div>
+            <div class="up-desc">Locked bridges and sealed doors opened from the far side or with quest keys.</div>
+          </div>
+          <div class="up-item">
+            <div class="up-head"><span class="up-title">Weekly Boss Bonus Chests</span><span class="up-badge">UPCOMING</span></div>
+            <div class="up-desc">Extra weekly reward chest on top of unlimited Boss Crest runs.</div>
+          </div>
+          <div class="up-item" style="grid-column: 1 / -1;">
+            <div class="up-head"><span class="up-title">Locked-In Dungeon / Gauntlet Areas</span><span class="up-badge">UPCOMING</span></div>
+            <div class="up-desc">High-stakes special zones where returning to Town ends and resets the dungeon run.</div>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1411,9 +1505,9 @@
       s: [['Monster Warband', 'Ash raiders in Glade + sky tint'], ['Rival Humans', 'Mirror squad buffs & heals'], ['Trigger Choice', 'Surprise ambush or Risk Alert']]
     },
     more: {
-      title: 'Poses, Hex World Atlas, Extra Ideas & Seasons',
-      desc: 'Real Chronicle-48 reaction stances, PoE 2-style transparent hex exploration over a world map, optional combat layers, and seasonal leagues.',
-      s: [['Hero Life', 'Ready, Guard, Kneel, Hit, Victory'], ['Hex World Atlas', 'Transparent hexes over world map'], ['Long-Term Vision', 'PoE-style leagues + keepsakes']]
+      title: 'Poses, Hex World Atlas, Overworld Expansions & Seasons',
+      desc: 'Live Chronicle-48 reaction stances and fixed-hex Campaign World Atlas (Sunlit Glade & Citadel of Ash, 8 node types, Expedition Streak, Roaming Invasions), plus upcoming Town & Overworld expansions.',
+      s: [['Live Now', '5 poses · 8 hex types · Streak'], ['Overworld Next', 'Town Interiors · Traders · Gates'], ['Endgame & Extras', 'Gauntlets · Weekly Chest · Leagues']]
     }
   };
 

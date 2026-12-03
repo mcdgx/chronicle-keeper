@@ -1553,6 +1553,284 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   .stage[data-layout="wide"] .medals li { padding: 6px 0; }
   .stage[data-layout="wide"] .primary { min-height: 34px; }
 }
+/* ==========================================================================
+   Campaign Overworld (Hexagonal World Atlas) — Quiet Obsidian & Brass HUD
+   ========================================================================== */
+.title-ctas {
+  display: grid;
+  gap: 8px;
+}
+.stage[data-layout="wide"] .secondary-cta {
+  min-height: clamp(32px, 3.8cqw, 38px);
+  font-size: clamp(10.5px, 1.2cqw, 12px);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  border-radius: 9px;
+}
+
+#overworld-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  z-index: 5;
+  cursor: pointer;
+  image-rendering: auto;
+}
+
+.overworld-hud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  font-family: var(--sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ivory);
+  z-index: 8;
+}
+.overworld-hud button { pointer-events: auto; }
+
+.ow-top-left {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  display: grid;
+  gap: 6px;
+  pointer-events: auto;
+}
+.ow-area-tabs {
+  display: inline-flex;
+  gap: 6px;
+}
+.ow-tab {
+  height: 26px;
+  padding: 0 11px;
+  border: 1px solid var(--hairline);
+  border-radius: 6px;
+  background: var(--obs);
+  color: var(--stone);
+  font: 500 11px/1 var(--sans);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  transition: border-color 140ms var(--ease), color 140ms var(--ease), background-color 140ms var(--ease);
+}
+.ow-tab[aria-pressed="true"] {
+  border-color: rgba(228, 201, 142, 0.65);
+  background: rgba(34, 30, 22, 0.92);
+  color: var(--brass-bright);
+}
+.ow-tab:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+.ow-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ow-pill, .ow-resources {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  background: var(--obs);
+  border: 1px solid var(--hairline);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 500 10.5px/1 var(--sans);
+  color: var(--stone);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.ow-streak {
+  color: var(--brass);
+  border-color: rgba(228, 201, 142, 0.34);
+}
+.ow-streak.hot {
+  color: var(--brass-bright);
+  border-color: rgba(246, 214, 113, 0.65);
+}
+.ow-res b {
+  color: var(--ivory);
+  font-weight: 600;
+}
+
+.ow-top-right {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+.ow-party {
+  display: flex;
+  gap: 5px;
+}
+.ow-hero-chip {
+  width: 66px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: var(--obs);
+  border: 1px solid var(--hairline);
+  display: grid;
+  gap: 3px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.ow-hero-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font: 600 9.5px/1 var(--sans);
+  color: var(--ivory);
+}
+.ow-hero-sb {
+  font: 600 8.5px/1 var(--mono);
+  color: var(--brass);
+}
+.ow-bar {
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.ow-bar-hp { height: 100%; background: #38d67f; transform-origin: left; }
+.ow-bar-mp { height: 100%; background: #3a8ef6; transform-origin: left; }
+.ow-actions {
+  display: flex;
+  gap: 5px;
+}
+.ow-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(228, 201, 142, 0.36);
+  background: var(--obs-hi);
+  color: var(--brass);
+  font: 600 10.5px/1 var(--sans);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+}
+.ow-btn:hover { border-color: rgba(228, 201, 142, 0.72); color: var(--ivory); }
+.ow-btn-muted {
+  border-color: var(--hairline);
+  color: var(--stone);
+}
+
+.ow-notice {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  margin: 0;
+  padding: 6px 11px;
+  border-radius: 6px;
+  background: var(--obs-hi);
+  border: 1px solid rgba(228, 201, 142, 0.32);
+  color: var(--ivory);
+  font: 500 11px/1.3 var(--sans);
+  max-width: 440px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.52);
+}
+
+.ow-inspector {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 296px;
+  padding: 13px 15px;
+  border-radius: 11px;
+  background: var(--obsidian-hi);
+  box-shadow: var(--pearl);
+  pointer-events: auto;
+  display: grid;
+  gap: 8px;
+}
+.ow-insp-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.ow-badge {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font: 600 9.5px/1.2 var(--sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--hairline);
+  color: var(--brass);
+}
+.ow-status {
+  font: 500 10px/1 var(--sans);
+  color: var(--stone);
+}
+.ow-status.invasion { color: #ff6b7a; font-weight: 600; }
+.ow-node-title {
+  margin: 0;
+  font: 400 17px/1.15 var(--serif);
+  color: var(--ivory);
+}
+.ow-node-summary {
+  margin: 0;
+  font: 400 11px/1.4 var(--sans);
+  color: var(--stone);
+}
+.ow-node-extra {
+  display: grid;
+  gap: 4px;
+  font: 500 10.5px/1.35 var(--sans);
+  color: var(--legend);
+}
+.ow-services {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.ow-service-pill {
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--hairline-quiet);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  font-size: 9.5px;
+  color: var(--stone);
+}
+.ow-service-pill span { color: var(--muted-stone); font-size: 8.5px; }
+.ow-insp-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 4px;
+  border-top: 1px solid var(--hairline-quiet);
+}
+.ow-cost {
+  font: 600 10.5px/1 var(--sans);
+  color: var(--brass);
+}
+.ow-cta {
+  height: 30px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 7px;
+  background: var(--obsidian-pri);
+  box-shadow: var(--pri-pearl);
+  color: var(--ivory);
+  font: 600 11px/1 var(--sans);
+  letter-spacing: 0.04em;
+}
+.ow-cta:not(:disabled):hover {
+  background: var(--obsidian-pri-hover);
+}
+.ow-cta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stage *, .stage *::before, .stage *::after { animation: none !important; transition: none !important; will-change: auto !important; }
 }

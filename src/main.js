@@ -1,8 +1,29 @@
 import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=10';
 import { BattleAudio } from './audio.js';
-import { ABILITIES, DOLL_CATALOG, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES, abilityMpCost, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
+import { ABILITIES, DOLL_CATALOG, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES, abilityMpCost, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
 import { Battle } from './engine.js';
 import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=10';
+import {
+  NODE_TYPE_META,
+  OverworldMapRenderer,
+  TOWN_SERVICES,
+  activateShrine,
+  buildEncounterRound,
+  canAffordNode,
+  fastTravelToTown,
+  getArea,
+  getNode,
+  getNodeCost,
+  isNodeCleared,
+  isNodeDiscovered,
+  isNodeInvasion,
+  loadOverworldState,
+  resetOverworldState,
+  resolveOverworldBattle,
+  spendNodeEntry,
+  switchArea,
+  travelToNode,
+} from './overworld.js';
 import { Renderer } from './renderer.js?v=10';
 
 const byId = (id) => document.getElementById(id);
@@ -29,12 +50,21 @@ const frameCanvas = byId('hd2d-frame');
 const fgCanvas = byId('hd2d-fg');
 const wideHud = byId('wide-hud');
 const wideHudStage = byId('w-hud-stage');
+const overworldCanvas = byId('overworld-canvas');
+const overworldHud = byId('overworld-hud');
+const owHudStage = byId('ow-hud-stage');
+const enterAtlasBtn = byId('enter-atlas');
 const overlay = byId('overlay');
 const start = byId('start');
 const loadStatus = byId('load-status');
 const pauseMenu = byId('pause-menu');
 const gameAudio = new BattleAudio();
 let renderer;
+let overworldRenderer = overworldCanvas ? new OverworldMapRenderer(overworldCanvas) : null;
+let overworldState = loadOverworldState();
+let overworldActive = false;
+let activeOverworldNodeId = null;
+let lastOverworldResolution = null;
 let lastMode;
 let previousFrame;
 const isWide = true;
@@ -134,7 +164,9 @@ let cachedStageW = 0;
 let cachedStageH = 0;
 function syncHudScale() {
   const sw = cachedStageW || stageEl?.clientWidth || 960;
-  if (wideHudStage) wideHudStage.style.setProperty('--hud-scale', String(sw / 960));
+  const scale = String(sw / 960);
+  if (wideHudStage) wideHudStage.style.setProperty('--hud-scale', scale);
+  if (owHudStage) owHudStage.style.setProperty('--hud-scale', scale);
 }
 if (typeof ResizeObserver !== 'undefined' && stageEl) {
   new ResizeObserver((entries) => {
@@ -645,13 +677,21 @@ function updateHud() {
 function showResult(won) {
   const medals = byId('medals');
   const zone = ZONES[activeZoneId] ?? ZONES.citadel;
+  const fromAtlas = Boolean(activeOverworldNodeId);
+  const returnAtlasBtn = byId('return-atlas');
+  const playAgainBtn = byId('play-again');
+  const changeZoneBtn = byId('change-zone');
+  if (returnAtlasBtn) returnAtlasBtn.hidden = !fromAtlas;
+  if (playAgainBtn) playAgainBtn.hidden = fromAtlas;
+  if (changeZoneBtn) changeZoneBtn.hidden = fromAtlas;
+
   medals.replaceChildren();
   medals.hidden = !won;
   if (won) {
     const ratings = rateMedals(battle.stats);
     const total = ratings.reduce((sum, rating) => sum + rating.medals, 0);
     put(byId('result-stamp'), (total === 9 ? 'MASTERED!' : 'CHAMPION') + '  \u00b7  ' + total + '/9 MEDALS');
-    put(byId('result-title'), zone.victoryTitle);
+    put(byId('result-title'), fromAtlas ? (getNode(overworldState.areaId, activeOverworldNodeId)?.name ?? 'Victory') : zone.victoryTitle);
     const drops = battle.lootDrops ?? {};
     const chests = (drops.box ?? 0) + (drops.silver ?? 0) + (drops.gold ?? 0);
     const bags = drops.bag ?? 0;
@@ -659,7 +699,12 @@ function showResult(won) {
     if (chests > 0) lootParts.push(`${chests} chest${chests === 1 ? '' : 's'}`);
     if (bags > 0) lootParts.push(`${bags} pouch${bags === 1 ? '' : 'es'}`);
     lootParts.push(`${battle.loot} orbs`);
-    put(byId('result-summary'), `${zone.victorySummary} Recovered ${lootParts.join(' \u00b7 ')}.`);
+    put(
+      byId('result-summary'),
+      fromAtlas && lastOverworldResolution?.summary
+        ? lastOverworldResolution.summary
+        : `${zone.victorySummary} Recovered ${lootParts.join(' \u00b7 ')}.`
+    );
     for (const rating of ratings) {
       const row = document.createElement('li');
       const label = document.createElement('span');
@@ -683,7 +728,7 @@ function showResult(won) {
   } else {
     put(byId('result-stamp'), 'DEFEAT');
     put(byId('result-title'), 'The party fell');
-    put(byId('result-summary'), zone.defeatSummary);
+    put(byId('result-summary'), fromAtlas && lastOverworldResolution?.summary ? lastOverworldResolution.summary : zone.defeatSummary);
   }
   put(byId('play-again'), won ? 'PLAY AGAIN' : 'RETRY');
 }
@@ -734,8 +779,199 @@ function setZone(zoneId) {
   return true;
 }
 
+function closeOverworld() {
+  overworldActive = false;
+  if (overworldCanvas) overworldCanvas.hidden = true;
+  if (overworldHud) {
+    overworldHud.hidden = true;
+    overworldHud.inert = true;
+  }
+}
+
+function syncOverworldHud() {
+  if (!overworldHud) return;
+  for (const btn of document.querySelectorAll('#ow-areas button[data-area]')) {
+    const unlocked = overworldState.unlockedAreas.includes(btn.dataset.area);
+    btn.disabled = !unlocked;
+    attribute(btn, 'aria-pressed', btn.dataset.area === overworldState.areaId);
+  }
+  const streakEl = byId('ow-streak');
+  if (streakEl) {
+    const bonus = overworldState.streak > 0 ? ` (+${overworldState.streak * 10}% G)` : '';
+    put(streakEl, `Streak ${overworldState.streak}\u00d7${bonus}`);
+    streakEl.classList.toggle('hot', overworldState.streak >= 3);
+  }
+  put(byId('ow-gold'), overworldState.gold.toLocaleString('en-US'));
+  put(byId('ow-seals'), String(overworldState.seals));
+  put(byId('ow-crests'), String(overworldState.crests));
+
+  const partyEl = byId('ow-party');
+  if (partyEl) {
+    partyEl.replaceChildren();
+    for (const spec of HEROES.slice(0, 4)) {
+      const v = overworldState.vitals[spec.id] ?? { hp: spec.hp, maxHp: spec.hp, mp: spec.mp ?? 180, maxMp: spec.mp ?? 180, sb: 0 };
+      const chip = document.createElement('div');
+      chip.className = 'ow-hero-chip';
+      const hpPct = Math.max(0, Math.min(1, v.hp / v.maxHp));
+      const mpPct = Math.max(0, Math.min(1, v.mp / v.maxMp));
+      chip.innerHTML =
+        `<div class="ow-hero-head"><span>${spec.name}</span><span class="ow-hero-sb">${Math.round(hpPct * 100)}%</span></div>` +
+        `<div class="ow-bar"><div class="ow-bar-hp" style="transform:scaleX(${hpPct.toFixed(3)})"></div></div>` +
+        `<div class="ow-bar"><div class="ow-bar-mp" style="transform:scaleX(${mpPct.toFixed(3)})"></div></div>`;
+      partyEl.append(chip);
+    }
+  }
+
+  const noticeEl = byId('ow-notice');
+  if (noticeEl) {
+    noticeEl.hidden = !overworldState.lastNotice;
+    put(noticeEl, overworldState.lastNotice || '');
+  }
+
+  const area = getArea(overworldState.areaId);
+  const node = getNode(area.id, overworldState.selectedNodeId) ?? area.nodes[0];
+  if (!node) return;
+  const discovered = isNodeDiscovered(overworldState, area.id, node.id);
+  const cleared = isNodeCleared(overworldState, node.id);
+  const invasion = isNodeInvasion(overworldState, area.id, node.id);
+  const meta = NODE_TYPE_META[node.type] ?? NODE_TYPE_META.skirmish;
+
+  const badgeEl = byId('ow-node-badge');
+  if (badgeEl) {
+    put(badgeEl, discovered ? meta.label : 'Fogged');
+    badgeEl.style.color = discovered ? meta.color : '#8c9ec2';
+  }
+  const statusEl = byId('ow-node-status');
+  if (statusEl) {
+    statusEl.classList.toggle('invasion', invasion);
+    if (!discovered) put(statusEl, 'Locked');
+    else if (invasion) put(statusEl, 'Invasion Alert!');
+    else if (node.type === 'town') put(statusEl, 'Safe Haven');
+    else if (node.type === 'camp') put(statusEl, cleared ? 'Waystone Active' : 'Waystone');
+    else if (cleared) put(statusEl, 'Cleared');
+    else put(statusEl, 'Frontier');
+  }
+
+  put(byId('ow-node-title'), discovered ? node.name : 'Uncharted Hex');
+  put(byId('ow-node-summary'), discovered ? node.summary : 'Clear an adjacent connected hex to lift the fog of war.');
+
+  const extraEl = byId('ow-node-extra');
+  if (extraEl) {
+    extraEl.replaceChildren();
+    if (discovered) {
+      if (node.type === 'town') {
+        const grid = document.createElement('div');
+        grid.className = 'ow-services';
+        for (const svc of TOWN_SERVICES) {
+          const pill = document.createElement('div');
+          pill.className = 'ow-service-pill';
+          pill.innerHTML = `${svc.name}<span>${svc.status}</span>`;
+          grid.append(pill);
+        }
+        extraEl.append(grid);
+      } else {
+        if (node.storyText) {
+          const story = document.createElement('div');
+          story.textContent = node.storyText;
+          extraEl.append(story);
+        }
+        if (node.enemies?.length) {
+          const names = node.enemies.map((e) => ENEMY_TEMPLATES[e.template]?.name ?? e.template).join(', ');
+          const foeLine = document.createElement('div');
+          foeLine.textContent = `Foes: ${names}`;
+          extraEl.append(foeLine);
+        }
+        const rewards = [];
+        if (node.rewardGold) rewards.push(`${node.rewardGold} G`);
+        if (node.rewardSeals) rewards.push(`${node.rewardSeals} Seal${node.rewardSeals > 1 ? 's' : ''}`);
+        if (node.rewardCrests) rewards.push(`${node.rewardCrests} Crest`);
+        if (invasion) rewards.push('+150 G & +1 Seal Invasion Bonus');
+        if (rewards.length) {
+          const rewLine = document.createElement('div');
+          rewLine.textContent = `Rewards: ${rewards.join(' · ')}`;
+          extraEl.append(rewLine);
+        }
+      }
+    }
+  }
+
+  const cost = getNodeCost(overworldState, node);
+  const affordable = canAffordNode(overworldState, node);
+  put(byId('ow-node-cost'), discovered ? cost.label : '—');
+
+  const ctaBtn = byId('ow-node-cta');
+  if (ctaBtn) {
+    if (!discovered) {
+      ctaBtn.disabled = true;
+      put(ctaBtn, 'Locked');
+    } else if (node.type === 'town') {
+      ctaBtn.disabled = false;
+      put(ctaBtn, 'Rest at Town');
+    } else if (node.type === 'camp') {
+      ctaBtn.disabled = false;
+      put(ctaBtn, 'Rest at Camp');
+    } else if (node.type === 'shrine') {
+      ctaBtn.disabled = cleared;
+      put(ctaBtn, cleared ? 'Already Claimed' : 'Claim Blessing');
+    } else if (cleared && !invasion && !node.repeatCost && node.type !== 'hunting') {
+      ctaBtn.disabled = true;
+      put(ctaBtn, 'Conquered');
+    } else if (!affordable) {
+      ctaBtn.disabled = true;
+      put(ctaBtn, `Need ${cost.label}`);
+    } else {
+      ctaBtn.disabled = false;
+      if (invasion) put(ctaBtn, 'Repel Invasion');
+      else if (node.type === 'stronghold') put(ctaBtn, 'Challenge Boss');
+      else put(ctaBtn, 'Enter Battle');
+    }
+  }
+}
+
+function openOverworld() {
+  if (!renderer) return false;
+  setPaused(false);
+  battle.reset();
+  activeOverworldNodeId = null;
+  overworldActive = true;
+  if (overlay) overlay.hidden = true;
+  if (wideHud) {
+    wideHud.hidden = true;
+    wideHud.inert = true;
+  }
+  if (overworldCanvas) overworldCanvas.hidden = false;
+  if (overworldHud) {
+    overworldHud.hidden = false;
+    overworldHud.inert = false;
+  }
+  syncOverworldHud();
+  overworldRenderer?.draw(overworldState);
+  overworldCanvas?.focus({ preventScroll: true });
+  return true;
+}
+
+function startOverworldEncounter(node) {
+  if (!renderer || !node) return false;
+  gameAudio.unlock();
+  gameAudio.play('select');
+  displayedGold = 0;
+  renderer.clearLoot();
+  activeOverworldNodeId = node.id;
+  lastOverworldResolution = null;
+  closeOverworld();
+  const roundConfig = buildEncounterRound(node);
+  battle.startSingleEncounter(roundConfig, overworldState.vitals);
+  setPaused(false);
+  updateScreen();
+  canvas.focus({ preventScroll: true });
+  return true;
+}
+
 function returnToTitle() {
   setPaused(false);
+  closeOverworld();
+  activeOverworldNodeId = null;
+  lastOverworldResolution = null;
   displayedGold = 0;
   renderer?.clearLoot();
   battle.reset();
@@ -747,6 +983,14 @@ function returnToTitle() {
 function updateScreen() {
   const fighting = ['battle', 'wave'].includes(battle.mode);
   gameAudio.setRunning(fighting && !battle.paused);
+  if (overworldActive && !fighting && battle.mode === 'title') {
+    if (overlay) overlay.hidden = true;
+    if (wideHud) {
+      wideHud.hidden = true;
+      wideHud.inert = true;
+    }
+    return;
+  }
   if (lastMode !== battle.mode) {
     lastMode = battle.mode;
     if (wideHud) {
@@ -760,8 +1004,18 @@ function updateScreen() {
     const result = battle.mode === 'victory' || battle.mode === 'defeat';
     byId('result-panel').hidden = !result;
     if (result) {
+      if (activeOverworldNodeId) {
+        lastOverworldResolution = resolveOverworldBattle(
+          overworldState,
+          activeOverworldNodeId,
+          battle.mode === 'victory',
+          battle.getVitals(),
+          battle.gold
+        );
+      }
       showResult(battle.mode === 'victory');
-      byId('play-again').focus({ preventScroll: true });
+      const focusTarget = activeOverworldNodeId ? byId('return-atlas') : byId('play-again');
+      focusTarget?.focus({ preventScroll: true });
     }
   }
   if (fighting) updateHud();
@@ -769,6 +1023,9 @@ function updateScreen() {
 
 function begin() {
   if (!renderer) return false;
+  closeOverworld();
+  activeOverworldNodeId = null;
+  lastOverworldResolution = null;
   gameAudio.unlock();
   gameAudio.play('select');
   displayedGold = 0;
@@ -891,11 +1148,86 @@ function toggleAuto() {
   return auto;
 }
 
+enterAtlasBtn?.addEventListener('click', () => {
+  if (!renderer) {
+    load();
+    return;
+  }
+  gameAudio.unlock();
+  gameAudio.play('select');
+  openOverworld();
+});
 start.addEventListener('click', () => renderer ? begin() : load());
+byId('return-atlas')?.addEventListener('click', () => {
+  gameAudio.play('select');
+  openOverworld();
+});
 byId('play-again').addEventListener('click', begin);
 byId('change-zone')?.addEventListener('click', () => { gameAudio.play('select'); returnToTitle(); });
-byId('restart').addEventListener('click', begin);
+byId('restart').addEventListener('click', () => activeOverworldNodeId ? openOverworld() : begin());
 byId('return-title')?.addEventListener('click', () => { gameAudio.play('select'); returnToTitle(); });
+
+overworldCanvas?.addEventListener('click', (event) => {
+  if (!overworldActive || !overworldRenderer) return;
+  const nodeId = overworldRenderer.pickNode(event.clientX, event.clientY, overworldState);
+  if (!nodeId) return;
+  if (isNodeDiscovered(overworldState, overworldState.areaId, nodeId)) {
+    travelToNode(overworldState, nodeId);
+    gameAudio.play('select');
+  } else {
+    overworldState.lastNotice = 'Clear an adjacent connected hex to lift the fog.';
+  }
+  syncOverworldHud();
+});
+
+byId('ow-areas')?.addEventListener('click', (event) => {
+  const btn = event.target.closest('button[data-area]');
+  if (!btn || btn.disabled) return;
+  if (switchArea(overworldState, btn.dataset.area)) {
+    gameAudio.play('select');
+    syncOverworldHud();
+  }
+});
+
+byId('ow-town-btn')?.addEventListener('click', () => {
+  fastTravelToTown(overworldState);
+  gameAudio.play('select');
+  syncOverworldHud();
+});
+
+byId('ow-reset-btn')?.addEventListener('click', () => {
+  overworldState = resetOverworldState();
+  overworldState.lastNotice = 'Campaign progress reset.';
+  gameAudio.play('select');
+  syncOverworldHud();
+});
+
+byId('ow-title-btn')?.addEventListener('click', () => {
+  gameAudio.play('select');
+  returnToTitle();
+});
+
+byId('ow-node-cta')?.addEventListener('click', () => {
+  const area = getArea(overworldState.areaId);
+  const node = getNode(area.id, overworldState.selectedNodeId);
+  if (!node || !isNodeDiscovered(overworldState, area.id, node.id)) return;
+  if (node.type === 'town' || node.type === 'camp') {
+    travelToNode(overworldState, node.id);
+    gameAudio.play('select');
+    syncOverworldHud();
+    return;
+  }
+  if (node.type === 'shrine') {
+    activateShrine(overworldState, node.id);
+    gameAudio.play('select');
+    syncOverworldHud();
+    return;
+  }
+  if (!canAffordNode(overworldState, node)) return;
+  if (spendNodeEntry(overworldState, node.id)) {
+    startOverworldEncounter(node);
+  }
+});
 byId('zone-picker')?.addEventListener('click', (event) => {
   const btn = event.target.closest('button[data-zone]');
   if (!btn) return;
@@ -1041,15 +1373,20 @@ window.addEventListener('keydown', (event) => {
 function frame(time) {
   const dt = previousFrame === undefined ? 0 : Math.min((time - previousFrame) / 1000, .05);
   previousFrame = time;
-  battle.tick(dt);
-  renderer.draw(battle);
-  gameAudio.tick();
-  updateScreen();
+  if (overworldActive && !['battle', 'wave'].includes(battle.mode)) {
+    overworldRenderer?.draw(overworldState, time / 1000);
+  } else {
+    battle.tick(dt);
+    renderer.draw(battle);
+    gameAudio.tick();
+    updateScreen();
+  }
   requestAnimationFrame(frame);
 }
 
 async function load() {
   start.disabled = true;
+  if (enterAtlasBtn) enterAtlasBtn.disabled = true;
   put(start, 'Loading battle');
   let loading = true;
   try {
@@ -1082,10 +1419,13 @@ async function load() {
     applyLayout();
     updateScreen();
     put(loadStatus, '');
-    put(start, 'START BATTLE');
+    put(start, 'QUICK BATTLE');
     start.disabled = false;
+    if (enterAtlasBtn) enterAtlasBtn.disabled = false;
     window.__GAME__ = Object.freeze({
       get state() { return battle.snapshot(); },
+      get overworld() { return structuredClone(overworldState); },
+      openOverworld,
       startBattle: begin,
       parry: (id) => battle.parry(id),
       setZone,

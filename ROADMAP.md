@@ -57,9 +57,17 @@ Give combat cinematic weight beyond subtle ambient sway.
 Bring heroes to life between actions and connect fights through an explorable campaign map inspired by *Path of Exile 2*'s Atlas of Worlds.
 
 - [x] **Hero life & reactions:** Distinct low-HP/wounded stances (`kneel` below 30% HP), guard/brace poses, hit flinches, and victory flourishes.
-- [ ] **Campaign World Atlas (Transparent Hex Nodes):** Replace three fixed static rounds with a pannable world map overlaid with connected **transparent hexagonal nodes** so biomes, roads, rivers, and landmarks remain visible right underneath each tile.
-  - **Color-coded hex types:** **Grey** = standard battle nodes, **Blue** = town & camp hubs (rest, party, gear, shops), **Gold** = boss strongholds, **Red** = faction invasions / elite warbands, and **Emerald** = shrines or special events (final palette tunable).
-  - **Frontier progression:** Clearing a hex marks it conquered, clears nearby fog, and unlocks adjacent connected hexes so players chart their own campaign route—and the same atlas grid naturally scales into randomized endgame/seasonal atlases later.
+- [x] **Campaign World Atlas (Fixed Hex Regions & Areas):** Hand-crafted Region → Area → Connected Hex Node maps (`Sunlit Glade` & `Citadel of Ash`) with transparent hex overlays over painted terrain, fog-of-war frontier unlocking, and instant free travel across cleared nodes and Camp Waystones.
+- [x] **Core Overworld Node Types:** Skirmish (one-time story clear), Hunting Grounds (repeatable grind for Gold & Bounty Seals), Bounty / Champion (Elite — free first clear, repeat with Bounty Seals for Boss Crests), Stronghold (Boss — free first clear, repeat with Boss Crests), Town (fixed safe hub), Camp Waystones (mid-area rest & fast-travel), Shrines (one-time off-path rewards), and Story/Quest nodes.
+- [x] **Expedition Streak & Persistent Vitals:** Persistent party HP/MP across overworld fights without mobile-style energy bars; consecutive wins away from Town build an Expedition Streak loot bonus, while returning to Town heals fully and resets the streak without resetting cleared story nodes.
+- [x] **Roaming Faction Invasions (Basic Atlas Alerts):** Periodic red Invasion alerts spawning on cleared nodes for bonus loot and Bounty Seals.
+
+#### Upcoming Overworld & Town Expansions
+- [ ] **Town Services & Interiors:** Interactive Weapon Shop, Item Shop, Forge, and Quest Board inside fixed Town hubs.
+- [ ] **Wandering Traders & Mystery Events:** Temporary risk/reward caravan bargains and rare map encounters.
+- [ ] **Sealed Gates & One-Way Shortcuts:** Locked bridges and sealed doors opened from the far side or with quest keys.
+- [ ] **Weekly Boss Bonus Chests:** Extra weekly reward chest on top of unlimited Boss Crest runs.
+- [ ] **Locked-In Dungeon / Gauntlet Areas:** High-stakes special zones where returning to Town ends and resets the dungeon run.
 
 ### [ ] 8. Random Faction Invasions (Human & Monster)
 Inject unpredictable, high-stakes encounters that make the wider world feel alive and reactive across runs.
@@ -67,6 +75,41 @@ Inject unpredictable, high-stakes encounters that make the wider world feel aliv
 - **Rival human factions:** Wandering relic hunters, exiled knights, or rogue mercenary squads that fight like coordinated rival parties (healing, buffing, and focusing targets) and drop signature faction gear or emblems.
 - **Outsider monster warbands:** Invading packs that don't belong in the current zone (e.g., ash-born raiders crashing a sunlit glade), arriving with a distinct music shift, atmosphere tint, and an elite captain.
 - **Encounter style (to tune):** Trigger either as surprise ambushes mid-run or as rare high-risk "Invasion Alert" battles with big rewards (and an option to hold off if the party is wounded).
+
+---
+
+## Confirmed Menu, Loadout & Progression Rules
+
+### [ ] 9. Camp Menu & Loadout System
+Unified landscape menu built around Chronicle Keeper's obsidian-and-brass visual craft.
+
+- **Menu Tabs:** **Party**, **Equipment**, **Gems**, **Arts**, **Items**, **Quest**, **Wardrobe**, **Forge** *(Enhance, Augment & Gem Crafting)*, **Chronicle** *(Bestiary & Drop Sources)*, **Atlas**, and **Settings** *(audio, battle speed, controls — no manual Save/Load)*.
+- **Gem System (Magic & Stat Gems):**
+  - Magic is unlocked by equipping singular **Magic Gems**; **Stat Gems** (and utility gems) fill flexible slots for build tuning.
+  - Every hero starts with **1 Gem Slot**; additional slots come from accessories, equipment, or rare weapon augments.
+  - **Slot Caps:** Maximum **4 total Gem Slots** per hero, and at most **3 Magic Gems** equipped per hero.
+  - **Sources:** Dropped by monsters or crafted from materials.
+  - **Upgrade vs. Enhance (Two Separate Tracks):** **Upgrade (Lv 1 → Lv 5)** requires distinct materials per level to evolve a gem's tier/effect; **Enhance** separately boosts raw gem power and stats.
+- **Weapon Rarity, Mastery & Arts:**
+  - **Rarity Tiers:** **Rare**, **Epic**, and **Legendary** (most weapons carrying Arts are Rare or above; rarer weapons require more Mastery).
+  - **Mastery Formula:** Earned separately from normal EXP.
+  - **Use Immediately, Keep Permanently:** Heroes can cast a weapon's Art immediately while equipped; hitting 100% Mastery permanently unlocks that Art **for that hero** so it carries over to other weapons.
+  - **Weapon-Type Rule:** Weapon Arts stay locked to their weapon type (e.g., Sword Arts stay Sword-only) unless explicitly marked as a **General Art**.
+- **Gear Mastery Perks & Utility Pool (Why Old Gear Stays Worth Equipping):**
+  - Gear leans heavily toward **passive perks and utility skills** rather than just bigger attack buttons—so weaker, older weapons remain worth equipping for a few fights to permanently bank their bonuses and stack build-defining combos later.
+  - **Stat & Resource Boosts:** Always-on upgrades such as higher max mana, faster per-turn mana recovery, or half-cost spells.
+  - **Rule-Changing Modifiers:** Perks that transform existing moves instead of adding another attack button—such as double-casting a spell in one turn, turning a single-target spell into an area attack, or piercing enemy magic shields.
+  - **Auto-Triggers (Reactions):** Automatic effects that fire on specific triggers—such as starting battle with a barrier, auto-healing at low HP, or surviving a fatal blow with 1 HP left.
+  - **Immunities & Resistances:** Blocking disruptive debuffs (silence, poison, stun) or cutting incoming elemental damage (fire, ice, etc.).
+  - **Buffs, Debuffs & Healing:** Support tools like hasting allies, breaking a boss's defense, cleansing curses, or reviving a fallen teammate.
+  - **Grinding & Exploration Perks:** Out-of-combat bonuses like extra XP or gold, higher rare drop rates, or faster Mastery gain on future gear.
+- **Weapon Enhancement & Augmentation:**
+  - **Enhance:** Raises core weapon power up to Max Enhance.
+  - **Augment:** Rare random rolls (cubing-style) for bonus stats and chase lines like extra Gem Slots, with **Keep Old vs. Take New** choice so a roll never ruins an existing weapon.
+- **Wardrobe (Cosmetic Glamour):**
+  - Restyle a hero's look using unlocked gear appearances (**weapons can only take the look of the same weapon type**).
+  - **Unlock Condition:** Reaching **Max Enhance** on a piece of gear unlocks its Wardrobe appearance permanently.
+- **Loadout Presets *(Roadmap)*:** Save and one-click swap full party/hero setups (Equipment + Gems + Arts + Wardrobe).
 
 ---
 

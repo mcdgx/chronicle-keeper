@@ -24,6 +24,51 @@
       <canvas id="vfx-front" width="480" height="270" aria-hidden="true"></canvas>
       <canvas id="hd2d-frame" width="960" height="540" aria-hidden="true"></canvas>
       <canvas id="hd2d-fg" width="960" height="540" aria-hidden="true"></canvas>
+      <canvas id="overworld-canvas" width="960" height="540" hidden tabindex="0" aria-label="Hexagonal World Atlas"></canvas>
+
+      <div id="overworld-hud" class="overworld-hud" hidden inert>
+        <div id="ow-hud-stage" class="wide-hud-stage">
+          <div class="ow-top-left">
+            <div class="ow-area-tabs" id="ow-areas" role="group" aria-label="World Areas">
+              <button type="button" class="ow-tab" data-area="sunlit_glade" aria-pressed="true">Sunlit Glade</button>
+              <button type="button" class="ow-tab" data-area="citadel_of_ash" aria-pressed="false">Citadel of Ash</button>
+            </div>
+            <div class="ow-meta-row">
+              <span id="ow-streak" class="ow-pill ow-streak">Streak 0&times;</span>
+              <div class="ow-resources" aria-label="Campaign resources">
+                <span class="ow-res"><b id="ow-gold">0</b> G</span>
+                <span class="ow-res"><b id="ow-seals">0</b> Seals</span>
+                <span class="ow-res"><b id="ow-crests">0</b> Crests</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="ow-top-right">
+            <div id="ow-party" class="ow-party" aria-label="Party vitals"></div>
+            <div class="ow-actions">
+              <button id="ow-town-btn" class="ow-btn" type="button" title="Fast travel to Oakhaven Village">Town</button>
+              <button id="ow-reset-btn" class="ow-btn ow-btn-muted" type="button" title="Reset campaign progress">Reset</button>
+              <button id="ow-title-btn" class="ow-btn ow-btn-muted" type="button" title="Return to Title Screen">Title</button>
+            </div>
+          </div>
+
+          <p id="ow-notice" class="ow-notice" hidden></p>
+
+          <aside id="ow-inspector" class="ow-inspector" aria-label="Selected node details">
+            <div class="ow-insp-head">
+              <span id="ow-node-badge" class="ow-badge">Town</span>
+              <span id="ow-node-status" class="ow-status">Safe Haven</span>
+            </div>
+            <h2 id="ow-node-title" class="ow-node-title">Oakhaven Village</h2>
+            <p id="ow-node-summary" class="ow-node-summary"></p>
+            <div id="ow-node-extra" class="ow-node-extra"></div>
+            <div class="ow-insp-foot">
+              <span id="ow-node-cost" class="ow-cost">Free</span>
+              <button id="ow-node-cta" class="ow-cta" type="button">Rest at Town</button>
+            </div>
+          </aside>
+        </div>
+      </div>
 
       <div id="wide-hud" class="wide-hud" hidden inert>
         <div id="w-hud-stage" class="wide-hud-stage">
@@ -134,7 +179,10 @@
               <span>Original &middot; 4 Gates</span>
             </button>
           </div>
-          <button type="button" class="primary" id="start" disabled>Loading battle</button>
+          <div class="title-ctas">
+            <button type="button" class="primary" id="enter-atlas" disabled>ENTER WORLD ATLAS</button>
+            <button type="button" class="secondary-cta" id="start" disabled>Loading battle</button>
+          </div>
           <p id="load-status" class="load-status" role="status">Gathering the party&hellip;</p>
         </section>
 
@@ -143,6 +191,7 @@
           <h2 id="result-title"></h2>
           <p id="result-summary" class="intro"></p>
           <ul id="medals" class="medals" aria-label="Medals"></ul>
+          <button type="button" class="primary" id="return-atlas" hidden>RETURN TO ATLAS</button>
           <button type="button" class="primary" id="play-again">PLAY AGAIN</button>
           <button type="button" class="restart" id="change-zone">Choose another zone</button>
         </section>
