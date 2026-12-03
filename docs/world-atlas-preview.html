@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chronicle Keeper — Campaign World Atlas</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
+    color: var(--foreground, #eceef2);
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .stage-frame {
+    position: relative;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  /* 16:9 Interactive World Atlas Viewport */
+  .atlas-shell {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: var(--radius, 10px);
+    overflow: hidden;
+    border: 1px solid var(--border, rgba(255,255,255,0.14));
+    background: #0c121b;
+    user-select: none;
+  }
+
+  canvas#atlasCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  /* Quiet Obsidian + Warm Brass HUD overlays (no blur, no neon) */
+  .hud-pill {
+    position: absolute;
+    background: rgba(11, 13, 19, 0.88);
+    border: 1px solid rgba(201, 164, 92, 0.40);
+    border-radius: 6px;
+    color: #efeae0;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.08);
+    pointer-events: none;
+  }
+
+  .hud-top-left {
+    top: 10px;
+    left: 10px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+  }
+  .hud-title {
+    font-weight: 600;
+    color: #f4eee2;
+  }
+  .hud-sep {
+    width: 1px;
+    height: 11px;
+    background: rgba(255,255,255,0.16);
+  }
+  .hud-count {
+    font-family: var(--font-mono, monospace);
+    font-size: 10.5px;
+    color: #d9be82;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-legend {
+    top: 10px;
+    right: 10px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 10.5px;
+    color: #d6d2c9;
+  }
+  .leg-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .leg-hex {
+    width: 10px;
+    height: 10px;
+    flex: none;
+  }
+
+  /* Bottom-right Selected Node Inspector (floats over bottom-right sea on desktop, stacks below on mobile) */
+  .node-card {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 228px;
+    padding: 10px 12px;
+    background: rgba(11, 13, 19, 0.92);
+    border: 1px solid rgba(201, 164, 92, 0.44);
+    border-radius: 7px;
+    color: #f0ece2;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    z-index: 4;
+  }
+  .nc-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .nc-name {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #f7f2e8;
+    line-height: 1.2;
+  }
+  .nc-badge {
+    font-family: var(--font-mono, monospace);
+    font-size: 9.5px;
+    font-weight: 500;
+    padding: 2px 6px;
+    border-radius: 4px;
+    border: 1px solid rgba(255,255,255,0.16);
+    background: rgba(255,255,255,0.06);
+    color: #d5dce6;
+    white-space: nowrap;
+  }
+  .nc-badge.town { border-color: rgba(96, 165, 250, 0.55); color: #93c5fd; background: rgba(59, 130, 246, 0.16); }
+  .nc-badge.normal { border-color: rgba(186, 194, 208, 0.42); color: #d5dce6; background: rgba(148, 163, 184, 0.14); }
+  .nc-badge.shrine { border-color: rgba(74, 222, 128, 0.50); color: #86efac; background: rgba(34, 197, 94, 0.14); }
+  .nc-badge.invasion { border-color: rgba(248, 113, 113, 0.55); color: #fca5a5; background: rgba(239, 68, 68, 0.16); }
+  .nc-badge.boss { border-color: rgba(234, 179, 8, 0.60); color: #fde047; background: rgba(234, 179, 8, 0.16); }
+
+  .nc-meta {
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    color: #9ea5b3;
+    display: flex;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .nc-desc {
+    font-size: 11px;
+    color: #cfc9be;
+    line-height: 1.38;
+  }
+  .nc-btn {
+    margin-top: 2px;
+    width: 100%;
+    padding: 6px 10px;
+    border-radius: 5px;
+    border: 1px solid #c9a45c;
+    background: rgba(201, 164, 92, 0.20);
+    color: #fff6de;
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .nc-btn:hover:not(:disabled) {
+    background: rgba(201, 164, 92, 0.32);
+  }
+  .nc-btn:disabled {
+    border-color: rgba(255,255,255,0.12);
+    background: rgba(255,255,255,0.05);
+    color: #8c93a0;
+    cursor: default;
+  }
+
+  .hud-hint {
+    bottom: 10px;
+    left: 10px;
+    padding: 4px 9px;
+    font-size: 10px;
+    color: #bab4a8;
+  }
+
+  /* Control Deck below the map (uses T3 theme vars) */
+  .control-deck {
+    background: var(--card, rgba(255,255,255,0.04));
+    border: 1px solid var(--border, rgba(255,255,255,0.1));
+    border-radius: var(--radius, 10px);
+    padding: 12px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .deck-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .deck-title-group {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .deck-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--foreground, #eceef2);
+  }
+  .deck-desc {
+    font-size: 12px;
+    color: var(--muted-foreground, #9aa1ad);
+  }
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .btn {
+    padding: 6px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--border, rgba(255,255,255,0.14));
+    background: var(--secondary, rgba(255,255,255,0.06));
+    color: var(--foreground, #eceef2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .btn:hover { border-color: #c9a45c; }
+  .btn.active {
+    background: rgba(201, 164, 92, 0.18);
+    border-color: #c9a45c;
+  }
+
+  .spec-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    border-top: 1px solid var(--border, rgba(255,255,255,0.08));
+    padding-top: 10px;
+  }
+  .spec-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .spec-k {
+    font-family: var(--font-mono, monospace);
+    font-size: 10px;
+    color: var(--muted-foreground, #9aa1ad);
+  }
+  .spec-v {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--foreground, #eceef2);
+  }
+
+  @media (max-width: 560px) {
+    .hud-legend { display: none; }
+    .hud-hint { display: none; }
+    .node-card {
+      position: static;
+      width: 100%;
+      border-radius: var(--radius, 10px);
+      background: var(--card, rgba(255,255,255,0.04));
+      border-color: var(--border, rgba(255,255,255,0.12));
+      color: var(--foreground, #eceef2);
+      box-shadow: none;
+    }
+    .nc-name { color: var(--foreground, #eceef2); }
+    .nc-desc { color: var(--muted-foreground, #9aa1ad); }
+    .nc-btn { color: var(--foreground, #eceef2); }
+    .spec-strip { grid-template-columns: 1fr; gap: 8px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="stage-frame">
+    <div class="atlas-shell">
+      <canvas id="atlasCanvas" width="1280" height="720"></canvas>
+
+      <div class="hud-pill hud-top-left">
+        <span class="hud-title">Campaign World Atlas</span>
+        <span class="hud-sep"></span>
+        <span class="hud-count" id="clearedCounter">5 / 17 hexes</span>
+      </div>
+
+      <div class="hud-pill hud-legend">
+        <span class="leg-item"><svg class="leg-hex" viewBox="0 0 12 12"><polygon points="6,1 11,3.5 11,8.5 6,11 1,8.5 1,3.5" fill="rgba(186,196,210,0.22)" stroke="#c3ccd8" stroke-width="1.3"/></svg>Normal</span>
+        <span class="leg-item"><svg class="leg-hex" viewBox="0 0 12 12"><polygon points="6,1 11,3.5 11,8.5 6,11 1,8.5 1,3.5" fill="rgba(59,130,246,0.28)" stroke="#60a5fa" stroke-width="1.3"/></svg>Town</span>
+        <span class="leg-item"><svg class="leg-hex" viewBox="0 0 12 12"><polygon points="6,1 11,3.5 11,8.5 6,11 1,8.5 1,3.5" fill="rgba(34,197,94,0.24)" stroke="#4ade80" stroke-width="1.3"/></svg>Shrine</span>
+        <span class="leg-item"><svg class="leg-hex" viewBox="0 0 12 12"><polygon points="6,1 11,3.5 11,8.5 6,11 1,8.5 1,3.5" fill="rgba(239,68,68,0.26)" stroke="#f87171" stroke-width="1.3"/></svg>Invasion</span>
+        <span class="leg-item"><svg class="leg-hex" viewBox="0 0 12 12"><polygon points="6,1 11,3.5 11,8.5 6,11 1,8.5 1,3.5" fill="rgba(234,179,8,0.28)" stroke="#eab308" stroke-width="1.3"/></svg>Boss</span>
+      </div>
+
+      <div class="hud-pill hud-hint">Click any transparent hex to inspect or advance the frontier</div>
+    </div>
+
+    <div class="node-card" id="nodeCard">
+      <div class="nc-head">
+        <span class="nc-name" id="ncName">Stonebridge</span>
+        <span class="nc-badge town" id="ncBadge">Town</span>
+      </div>
+      <div class="nc-meta">
+        <span id="ncRegion">Highland Ridge</span>
+        <span id="ncState">Frontier · Ready</span>
+      </div>
+      <div class="nc-desc" id="ncDesc">Fortress town overlooking the river gorge. Unlocks fast travel, blacksmith gear, and highland contracts.</div>
+      <button class="nc-btn" id="ncAction">Discover Town</button>
+    </div>
+  </div>
+
+  <div class="control-deck">
+    <div class="deck-top">
+      <div class="deck-title-group">
+        <div class="deck-title">Transparent Hexagonal Atlas over World Map</div>
+        <div class="deck-desc">Each hex lets the terrain show through beneath it. Clear frontier tiles to push back fog and chart your campaign route.</div>
+      </div>
+      <div class="action-row">
+        <button class="btn" id="btnOpacity">Hex Tint: Subtle</button>
+        <button class="btn" id="btnFog">Fog of War: On</button>
+        <button class="btn" id="btnReset">Reset Frontier</button>
+      </div>
+    </div>
+
+    <div class="spec-strip">
+      <div class="spec-item"><span class="spec-k">Core Node Colors</span><span class="spec-v">Grey normal · Blue town · Gold boss</span></div>
+      <div class="spec-item"><span class="spec-k">Special Hexes</span><span class="spec-v">Red invasions · Green shrines</span></div>
+      <div class="spec-item"><span class="spec-k">Endgame Ready</span><span class="spec-v">Same hex grid scales to seasons</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('atlasCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = 1280, H = 720;
+
+  // Pointy-top hex geometry laid cleanly across the entire 16:9 continent
+  const R = 48;          // visual hex radius
+  const STEP_R = 75;     // slightly spaced lattice so connecting atlas trails & map terrain breathe
+  const SQRT3 = Math.sqrt(3);
+  const ORIGIN_X = 166;
+  const ORIGIN_Y = 398;
+
+  function hexCenter(q, r) {
+    return {
+      x: ORIGIN_X + STEP_R * SQRT3 * (q + r * 0.5),
+      y: ORIGIN_Y + STEP_R * 1.5 * r
+    };
+  }
+
+  const TYPE_STYLE = {
+    normal:   { label: 'Normal',   stroke: '#c8d0dc', fill: [188, 198, 214], accent: '#dce3ee' },
+    town:     { label: 'Town',     stroke: '#60a5fa', fill: [56, 132, 244],  accent: '#93c5fd' },
+    shrine:   { label: 'Shrine',   stroke: '#4ade80', fill: [34, 197, 94],   accent: '#86efac' },
+    invasion: { label: 'Invasion', stroke: '#f87171', fill: [239, 68, 68],   accent: '#fca5a5' },
+    boss:     { label: 'Boss',     stroke: '#eab308', fill: [234, 179, 8],   accent: '#fde047' }
+  };
+
+  // 17-node Campaign Atlas spanning West Coast -> Sunlit Glade -> Highland Ridge -> Ashen Wastes -> Citadel of Ash
+  // Kept clear of bottom-right inspector card zone (x > 880 && y > 430)
+  const INITIAL_NODES = [
+    { id: 'oakhaven',   q: 0, r: 0,  type: 'town',     name: 'Oakhaven',          region: 'Sunlit Glade',    cleared: true,  desc: 'Starting frontier town. Rest your party, swap gear, stock potions, and pick your first route.' },
+    { id: 'moss',       q: 1, r: -1, type: 'normal',   name: 'Mossy Hollow',      region: 'Sunlit Glade',    cleared: true,  desc: 'Forest wolves and briar shamblers patrolling the old timber road.' },
+    { id: 'brook',      q: 1, r: 0,  type: 'normal',   name: 'Silverbrook',       region: 'Sunlit Glade',    cleared: true,  desc: 'Riverbank skirmish across the sunken stone ford.' },
+    { id: 'glade_s',    q: 0, r: 1,  type: 'shrine',   name: 'Verdant Shrine',    region: 'Sunlit Glade',    cleared: true,  desc: 'Ancient forest stone that restores party HP and grants a temporary Soul blessing.' },
+    { id: 'timber',     q: 2, r: -1, type: 'normal',   name: 'Timber Watch',      region: 'Sunlit Glade',    cleared: true,  desc: 'Elevated woodland outpost guarding the eastern crossing into Highland Ridge.' },
+
+    { id: 'raiders',    q: 3, r: -2, type: 'invasion', name: 'Cinder Raiders',    region: 'North Woods',     cleared: false, desc: 'Outsider ash-born warband crashing the northern woods. High difficulty with bonus relic loot.' },
+    { id: 'stonebridge',q: 3, r: -1, type: 'town',     name: 'Stonebridge',       region: 'Highland Ridge',  cleared: false, desc: 'Fortress town overlooking the river gorge. Unlocks fast travel, blacksmith upgrades, and highland contracts.' },
+    { id: 'sunken',     q: 2, r: 0,  type: 'normal',   name: 'Sunken Ford',       region: 'Borderlands',     cleared: false, desc: 'Flooded valley ruins guarded by ancient stone sentinels.' },
+    { id: 'marsh',      q: 1, r: 1,  type: 'normal',   name: 'Briar Fen',         region: 'Southern Marsh',  cleared: false, desc: 'Mist-choked thicket hiding venomous beasts and a forgotten supply cache.' },
+
+    { id: 'highpass',   q: 4, r: -1, type: 'normal',   name: 'Highland Pass',     region: 'Highland Ridge',  cleared: false, desc: 'Wind-carved stone switchbacks leading from Stonebridge toward the volcanic frontier.' },
+    { id: 'crag',       q: 3, r: 0,  type: 'normal',   name: 'Watchers Crag',     region: 'Highland Ridge',  cleared: false, desc: 'Cliffside ruins patrolled by gargoyles and armored scouts.' },
+    { id: 'reliquary',  q: 2, r: 1,  type: 'shrine',   name: 'Moonlit Reliquary', region: 'Southern Crags',  cleared: false, desc: 'Forgotten cliffside shrine offering a choice of passive Soul Break crests.' },
+
+    { id: 'ashwatch',   q: 5, r: -2, type: 'normal',   name: 'Cinder Rim',        region: 'Ashen Wastes',    cleared: false, desc: 'Blackened ridge overlooking the lava fissures and outer fortress walls.' },
+    { id: 'ashgate',    q: 5, r: -1, type: 'normal',   name: 'Ashgate Road',      region: 'Ashen Wastes',    cleared: false, desc: 'Charred causeway lined with iron braziers and cinder hounds.' },
+    { id: 'bastion',    q: 4, r: 0,  type: 'normal',   name: 'Scorched Bastion',  region: 'Ashen Wastes',    cleared: false, desc: 'Shattered keep held by Dullahan riders and pyre gargoyles.' },
+    { id: 'hunters',    q: 6, r: -2, type: 'invasion', name: 'Relic Hunters',     region: 'Ashen Wastes',    cleared: false, desc: 'Rival human faction squad hunting Citadel relics with coordinated buffs and heals.' },
+    { id: 'citadel',    q: 6, r: -1, type: 'boss',     name: 'Citadel of Ash',    region: 'Volcanic Keep',   cleared: false, landmark: true, desc: 'Act I Stronghold. Confront the Ignis Wyrm to claim the Citadel and unlock the next continent.' }
+  ];
+
+  const LINKS = [
+    ['oakhaven', 'moss'], ['oakhaven', 'brook'], ['oakhaven', 'glade_s'],
+    ['moss', 'brook'], ['moss', 'timber'], ['brook', 'timber'], ['brook', 'sunken'], ['glade_s', 'marsh'], ['brook', 'marsh'],
+    ['timber', 'raiders'], ['timber', 'stonebridge'], ['sunken', 'stonebridge'], ['sunken', 'crag'], ['marsh', 'reliquary'], ['sunken', 'reliquary'],
+    ['raiders', 'stonebridge'], ['stonebridge', 'highpass'], ['stonebridge', 'crag'], ['crag', 'highpass'], ['reliquary', 'crag'],
+    ['highpass', 'ashwatch'], ['highpass', 'ashgate'], ['crag', 'bastion'], ['highpass', 'bastion'],
+    ['ashwatch', 'ashgate'], ['ashwatch', 'hunters'], ['ashgate', 'bastion'], ['ashgate', 'citadel'], ['hunters', 'citadel'], ['bastion', 'citadel']
+  ];
+
+  let nodes = [];
+  let partyNodeId = 'timber';
+  let selectedId = 'stonebridge';
+  let hoverId = null;
+  let strongTint = false;
+  let fogEnabled = true;
+
+  const byId = () => Object.fromEntries(nodes.map(n => [n.id, n]));
+
+  function neighborsOf(id) {
+    const out = [];
+    for (const [a, b] of LINKS) {
+      if (a === id) out.push(b);
+      else if (b === id) out.push(a);
+    }
+    return out;
+  }
+
+  function isAvailable(id) {
+    const map = byId();
+    const n = map[id];
+    if (!n || n.cleared) return false;
+    return neighborsOf(id).some(nb => map[nb] && map[nb].cleared);
+  }
+
+  function isVisible(id) {
+    if (!fogEnabled) return true;
+    const map = byId();
+    const n = map[id];
+    if (n.cleared || isAvailable(id) || n.landmark) return true;
+    return neighborsOf(id).some(nb => isAvailable(nb));
+  }
+
+  function resetState() {
+    nodes = INITIAL_NODES.map(n => ({ ...n, ...hexCenter(n.q, n.r) }));
+    partyNodeId = 'timber';
+    selectedId = 'stonebridge';
+    updateInspector();
+    render();
+  }
+
+  // Offscreen painted dark-fantasy topographic world map
+  const bgCanvas = document.createElement('canvas');
+  bgCanvas.width = W;
+  bgCanvas.height = H;
+  const bctx = bgCanvas.getContext('2d');
+
+  function seeded(seed) {
+    let s = seed >>> 0;
+    return () => {
+      s = (s * 1664525 + 1013904223) >>> 0;
+      return s / 4294967296;
+    };
+  }
+
+  // Subdivide polygon with deterministic fractal coastline roughness so it looks like a real map, not an oval
+  function roughCoast(pts, seed, jitter, passes) {
+    const rnd = seeded(seed);
+    let curr = pts;
+    for (let p = 0; p < passes; p++) {
+      const next = [];
+      const amp = jitter / Math.pow(1.9, p);
+      for (let i = 0; i < curr.length; i++) {
+        const a = curr[i];
+        const b = curr[(i + 1) % curr.length];
+        next.push(a);
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len, ny = dx / len;
+        const off = (rnd() - 0.5) * 2 * amp;
+        next.push([(a[0] + b[0]) * 0.5 + nx * off, (a[1] + b[1]) * 0.5 + ny * off]);
+      }
+      curr = next;
+    }
+    return curr;
+  }
+
+  function tracePoly(c, pts) {
+    c.beginPath();
+    pts.forEach((p, i) => i === 0 ? c.moveTo(p[0], p[1]) : c.lineTo(p[0], p[1]));
+    c.closePath();
+  }
+
+  function drawWorldMapBase() {
+    const rnd = seeded(77419);
+
+    // 1. Deep slate-navy ocean backdrop
+    const seaGrad = bctx.createLinearGradient(0, 0, W, H);
+    seaGrad.addColorStop(0, '#0d1520');
+    seaGrad.addColorStop(0.5, '#111c2a');
+    seaGrad.addColorStop(1, '#091019');
+    bctx.fillStyle = seaGrad;
+    bctx.fillRect(0, 0, W, H);
+
+    // Faint cartographic rhumb / lat-long lines in the sea
+    bctx.strokeStyle = 'rgba(176, 198, 224, 0.045)';
+    bctx.lineWidth = 1;
+    for (let x = 90; x < W; x += 130) {
+      bctx.beginPath(); bctx.moveTo(x, 0); bctx.lineTo(x, H); bctx.stroke();
+    }
+    for (let y = 75; y < H; y += 130) {
+      bctx.beginPath(); bctx.moveTo(0, y); bctx.lineTo(W, y); bctx.stroke();
+    }
+
+    // Main jagged continent with peninsulas, bays, and eastern volcanic cape
+    const baseCoast = [
+      [58, 395], [84, 305], [156, 250], [235, 226], [312, 166], [428, 128],
+      [538, 152], [636, 118], [762, 92], [898, 76], [1038, 86], [1152, 146],
+      [1216, 245], [1166, 336], [1072, 378], [945, 395], [848, 466], [762, 520],
+      [648, 558], [520, 622], [385, 646], [248, 634], [148, 578], [94, 495]
+    ];
+    const coast = roughCoast(baseCoast, 9021, 22, 3);
+
+    // Small offshore islands for authentic map scale
+    const isl1 = roughCoast([[62, 232], [96, 218], [108, 248], [76, 260]], 112, 6, 2);
+    const isl2 = roughCoast([[1142, 412], [1188, 398], [1204, 434], [1162, 452]], 223, 7, 2);
+    const isl3 = roughCoast([[896, 512], [932, 498], [946, 526], [912, 538]], 334, 6, 2);
+
+    // Coastal shallow-water contour lines
+    for (let ring = 3; ring >= 1; ring--) {
+      bctx.save();
+      bctx.translate(W * 0.48, H * 0.48);
+      bctx.scale(1 + ring * 0.022, 1 + ring * 0.030);
+      bctx.translate(-W * 0.48, -H * 0.48);
+      tracePoly(bctx, coast);
+      bctx.strokeStyle = `rgba(116, 158, 200, ${0.14 - ring * 0.034})`;
+      bctx.lineWidth = 1.25;
+      bctx.stroke();
+      bctx.restore();
+    }
+
+    // Draw offshore islands
+    for (const isl of [isl1, isl2, isl3]) {
+      tracePoly(bctx, isl);
+      bctx.fillStyle = '#25312c';
+      bctx.fill();
+      bctx.strokeStyle = 'rgba(201, 178, 132, 0.36)';
+      bctx.lineWidth = 1.3;
+      bctx.stroke();
+    }
+
+    // Clip into continent to paint biomes, rivers, mountains, and roads
+    bctx.save();
+    tracePoly(bctx, coast);
+    bctx.clip();
+
+    // West-to-East biome gradient: Sunlit Glade -> Highland Ridge -> Ashen Wastes
+    const landGrad = bctx.createLinearGradient(80, 520, 1180, 160);
+    landGrad.addColorStop(0.00, '#2a3e2d');
+    landGrad.addColorStop(0.32, '#334632');
+    landGrad.addColorStop(0.55, '#413e34');
+    landGrad.addColorStop(0.76, '#2f2728');
+    landGrad.addColorStop(1.00, '#21181c');
+    bctx.fillStyle = landGrad;
+    bctx.fillRect(0, 0, W, H);
+
+    // Biome organic washes
+    const patches = [
+      { x: 245, y: 400, rx: 220, ry: 170, c: 'rgba(78, 120, 68, 0.34)' },
+      { x: 315, y: 565, rx: 175, ry: 95,  c: 'rgba(30, 66, 62, 0.44)' },
+      { x: 640, y: 315, rx: 215, ry: 165, c: 'rgba(104, 96, 74, 0.28)' },
+      { x: 965, y: 235, rx: 230, ry: 160, c: 'rgba(64, 24, 24, 0.44)' },
+      { x: 1030, y: 225, rx: 140, ry: 95, c: 'rgba(156, 48, 22, 0.28)' }
+    ];
+    for (const p of patches) {
+      bctx.save();
+      bctx.translate(p.x, p.y);
+      bctx.scale(1, p.ry / p.rx);
+      const g = bctx.createRadialGradient(0, 0, p.rx * 0.1, 0, 0, p.rx);
+      g.addColorStop(0, p.c);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      bctx.fillStyle = g;
+      bctx.beginPath();
+      bctx.arc(0, 0, p.rx, 0, Math.PI * 2);
+      bctx.fill();
+      bctx.restore();
+    }
+
+    // Subtle topographic contour rings on the landmass
+    bctx.strokeStyle = 'rgba(220, 210, 184, 0.06)';
+    bctx.lineWidth = 1;
+    for (let i = 0; i < 6; i++) {
+      bctx.beginPath();
+      bctx.ellipse(250 + i * 160, 350 - i * 18, 125 + (i % 2) * 35, 78 + (i % 3) * 18, -0.25, 0, Math.PI * 2);
+      bctx.stroke();
+    }
+
+    // Winding Silverbrook River slicing from northern highlands down through the Glade to the west bay
+    bctx.save();
+    bctx.lineCap = 'round';
+    const river = new Path2D('M 610 142 C 562 205, 510 264, 456 326 C 402 388, 336 436, 274 476 C 216 514, 152 528, 72 518');
+    bctx.strokeStyle = 'rgba(14, 24, 34, 0.65)';
+    bctx.lineWidth = 14;
+    bctx.stroke(river);
+    bctx.strokeStyle = '#2d536e';
+    bctx.lineWidth = 8.5;
+    bctx.stroke(river);
+    bctx.strokeStyle = 'rgba(142, 198, 232, 0.48)';
+    bctx.lineWidth = 2.2;
+    bctx.stroke(river);
+    bctx.restore();
+
+    // Glowing magma fissures around the eastern Citadel of Ash
+    const cracks = [
+      'M 860 228 L 920 250 L 972 214 L 1038 232 L 1096 206',
+      'M 920 250 L 948 308 L 1004 332',
+      'M 972 214 L 1005 162 L 1068 150'
+    ];
+    for (const d of cracks) {
+      const p = new Path2D(d);
+      bctx.strokeStyle = 'rgba(218, 70, 28, 0.34)';
+      bctx.lineWidth = 5.5;
+      bctx.stroke(p);
+      bctx.strokeStyle = 'rgba(255, 168, 82, 0.68)';
+      bctx.lineWidth = 1.6;
+      bctx.stroke(p);
+    }
+
+    // Clustered painterly woodland trees across Sunlit Glade & Borderlands
+    function drawTree(x, y, s, shade) {
+      bctx.fillStyle = 'rgba(10, 18, 12, 0.42)';
+      bctx.beginPath();
+      bctx.ellipse(x + 2, y + 3, s * 0.9, s * 0.5, 0, 0, Math.PI * 2);
+      bctx.fill();
+      bctx.fillStyle = shade;
+      bctx.beginPath();
+      bctx.arc(x, y, s, 0, Math.PI * 2);
+      bctx.fill();
+      bctx.fillStyle = 'rgba(156, 202, 124, 0.22)';
+      bctx.beginPath();
+      bctx.arc(x - s * 0.28, y - s * 0.28, s * 0.46, 0, Math.PI * 2);
+      bctx.fill();
+    }
+
+    const treeClusters = [
+      { cx: 190, cy: 325, rx: 95, ry: 72, n: 52 },
+      { cx: 345, cy: 245, rx: 115, ry: 68, n: 56 },
+      { cx: 215, cy: 495, rx: 90, ry: 68, n: 44 },
+      { cx: 430, cy: 470, rx: 95, ry: 65, n: 38 },
+      { cx: 485, cy: 200, rx: 80, ry: 48, n: 28 }
+    ];
+    const greens = ['#253d27', '#2d492d', '#365633', '#203422'];
+    for (const z of treeClusters) {
+      for (let i = 0; i < z.n; i++) {
+        const a = rnd() * Math.PI * 2;
+        const d = Math.sqrt(rnd());
+        drawTree(z.cx + Math.cos(a) * z.rx * d, z.cy + Math.sin(a) * z.ry * d, 4.5 + rnd() * 5.2, greens[Math.floor(rnd() * greens.length)]);
+      }
+    }
+
+    // Illustrated overlapping mountain ridge ranges (cartographic shaded ridges, not lone triangles)
+    function drawRidge(points, baseDrop, volcanic) {
+      for (let i = 0; i < points.length; i++) {
+        const [px, py, w, h] = points[i];
+        // Left sunlit facet
+        bctx.beginPath();
+        bctx.moveTo(px - w * 0.62, py + baseDrop);
+        bctx.lineTo(px - w * 0.14, py - h * 0.42);
+        bctx.lineTo(px, py - h);
+        bctx.lineTo(px + w * 0.08, py + baseDrop);
+        bctx.closePath();
+        bctx.fillStyle = volcanic ? '#4b3838' : '#6c685a';
+        bctx.fill();
+        // Right shaded facet
+        bctx.beginPath();
+        bctx.moveTo(px, py - h);
+        bctx.lineTo(px + w * 0.22, py - h * 0.35);
+        bctx.lineTo(px + w * 0.64, py + baseDrop);
+        bctx.lineTo(px + w * 0.08, py + baseDrop);
+        bctx.closePath();
+        bctx.fillStyle = volcanic ? '#22191d' : '#353430';
+        bctx.fill();
+        // Ridge highlight stroke
+        bctx.beginPath();
+        bctx.moveTo(px - w * 0.56, py + baseDrop - 2);
+        bctx.lineTo(px - w * 0.14, py - h * 0.42);
+        bctx.lineTo(px, py - h);
+        bctx.lineTo(px + w * 0.22, py - h * 0.35);
+        bctx.lineTo(px + w * 0.58, py + baseDrop - 2);
+        bctx.strokeStyle = volcanic ? 'rgba(218, 134, 102, 0.34)' : 'rgba(222, 214, 190, 0.30)';
+        bctx.lineWidth = 1.2;
+        bctx.stroke();
+      }
+    }
+
+    drawRidge([[555, 194, 62, 34], [596, 180, 76, 46], [642, 192, 68, 38], [682, 206, 56, 30]], 6, false);
+    drawRidge([[578, 456, 68, 34], [625, 444, 84, 46], [678, 454, 72, 38], [724, 468, 58, 28]], 6, false);
+    drawRidge([[815, 152, 72, 42], [866, 138, 88, 52], [922, 148, 76, 44]], 6, true);
+    drawRidge([[1065, 298, 78, 46], [1116, 284, 82, 50], [1158, 302, 60, 34]], 6, true);
+
+    // Subtle dirt trade road curving underneath the main campaign spine
+    bctx.save();
+    bctx.strokeStyle = 'rgba(202, 178, 132, 0.24)';
+    bctx.lineWidth = 3;
+    bctx.setLineDash([7, 6]);
+    bctx.stroke(new Path2D('M 162 390 Q 275 375, 384 315 T 620 295 T 845 270 T 1015 245'));
+    bctx.restore();
+
+    // Subtle cartographic region typography
+    bctx.font = '600 12px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+    bctx.fillStyle = 'rgba(232, 224, 202, 0.40)';
+    bctx.fillText('SUNLIT GLADE', 186, 198);
+    bctx.fillText('HIGHLAND RIDGE', 536, 514);
+    bctx.fillText('ASHEN WASTES', 874, 382);
+
+    bctx.restore(); // end continent clip
+
+    // Crisp coastline gold-parchment ink edge
+    tracePoly(bctx, coast);
+    bctx.strokeStyle = 'rgba(204, 180, 132, 0.44)';
+    bctx.lineWidth = 1.9;
+    bctx.stroke();
+
+    // Fine hairline compass rose in the quiet southwest sea corner
+    bctx.save();
+    bctx.translate(82, 616);
+    bctx.strokeStyle = 'rgba(201, 164, 92, 0.26)';
+    bctx.lineWidth = 1;
+    bctx.beginPath(); bctx.arc(0, 0, 24, 0, Math.PI * 2); bctx.stroke();
+    bctx.beginPath(); bctx.arc(0, 0, 18, 0, Math.PI * 2); bctx.stroke();
+    bctx.beginPath();
+    bctx.moveTo(0, -30); bctx.lineTo(4, -4); bctx.lineTo(30, 0); bctx.lineTo(4, 4);
+    bctx.lineTo(0, 30); bctx.lineTo(-4, 4); bctx.lineTo(-30, 0); bctx.lineTo(-4, -4);
+    bctx.closePath();
+    bctx.stroke();
+    bctx.fillStyle = 'rgba(201, 164, 92, 0.46)';
+    bctx.font = '600 9px monospace';
+    bctx.textAlign = 'center';
+    bctx.fillText('N', 0, -34);
+    bctx.restore();
+
+    // Gentle framing vignette
+    const vig = bctx.createRadialGradient(W * 0.5, H * 0.48, W * 0.32, W * 0.5, H * 0.48, W * 0.68);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(5, 8, 14, 0.52)');
+    bctx.fillStyle = vig;
+    bctx.fillRect(0, 0, W, H);
+  }
+
+  drawWorldMapBase();
+
+  function traceHex(cx, cy, rad) {
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const ang = (Math.PI / 180) * (60 * i - 30);
+      const px = cx + rad * Math.cos(ang);
+      const py = cy + rad * Math.sin(ang);
+      if (i === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  function drawNodeIcon(n, alpha) {
+    ctx.save();
+    ctx.translate(n.x, n.y - 3);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = TYPE_STYLE[n.type].accent;
+    ctx.lineWidth = 1.65;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+
+    if (n.type === 'town') {
+      ctx.beginPath();
+      ctx.moveTo(-8, 1); ctx.lineTo(0, -7); ctx.lineTo(8, 1);
+      ctx.moveTo(-5.5, 0); ctx.lineTo(-5.5, 7); ctx.lineTo(5.5, 7); ctx.lineTo(5.5, 0);
+      ctx.stroke();
+    } else if (n.type === 'normal') {
+      ctx.beginPath();
+      ctx.moveTo(-5.5, -5.5); ctx.lineTo(5.5, 5.5);
+      ctx.moveTo(5.5, -5.5); ctx.lineTo(-5.5, 5.5);
+      ctx.stroke();
+    } else if (n.type === 'shrine') {
+      ctx.beginPath();
+      ctx.moveTo(0, -8); ctx.lineTo(2.4, -2.4); ctx.lineTo(8, 0);
+      ctx.lineTo(2.4, 2.4); ctx.lineTo(0, 8); ctx.lineTo(-2.4, 2.4);
+      ctx.lineTo(-8, 0); ctx.lineTo(-2.4, -2.4); ctx.closePath();
+      ctx.stroke();
+    } else if (n.type === 'invasion') {
+      ctx.beginPath();
+      ctx.moveTo(-7, 4); ctx.lineTo(0, -6); ctx.lineTo(7, 4);
+      ctx.moveTo(-4, 7); ctx.lineTo(0, 1); ctx.lineTo(4, 7);
+      ctx.stroke();
+    } else if (n.type === 'boss') {
+      ctx.beginPath();
+      ctx.moveTo(-8, 6); ctx.lineTo(-9, -4); ctx.lineTo(-3, 0);
+      ctx.lineTo(0, -8); ctx.lineTo(3, 0); ctx.lineTo(9, -4); ctx.lineTo(8, 6);
+      ctx.closePath();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(bgCanvas, 0, 0);
+
+    const map = byId();
+
+    // 1. Connecting atlas trails between adjacent hex nodes (stopping cleanly at hex edges)
+    for (const [aId, bId] of LINKS) {
+      const a = map[aId], b = map[bId];
+      const visA = isVisible(aId), visB = isVisible(bId);
+      if (!visA && !visB) continue;
+
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      const ux = dx / dist, uy = dy / dist;
+      const sx = a.x + ux * (R - 2), sy = a.y + uy * (R - 2);
+      const ex = b.x - ux * (R - 2), ey = b.y - uy * (R - 2);
+
+      const bothCleared = a.cleared && b.cleared;
+      const frontier = (a.cleared && isAvailable(bId)) || (b.cleared && isAvailable(aId));
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      if (bothCleared) {
+        ctx.strokeStyle = 'rgba(218, 182, 106, 0.78)';
+        ctx.lineWidth = 2.4;
+      } else if (frontier) {
+        ctx.strokeStyle = 'rgba(238, 232, 214, 0.62)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+      } else {
+        ctx.strokeStyle = 'rgba(182, 194, 212, 0.24)';
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([3, 5]);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 2. Transparent Hexagonal Nodes directly over the world map
+    const fillAlphaBase = strongTint ? 0.30 : 0.16;
+    for (const n of nodes) {
+      const avail = isAvailable(n.id);
+      const vis = isVisible(n.id);
+      const isSel = n.id === selectedId;
+      const isHov = n.id === hoverId;
+      const st = TYPE_STYLE[n.type];
+      const [fr, fg, fb] = st.fill;
+
+      // Fogged distant hexes (not visible yet)
+      if (!vis) {
+        traceHex(n.x, n.y, R - 2);
+        ctx.fillStyle = 'rgba(10, 14, 22, 0.42)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(164, 176, 194, 0.20)';
+        ctx.lineWidth = 1.1;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        continue;
+      }
+
+      const lockedFar = !n.cleared && !avail;
+
+      // Translucent semantic hex wash — terrain shows cleanly right through it
+      traceHex(n.x, n.y, R - 2);
+      let fa = fillAlphaBase;
+      if (lockedFar) fa = n.landmark ? 0.16 : 0.08;
+      else if (isSel) fa = fillAlphaBase + 0.12;
+      else if (isHov) fa = fillAlphaBase + 0.06;
+      ctx.fillStyle = `rgba(${fr}, ${fg}, ${fb}, ${fa})`;
+      ctx.fill();
+
+      // Subtle inner specular hairline
+      traceHex(n.x, n.y, R - 5.5);
+      ctx.strokeStyle = lockedFar ? 'rgba(255,255,255,0.06)' : 'rgba(255,255,255,0.14)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+
+      // Main color-coded hex rim
+      traceHex(n.x, n.y, R - 2);
+      ctx.strokeStyle = st.stroke;
+      ctx.globalAlpha = lockedFar ? (n.landmark ? 0.68 : 0.36) : (isSel ? 1.0 : (isHov ? 0.94 : 0.84));
+      ctx.lineWidth = isSel ? 2.6 : (n.type === 'boss' || n.type === 'town' ? 2.1 : 1.6);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      // Crisp warm-brass selection outline outside selected hex
+      if (isSel) {
+        traceHex(n.x, n.y, R + 3.5);
+        ctx.strokeStyle = '#f3d284';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      // Centered icon
+      drawNodeIcon(n, lockedFar ? (n.landmark ? 0.78 : 0.38) : 0.95);
+
+      // Conquered check pip at top vertex
+      if (n.cleared) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(n.x, n.y - R + 11, 6.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#11151f';
+        ctx.fill();
+        ctx.strokeStyle = '#c9a45c';
+        ctx.lineWidth = 1.3;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(n.x - 3, n.y - R + 11.2);
+        ctx.lineTo(n.x - 0.6, n.y - R + 13.6);
+        ctx.lineTo(n.x + 3.4, n.y - R + 8.6);
+        ctx.strokeStyle = '#f2d488';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Clean compact label pill on key hexes (towns, boss, frontier invasions, selected/hovered)
+      if (n.type === 'town' || n.type === 'boss' || (n.type === 'invasion' && avail) || isSel || isHov) {
+        ctx.save();
+        ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        const tw = ctx.measureText(n.name).width;
+        const ly = n.y + R - 11;
+        ctx.fillStyle = 'rgba(10, 12, 18, 0.84)';
+        ctx.beginPath();
+        ctx.roundRect(n.x - tw / 2 - 5, ly - 9, tw + 10, 14, 3);
+        ctx.fill();
+        ctx.fillStyle = isSel ? '#fff5d8' : '#e6e1d6';
+        ctx.fillText(n.name, n.x, ly + 1.5);
+        ctx.restore();
+      }
+    }
+
+    // 3. Soft Atmospheric Fog Veil over unreached far-east tiles (leaving Citadel landmark softly gleaming)
+    if (fogEnabled) {
+      for (const n of nodes) {
+        if (isVisible(n.id)) continue;
+        const g = ctx.createRadialGradient(n.x, n.y, 14, n.x, n.y, R * 1.65);
+        g.addColorStop(0, 'rgba(10, 14, 22, 0.44)');
+        g.addColorStop(1, 'rgba(10, 14, 22, 0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, R * 1.65, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 4. Current Party Marker on partyNodeId
+    const pNode = map[partyNodeId];
+    if (pNode) {
+      const mx = pNode.x + R * 0.56;
+      const my = pNode.y - R * 0.36;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(mx, my, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#c9a45c';
+      ctx.fill();
+      ctx.strokeStyle = '#0c0e14';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = '#0c0e14';
+      ctx.beginPath();
+      ctx.moveTo(mx, my - 4.2);
+      ctx.lineTo(mx + 3.6, my);
+      ctx.lineTo(mx, my + 4.2);
+      ctx.lineTo(mx - 3.6, my);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  }
+
+  function updateInspector() {
+    const map = byId();
+    const n = map[selectedId];
+    if (!n) return;
+
+    const clearedCount = nodes.filter(x => x.cleared).length;
+    document.getElementById('clearedCounter').textContent = `${clearedCount} / ${nodes.length} hexes`;
+
+    document.getElementById('ncName').textContent = n.name;
+    const badge = document.getElementById('ncBadge');
+    badge.textContent = TYPE_STYLE[n.type].label;
+    badge.className = 'nc-badge ' + n.type;
+
+    document.getElementById('ncRegion').textContent = n.region;
+    const avail = isAvailable(n.id);
+    const stateEl = document.getElementById('ncState');
+    const btn = document.getElementById('ncAction');
+
+    if (n.cleared) {
+      stateEl.textContent = n.id === partyNodeId ? 'Party Here' : 'Cleared';
+      stateEl.style.color = '#d9be82';
+      if (n.id === partyNodeId) {
+        btn.textContent = n.type === 'town' ? 'In Town Hub' : 'Party Stationed Here';
+        btn.disabled = true;
+      } else {
+        btn.textContent = n.type === 'town' ? 'Fast Travel to Town' : 'Move Party Here';
+        btn.disabled = false;
+      }
+    } else if (avail) {
+      stateEl.textContent = 'Frontier · Ready';
+      stateEl.style.color = '#86efac';
+      btn.textContent = n.type === 'town' ? 'Discover Town' : (n.type === 'boss' ? 'Challenge Boss' : 'Enter & Clear Hex');
+      btn.disabled = false;
+    } else {
+      stateEl.textContent = 'Locked · Fogged';
+      stateEl.style.color = '#8e96a6';
+      btn.textContent = 'Clear an adjacent hex first';
+      btn.disabled = true;
+    }
+
+    document.getElementById('ncDesc').textContent = n.desc;
+  }
+
+  function pickHexAt(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (evt.clientX - rect.left) * (W / rect.width);
+    const my = (evt.clientY - rect.top) * (H / rect.height);
+    let best = null, bestD = R * 0.98;
+    for (const n of nodes) {
+      const d = Math.hypot(mx - n.x, my - n.y);
+      if (d < bestD) { bestD = d; best = n; }
+    }
+    return best;
+  }
+
+  canvas.addEventListener('mousemove', (e) => {
+    const h = pickHexAt(e);
+    const next = h ? h.id : null;
+    if (next !== hoverId) {
+      hoverId = next;
+      canvas.style.cursor = h ? 'pointer' : 'default';
+      render();
+    }
+  });
+
+  canvas.addEventListener('mouseleave', () => {
+    if (hoverId !== null) { hoverId = null; render(); }
+  });
+
+  canvas.addEventListener('click', (e) => {
+    const h = pickHexAt(e);
+    if (!h) return;
+    selectedId = h.id;
+    updateInspector();
+    render();
+  });
+
+  document.getElementById('ncAction').addEventListener('click', () => {
+    const map = byId();
+    const n = map[selectedId];
+    if (!n) return;
+    if (n.cleared) {
+      partyNodeId = n.id;
+    } else if (isAvailable(n.id)) {
+      n.cleared = true;
+      partyNodeId = n.id;
+    }
+    updateInspector();
+    render();
+  });
+
+  document.getElementById('btnOpacity').addEventListener('click', (e) => {
+    strongTint = !strongTint;
+    e.target.textContent = strongTint ? 'Hex Tint: Medium' : 'Hex Tint: Subtle';
+    e.target.classList.toggle('active', strongTint);
+    render();
+  });
+
+  document.getElementById('btnFog').addEventListener('click', (e) => {
+    fogEnabled = !fogEnabled;
+    e.target.textContent = fogEnabled ? 'Fog of War: On' : 'Fog of War: Off';
+    e.target.classList.toggle('active', !fogEnabled);
+    render();
+  });
+
+  document.getElementById('btnReset').addEventListener('click', resetState);
+
+  resetState();
+})();
+</script>
+</body>
+</html>

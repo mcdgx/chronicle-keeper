@@ -53,11 +53,13 @@ Give combat cinematic weight beyond subtle ambient sway.
 - **Action framing:** Camera smoothly leans or zooms toward a hero charging a Soul Break, focuses on a boss during a Stagger break, and snaps back cleanly after impact.
 - **Smooth transitions:** Polished battle entry, round-to-round handoffs, and victory camera sweeps.
 
-### [ ] 7. Expressive Hero Poses & World Loop Beyond Battles *(Partially Done)*
-Bring heroes to life between actions and connect fights into a cohesive adventure.
+### [ ] 7. Expressive Hero Poses & Hexagonal World Atlas *(Partially Done)*
+Bring heroes to life between actions and connect fights through an explorable campaign map inspired by *Path of Exile 2*'s Atlas of Worlds.
 
 - [x] **Hero life & reactions:** Distinct low-HP/wounded stances (`kneel` below 30% HP), guard/brace poses, hit flinches, and victory flourishes.
-- [ ] **Beyond fixed battle rounds:** Connect encounters with an explorable world, camp/town hub, or story progression loop instead of launching straight into three static rounds.
+- [ ] **Campaign World Atlas (Transparent Hex Nodes):** Replace three fixed static rounds with a pannable world map overlaid with connected **transparent hexagonal nodes** so biomes, roads, rivers, and landmarks remain visible right underneath each tile.
+  - **Color-coded hex types:** **Grey** = standard battle nodes, **Blue** = town & camp hubs (rest, party, gear, shops), **Gold** = boss strongholds, **Red** = faction invasions / elite warbands, and **Emerald** = shrines or special events (final palette tunable).
+  - **Frontier progression:** Clearing a hex marks it conquered, clears nearby fog, and unlocks adjacent connected hexes so players chart their own campaign route—and the same atlas grid naturally scales into randomized endgame/seasonal atlases later.
 
 ### [ ] 8. Random Faction Invasions (Human & Monster)
 Inject unpredictable, high-stakes encounters that make the wider world feel alive and reactive across runs.

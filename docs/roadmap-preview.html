@@ -1158,36 +1158,50 @@
 
       <div class="route-box">
         <div class="box-kicker">
-          <span>WORLD &amp; CAMP LOOP (REPLACING 3 STATIC ROUNDS)</span>
-          <span>EXPLORABLE ROUTE WITH BRANCHES &amp; INVASIONS</span>
+          <span>CAMPAIGN WORLD ATLAS · TRANSPARENT HEX NODES OVER WORLD MAP</span>
+          <span>GREY NORMAL · BLUE TOWN · GREEN SHRINE · RED INVASION · GOLD BOSS</span>
         </div>
-        <svg viewBox="0 0 660 116" width="100%" height="112" fill="none">
-          <!-- Route lines -->
-          <path d="M56 58 L178 58 L286 28 L428 28 L536 58 L612 58" stroke="#c9a45c" stroke-width="2" stroke-opacity="0.72"/>
-          <path d="M178 58 L286 88 L428 88 L536 58" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 4"/>
-          <!-- Node 1: Camp -->
-          <circle cx="56" cy="58" r="11" fill="#171b26" stroke="#c9a45c" stroke-width="2"/>
-          <circle cx="56" cy="58" r="4" fill="#c9a45c"/>
-          <text x="56" y="86" text-anchor="middle" fill="#f3ede0" font-size="10.5" font-weight="600">Camp Hub</text>
-          <text x="56" y="99" text-anchor="middle" fill="#8f98a8" font-size="9">Party · Gear · Rest</text>
-          <!-- Node 2: Glade -->
-          <circle cx="178" cy="58" r="9" fill="#171b26" stroke="#4ade80" stroke-width="2"/>
-          <text x="178" y="86" text-anchor="middle" fill="#f3ede0" font-size="10.5" font-weight="600">Sunlit Glade</text>
-          <text x="178" y="99" text-anchor="middle" fill="#8f98a8" font-size="9">Zone Encounter</text>
-          <!-- Node 3A: Invasion Fork -->
-          <circle cx="356" cy="28" r="10" fill="#2a1216" stroke="#ef4444" stroke-width="2"/>
-          <text x="356" y="13" text-anchor="middle" fill="#fca5a5" font-size="9.5" font-weight="600">Faction Invasion (Optional Risk)</text>
-          <!-- Node 3B: Shrine Fork -->
-          <circle cx="356" cy="88" r="8" fill="#171b26" stroke="#60a5fa" stroke-width="1.8"/>
-          <text x="356" y="108" text-anchor="middle" fill="#93c5fd" font-size="9.5">Ancient Shrine · Heal &amp; Lore</text>
-          <!-- Node 4: Citadel Gate -->
-          <circle cx="536" cy="58" r="9" fill="#171b26" stroke="#f59e0b" stroke-width="2"/>
-          <text x="536" y="86" text-anchor="middle" fill="#f3ede0" font-size="10.5" font-weight="600">Citadel Gate</text>
-          <text x="536" y="99" text-anchor="middle" fill="#8f98a8" font-size="9">Elite Guard</text>
-          <!-- Node 5: Boss -->
-          <rect x="601" y="47" width="22" height="22" rx="4" fill="#2b1414" stroke="#facc15" stroke-width="2"/>
-          <text x="612" y="86" text-anchor="middle" fill="#fde047" font-size="10.5" font-weight="600">Wyrm Boss</text>
-          <text x="612" y="99" text-anchor="middle" fill="#8f98a8" font-size="9">Zone Finale</text>
+        <svg viewBox="0 0 660 124" width="100%" height="120" fill="none">
+          <!-- Subtle continent landmass backdrop so hex transparency reads clearly -->
+          <path d="M22 66 Q44 26 118 22 L285 16 Q420 12 560 22 Q634 32 638 66 Q622 104 510 108 L210 112 Q78 114 22 66 Z" fill="#1e2a23" stroke="rgba(201,164,92,0.28)" stroke-width="1.2"/>
+          <path d="M405 16 Q520 16 632 42 Q634 88 538 106 L418 108 Z" fill="rgba(54,24,24,0.45)"/>
+          <!-- Winding river underneath transparent hexes -->
+          <path d="M305 18 Q262 54 228 78 T148 110" stroke="#2f5b78" stroke-width="5" stroke-linecap="round" stroke-opacity="0.72"/>
+          <!-- Connecting hex trails -->
+          <path d="M74 64 L162 40 L254 40 L346 40 L446 40 L548 64" stroke="#c9a45c" stroke-width="1.6" stroke-opacity="0.72"/>
+          <path d="M74 64 L162 88 L254 88 L346 40" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <path d="M254 40 L346 88 L446 88 L548 64" stroke="#94a3b8" stroke-width="1.3" stroke-dasharray="4 3"/>
+          <!-- Blue Town Hex: Oakhaven -->
+          <polygon points="74,40 95,52 95,76 74,88 53,76 53,52" fill="rgba(56,132,244,0.22)" stroke="#60a5fa" stroke-width="1.6"/>
+          <text x="74" y="67" text-anchor="middle" fill="#dbeafe" font-size="9" font-weight="600">Town</text>
+          <text x="74" y="102" text-anchor="middle" fill="#93c5fd" font-size="8.5">Oakhaven</text>
+          <!-- Grey Normal Hex: Glade -->
+          <polygon points="162,18 182,29 182,51 162,62 142,51 142,29" fill="rgba(188,198,214,0.18)" stroke="#c8d0dc" stroke-width="1.4"/>
+          <text x="162" y="43" text-anchor="middle" fill="#e2e8f0" font-size="8.5">Normal</text>
+          <!-- Green Shrine Hex -->
+          <polygon points="162,66 182,77 182,99 162,110 142,99 142,77" fill="rgba(34,197,94,0.20)" stroke="#4ade80" stroke-width="1.4"/>
+          <text x="162" y="91" text-anchor="middle" fill="#bbf7d0" font-size="8.5">Shrine</text>
+          <!-- Blue Town Hex: Stonebridge -->
+          <polygon points="254,18 274,29 274,51 254,62 234,51 234,29" fill="rgba(56,132,244,0.22)" stroke="#60a5fa" stroke-width="1.6"/>
+          <text x="254" y="43" text-anchor="middle" fill="#dbeafe" font-size="8.5" font-weight="600">Town</text>
+          <!-- Grey Normal Hex: Crossing -->
+          <polygon points="254,66 274,77 274,99 254,110 234,99 234,77" fill="rgba(188,198,214,0.18)" stroke="#c8d0dc" stroke-width="1.4"/>
+          <text x="254" y="91" text-anchor="middle" fill="#e2e8f0" font-size="8.5">Normal</text>
+          <!-- Red Invasion Hex -->
+          <polygon points="346,18 366,29 366,51 346,62 326,51 326,29" fill="rgba(239,68,68,0.22)" stroke="#f87171" stroke-width="1.5"/>
+          <text x="346" y="43" text-anchor="middle" fill="#fecaca" font-size="8.5" font-weight="600">Invasion</text>
+          <!-- Grey Normal Hex: Ridge -->
+          <polygon points="346,66 366,77 366,99 346,110 326,99 326,77" fill="rgba(188,198,214,0.14)" stroke="#94a3b8" stroke-width="1.3"/>
+          <text x="346" y="91" text-anchor="middle" fill="#cbd5e1" font-size="8.5">Normal</text>
+          <!-- Fogged Frontier Hexes -->
+          <polygon points="446,18 466,29 466,51 446,62 426,51 426,29" fill="rgba(15,18,28,0.45)" stroke="rgba(180,192,210,0.34)" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <text x="446" y="43" text-anchor="middle" fill="#94a3b8" font-size="8.5">Fogged</text>
+          <polygon points="446,66 466,77 466,99 446,110 426,99 426,77" fill="rgba(15,18,28,0.45)" stroke="rgba(180,192,210,0.34)" stroke-width="1.2" stroke-dasharray="3 2"/>
+          <text x="446" y="91" text-anchor="middle" fill="#94a3b8" font-size="8.5">Fogged</text>
+          <!-- Gold Boss Stronghold Hex -->
+          <polygon points="548,40 570,52 570,76 548,88 526,76 526,52" fill="rgba(234,179,8,0.24)" stroke="#eab308" stroke-width="1.8"/>
+          <text x="548" y="67" text-anchor="middle" fill="#fef08a" font-size="9" font-weight="600">Boss</text>
+          <text x="548" y="102" text-anchor="middle" fill="#fde047" font-size="8.5">Citadel</text>
         </svg>
       </div>
     </div>
@@ -1397,9 +1411,9 @@
       s: [['Monster Warband', 'Ash raiders in Glade + sky tint'], ['Rival Humans', 'Mirror squad buffs & heals'], ['Trigger Choice', 'Surprise ambush or Risk Alert']]
     },
     more: {
-      title: 'Poses, World Loop, Extra Ideas & Seasons',
-      desc: 'Real Chronicle-48 reaction stances, connected camp-to-boss travel routes, optional combat layers, and post-launch seasonal leagues.',
-      s: [['Hero Life', 'Ready, Guard, Kneel, Hit, Victory'], ['Beyond 3 Rounds', 'Camp hub + branching route'], ['Long-Term Vision', 'PoE-style leagues + keepsakes']]
+      title: 'Poses, Hex World Atlas, Extra Ideas & Seasons',
+      desc: 'Real Chronicle-48 reaction stances, PoE 2-style transparent hex exploration over a world map, optional combat layers, and seasonal leagues.',
+      s: [['Hero Life', 'Ready, Guard, Kneel, Hit, Victory'], ['Hex World Atlas', 'Transparent hexes over world map'], ['Long-Term Vision', 'PoE-style leagues + keepsakes']]
     }
   };
 
