@@ -88,12 +88,12 @@ const ARM_PALETTES = {
 
 const WEAPON_META = {
   ronin_katana: {
-    kind: 'sword', part: 'weapon_ronin_katana', bladeLen: 24, pivotX: 30, pivotY: 20, restDeg: 25.5,
+    kind: 'sword', part: 'weapon_ronin_katana', bladeLen: 24, pivotX: 32, pivotY: 20, restDeg: 25.5,
     core: packRGBA(255, 253, 244), mid: packRGBA(248, 206, 124), outer: packRGBA(158, 198, 232), streak: packRGBA(232, 242, 255),
     glowRGB: [255, 212, 132], coolRGB: [130, 196, 255], sparkA: packRGBA(255, 248, 215), sparkB: packRGBA(242, 194, 112),
   },
   cobalt_sword: {
-    kind: 'sword', part: 'weapon_cobalt_sword', bladeLen: 24, pivotX: 30, pivotY: 20, restDeg: 25.5,
+    kind: 'sword', part: 'weapon_cobalt_sword', bladeLen: 24, pivotX: 32, pivotY: 20, restDeg: 25.5,
     core: packRGBA(252, 254, 255), mid: packRGBA(158, 214, 255), outer: packRGBA(72, 126, 224), streak: packRGBA(224, 244, 255),
     glowRGB: [136, 206, 255], coolRGB: [88, 148, 255], sparkA: packRGBA(240, 250, 255), sparkB: packRGBA(126, 188, 255),
   },
@@ -108,26 +108,35 @@ const WEAPON_META = {
     glowRGB: [255, 218, 88], coolRGB: [242, 162, 34], sparkA: packRGBA(255, 252, 220), sparkB: packRGBA(248, 190, 50),
   },
   dragoon_halberd: {
-    kind: 'halberd', part: 'weapon_dragoon_halberd', bladeLen: 29, pivotX: 34, pivotY: 21, restDeg: 24.1,
+    kind: 'halberd', part: 'weapon_dragoon_halberd', bladeLen: 29, pivotX: 35, pivotY: 22, restDeg: 24.1,
     core: packRGBA(246, 255, 252), mid: packRGBA(126, 246, 206), outer: packRGBA(36, 168, 126), streak: packRGBA(212, 255, 238),
     glowRGB: [104, 244, 192], coolRGB: [44, 186, 144], sparkA: packRGBA(236, 255, 246), sparkB: packRGBA(82, 232, 176),
   },
   sapphire_staff: {
-    kind: 'arcane_staff', part: 'weapon_sapphire_staff', bladeLen: 20, pivotX: 28, pivotY: 20, restDeg: 24.7, emissiveOrb: 'sapphire',
+    kind: 'arcane_staff', part: 'weapon_sapphire_staff', bladeLen: 20, pivotX: 30, pivotY: 22, restDeg: 24.7, emissiveOrb: 'sapphire',
     core: packRGBA(244, 252, 255), mid: packRGBA(108, 198, 255), outer: packRGBA(48, 108, 236), streak: packRGBA(210, 240, 255),
     glowRGB: [98, 186, 255], coolRGB: [58, 122, 255], sparkA: packRGBA(232, 248, 255), sparkB: packRGBA(92, 176, 255),
   },
   lunar_staff: {
-    kind: 'lunar_staff', part: 'weapon_lunar_staff', bladeLen: 19, pivotX: 28, pivotY: 21, restDeg: 28.9, emissiveOrb: 'lunar',
+    kind: 'lunar_staff', part: 'weapon_lunar_staff', bladeLen: 19, pivotX: 30, pivotY: 21, restDeg: 28.9, emissiveOrb: 'lunar',
     core: packRGBA(255, 254, 240), mid: packRGBA(255, 224, 128), outer: packRGBA(232, 158, 56), streak: packRGBA(255, 248, 204),
     glowRGB: [255, 218, 118], coolRGB: [255, 176, 78], sparkA: packRGBA(255, 252, 224), sparkB: packRGBA(255, 204, 96),
   },
   hunting_bow: {
     kind: 'bow', part: 'weapon_hunting_bow', bladeLen: 18, pivotX: 10, pivotY: 23, restDeg: 0,
-    topNock: [16, 5], botNock: [18, 41],
+    topNock: [13, 6], botNock: [13, 37],
     core: packRGBA(255, 253, 232), mid: packRGBA(248, 204, 108), outer: packRGBA(142, 212, 112), streak: packRGBA(244, 252, 216),
     glowRGB: [255, 212, 112], coolRGB: [128, 208, 114], sparkA: packRGBA(255, 250, 214), sparkB: packRGBA(198, 228, 126),
   },
+};
+
+const IDLE_ARM_MAP = {
+  ronin_haori:    { kind: 'sword',   far: 'ronin_arm_far_idle', near: 'ronin_arm_near_idle' },
+  alden_plate:    { kind: 'sword',   far: 'alden_arm_far_idle', near: 'alden_arm_near_idle' },
+  sera_robes:     { kind: 'staff',   far: 'sera_arm_far_idle',  near: 'sera_arm_near_idle' },
+  kael_scale:     { kind: 'halberd', far: 'kael_arm_far_idle',  near: 'kael_arm_near_idle' },
+  lyra_vestments: { kind: 'staff',   far: 'lyra_arm_far_idle',  near: 'lyra_arm_near_idle' },
+  rowan_leather:  { kind: 'bow',     far: 'rowan_arm_far_idle', near: 'rowan_arm_near_idle' },
 };
 
 const isStaffKind = (kind) => kind === 'arcane_staff' || kind === 'lunar_staff';
@@ -161,7 +170,7 @@ export const POSE_TEMPLATES = {
   },
   // Shared Bow-Wielder Archer Idle Pose (zero-rotation 1:1 bow sharpness, quiver-ready right hand!)
   bowGuard: {
-    hipDx: 0.2, hipDy: 0, torsoRot: 0, headRot: 0,
+    hipDx: 0, hipDy: 0, torsoRot: 0, headRot: 0,
     ffX: OX + 19.0, ffLift: 0, bfX: OX + 39.0, bfLift: 0,
     cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0,
     tsubaX: -16.0, tsubaY: -10.5, bladeDeg: 0,
@@ -902,28 +911,28 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
       [p0[0] - nx * r0, p0[1] - ny * r0],
     ]);
   };
-  segPoly(maskA, sh, el, 1.32, 1.22);
+  segPoly(maskA, sh, el, 1.18, 1.08);
   const ex = Math.round(el[0]), ey = Math.round(el[1]);
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      if (dx * dx + dy * dy <= 2 && ex + dx >= 1 && ex + dx < FW - 1 && ey + dy >= 1 && ey + dy <= FOOT_Y) {
+      if (dx * dx + dy * dy <= 1 && ex + dx >= 1 && ex + dx < FW - 1 && ey + dy >= 1 && ey + dy <= FOOT_Y) {
         maskA[(ey + dy) * FW + (ex + dx)] = 1;
       }
     }
   }
-  segPoly(maskB, el, midF, 1.18, 1.02);
-  segPoly(maskC, midF, wr, 1.02, 0.92);
+  segPoly(maskB, el, midF, 1.04, 0.92);
+  segPoly(maskC, midF, wr, 0.92, 0.82);
   const hx = Math.round(hd[0]), hy = Math.round(hd[1]);
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
-      if (Math.abs(dx) + Math.abs(dy) <= 1 || (dx === -1 && dy === 0)) {
+      if (Math.abs(dx) + Math.abs(dy) <= 1) {
         const px = hx + dx, py = hy + dy;
         if (px >= 1 && px < FW - 1 && py >= 1 && py <= FOOT_Y) maskD[py * FW + px] = 1;
       }
     }
   }
-  if (hx + 1 < FW - 1 && hy >= 1 && hy <= FOOT_Y) maskD[hy * FW + hx + 1] = 1;
 
+  // Only paint 1px dark rim where arm meets transparent backdrop or subtle bottom shadow — never stamp heavy black bars across torso interior!
   for (let y = 1; y <= FOOT_Y; y++) {
     const row = y * FW;
     for (let x = 1; x < FW - 1; x++) {
@@ -932,7 +941,9 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
         | (maskA[row + x + 1] | maskB[row + x + 1] | maskC[row + x + 1] | maskD[row + x + 1])
         | (maskA[row - FW + x] | maskB[row - FW + x] | maskC[row - FW + x] | maskD[row - FW + x])
         | (y < FOOT_Y && (maskA[row + FW + x] | maskB[row + FW + x] | maskC[row + FW + x] | maskD[row + FW + x]))) {
-        color[row + x] = C_OUTLINE;
+        if ((color[row + x] >>> 24) < 128) {
+          color[row + x] = C_OUTLINE;
+        }
       }
     }
   }
@@ -979,20 +990,21 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
   };
   const [sfKey, sbKey, tfKey, tbKey] = legMap[loadout.legs] || legMap.alden_greaves;
   const flash = sp.flash || 0;
-  const shinRotB = sp.shinRotB != null ? sp.shinRotB : -bLean * 1.4;
-  const shinRotF = sp.shinRotF != null ? sp.shinRotF : fLean * 1.1;
+  const shinRotB = sp.lockLegs ? 0 : (sp.shinRotB != null ? sp.shinRotB : -bLean * 1.4);
+  const shinRotF = sp.lockLegs ? 0 : (sp.shinRotF != null ? sp.shinRotF : fLean * 1.1);
 
-  // Authentic hip-to-knee thigh pivot angles (0 deg at rest -> pixel-identical to approved originals!)
+  // Authentic hip-to-knee thigh pivot angles (locked strictly to 0 deg during idle so legs stay 1:1 raw-pixel crisp!)
   const restAngF = Math.atan2(7.0, -5.0) * 180 / Math.PI;
   const restAngB = Math.atan2(7.0,  5.5) * 180 / Math.PI;
   const curAngF = Math.atan2(Math.max(1.5, fKnee[1] - hipY), fKnee[0] - (hipX - 2.5)) * 180 / Math.PI;
   const curAngB = Math.atan2(Math.max(1.5, bKnee[1] - hipY), bKnee[0] - (hipX + 2.0)) * 180 / Math.PI;
-  const thighRotF = clamp(curAngF - restAngF, -48, 52);
-  const thighRotB = clamp(curAngB - restAngB, -48, 52);
+  const thighRotF = sp.lockLegs ? 0 : clamp(curAngF - restAngF, -48, 52);
+  const thighRotB = sp.lockLegs ? 0 : clamp(curAngB - restAngB, -48, 52);
+  const thighY = sp.lockLegs ? OY + 33 : hipY;
 
   // 1. Back leg (authentic shin + authentic thigh)
   blitPartEpx(color, light, FW, FH, getPart(sbKey), 39, 50, sp.bfX, backSoleY, shinRotB, { flash, extraPad: 2 });
-  blitPartEpx(color, light, FW, FH, getPart(tbKey), 30, 33, hipX + 2.0, hipY, thighRotB, { flash, extraPad: 2 });
+  blitPartEpx(color, light, FW, FH, getPart(tbKey), 30, 33, hipX + 2.0, thighY, thighRotB, { flash, extraPad: 2 });
 
   // 2. Inner cloak tail (for armored/cloaked heroes behind front leg)
   const hasFrontSkirt = loadout.armor === 'sera_robes' || loadout.armor === 'lyra_vestments';
@@ -1006,12 +1018,12 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
       lyra_cape: 'lyra_cloak_inner',
       rowan_cape: 'rowan_cloak_inner',
     };
-    blitPartEpx(color, light, FW, FH, getPart(inMap[loadout.cape] || 'alden_cloak_inner'), 28, 34, hipX + 0.5, hipY + 1, sp.cloakRot * 0.35, { flash, extraPad: 2 });
+    blitPartEpx(color, light, FW, FH, getPart(inMap[loadout.cape] || 'alden_cloak_inner'), 28, 34, hipX, hipY + 1, sp.cloakRot * 0.35, { flash, extraPad: 2 });
   }
 
   // 3. Front leg (authentic shin + authentic thigh with knee-guards!)
   blitPartEpx(color, light, FW, FH, getPart(sfKey), 19, 50, sp.ffX, frontSoleY, shinRotF, { flash, extraPad: 2 });
-  blitPartEpx(color, light, FW, FH, getPart(tfKey), 25.5, 33, hipX - 2.5, hipY, thighRotF, { flash, extraPad: 2 });
+  blitPartEpx(color, light, FW, FH, getPart(tfKey), 25.5, 33, hipX - 2.5, thighY, thighRotF, { flash, extraPad: 2 });
 
   // 4. Authentic flowing split mage/cleric robe skirts in FRONT of boots (Sera & Lyra!)
   if (hasFrontSkirt) {
@@ -1593,36 +1605,36 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     if (isBow) {
       return {
         ...BASE,
-        hipDy: BASE.hipDy + s * 0.50, torsoRot: 0, headRot: 0,
+        hipDy: BASE.hipDy + s * 0.45, torsoRot: 0, headRot: 0, lockLegs: true,
         cloakRot: -4.2 * Math.sin(uu * TAU - 0.35), ribRot: -6.8 * Math.sin(uu * TAU + 0.45),
-        tsubaY: BASE.tsubaY + s * 0.35, bladeDeg: 0,
-        nearHandPos: [BASE.nearHandPos[0], BASE.nearHandPos[1] + s * 0.35],
+        tsubaY: BASE.tsubaY, bladeDeg: 0,
+        nearHandPos: [BASE.nearHandPos[0], BASE.nearHandPos[1]],
         wave: { amp: 1.20, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.35, gustY: -0.10 },
         ribWave: { amp: 1.45, phase: wallT * 7.6 + phaseShift * TAU, gustX: -0.40, gustY: -0.16 },
-        glintPhase: (uu * 1.3) % 1, glintBoost: uu < 0.45 ? Math.sin((uu / 0.45) * Math.PI) * 0.65 : 0.12,
+        glintPhase: 0, glintBoost: 0,
         flash: 0, shakeX: 0, shakeY: 0,
       };
     }
     if (isStaff) {
       return {
         ...BASE,
-        hipDy: BASE.hipDy + s * 0.48, torsoRot: 0, headRot: 0,
+        hipDy: BASE.hipDy + s * 0.45, torsoRot: 0, headRot: 0, lockLegs: true,
         cloakRot: -3.6 * Math.sin(uu * TAU - 0.35), ribRot: -6.0 * Math.sin(uu * TAU + 0.45),
-        tsubaY: BASE.tsubaY + s * 0.38, bladeDeg: BASE.bladeDeg,
+        tsubaY: BASE.tsubaY, bladeDeg: BASE.bladeDeg,
         wave: { amp: 1.05, phase: wallT * 4.8 + phaseShift * TAU, gustX: -0.25, gustY: -0.08 },
         ribWave: { amp: 1.30, phase: wallT * 6.8 + phaseShift * TAU, gustX: -0.30, gustY: -0.14 },
-        glintPhase: (uu * 1.3) % 1, glintBoost: uu < 0.45 ? Math.sin((uu / 0.45) * Math.PI) * 0.78 : 0.18,
+        glintPhase: 0, glintBoost: 0,
         flash: 0, shakeX: 0, shakeY: 0,
       };
     }
     return {
       ...BASE,
-      hipDy: s * 0.55, torsoRot: 0, headRot: 0,
+      hipDy: s * 0.45, torsoRot: 0, headRot: 0, lockLegs: true,
       cloakRot: -4.2 * Math.sin(uu * TAU - 0.35), ribRot: -7.5 * Math.sin(uu * TAU + 0.45),
-      tsubaY: BASE.tsubaY + s * 0.45, bladeDeg: BASE.bladeDeg,
+      tsubaY: BASE.tsubaY, bladeDeg: BASE.bladeDeg,
       wave: { amp: 1.15, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.3, gustY: -0.1 },
       ribWave: { amp: 1.45, phase: wallT * 7.8 + phaseShift * TAU, gustX: -0.35, gustY: -0.18 },
-      glintPhase: (uu * 1.4) % 1, glintBoost: uu < 0.45 ? Math.sin((uu / 0.45) * Math.PI) * 0.85 : 0.14,
+      glintPhase: 0, glintBoost: 0,
       flash: 0, shakeX: 0, shakeY: 0,
     };
   }
@@ -2326,7 +2338,7 @@ export function renderHeroPixelFx({
     });
   }
   if (loadout.cape === 'kael_cape') {
-    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('kael_scarf'), 34, 11, cloakPin[0] + 2, cloakPin[1] - 5, sp.ribRot * 0.85, {
+    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('kael_scarf'), 34, 11, cloakPin[0] + 3, cloakPin[1] - 5, sp.ribRot * 0.85, {
       wave: fxOn ? { ...sp.ribWave, ax: 34, ay: 11, sx: 1.0, sy: 0.9, minD: 2, maxD: 15, freqX: 0.30, freqY: 0.20 } : null,
       flash: sp.flash, extraPad: 6,
     });
@@ -2387,11 +2399,21 @@ export function renderHeroPixelFx({
   };
   blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(torsoMap[loadout.armor] || 'alden_torso'), 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
 
+  // Authentic artist-painted idle arms whenever resting with matching weapon class (zero clunky IK tubes in idle!)
+  const idleArmEntry = IDLE_ARM_MAP[loadout.armor] || null;
+  const idleArmMatch = idleArmEntry && (idleArmEntry.kind === 'staff' ? isStaffKind(wMeta.kind) : idleArmEntry.kind === wMeta.kind);
+  const useIdleArms = clipName === 'idle' && idleArmMatch && Boolean(getPart(idleArmEntry.near));
+
   // 6. Far/left arm + far pauldron
-  drawSleekArm(buf, shFar, elFar, handUpper, false, loadout.armor, sp.flash);
+  if (useIdleArms) {
+    const farPart = getPart(idleArmEntry.far);
+    if (farPart) blitPartEpx(color, fxOn ? light : null, FW, FH, farPart, 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
+  } else {
+    drawSleekArm(buf, shFar, elFar, handUpper, false, loadout.armor, sp.flash);
+  }
   if (loadout.pauldron === 'ronin_sode' || loadout.pauldron === 'alden_pauldrons' || loadout.pauldron === 'kael_pauldron') {
     const pfKey = loadout.pauldron === 'alden_pauldrons' ? 'alden_pauldron_far' : loadout.pauldron === 'kael_pauldron' ? 'kael_pauldron_far' : 'ronin_pauldron_far';
-    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(pfKey), 21, 18, shFar[0] - 0.8, shFar[1] - 1.6 + sp.pauldDy, sp.pauldFarRot, { flash: sp.flash, extraPad: 2 });
+    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(pfKey), 21, 18, shFar[0] - 0.8, shFar[1] - 1.8 + sp.pauldDy, sp.pauldFarRot, { flash: sp.flash, extraPad: 2 });
   }
 
   // 7. Counter-rotated Head / Hat / Helm / Hood
@@ -2458,28 +2480,27 @@ export function renderHeroPixelFx({
       drawPxLine(color, null, FW, FH, topN[0], topN[1], mx, my, strCol, 0.82, null, 0);
       drawPxLine(color, null, FW, FH, mx, my, botN[0], botN[1], strCol, 0.82, null, 0);
     } else {
-      drawPxLine(color, null, FW, FH, topN[0], topN[1], botN[0], botN[1], strCol, 0.56, null, 0);
+      drawPxLine(color, null, FW, FH, topN[0], topN[1], botN[0], botN[1], packRGBA(146, 134, 152, 255), 0.72, null, 0);
     }
   }
   blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(wMeta.part), wMeta.pivotX, wMeta.pivotY, wPivot[0], wPivot[1], wRotDeg, {
     emissiveFire: fxOn && !sp.isKo && Boolean(wMeta.emissiveFire),
     emissiveOrb: fxOn && !sp.isKo ? wMeta.emissiveOrb : null,
-    glint: fxOn && !sp.isKo ? { pivotX: wMeta.pivotX, pivotY: wMeta.pivotY, ax: Math.cos(restRad), ay: Math.sin(restRad), len: wMeta.bladeLen, u: sp.glintPhase, width: 0.28, boost: sp.glintBoost, rgb: wMeta.glowRGB } : null,
+    glint: fxOn && !sp.isKo && sp.glintBoost > 0.01 ? { pivotX: wMeta.pivotX, pivotY: wMeta.pivotY, ax: Math.cos(restRad), ay: Math.sin(restRad), len: wMeta.bladeLen, u: sp.glintPhase, width: 0.28, boost: sp.glintBoost, rgb: wMeta.glowRGB } : null,
     flash: sp.flash, extraPad: 3,
   });
   const tipPos = arrowTipPos || (isBow ? [wPivot[0] - 4, wPivot[1] - 1] : [wPivot[0] + bx * wMeta.bladeLen, wPivot[1] + by * wMeta.bladeLen]);
 
-  // 10. Near/right camera-facing arm + upper hand grip wrap + near shoulder guard
-  drawSleekArm(buf, shNear, elNear, handLower, true, loadout.armor, sp.flash);
-  const pal = ARM_PALETTES[loadout.armor] || ARM_PALETTES.alden_plate;
-  if (!sp.farHandPos && handUpper[1] <= FOOT_Y) {
-    putPx(color, FW, FH, Math.round(handUpper[0]), Math.round(handUpper[1]), pal.skFL);
-    putPx(color, FW, FH, Math.round(handUpper[0]) + 1, Math.round(handUpper[1]), pal.skFM);
+  // 10. Near/right camera-facing arm + near shoulder guard (authentic painted idle arm at rest, clean IK during actions!)
+  if (useIdleArms) {
+    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(idleArmEntry.near), 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
+  } else {
+    drawSleekArm(buf, shNear, elNear, handLower, true, loadout.armor, sp.flash);
   }
   if (loadout.pauldron === 'alden_pauldrons') {
-    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('alden_pauldron_near'), 32, 17, shNear[0] + 0.6, shNear[1] - 2.2 + sp.pauldDy, sp.pauldNearRot, { flash: sp.flash, extraPad: 2 });
+    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('alden_pauldron_near'), 32, 17, shNear[0] + 0.8, shNear[1] - 2.6 + sp.pauldDy, sp.pauldNearRot, { flash: sp.flash, extraPad: 2 });
   } else if (loadout.pauldron === 'lyra_mantle') {
-    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('lyra_pauldron_near'), 33, 19, shNear[0] + 1.0, shNear[1] - 0.6 + sp.pauldDy, sp.pauldNearRot * 0.6, { flash: sp.flash, extraPad: 2 });
+    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('lyra_pauldron_near'), 33, 19, shNear[0] + 1.8, shNear[1] - 0.6 + sp.pauldDy, sp.pauldNearRot * 0.6, { flash: sp.flash, extraPad: 2 });
   }
 
   // 11. Unique Non-Sword Attack VFX

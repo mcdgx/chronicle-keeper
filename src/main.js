@@ -1,9 +1,9 @@
-import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js';
+import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=6';
 import { BattleAudio } from './audio.js';
 import { ABILITIES, DOLL_CATALOG, HEROES, ITEMS, ROUNDS, ZONES, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
 import { Battle } from './engine.js';
-import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js';
-import { Renderer } from './renderer.js';
+import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=6';
+import { Renderer } from './renderer.js?v=6';
 
 const byId = (id) => document.getElementById(id);
 const put = (node, value) => {
@@ -23,6 +23,7 @@ const canvas = byId('arena');
 const bgCanvas = byId('hd2d-bg');
 const shadowCanvas = byId('hd2d-shadow');
 const vfxBackCanvas = byId('vfx-back');
+const heroCanvas = byId('heroes');
 const vfxFrontCanvas = byId('vfx-front');
 const frameCanvas = byId('hd2d-frame');
 const fgCanvas = byId('hd2d-fg');
@@ -808,7 +809,7 @@ async function load() {
     const assets = await loadAssets((progress) => {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
     }, mobEdits);
-    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
+    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
     battle.effectDuration = (action) => renderer?.effectDuration(action) ?? 0;
     updateZoneUI();
     applyLayout();

@@ -3,10 +3,10 @@ import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MONSTER_CLASSIFIC
   exportGameData, inferMonsterClassification, inferSkillClassification, mergeGameUpdate,
   mergeMobUpdate, moveKind, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
-  readStudioDraft } from '../assets.js';
+  readStudioDraft } from '../assets.js?v=6';
 import { Hd2dStage } from '../hd2d.js';
-import { Renderer } from '../renderer.js?v=5';
-import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js';
+import { Renderer } from '../renderer.js?v=6';
+import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=6';
 import { BattleAudio } from '../audio.js';
 import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js';
 import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';
@@ -773,14 +773,17 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
   vfxBack.className = 'pix-vfx';
   vfxBack.setAttribute('aria-hidden', 'true');
   const art = canvas(1920, 1080, unit.name + ' combat preview');
+  const heroes = canvas(480, 270, 'Heroes layer');
+  heroes.className = 'pix-vfx';
+  heroes.setAttribute('aria-hidden', 'true');
   const vfxFront = canvas(480, 270, 'Front Skill VFX');
   vfxFront.className = 'pix-vfx';
   vfxFront.setAttribute('aria-hidden', 'true');
   const glow = canvas(960, 540, 'Effect bloom');
   glow.setAttribute('aria-hidden', 'true');
-  const stage = el('div', 'duel-stage', bg, vfxBack, art, vfxFront, glow);
+  const stage = el('div', 'duel-stage', bg, vfxBack, art, heroes, vfxFront, glow);
   const zoom = setupZoom(sectionKey, stage);
-  const painter = new Renderer(art, assets, { vfxBackCanvas: vfxBack, vfxFrontCanvas: vfxFront });
+  const painter = new Renderer(art, assets, { heroCanvas: heroes, vfxBackCanvas: vfxBack, vfxFrontCanvas: vfxFront });
   const lighting = new Hd2dStage(null, glow, assets.stages);
   painter.reduceMotion = { get matches() { return reducedMotion.matches && !playing; } };
   const actor = { ...unit, id: unit.id ?? 'preview-monster', x: unit.x ?? (enemy ? 138 : 360), y: unit.y ?? 206, maxHp: unit.hp, atb: 0, status: {}, actAt: -Infinity, hitAt: -Infinity };
@@ -892,6 +895,11 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
       painter.vfxBackCtx.setTransform(1, 0, 0, 1, 0, 0);
       painter.vfxBackCtx.clearRect(0, 0, 480, 270);
       painter.vfxBackCtx.imageSmoothingEnabled = false;
+    }
+    if (painter.heroCtx) {
+      painter.heroCtx.setTransform(1, 0, 0, 1, 0, 0);
+      painter.heroCtx.clearRect(0, 0, 480, 270);
+      painter.heroCtx.imageSmoothingEnabled = false;
     }
     if (painter.vfxFrontCtx) {
       painter.vfxFrontCtx.setTransform(1, 0, 0, 1, 0, 0);

@@ -123,7 +123,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
   };
   const [mobManifest, heroRigManifest, ...stageRigs] = await Promise.all([
     embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json'),
-    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json'),
+    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=6'),
     ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
   ]);
   results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
@@ -159,7 +159,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
       items.filter(({ rigOnly }) => !rigOnly).map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
     ...(heroRigManifest?.parts ?? []).map((part) => [
       results.heroRig.parts, part,
-      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png'),
+      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=6'),
     ]),
     ...Object.entries(mobManifest).flatMap(([mobId, cfg]) =>
       cfg.layers.map((part) => [results.mobs.parts[mobId], part, () => image(mobPath(mobId, part))])),

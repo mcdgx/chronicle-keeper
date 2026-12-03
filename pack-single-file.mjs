@@ -6,6 +6,7 @@
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { HERO_ART, MOB_ART } from './src/data.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -55,9 +56,21 @@ try {
   if (error.code !== 'ENOENT') throw error;
 }
 
+const activeSpriteNames = new Set(['battle_bg_vertical', ...HERO_ART, ...MOB_ART]);
+if (studio?.gameData?.ENEMY_TEMPLATES) {
+  for (const t of Object.values(studio.gameData.ENEMY_TEMPLATES)) {
+    if (t?.sprite) activeSpriteNames.add(t.sprite);
+  }
+}
+const embeddedSprites = {};
+for (const name of activeSpriteNames) {
+  const filePath = join(root, 'assets/sprites', name + '.png');
+  embeddedSprites[name] = toDataUri(filePath);
+}
+
 const embedded = {
   studio,
-  sprites: collectDir('assets/sprites', '.png'),
+  sprites: embeddedSprites,
   icons: collectDir('assets/icons', '.png'),
   vfxPng: collectDir('assets/vfx', '.png'),
   vfxJson: collectDir('assets/vfx', '.json'),
@@ -106,7 +119,7 @@ const exportsByModule = {
 // Verify every named import between local modules is exposed by exportsByModule so the standalone file can never throw ReferenceError.
 for (const name of modules) {
   const raw = readFileSync(join(root, 'src', name + '.js'), 'utf8');
-  for (const match of raw.matchAll(/^import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)\.js['"];/gm)) {
+  for (const match of raw.matchAll(/^import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)\.js(?:\?[^'"]*)?['"];/gm)) {
     const [, importedList, fromMod] = match;
     if (fromMod === 'data') continue;
     const exposed = new Set((exportsByModule[fromMod] ?? '').split(',').map((s) => s.trim()).filter(Boolean));

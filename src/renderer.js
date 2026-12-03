@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js';
+import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=6';
 
 const AOE_MOOD = {
   'eclipse-cataclysm': { tint: [0.46, 0.14, 0.44], dimBoost: 0.42, side: 'enemy' },
@@ -369,10 +369,10 @@ const STAGE_LIGHT = {
     shadowSquash: 0.30,
     // Multiply ambient color (preserves pure inky black outlines, never lifts blacks to chalk!)
     ambientTop: 'rgb(255, 250, 236)',
-    ambientBot: 'rgb(212, 224, 206)',
+    ambientBot: 'rgb(228, 236, 224)',
     // Soft-light directional sunlight wash (illuminates midtones/highlights inside outlines cleanly without bleaching contrast)
     keyColor: 'rgba(255, 246, 200, 0.28)',
-    shadeColor: 'rgba(20, 42, 30, 0.26)',
+    shadeColor: 'rgba(20, 42, 30, 0.14)',
     keyDir: [-1, -1],
     depthTint: 'rgb(206, 226, 206)',
     depthStrength: 0.18,
@@ -412,7 +412,7 @@ const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.c
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
 export class Renderer {
-  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null } = {}) {
+  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, heroCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
@@ -423,6 +423,9 @@ export class Renderer {
     this.vfxBackCanvas = vfxBackCanvas;
     this.vfxBackCtx = vfxBackCanvas?.getContext('2d') ?? null;
     if (this.vfxBackCtx) this.vfxBackCtx.imageSmoothingEnabled = false;
+    this.heroCanvas = heroCanvas;
+    this.heroCtx = heroCanvas?.getContext('2d') ?? null;
+    if (this.heroCtx) this.heroCtx.imageSmoothingEnabled = false;
     this.vfxFrontCanvas = vfxFrontCanvas;
     this.vfxFrontCtx = vfxFrontCanvas?.getContext('2d') ?? null;
     if (this.vfxFrontCtx) this.vfxFrontCtx.imageSmoothingEnabled = false;
@@ -1019,11 +1022,12 @@ export class Renderer {
       gg.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
       gg.fillRect(0, 0, gc.width, gc.height);
       gg.globalCompositeOperation = 'source-over';
-      this.ctx.save();
-      this.ctx.globalAlpha = i === 0 ? 0.22 : 0.36;
-      this.ctx.imageSmoothingEnabled = false;
-      this.ctx.drawImage(gc, Math.round(gloc.x + depthShift - gRes.pivotX), Math.round(gloc.y + gloc.jumpY - gRes.footY));
-      this.ctx.restore();
+      const targetCtx = this.heroCtx ?? this.ctx;
+      targetCtx.save();
+      targetCtx.globalAlpha = i === 0 ? 0.22 : 0.36;
+      targetCtx.imageSmoothingEnabled = false;
+      targetCtx.drawImage(gc, Math.round(gloc.x + depthShift - gRes.pivotX), Math.round(gloc.y + gloc.jumpY - gRes.footY));
+      targetCtx.restore();
     }
   }
 
@@ -1039,7 +1043,7 @@ export class Renderer {
       wallTime: motion ? battle.now * (1 / GAME_TIME_SCALE) : 0,
       phaseShift: clip.phase ?? 0,
       fxOn: motion,
-      scale: this.arenaScale,
+      scale: 1,
     });
     const dx = Math.round(x - res.pivotX);
     const dy = Math.round(y - res.footY);
@@ -1357,30 +1361,37 @@ export class Renderer {
     const s = this.arenaScale;
     const bw = BUF_W * s;
     const bh = BUF_H * s;
-    if (this.actorBuf && this.actorBuf.width === bw && this.actorBuf.height === bh) return;
-    const make = () => {
+    const make = (w, h) => {
       const c = document.createElement('canvas');
-      c.width = bw;
-      c.height = bh;
+      c.width = w;
+      c.height = h;
       const g = c.getContext('2d', { willReadFrequently: true });
       g.imageSmoothingEnabled = false;
       return [c, g];
     };
-    [this.actorBuf, this.actorCtx] = make();
-    [this.shadowBuf, this.shadowCtx] = make();
-    [this.rimBuf, this.rimCtx] = make();
+    if (!this.actorBuf || this.actorBuf.width !== bw || this.actorBuf.height !== bh) {
+      [this.actorBuf, this.actorCtx] = make(bw, bh);
+      [this.shadowBuf, this.shadowCtx] = make(bw, bh);
+      [this.rimBuf, this.rimCtx] = make(bw, bh);
+    }
+    if (!this.heroActorBuf || this.heroActorBuf.width !== BUF_W || this.heroActorBuf.height !== BUF_H) {
+      [this.heroActorBuf, this.heroActorCtx] = make(BUF_W, BUF_H);
+      [this.heroShadowBuf, this.heroShadowCtx] = make(BUF_W, BUF_H);
+      [this.heroRimBuf, this.heroRimCtx] = make(BUF_W, BUF_H);
+    }
   }
 
   stageLight(battle) {
     return STAGE_LIGHT[battle.stage] ?? STAGE_LIGHT.bridge;
   }
 
-  measureFootOffset(cacheKey) {
+  measureFootOffset(cacheKey, useHeroLayer = false) {
     if (this.footCache.has(cacheKey)) return this.footCache.get(cacheKey);
-    const s = this.arenaScale;
+    const s = useHeroLayer ? 1 : this.arenaScale;
     const bw = BUF_W * s;
     const bh = BUF_H * s;
-    const data = this.actorCtx.getImageData(0, 0, bw, bh).data;
+    const aCtx = useHeroLayer ? this.heroActorCtx : this.actorCtx;
+    const data = aCtx.getImageData(0, 0, bw, bh).data;
     let bottom = BUF_AY;
     outer: for (let row = bh - 1; row >= 0; row -= s) {
       const base = row * bw * 4;
@@ -1396,9 +1407,12 @@ export class Renderer {
     return offset;
   }
 
-  drawCastShadow(x, uy, lift, height, footOffset, light, alphaScale = 1, hd = false, width = 32) {
-    const { ctx, sctx, shadowCanvas, shadowBuf, shadowCtx, actorBuf } = this;
-    const s = this.arenaScale;
+  drawCastShadow(x, uy, lift, height, footOffset, light, alphaScale = 1, hd = false, width = 32, useHeroLayer = false) {
+    const { ctx, sctx, shadowCanvas } = this;
+    const actorBuf = useHeroLayer ? this.heroActorBuf : this.actorBuf;
+    const shadowBuf = useHeroLayer ? this.heroShadowBuf : this.shadowBuf;
+    const shadowCtx = useHeroLayer ? this.heroShadowCtx : this.shadowCtx;
+    const s = useHeroLayer ? 1 : this.arenaScale;
     const footBufY = BUF_AY + footOffset;
     const groundY = uy + footOffset;
     const fadeSpan = Math.min(Math.max(24, height * 0.72), 48);
@@ -1467,10 +1481,12 @@ export class Renderer {
     ctx.restore();
   }
 
-  applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null) {
+  applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null, useHeroLayer = false) {
     // Tight-box black-preserving lighting (minimizes Skia GPU raster flushes & fill area!)
-    const { actorBuf, rimCtx: r, rimBuf } = this;
-    const s = this.arenaScale;
+    const actorBuf = useHeroLayer ? this.heroActorBuf : this.actorBuf;
+    const r = useHeroLayer ? this.heroRimCtx : this.rimCtx;
+    const rimBuf = useHeroLayer ? this.heroRimBuf : this.rimBuf;
+    const s = useHeroLayer ? 1 : this.arenaScale;
     const padX = Math.max(28, Math.round(width * 0.9));
     const bx = Math.max(0, BUF_AX - padX);
     const bw = Math.min(BUF_W - bx, padX * 2);
@@ -1885,16 +1901,20 @@ export class Renderer {
 
     // Render crisp actor into scratch buffer so we can project its real silhouette shadow + apply HD-2D rim/air lighting
     this.ensureLightBuffers();
-    const s = this.arenaScale;
+    const useHeroLayer = hero && Boolean(this.heroCtx);
+    const outCtx = useHeroLayer ? this.heroCtx : ctx;
+    const s = useHeroLayer ? 1 : this.arenaScale;
+    const aBuf = useHeroLayer ? this.heroActorBuf : this.actorBuf;
+    const aCtx = useHeroLayer ? this.heroActorCtx : this.actorCtx;
     const light = this.stageLight(battle);
     const prevCtx = this.ctx;
     const glowStart = this.actorGlows?.length ?? 0;
-    this.actorCtx.save();
-    this.actorCtx.setTransform(s, 0, 0, s, 0, 0);
-    this.actorCtx.globalCompositeOperation = 'source-over';
-    this.actorCtx.clearRect(0, 0, BUF_W, BUF_H);
-    this.actorCtx.imageSmoothingEnabled = false;
-    this.ctx = this.actorCtx;
+    aCtx.save();
+    aCtx.setTransform(s, 0, 0, s, 0, 0);
+    aCtx.globalCompositeOperation = 'source-over';
+    aCtx.clearRect(0, 0, BUF_W, BUF_H);
+    aCtx.imageSmoothingEnabled = false;
+    this.ctx = aCtx;
     const mobCfg = useMobRig ? this.assets.mobs.manifest[unit.sprite] : null;
     const mobClip = useMobRig
       ? (motion ? this.pickMobClip(unit, battle, mobCfg) : { name: 'idle', time: 0 })
@@ -1914,9 +1934,9 @@ export class Renderer {
         deferGlow: true,
       });
     }
-    else this.actorCtx.drawImage(image, BUF_AX - Math.floor(width / 2), BUF_AY - height, image.width, height);
+    else aCtx.drawImage(image, BUF_AX - Math.floor(width / 2), BUF_AY - height, image.width, height);
     this.ctx = prevCtx;
-    this.actorCtx.restore();
+    aCtx.restore();
 
     if (this.actorGlows && this.actorGlows.length > glowStart) {
       const ox = drawX - BUF_AX;
@@ -1929,27 +1949,27 @@ export class Renderer {
 
     // 1) Octopath-style soft projected ground shadow + grounded boot contact occlusion
     const footKey = useHeroRig ? (alive ? 'herorig_' + unit.id : 'herorig_ko') : useDoll ? (alive ? 'doll' : 'doll_ko') : unit.sprite;
-    const footOffset = useHeroRig ? 0 : this.measureFootOffset(footKey);
+    const footOffset = useHeroRig ? 0 : this.measureFootOffset(footKey, useHeroLayer);
     const shadowAlpha = koDissolve > 0
       ? (unit.boss ? Math.max(0, 1 - Math.max(0, koDissolve - 0.10) / 0.45) : Math.max(0, 1 - koDissolve * 1.45))
       : actorAlpha;
-    this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, footOffset, light, shadowAlpha, hd, width);
+    this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, footOffset, light, shadowAlpha, hd, width, useHeroLayer);
 
     // 2) Black-preserving multiply + soft-light character lighting + crisp specular hit-flash / KO dissolve
-    let finalSprite = this.actorBuf;
+    let finalSprite = aBuf;
     const lightW = useHeroRig ? 86 : width;
     const lightH = useHeroRig ? 74 : height;
     const koOpts = koDissolve > 0 ? { boss: Boolean(unit.boss), stage: battle.stage } : null;
-    if (hd) finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
+    if (hd) finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer);
     else if (koDissolve > 0) {
-      finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts);
+      finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer);
     } else if (hitFlashSpec || hitFlash) {
-      this.actorCtx.save();
-      this.actorCtx.setTransform(s, 0, 0, s, 0, 0);
-      this.actorCtx.globalCompositeOperation = 'source-atop';
-      this.actorCtx.fillStyle = hitFlashSpec ? 'rgba(255, 248, 218, 0.85)' : 'rgba(255, 104, 76, 0.55)';
-      this.actorCtx.fillRect(0, 0, BUF_W, BUF_H);
-      this.actorCtx.restore();
+      aCtx.save();
+      aCtx.setTransform(s, 0, 0, s, 0, 0);
+      aCtx.globalCompositeOperation = 'source-atop';
+      aCtx.fillStyle = hitFlashSpec ? 'rgba(255, 248, 218, 0.85)' : 'rgba(255, 104, 76, 0.55)';
+      aCtx.fillRect(0, 0, BUF_W, BUF_H);
+      aCtx.restore();
     }
 
     // 2.5) Optional looping PixelFX mob floor/back aura (e.g., Moss Golem's rune circle during Charge)
@@ -1980,13 +2000,13 @@ export class Renderer {
     }
 
     // 3) Blit crisp lit actor at exact integer coordinates (+ deferred additive PixelFX glow overlay!)
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = actorAlpha;
-    ctx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY), BUF_W, BUF_H);
+    outCtx.save();
+    outCtx.imageSmoothingEnabled = false;
+    outCtx.globalAlpha = actorAlpha;
+    outCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY), BUF_W, BUF_H);
     if (this.pendingHeroGlow && alive) {
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(
+      outCtx.globalCompositeOperation = 'lighter';
+      outCtx.drawImage(
         this.pendingHeroGlow.canvas,
         Math.round(drawX - BUF_AX + this.pendingHeroGlow.x),
         Math.round(drawY - BUF_AY + this.pendingHeroGlow.y),
@@ -2138,7 +2158,7 @@ export class Renderer {
         }
       }
     }
-    ctx.restore();
+    outCtx.restore();
     this.pendingMobGlow = null;
     this.pendingHeroGlow = null;
 
@@ -2187,15 +2207,19 @@ export class Renderer {
       const hi = hero ? '#dcfff6' : '#ffd0c6';
       const bobPtr = motion ? Math.round(Math.sin(now * 6) * 1) : 0;
       const topY = clamp(top - 7 + bobPtr, 8, this.viewH - 16);
-      this.rect(x - 4, topY - 1, 9, 2, '#0c0814');
-      this.rect(x - 3, topY + 1, 7, 1, '#0c0814');
-      this.rect(x - 2, topY + 2, 5, 1, '#0c0814');
-      this.rect(x - 1, topY + 3, 3, 1, '#0c0814');
-      this.rect(x, topY + 4, 1, 1, '#0c0814');
-      this.rect(x - 3, topY, 7, 1, hi);
-      this.rect(x - 2, topY + 1, 5, 1, color);
-      this.rect(x - 1, topY + 2, 3, 1, color);
-      this.rect(x, topY + 3, 1, 1, color);
+      const ptrRect = (rx, ry, rw, rh, col) => {
+        outCtx.fillStyle = col;
+        outCtx.fillRect(Math.round(rx), Math.round(ry), rw, rh);
+      };
+      ptrRect(x - 4, topY - 1, 9, 2, '#0c0814');
+      ptrRect(x - 3, topY + 1, 7, 1, '#0c0814');
+      ptrRect(x - 2, topY + 2, 5, 1, '#0c0814');
+      ptrRect(x - 1, topY + 3, 3, 1, '#0c0814');
+      ptrRect(x, topY + 4, 1, 1, '#0c0814');
+      ptrRect(x - 3, topY, 7, 1, hi);
+      ptrRect(x - 2, topY + 1, 5, 1, color);
+      ptrRect(x - 1, topY + 2, 3, 1, color);
+      ptrRect(x, topY + 3, 1, 1, color);
     }
   }
 
@@ -2647,6 +2671,11 @@ export class Renderer {
       this.vfxBackCtx.clearRect(0, 0, 480, 270);
       this.vfxBackCtx.imageSmoothingEnabled = false;
     }
+    if (this.heroCtx) {
+      this.heroCtx.setTransform(1, 0, 0, 1, 0, 0);
+      this.heroCtx.clearRect(0, 0, 480, 270);
+      this.heroCtx.imageSmoothingEnabled = false;
+    }
     if (this.vfxFrontCtx) {
       this.vfxFrontCtx.setTransform(1, 0, 0, 1, 0, 0);
       this.vfxFrontCtx.clearRect(0, 0, 480, 270);
@@ -2688,6 +2717,10 @@ export class Renderer {
       this.vfxBackCtx.save();
       if (panX !== 0 || panY !== 0) this.vfxBackCtx.translate(-panX, -panY);
     }
+    if (this.heroCtx) {
+      this.heroCtx.save();
+      if (panX !== 0 || panY !== 0) this.heroCtx.translate(-panX, -panY);
+    }
     if (this.vfxFrontCtx) {
       this.vfxFrontCtx.save();
       if (panX !== 0 || panY !== 0) this.vfxFrontCtx.translate(-panX, -panY);
@@ -2703,6 +2736,7 @@ export class Renderer {
     this.paintProjectiles(battle.now, battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
     if (this.vfxBackCtx) this.vfxBackCtx.restore();
+    if (this.heroCtx) this.heroCtx.restore();
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();
     if (hd && this.hd2d) {
       this.hd2d.paintActorGlows(this.actorGlows, cam);
