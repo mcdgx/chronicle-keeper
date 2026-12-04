@@ -811,10 +811,24 @@ export let ENEMY_MOVES = {
     power: 490, magic: true, cast: 1.04, clip: 'cinder_flame', lunge: 'none',
     effect: 'flame-pillar', sound: 'fire',
   },
-  'Magma Fang': { power: 540, effect: 'double-slash', sound: 'slash' },
-  'Cinder Lunge': { power: 620, magic: true, effect: 'ember-snap', sound: 'fire' },
-  'Reliquary Chomp': { power: 660, effect: 'double-slash', sound: 'slash' },
-  'Cursed Lash': { power: 610, magic: true, effect: 'umbral-rend', sound: 'dark' },
+  'Magma Fang': {
+    power: 540, cast: 0.78, clip: 'magma_fang', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.24, 0.56], waveWeights: [0.45, 0.55],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Cinder Lunge': {
+    power: 620, magic: true, cast: 0.96, clip: 'cinder_lunge', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ember-snap', sound: 'fire',
+  },
+  'Reliquary Chomp': {
+    power: 660, cast: 0.98, clip: 'reliquary_chomp', clipSpeed: 2, lunge: 'heavy',
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Cursed Lash': {
+    power: 610, magic: true, cast: 0.88, clip: 'cursed_lash', clipSpeed: 2, lunge: 'none',
+    waveTimes: [0.28, 0.62], waveWeights: [0.46, 0.54],
+    effect: 'umbral-rend', sound: 'dark',
+  },
   'Soul Toll': {
     power: 680, magic: true, cast: 1.10, clip: 'soul_toll', lunge: 'heavy',
     effect: 'shadow-needle', sound: 'dark',
@@ -900,14 +914,33 @@ export let ENEMY_MOVES = {
     shakes: [[.88, 3.6], [2.29, 2.2], [2.99, 2.8], [3.59, 3.4], [3.79, 5.2]],
   },
   // Mire of Whispers enemy moves
-  'Blood Siphon': { power: 720, effect: 'umbral-rend', sound: 'dark' },
-  'Mire Spit': { power: 680, magic: true, effect: 'frost-nova', sound: 'ice' },
-  'Marsh Spark': { power: 710, magic: true, effect: 'spark-jolt', sound: 'thunder' },
-  'Phantom Chill': { power: 750, magic: true, effect: 'shadow-needle', sound: 'dark' },
+  'Blood Siphon': {
+    power: 720, cast: 0.86, clip: 'blood_siphon', clipSpeed: 2, lunge: 'heavy',
+    effect: 'umbral-rend', sound: 'dark',
+  },
+  'Mire Spit': {
+    power: 680, magic: true, cast: 0.86, clip: 'blood_siphon', clipSpeed: 2, lunge: 'none',
+    effect: 'frost-nova', sound: 'ice',
+  },
+  'Marsh Spark': {
+    power: 710, magic: true, cast: 0.84, clip: 'marsh_spark', clipSpeed: 2, lunge: 'none',
+    effect: 'spark-jolt', sound: 'thunder',
+  },
+  'Phantom Chill': {
+    power: 750, magic: true, cast: 0.84, clip: 'marsh_spark', clipSpeed: 2, lunge: 'none',
+    effect: 'shadow-needle', sound: 'dark',
+  },
   'Cap Slam': { power: 780, cast: 0.98, clip: 'cap_slam', lunge: 'heavy', effect: 'blunt-strike', sound: 'heavy' },
   'Blight Spore': { power: 820, magic: true, cast: 1.12, clip: 'blight_spore', lunge: 'none', effect: 'umbral-rend', sound: 'dark' },
-  'Reed Rend': { power: 860, effect: 'double-slash', sound: 'slash' },
-  'Bog Pounce': { power: 890, effect: 'sword-slash', sound: 'slash' },
+  'Reed Rend': {
+    power: 860, cast: 0.74, clip: 'reed_rend', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.23, 0.53], waveWeights: [0.44, 0.56],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Bog Pounce': {
+    power: 890, cast: 0.96, clip: 'bog_pounce', clipSpeed: 2, lunge: 'heavy',
+    effect: 'sword-slash', sound: 'slash',
+  },
   'Censer Lash': {
     power: 870, cast: 0.92, clip: 'censer_lash', lunge: 'heavy',
     effect: 'staff-hit', sound: 'slash',
@@ -916,8 +949,15 @@ export let ENEMY_MOVES = {
     power: 920, magic: true, cast: 1.15, clip: 'sunken_chant', lunge: 'none',
     effect: 'tidal-surge', sound: 'ice',
   },
-  'Pincer Crush': { power: 950, effect: 'double-slash', sound: 'slash' },
-  'Brine Spray': { power: 910, magic: true, effect: 'frost-shard', sound: 'ice' },
+  'Pincer Crush': {
+    power: 950, cast: 0.84, clip: 'pincer_crush', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.26, 0.6], waveWeights: [0.46, 0.54],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Brine Spray': {
+    power: 910, magic: true, cast: 0.94, clip: 'brine_spray', clipSpeed: 2, lunge: 'none',
+    effect: 'frost-shard', sound: 'ice',
+  },
   'Beak Skewer': { power: 970, cast: 0.78, clip: 'beak_skewer', clipSpeed: 2, lunge: 'double', waveTimes: [0.24, 0.56], waveWeights: [0.45, 0.55], effect: 'spear-pierce', sound: 'slash' },
   'Miasma Gust': { power: 940, magic: true, cast: 1.08, clip: 'miasma_gust', lunge: 'none', effect: 'tempest-cyclone', sound: 'wind' },
   'Rust Cleave': {
@@ -930,20 +970,51 @@ export let ENEMY_MOVES = {
     effect: 'umbral-rend', sound: 'dark',
   },
   // Glimmerdeep Caverns enemy moves
-  'Crystal Bite': { power: 1020, effect: 'knife-slice', sound: 'slash' },
-  'Shard Scatter': { power: 1060, magic: true, effect: 'frost-shard', sound: 'ice' },
-  'Geode Flare': { power: 1040, magic: true, effect: 'glimmer-ray', sound: 'holy' },
-  'Echo Pulse': { power: 1080, magic: true, effect: 'volt-surge', sound: 'thunder' },
-  'Mandible Snap': { power: 1120, effect: 'double-slash', sound: 'slash' },
-  'Slate Tremor': { power: 1150, magic: true, effect: 'quake-pillar', sound: 'earth' },
+  'Crystal Bite': {
+    power: 1020, cast: 0.8, clip: 'crystal_bite', clipSpeed: 2, lunge: 'heavy',
+    effect: 'knife-slice', sound: 'slash',
+  },
+  'Shard Scatter': {
+    power: 1060, magic: true, cast: 0.8, clip: 'crystal_bite', clipSpeed: 2, lunge: 'none',
+    effect: 'frost-shard', sound: 'ice',
+  },
+  'Geode Flare': {
+    power: 1040, magic: true, cast: 0.86, clip: 'geode_flare', clipSpeed: 2, lunge: 'none',
+    effect: 'glimmer-ray', sound: 'holy',
+  },
+  'Echo Pulse': {
+    power: 1080, magic: true, cast: 0.86, clip: 'geode_flare', clipSpeed: 2, lunge: 'none',
+    effect: 'volt-surge', sound: 'thunder',
+  },
+  'Mandible Snap': {
+    power: 1120, cast: 0.84, clip: 'mandible_snap', clipSpeed: 2, lunge: 'heavy',
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Slate Tremor': {
+    power: 1150, magic: true, cast: 0.84, clip: 'mandible_snap', clipSpeed: 2, lunge: 'none',
+    effect: 'quake-pillar', sound: 'earth',
+  },
   'Obsidian Swoop': { power: 1140, cast: 0.84, clip: 'obsidian_swoop', clipSpeed: 2, lunge: 'heavy', effect: 'gale-slice', sound: 'wind' },
   'Ember Screech': { power: 1180, magic: true, cast: 1.06, clip: 'ember_screech', lunge: 'none', effect: 'blaze-burst', sound: 'fire' },
   'Pickaxe Swing': { power: 1190, cast: 0.8, clip: 'pickaxe_swing', clipSpeed: 2, lunge: 'double', waveTimes: [0.25, 0.58], waveWeights: [0.44, 0.56], effect: 'blunt-strike', sound: 'heavy' },
   'Blasting Spark': { power: 1220, magic: true, cast: 1.04, clip: 'blasting_spark', lunge: 'none', effect: 'ember-snap', sound: 'fire' },
-  'Quartz Fang': { power: 1230, effect: 'double-slash', sound: 'slash' },
-  'Prism Snare': { power: 1260, magic: true, effect: 'glacier-spike', sound: 'ice' },
-  'Spiral Ram': { power: 1290, effect: 'stone-jab', sound: 'heavy' },
-  'Gilded Quake': { power: 1320, magic: true, effect: 'quake-pillar', sound: 'earth' },
+  'Quartz Fang': {
+    power: 1230, cast: 0.76, clip: 'quartz_fang', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.24, 0.54], waveWeights: [0.45, 0.55],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Prism Snare': {
+    power: 1260, magic: true, cast: 0.96, clip: 'prism_snare', clipSpeed: 2, lunge: 'none',
+    effect: 'glacier-spike', sound: 'ice',
+  },
+  'Spiral Ram': {
+    power: 1290, cast: 1, clip: 'spiral_ram', clipSpeed: 2, lunge: 'heavy',
+    effect: 'stone-jab', sound: 'heavy',
+  },
+  'Gilded Quake': {
+    power: 1320, magic: true, cast: 0.98, clip: 'gilded_quake', clipSpeed: 2, lunge: 'none',
+    effect: 'quake-pillar', sound: 'earth',
+  },
   'Granite Claw': {
     power: 1340, cast: 0.86, clip: 'granite_claw', clipSpeed: 2, lunge: 'double',
     waveTimes: [0.27, 0.62], waveWeights: [0.43, 0.57],
