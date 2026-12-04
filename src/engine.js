@@ -33,7 +33,7 @@ const FALLBACK_EFFECT_DURATION = {
   'grand-trinity': 2.20,
   'lotus-reckoning': 1.80,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'shield-of-hope': 1.75, 'earthsplitter': 2.45,
-  meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .48,
+  meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': .70, 'double-slash': .48,
 };
 
 function fallbackFreezeDuration(action, move) {

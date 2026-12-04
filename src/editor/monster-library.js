@@ -38,7 +38,7 @@ const CLIP_LABELS = {
 const RIG_PAD = 44;
 const PAGE_SIZE = 120;
 
-const state = {
+const defaults = {
   catalog: null,
   q: '',
   zone: 'All',
@@ -59,6 +59,12 @@ const state = {
   renderedCount: PAGE_SIZE,
 };
 
+const libraries = [false, true].map(v2 => ({ ...defaults, v2,
+  title: v2 ? 'Monster Library V2' : 'Monster Library',
+  base: './studio/monster-library' + (v2 ? '-v2' : ''),
+}));
+let renderVersion = 0;
+let catalogTimer = 0;
 const specCache = new Map();
 const bgCache = new Map();
 let rafId = 0;
@@ -94,17 +100,17 @@ function getBackdropImg(key) {
   return bgCache.get(key)?.img ?? null;
 }
 
-async function ensureCatalog() {
-  if (state.catalog) return state.catalog;
-  const res = await fetch('./studio/monster-library/catalog.json', { cache: 'no-store' });
+async function ensureCatalog(state) {
+  if (!state.v2 && state.catalog) return state.catalog;
+  const res = await fetch(state.base + '/catalog.json', { cache: 'no-store' });
   if (!res.ok) throw new Error('Monster Library catalog not found. Restart the Studio server if it was already running.');
   state.catalog = await res.json();
   return state.catalog;
 }
 
-async function loadMonsterRig(mobId) {
-  if (specCache.has(mobId)) return specCache.get(mobId);
-  const base = `./studio/monster-library/assets/${encodeURIComponent(mobId)}`;
+async function loadMonsterRig(mobId, state) {
+  const base = `${state.base}/assets/${encodeURIComponent(mobId)}`;
+  if (specCache.has(base)) return specCache.get(base);
   const promise = (async () => {
     const res = await fetch(`${base}/spec.json`);
     if (!res.ok) throw new Error(`Spec not found for ${mobId}`);
@@ -116,7 +122,7 @@ async function loadMonsterRig(mobId) {
     const parts = Object.fromEntries(pairs);
     return { spec, parts };
   })();
-  specCache.set(mobId, promise);
+  specCache.set(base, promise);
   return promise;
 }
 
@@ -185,7 +191,7 @@ function solveBones(cfg, clipName, clipTime) {
   return mats;
 }
 
-function filterMonsters(monsters) {
+function filterMonsters(monsters, state) {
   const q = state.q.trim().toLowerCase();
   const out = monsters.filter((m) => {
     if (state.zone !== 'All' && m.zone !== state.zone) return false;
@@ -231,6 +237,8 @@ function drawHeroScaleGuide(ctx, x, groundY) {
 }
 
 export function stopMonsterLibraryLoop() {
+  renderVersion++;
+  clearInterval(catalogTimer);
   if (rafId) {
     cancelAnimationFrame(rafId);
     rafId = 0;
@@ -241,14 +249,33 @@ export function stopMonsterLibraryLoop() {
   }
 }
 
-export function renderMonsterLibraryTab(report) {
+export function renderMonsterLibraryTab(report, v2 = false) {
+  const state = libraries[Number(v2)];
   stopMonsterLibraryLoop();
   const root = el('section', 'skill-lib monster-lib');
   root.append(el('p', 'loading', 'Loading isolated Monster Library…'));
 
-  ensureCatalog().then((catalog) => {
-    root.replaceChildren(buildLibraryUI(catalog, report));
-    report?.(`Monster Library ready (${catalog.count.toLocaleString('en-US')} staged monsters)`);
+  const version = renderVersion;
+  ensureCatalog(state).then((catalog) => {
+    if (version !== renderVersion) return;
+    root.replaceChildren(buildLibraryUI(catalog, report, state));
+    if (v2) {
+      let checking = false;
+      catalogTimer = setInterval(async () => {
+        if (checking || document.hidden || state.inspectorOpen) return;
+        checking = true;
+        try {
+          const fresh = await ensureCatalog(state);
+          if (version !== renderVersion || !root.isConnected || state.inspectorOpen) return;
+          if (fresh.generatedAt !== catalog.generatedAt) root.replaceWith(renderMonsterLibraryTab(report, true));
+        } catch (err) {
+          if (version === renderVersion) report?.(err.message, true);
+        } finally {
+          checking = false;
+        }
+      }, 4000);
+    }
+    report?.(`${state.title} ready (${catalog.count.toLocaleString('en-US')} staged monsters)`);
   }).catch((err) => {
     root.replaceChildren(el('div', 'skill-lib-empty',
       el('h2', '', 'Monster Library unavailable'),
@@ -259,26 +286,33 @@ export function renderMonsterLibraryTab(report) {
   return root;
 }
 
-function buildLibraryUI(catalog, report) {
+function buildLibraryUI(catalog, report, state) {
   const shell = el('div', 'mlib-shell');
 
   // --- TOP TOOLBAR (Search, Filters, Tier Chips, Tile Size) ---
   const topBar = el('div', 'mlib-toolbar');
 
   const titleGroup = el('div', 'mlib-title-group',
-    el('h2', '', 'Monster Library'),
+    el('h2', '', state.title),
     el('span', 'skill-lib-pill', `${catalog.count.toLocaleString('en-US')} staged`),
     el('span', 'mlib-isolated-note', 'Isolated from main game · click any monster to animate'),
   );
 
+  if (state.v2) {
+    const refresh = el('button', 'skill-lib-btn', 'Refresh');
+    refresh.type = 'button';
+    refresh.onclick = () => shell.parentElement.replaceWith(renderMonsterLibraryTab(report, true));
+    titleGroup.append(refresh);
+  }
   const searchInput = el('input', 'skill-lib-search mlib-search');
   searchInput.type = 'search';
   searchInput.placeholder = `Search ${catalog.count.toLocaleString('en-US')} monsters, moves, weaknesses…`;
   searchInput.value = state.q;
 
   const zoneSelect = el('select', 'skill-lib-select compact');
-  zoneSelect.append(new Option(`All Zones (${catalog.zones.length})`, 'All'));
-  for (const z of catalog.zones) zoneSelect.append(new Option(z, z));
+  const zones = state.v2 ? catalog.categories : catalog.zones;
+  zoneSelect.append(new Option(`All ${state.v2 ? 'Origins' : 'Zones'} (${zones.length})`, 'All'));
+  for (const z of zones) zoneSelect.append(new Option(z, z));
   zoneSelect.value = state.zone;
 
   const weakSelect = el('select', 'skill-lib-select compact');
@@ -329,7 +363,7 @@ function buildLibraryUI(catalog, report) {
     ['regular', `Regular (${catalog.regularCount})`],
     ['v2', `V2 (${catalog.v2Count})`],
     ['v1', `V1 (${catalog.v1Count})`],
-  ].map(([k, label]) => {
+  ].filter(([k]) => !state.v2 || !['v1','v2'].includes(k)).map(([k, label]) => {
     const b = el('button', 'skill-lib-chip', label);
     b.type = 'button';
     b.setAttribute('aria-pressed', String(state.tier === k));
@@ -523,7 +557,7 @@ function buildLibraryUI(catalog, report) {
       el('div', 'skill-lib-stat', el('span', '', 'Rig & Canvas'),
         el('strong', '', `${m.size[0]} × ${m.size[1]} px · ${m.layerCount} layers · ${m.clips.join(', ')}`)),
       el('div', 'skill-lib-stat', el('span', '', 'Library Path'),
-        el('strong', 'mono', `studio/monster-library/assets/${m.id}`)),
+        el('strong', 'mono', `${state.base.slice(2)}/assets/${m.id}`)),
     );
   }
 
@@ -540,7 +574,7 @@ function buildLibraryUI(catalog, report) {
     renderClipButtons(mob.clips);
     renderDetails(mob, null);
 
-    loadMonsterRig(mob.id).then((rig) => {
+    loadMonsterRig(mob.id, state).then((rig) => {
       if (activeMob?.id !== mob.id) return;
       activeRig = rig;
       renderDetails(mob, rig.spec);
@@ -585,7 +619,7 @@ function buildLibraryUI(catalog, report) {
     thumb.loading = 'lazy';
     thumb.decoding = 'async';
     thumb.alt = m.name;
-    thumb.src = `./assets/sprites/${encodeURIComponent(m.id)}.png`;
+    thumb.src = `${state.v2 ? state.base : './assets'}/sprites/${encodeURIComponent(m.id)}.png`;
 
     const preview = el('div', 'mlib-tile-preview', thumb);
     if (m.boss) {
@@ -625,7 +659,7 @@ function buildLibraryUI(catalog, report) {
   }
 
   function refreshGrid() {
-    currentFiltered = filterMonsters(catalog.monsters);
+    currentFiltered = filterMonsters(catalog.monsters, state);
     countLabel.textContent = `Showing ${currentFiltered.length.toLocaleString('en-US')} of ${catalog.count.toLocaleString('en-US')}`;
     renderPage();
   }

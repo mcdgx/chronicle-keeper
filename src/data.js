@@ -93,7 +93,7 @@ export let ABILITIES = {
   },
   ember_snap: {
     name: 'Ember Snap', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Fire'], effect: 'ember-snap', sound: 'fire', hitDelay: 0.12,
+    elements: ['Fire'], effect: 'ember-snap', sound: 'fire', hitDelay: 0.24,
   },
   spark_jolt: {
     name: 'Spark Jolt', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
@@ -1080,18 +1080,18 @@ export let ENEMY_MOVES = {
 };
 
 export const LAYERED_VFX = [
-  'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
+  'thunder-tempest', 'razor-gale',
   'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'holy-revival', 'ice-fang-fx', 'blossom-canopy', 'moonlit-rain', 'shield-of-hope',
   'ancient-magic', 'sovereign-blade-strike',
 ];
 
-export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning'];
+export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning', 'ember-snap', 'phoenix-sweep', 'frost-nova', 'glacial-hailstorm'];
 
 export const VFX = [
   ...WEBGL_VFX,
-  'sword-slash', 'double-slash', 'frost-nova', 'thunderclap',
+  'sword-slash', 'double-slash', 'thunderclap',
   'heal', 'heal-aoe', 'meteor', 'flame-pillar',
-  'ember-snap', 'spark-jolt', 'frost-shard', 'gale-slice',
+  'spark-jolt', 'frost-shard', 'gale-slice',
   'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
   'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
   'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
@@ -1152,7 +1152,7 @@ export const VFX_IMPACT_TIMES = {
   'moss-rune-circle': { hitDelay: 0.55 },
   'moss-granite-cleave': { hitDelay: 0.35 },
   'moss-leaf-storm': { hitDelay: 0.60 },
-  'ember-snap': { hitDelay: 0.12, hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'] },
+  'ember-snap': { hitDelay: 0.24, hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'] },
   'spark-jolt': { hitDelay: 0.04, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'] },
   'frost-shard': { hitDelay: 0.23, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
   'gale-slice': { waveTimes: [0.09, 0.22], waveWeights: [0.46, 0.54], hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },

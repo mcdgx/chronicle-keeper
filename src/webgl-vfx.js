@@ -1,5 +1,8 @@
 // WebGL2 HDR Volumetric VFX Overlay Engine for Chronicle Keeper & Studio
 import { GAME_TIME_SCALE } from './data.js';
+import { PIXELFX_CORE, frameToHdrBuffers } from './pixelfx-live.js';
+import { registerFireHybridVfx } from './vfx-hybrid-fire.js';
+import { registerIceHybridVfx } from './vfx-hybrid-ice.js';
 
 const W = 960;
 const H = 540;
@@ -22,8 +25,39 @@ export const WEBGL_VFX_META = {
   },
 };
 
+export const HYBRID_VFX_RECIPES = {};
+
+export function registerHybridVfx(id, recipe) {
+  if (!id || !recipe) return null;
+  const entry = {
+    id,
+    name: recipe.name ?? id,
+    duration: recipe.duration ?? 3.5,
+    side: recipe.side ?? 'enemy',
+    hybrid: true,
+    bloomWide: recipe.bloomWide ?? 0.50,
+    bloomTight: recipe.bloomTight ?? 0.26,
+    brightThresh: recipe.brightThresh ?? 0.85,
+    brightKnee: recipe.brightKnee ?? 0.40,
+    ...recipe,
+  };
+  HYBRID_VFX_RECIPES[id] = entry;
+  WEBGL_VFX_META[id] = {
+    id,
+    name: entry.name,
+    duration: entry.duration,
+    side: entry.side,
+    hybrid: true,
+  };
+  return entry;
+}
+
+export const isHybridVfx = (name) => Boolean(name && Object.hasOwn(HYBRID_VFX_RECIPES, name));
 export const isWebglVfx = (name) => Boolean(name && Object.hasOwn(WEBGL_VFX_META, name));
 export const getWebglVfxDuration = (name) => WEBGL_VFX_META[name]?.duration ?? 0;
+
+registerFireHybridVfx(registerHybridVfx);
+registerIceHybridVfx(registerHybridVfx);
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -133,6 +167,46 @@ void main() {
   float scorch = smoothstep(0.42, 0.72, vein) * mask * u_fissureAmt * 0.68;
   vec3 col = u_fissureColor * crack * 2.45 + vec3(3.4, 2.65, 1.95) * hotCore * 1.95;
   float alpha = clamp(scorch + crack * 0.75, 0.0, 0.92);
+  if (alpha < 0.005 && max(col.r, max(col.g, col.b)) < 0.005) discard;
+  fragColor = vec4(col, alpha);
+}`,
+
+  // Tilted 2.5D jagged frost-vein spiderweb + crystalline sheen (rendered behind units)
+  frostCarpetFS: `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+
+uniform sampler2D u_noiseTex;
+uniform vec2 u_res;
+uniform float u_amt;
+uniform float u_radius;
+uniform vec2 u_center;
+uniform vec3 u_color;
+uniform vec3 u_coreCol;
+uniform float u_time;
+
+void main() {
+  if (u_amt <= 0.001) discard;
+  vec2 px = vec2(v_uv.x * u_res.x, (1.0 - v_uv.y) * u_res.y);
+  vec2 fd = (px - u_center) * vec2(1.0, 2.35);
+  float fDist = length(fd);
+  float rMax = max(60.0, u_radius);
+  float ang = atan(fd.y, fd.x);
+  float jag = 1.0 + 0.16 * sin(ang * 7.0 + 1.1) + 0.10 * cos(ang * 13.0 - 0.7);
+  float mask = smoothstep(rMax * jag, rMax * 0.14, fDist);
+  if (mask <= 0.002) discard;
+
+  vec2 fuv = fd * 0.0046 + vec2(-0.09, 0.21);
+  float nWarp = texture(u_noiseTex, fuv * 1.35 + vec2(u_time * 0.02, -u_time * 0.015)).g;
+  float vein1 = texture(u_noiseTex, fuv + (nWarp - 0.5) * 0.08).a;
+  float vein2 = texture(u_noiseTex, fuv * 1.85 - (nWarp - 0.5) * 0.05).a;
+  float spider = smoothstep(0.56, 0.89, max(vein1, vein2 * 0.85)) * mask * u_amt;
+  float iceSheen = smoothstep(0.32, 0.75, nWarp) * mask * u_amt * 0.42;
+  float glint = pow(smoothstep(0.78, 0.98, vein2) * (0.6 + 0.4 * sin(u_time * 6.5 + fDist * 0.12)), 2.0) * mask * u_amt;
+
+  vec3 col = u_color * (iceSheen + spider * 1.95) + u_coreCol * glint * 1.45;
+  float alpha = clamp(iceSheen * 0.75 + spider * 0.82, 0.0, 0.90);
   if (alpha < 0.005 && max(col.r, max(col.g, col.b)) < 0.005) discard;
   fragColor = vec4(col, alpha);
 }`,
@@ -884,6 +958,17 @@ function evalLotusAldenPos(L, t) {
 
 export function getWebglVfxLighting(effect, realT) {
   if (!effect) return null;
+  const hybrid = HYBRID_VFX_RECIPES[effect.name];
+  if (hybrid) {
+    if (realT < 0 || realT >= hybrid.duration) return null;
+    if (typeof hybrid.getLighting === 'function') {
+      const layout = typeof hybrid.resolveLayout === 'function'
+        ? hybrid.resolveLayout(effect, null)
+        : resolveDefaultHybridLayout(effect, null);
+      return hybrid.getLighting(effect, realT, layout);
+    }
+    return null;
+  }
   if (effect.name === 'lotus-reckoning') {
     const dur = WEBGL_VFX_META['lotus-reckoning'].duration;
     if (realT < 0 || realT >= dur) return null;
@@ -1074,6 +1159,7 @@ function initContextState(canvas, withDepth) {
 
   const progs = {
     fissure: makeProgram(SHADERS.quadVS, SHADERS.fissureFS),
+    frostCarpet: makeProgram(SHADERS.quadVS, SHADERS.frostCarpetFS),
     circle: makeProgram(SHADERS.magicCircleVS, SHADERS.magicCircleFS),
     smoke: makeProgram(SHADERS.volQuadVS, SHADERS.smokeFS),
     fire: makeProgram(SHADERS.volQuadVS, SHADERS.fireFS),
@@ -1354,6 +1440,24 @@ function drawFissures(st, cx, cy, amt, color, time) {
   gl.uniform1f(p.u.u_fissureAmt, amt);
   gl.uniform2f(p.u.u_fissureCenter, cx, cy);
   gl.uniform3fv(p.u.u_fissureColor, color);
+  gl.uniform1f(p.u.u_time, time);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+function drawFrostCarpetRaw(st, cx, cy, amt, radius, color, coreCol, time) {
+  if (amt <= 0.002) return;
+  const { gl, progs, quadVAO } = st;
+  const p = progs.frostCarpet;
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(p.prog);
+  bindCommonTex(st, p, 0, -1);
+  gl.uniform2f(p.u.u_res, W, H);
+  gl.uniform1f(p.u.u_amt, amt);
+  gl.uniform1f(p.u.u_radius, radius);
+  gl.uniform2f(p.u.u_center, cx, cy);
+  gl.uniform3fv(p.u.u_color, color);
+  gl.uniform3fv(p.u.u_coreCol, coreCol);
   gl.uniform1f(p.u.u_time, time);
   gl.bindVertexArray(quadVAO);
   gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -2634,6 +2738,218 @@ function renderLotusReckoningFront(st, L, t) {
   st.cleared = false;
 }
 
+function ensureHybridPixBuffers(st) {
+  ensureLotusPixTextures(st);
+  if (!st.hybridColorU8) st.hybridColorU8 = new Uint8Array(PIX_W * PIX_H * 4);
+  if (!st.hybridEmitU8) st.hybridEmitU8 = new Uint8Array(PIX_W * PIX_H * 4);
+  if (!st.hybridPixFrame) {
+    st.hybridPixFrame = PIXELFX_CORE.createFrame(PIX_W, PIX_H);
+    st.hybridPixPainter = PIXELFX_CORE.painterFor(st.hybridPixFrame);
+  }
+}
+
+export function drawPerspectiveGroundSeal(st, opts = {}) {
+  const {
+    x = W * 0.5,
+    y = H * 0.75,
+    z = -40,
+    rx = 0.92,
+    ry = 0.0,
+    rz = 0.0,
+    radius = 140,
+    rotOuter = 0,
+    rotInner = 0,
+    reveal = 1,
+    alpha = 1,
+    outerCol = [1.8, 0.55, 0.16],
+    innerCol = [2.2, 1.15, 0.28],
+    nodeCol = [2.6, 1.85, 0.65],
+    pulse = 0,
+    erode = 0,
+  } = opts;
+  if (alpha <= 0.005 || reveal <= 0.005) return;
+  const { gl } = st;
+  gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  drawMagicCircle(st, x, y, z, rx, ry, rz, radius, rotOuter, rotInner, reveal, alpha, outerCol, innerCol, nodeCol, pulse, erode);
+}
+
+export function drawMagmaFissures(st, opts = {}) {
+  const {
+    cx = W * 0.5,
+    cy = H * 0.76,
+    amt = 0,
+    color = [1.45, 0.42, 0.10],
+    time = 0,
+  } = opts;
+  drawFissures(st, cx, cy, amt, color, time);
+}
+
+export function drawFrostCarpet(st, opts = {}) {
+  const {
+    cx = W * 0.5,
+    cy = H * 0.76,
+    amt = 0,
+    radius = 260,
+    color = [0.18, 0.72, 1.35],
+    coreCol = [1.6, 2.5, 3.2],
+    time = 0,
+  } = opts;
+  drawFrostCarpetRaw(st, cx, cy, amt, radius, color, coreCol, time);
+}
+
+export function drawVolumetricSmokeOrMist(st, opts = {}) {
+  const {
+    cx = W * 0.5,
+    cy = H * 0.5,
+    hw = 180,
+    hh = 130,
+    rot = 0,
+    time = 0,
+    alpha = 0,
+    seed = 1.0,
+    darkCol = [0.036, 0.015, 0.018],
+    rimCol = [0.88, 0.24, 0.08],
+    riseSpeed = -0.35,
+    erode = 0,
+    blend = 'alpha',
+  } = opts;
+  if (alpha <= 0.005) return;
+  const { gl } = st;
+  if (blend === 'add') gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  else gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  drawSmoke(st, cx, cy, hw, hh, rot, time, alpha, seed, darkCol, rimCol, riseSpeed, erode);
+}
+
+export function drawPixelFxHdrLayer(st, srcFrameOrColorU8, customEmitU8 = null) {
+  if (!srcFrameOrColorU8) return;
+  const { gl, progs, quadVAO } = st;
+  ensureHybridPixBuffers(st);
+  let colorU8 = srcFrameOrColorU8;
+  let emitU8 = customEmitU8;
+  if (srcFrameOrColorU8.color && srcFrameOrColorU8.light) {
+    frameToHdrBuffers(srcFrameOrColorU8, st.hybridColorU8, st.hybridEmitU8);
+    colorU8 = st.hybridColorU8;
+    emitU8 = st.hybridEmitU8;
+  }
+  if (!colorU8 || !emitU8) return;
+
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.bindTexture(gl.TEXTURE_2D, st.pixColorTex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, PIX_W, PIX_H, gl.RGBA, gl.UNSIGNED_BYTE, colorU8);
+  gl.bindTexture(gl.TEXTURE_2D, st.pixEmitTex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, PIX_W, PIX_H, gl.RGBA, gl.UNSIGNED_BYTE, emitU8);
+
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  const p = progs.pixelfx;
+  gl.useProgram(p.prog);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, st.pixColorTex);
+  gl.uniform1i(p.u.u_pixColorTex, 0);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, st.pixEmitTex);
+  gl.uniform1i(p.u.u_pixEmitTex, 1);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+export function drawShockwaveAndFlares(st, opts = {}) {
+  const {
+    cx = W * 0.5,
+    cy = H * 0.5,
+    rot = 0,
+    flareSize = 0,
+    flareHeight = null,
+    flareAlpha = 0,
+    anamorphic = 4.0,
+    flareCore = [2.6, 2.0, 1.1],
+    flareRay = [1.9, 0.7, 0.2],
+    ringSize = 0,
+    ringHeight = null,
+    ringPos = 0.5,
+    ringWidth = 0.09,
+    ringAlpha = 0,
+    ringCore = [2.8, 2.1, 1.1],
+    ringEdge = [2.0, 0.7, 0.2],
+  } = opts;
+  const { gl } = st;
+  gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  if (flareAlpha > 0.005 && flareSize > 0) {
+    drawStarburst(st, cx, cy, flareSize, flareHeight ?? Math.round(flareSize * 0.14), rot, flareAlpha, anamorphic, flareCore, flareRay);
+  }
+  if (ringAlpha > 0.005 && ringSize > 0) {
+    drawShockRing(st, cx, cy, ringSize, ringHeight ?? Math.round(ringSize * 0.54), ringPos, ringWidth, ringAlpha, ringCore, ringEdge);
+  }
+}
+
+export const HYBRID_PASSES = {
+  drawPerspectiveGroundSeal,
+  drawMagmaFissures,
+  drawFrostCarpet,
+  drawVolumetricSmokeOrMist,
+  drawPixelFxHdrLayer,
+  drawShockwaveAndFlares,
+};
+
+function resolveDefaultHybridLayout(fx, cam = null) {
+  const rawAnchors = fx?.anchors?.length ? fx.anchors : [{ x: fx?.x ?? 120, y: fx?.y ?? 202, midY: 24, boss: false }];
+  const tx = rawAnchors.reduce((s, p) => s + p.x, 0) / rawAnchors.length;
+  const ty = rawAnchors.reduce((s, p) => s + p.y, 0) / rawAnchors.length;
+  const tcY = rawAnchors.reduce((s, p) => s + (p.y - (p.midY ?? 24)), 0) / rawAnchors.length;
+  const sx = fx?.caster?.x ?? 340;
+  const sy = fx?.caster?.y ?? 204;
+  return {
+    anchors: rawAnchors.map((a) => ({
+      ...a,
+      x2: a.x * 2,
+      y2: a.y * 2,
+      midY2: (a.y - (a.midY ?? 24)) * 2,
+    })),
+    tx, ty, tcY,
+    tx2: tx * 2, ty2: ty * 2, tcY2: tcY * 2,
+    sx, sy,
+    sx2: sx * 2, sy2: sy * 2,
+    cam,
+    seed: fx?.seed ?? 1,
+    fx,
+  };
+}
+
+function renderHybridLayer(st, recipe, layerName, layout, realT) {
+  const fn = layerName === 'back' ? recipe.renderBack : recipe.renderFront;
+  if (typeof fn !== 'function') {
+    clearState(st);
+    return;
+  }
+  st.canvas.hidden = false;
+  const { gl, fbos } = st;
+  ensureHybridPixBuffers(st);
+  PIXELFX_CORE.clearFrame(st.hybridPixFrame);
+  st.hybridPixPainter.reset();
+
+  bindFBO(gl, fbos.scene);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.enable(gl.BLEND);
+
+  const ctx = {
+    st,
+    gl,
+    passes: HYBRID_PASSES,
+    pixFrame: st.hybridPixFrame,
+    pixPainter: st.hybridPixPainter,
+    PIXELFX_CORE,
+    uploadPixelfxFrame: (frame = st.hybridPixFrame) => drawPixelFxHdrLayer(st, frame),
+  };
+  fn(ctx, layout, realT);
+
+  const bw = layerName === 'back' ? (recipe.backBloomWide ?? recipe.bloomWide ?? 0.56) : (recipe.bloomWide ?? 0.46);
+  const bt = layerName === 'back' ? (recipe.backBloomTight ?? recipe.bloomTight ?? 0.20) : (recipe.bloomTight ?? 0.25);
+  runBloomAndComposite(st, bw, bt, recipe.brightThresh ?? 0.85, recipe.brightKnee ?? 0.40);
+  st.cleared = false;
+}
+
 function clearState(st) {
   if (!st) return;
   if (!st.cleared) {
@@ -2691,6 +3007,16 @@ export function createWebglVfxLayer({ backCanvas = null, frontCanvas = null, noi
       // Render active WebGL2 effects
       const fx = active[0];
       const realT = (battleNow - fx.start) / GAME_TIME_SCALE;
+
+      const hybrid = HYBRID_VFX_RECIPES[fx.name];
+      if (hybrid) {
+        const layout = typeof hybrid.resolveLayout === 'function'
+          ? hybrid.resolveLayout(fx, cam)
+          : resolveDefaultHybridLayout(fx, cam);
+        if (backSt) renderHybridLayer(backSt, hybrid, 'back', layout, realT);
+        if (frontSt) renderHybridLayer(frontSt, hybrid, 'front', layout, realT);
+        return true;
+      }
 
       if (fx.name === 'lotus-reckoning') {
         const layout = resolveLotusLayout(fx, cam);

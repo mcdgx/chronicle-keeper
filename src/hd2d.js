@@ -66,6 +66,12 @@ uniform vec4 u_fl1;
 uniform vec4 u_fc1;
 uniform vec4 u_fl2;
 uniform vec4 u_fc2;
+uniform vec4 u_fl3;
+uniform vec4 u_fc3;
+uniform vec4 u_fl4;
+uniform vec4 u_fc4;
+uniform vec4 u_fl5;
+uniform vec4 u_fc5;
 
 float hash21(vec2 p) {
   p = fract(p * vec2(123.34, 456.21));
@@ -237,7 +243,10 @@ void main() {
 
         vec3 dynLight = floorPool(guv, u_fl0, u_fc0, bumpN)
                       + floorPool(guv, u_fl1, u_fc1, bumpN)
-                      + floorPool(guv, u_fl2, u_fc2, bumpN);
+                      + floorPool(guv, u_fl2, u_fc2, bumpN)
+                      + floorPool(guv, u_fl3, u_fc3, bumpN)
+                      + floorPool(guv, u_fl4, u_fc4, bumpN)
+                      + floorPool(guv, u_fl5, u_fc5, bumpN);
         gCol += dynLight * (0.60 + gloss * 0.65);
 
         // Soft highlight shoulder so glowing floor pools never bleach bright sunlit stones to flat white
@@ -1060,6 +1069,7 @@ export class Hd2dStage {
       'u_farHazeCol', 'u_farHazeStr', 'u_mistCol', 'u_mistStr', 'u_seamAO',
       'u_rayCol', 'u_rayStr', 'u_rayAng', 'u_keyCol', 'u_keyDir', 'u_vigStr', 'u_dim',
       'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
+      'u_fl3', 'u_fc3', 'u_fl4', 'u_fc4', 'u_fl5', 'u_fc5',
     ];
     this.prog = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
 
@@ -1391,8 +1401,11 @@ export class Hd2dStage {
         [this.prog.u_fl0, this.prog.u_fc0],
         [this.prog.u_fl1, this.prog.u_fc1],
         [this.prog.u_fl2, this.prog.u_fc2],
+        [this.prog.u_fl3, this.prog.u_fc3],
+        [this.prog.u_fl4, this.prog.u_fc4],
+        [this.prog.u_fl5, this.prog.u_fc5],
       ];
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 6; i++) {
         const fl = floorLights[i];
         if (fl) {
           const [ux, uy] = this.screenToStageUV(fl.x, fl.y);
@@ -1529,9 +1542,9 @@ export class Hd2dStage {
     if (!this.fctx || !mood || mood.strength <= 0) return;
     const { tint, side, strength, skyFlash } = mood;
     const ctx = this.fctx;
-    const x = side === 'ally' ? 360 : 120;
-    const y = 94;
-    const radius = 172;
+    const x = mood.x ?? (side === 'ally' ? 360 : side === 'center' ? 240 : 120);
+    const y = mood.y ?? 94;
+    const radius = mood.radius ?? 172;
     const rgb = tint.map((channel) => Math.round((channel + (1 - channel) * skyFlash * .65) * 255)).join(',');
     const alpha = strength * .24 + skyFlash * .22;
     ctx.save();

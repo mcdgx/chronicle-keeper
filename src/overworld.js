@@ -513,17 +513,21 @@ export function travelToNode(state, nodeId) {
   const node = area.nodes.find((n) => n.id === nodeId);
   if (!node || !isNodeDiscovered(state, state.areaId, nodeId)) return false;
   state.selectedNodeId = nodeId;
-  if (isNodeCleared(state, nodeId)) {
+  if (node.type === 'town' || node.type === 'camp') {
+    if (!state.clearedNodes.includes(nodeId)) {
+      state.clearedNodes.push(nodeId);
+    }
     state.currentNodeId = nodeId;
+    state.lastSafeNodeId = nodeId;
     if (node.type === 'town') {
-      state.lastSafeNodeId = nodeId;
       restorePartyHpMp(state, { resetStreak: true });
       state.lastNotice = `Rested at ${node.name}. Party restored and streak reset.`;
-    } else if (node.type === 'camp') {
-      state.lastSafeNodeId = nodeId;
+    } else {
       restorePartyHpMp(state, { resetStreak: false });
       state.lastNotice = `Rested at ${node.name}. Party restored; ${state.streak}x streak kept.`;
     }
+  } else if (isNodeCleared(state, nodeId)) {
+    state.currentNodeId = nodeId;
   }
   saveOverworldState(state);
   return true;
