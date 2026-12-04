@@ -296,6 +296,7 @@ function buildDefaultHeroCampData(spec) {
 
   const defaultSkill = spec.skills[0] || 'armor_break';
   const secondSkill = spec.skills[1] || 'power_break';
+  const weaponSkill = spec.id === 'vex' && ABILITIES.pilfer ? 'pilfer' : defaultSkill;
 
   const gear = [
     {
@@ -303,15 +304,15 @@ function buildDefaultHeroCampData(spec) {
       name: weaponLabel,
       dollSlot: 'weapon',
       dollId: spec.loadout.weapon,
-      rarity: spec.id === 'alden' || spec.id === 'sera' ? 'Epic' : 'Rare',
-      enh: spec.id === 'alden' ? 15 : 8,
+      rarity: spec.id === 'vex' ? 'Legendary' : (spec.id === 'alden' || spec.id === 'sera' ? 'Epic' : 'Rare'),
+      enh: (spec.id === 'alden' || spec.id === 'vex') ? 15 : 8,
       maxEnh: 15,
       statDelta: { HP: 40, ATK: Math.round(spec.attack * 0.14), MAG: Math.round(spec.magic * 0.14), DEF: 8, SPD: 4, CRIT: 6 },
-      art: ABILITIES[defaultSkill]?.name ?? 'Vanguard Strike',
-      skillKey: defaultSkill,
-      artMastery: spec.id === 'alden' ? 100 : 75,
+      art: ABILITIES[weaponSkill]?.name ?? 'Vanguard Strike',
+      skillKey: weaponSkill,
+      artMastery: (spec.id === 'alden' || spec.id === 'vex') ? 100 : 75,
       weaponType: wType,
-      augments: ['+12 ATK', '+8% Break Damage'],
+      augments: spec.id === 'vex' ? ['+20% Crit DMG', '+14 ATK'] : ['+12 ATK', '+8% Break Damage'],
     },
     {
       slot: 'Helm',

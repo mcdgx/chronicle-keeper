@@ -5,7 +5,7 @@ import { renderMobPixelFx } from './mob-pixelfx.js';
 import { getMobEmberStyle, paintMobAmbientFx } from './mob-ambient-fx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=14';
 import { createLootSystem } from './loot-pixelfx.js';
-import { renderLivePixelfxCanvas, renderLivePixelfxSplit } from './pixelfx-live.js';
+import { renderLivePixelfxCanvas, renderLivePixelfxSplit, renderPilferLive, samplePilferActorState } from './pixelfx-live.js';
 import { createWebglVfxLayer, getWebglVfxDuration, getWebglVfxLighting, isWebglVfx } from './webgl-vfx.js';
 
 const SOVEREIGN_EMBER_SPARKS = Array.from({ length: 28 }, (_, i) => ({
@@ -56,6 +56,8 @@ const ACCELERATION = {
   'hit-windbreaker-1': 2, 'hit-windbreaker-2': 2, 'hit-windbreaker-3': 2,
   'sovereign-blade-charge': 2,
   'hit-sovereign-1': 2, 'hit-sovereign-2': 2, 'hit-sovereign-3': 2,
+  'pilfer-fx': 2,
+  'hit-pilfer-1': 2, 'hit-pilfer-2': 2, 'hit-pilfer-3': 2,
   'hit-fire-1': 2, 'hit-fire-2': 2, 'hit-fire-3': 2,
   'hit-pyre-1': 2, 'hit-pyre-2': 2, 'hit-pyre-3': 2,
   'hit-lightning-1': 2, 'hit-lightning-2': 2, 'hit-lightning-3': 2,
@@ -141,6 +143,10 @@ const FX_BLOOM = {
   'hit-sovereign-1': { rgb: [1.0, 0.86, 0.38], bloom: 0.86, floor: 0.38, radius: 0.20, peak: 0.18, flare: 0.48, yOff: 0 },
   'hit-sovereign-2': { rgb: [0.54, 0.84, 1.0], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.50, yOff: 0 },
   'hit-sovereign-3': { rgb: [1.0, 0.88, 0.44], bloom: 0.92, floor: 0.44, radius: 0.24, peak: 0.22, flare: 0.58, yOff: 0 },
+  'pilfer-fx':       { rgb: [1.0, 0.24, 0.42], bloom: 0.96, floor: 0.64, radius: 0.36, peak: 0.28, flare: 0.72, yOff: -28 },
+  'hit-pilfer-1':    { rgb: [1.0, 0.26, 0.44], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.16, flare: 0.50, yOff: 0 },
+  'hit-pilfer-2':    { rgb: [0.96, 0.22, 0.48], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.16, flare: 0.50, yOff: 0 },
+  'hit-pilfer-3':    { rgb: [1.0, 0.30, 0.46], bloom: 0.92, floor: 0.44, radius: 0.23, peak: 0.18, flare: 0.56, yOff: 0 },
   // 27 Randomized On-Hit & On-Heal Bursts
   'hit-fire-1':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
   'hit-fire-2':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
@@ -626,6 +632,8 @@ export class Renderer {
   reset() {
     this.effects = [];
     this.sovereignCasts = [];
+    this.pilferCasts = [];
+    this.stealBanners = [];
     this.projectiles = [];
     this.popups = [];
     this.bounds = new Map();
@@ -981,9 +989,13 @@ export class Renderer {
   }
 
   updateBgDim(battle, mood) {
+    const pilferActive = this.pilferCasts?.some((c) => {
+      const s = (battle.now - c.start) / GAME_TIME_SCALE;
+      return s >= 0 && s <= 3.20;
+    });
     const active = ['battle', 'wave'].includes(battle.mode) &&
       Boolean(battle.cutIn || (battle.spellFreeze && battle.now < battle.spellFreeze.until));
-    const target = active ? (mood ? .54 : 1) : 0;
+    const target = active ? (mood ? .54 : (pilferActive ? 0 : 1)) : 0;
     const now = battle.now ?? 0;
     if (this.reduceMotion.matches || this._lastDimNow === null || now < this._lastDimNow) {
       this.bgDim = target;
@@ -1041,6 +1053,14 @@ export class Renderer {
       });
       return;
     }
+    if (event.type === 'steal') {
+      this.stealBanners.push({
+        label: event.label || 'Stole Item x1',
+        start: now + 0.08 * GAME_TIME_SCALE,
+      });
+      if (battle?.banner) battle.banner.until = now;
+      return;
+    }
     if (event.type === 'hitEffect') {
       const [tx, ty] = this.unitPos(event.target, battle);
       const midY = event.target.boss ? 42 : event.target.commands ? 20 : 24;
@@ -1061,6 +1081,21 @@ export class Renderer {
 
     const { actor, targets, effect, extra, group, delay = 0, color, tintStrength = 0, hueShift = 0 } = event;
     const fxTint = { color, tintStrength, hueShift };
+    if (effect === 'pilfer-fx') {
+      const target = targets?.[0] ?? battle?.enemies?.[0];
+      const [ax, ay] = actor ? this.unitPos(actor, battle) : [360, 206];
+      const [tx, ty] = target ? this.unitPos(target, battle) : [120, 206];
+      const targetTopY = target ? (this.spriteTops.get(target) ?? (ty - this.unitHeight(target))) : (ty - 66);
+      this.pilferCasts.push({
+        start: now + delay,
+        actor,
+        target,
+        ax, ay, tx, ty,
+        enemyH: Math.max(40, ty - targetTopY),
+        seed: (this._fxSeed = (this._fxSeed ?? 0) + 1),
+      });
+      return;
+    }
     if (isWebglVfx(effect)) {
       const hd = battle ? this.usesHd2d(battle) : this.hd2dEnabled;
       const isLotus = effect === 'lotus-reckoning';
@@ -1344,7 +1379,9 @@ export class Renderer {
     const actClipName = unit.actClip && HERO_CLIP_DURATIONS[unit.actClip] ? unit.actClip : 'attack';
     const actDurBattle = HERO_CLIP_DURATIONS[actClipName] * GAME_TIME_SCALE;
     if (sinceAct >= 0 && sinceAct < actDurBattle) {
-      return { name: actClipName, time: sinceAct * realScale, phase: 0 };
+      let clipTime = sinceAct * realScale;
+      if (actClipName === 'pilfer' && clipTime > 1.39 && clipTime < 1.44) clipTime = 1.39;
+      return { name: actClipName, time: clipTime, phase: 0 };
     }
     if (unit.cast) {
       return { name: 'cast', time: now * realScale, phase: ((unit.x * 0.009) % 1 + 1) % 1 };
@@ -1359,7 +1396,7 @@ export class Renderer {
   }
 
   sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
-    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker' && unit.actClip !== 'sovereign_blade' && unit.actClip !== 'cross_blade_reckoning') return null;
+    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker' && unit.actClip !== 'sovereign_blade' && unit.actClip !== 'cross_blade_reckoning' && unit.actClip !== 'pilfer') return null;
     const dur = HERO_CLIP_DURATIONS[unit.actClip];
     if (realT < 0 || realT >= dur) return null;
     const target = battle.enemies?.find((e) => e.id === unit.actTargetId) ?? battle.enemies?.[0];
@@ -1371,6 +1408,27 @@ export class Renderer {
       const k = clamp((x - a) / (b - a), 0, 1);
       return k * k * (3 - 2 * k);
     };
+    if (unit.actClip === 'pilfer') {
+      const hd = this.usesHd2d(battle);
+      const casterX = ux + (hd && this.hd2d ? this.hd2d.spriteShift(uy) : 0);
+      const casterY = uy;
+      const targetX = tx + (hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0);
+      const targetY = ty;
+      const enemyTopY = target ? (this.spriteTops.get(target) ?? (ty - this.unitHeight(target))) : (ty - 66);
+      const st = samplePilferActorState(realT, casterX, casterY, targetX, targetY, enemyTopY);
+      const shiftOut = hd && this.hd2d ? this.hd2d.spriteShift(st.y) : 0;
+      return {
+        x: st.x - shiftOut,
+        y: st.y,
+        jumpY: 0,
+        hidden: st.hidden,
+        shadowFade: st.shadowFade,
+        pilferSlice: st.sliceProgress,
+        pilferDiveU: st.diveU,
+        pilferCast: { casterX, casterY, targetX, targetY, enemyTopY },
+        ghost: false,
+      };
+    }
     if (unit.actClip === 'cross_blade_reckoning') {
       const mx = tx + (target?.boss ? 68 : 56);
       const my = ty;
@@ -1663,6 +1721,99 @@ export class Renderer {
       targetCtx.imageSmoothingEnabled = false;
       targetCtx.drawImage(gc, Math.round(gloc.x + depthShift - gRes.pivotX), Math.round(gloc.y + gloc.jumpY - gRes.footY));
       targetCtx.restore();
+    }
+  }
+
+  drawPilferDiveAfterimages(unit, battle, pCast, diveU, realT) {
+    const heroRig = this.assets.heroRig;
+    if (!heroRig?.parts) return;
+    if (!this._heroGhostC) {
+      this._heroGhostC = document.createElement('canvas');
+      this._heroGhostC.width = 124;
+      this._heroGhostC.height = 80;
+      this._heroGhostG = this._heroGhostC.getContext('2d');
+    }
+    const gc = this._heroGhostC;
+    const gg = this._heroGhostG;
+    const targetCtx = this.heroCtx ?? this.ctx;
+    const clipT = Math.min(1.39, realT);
+    const pals = [
+      null,
+      [255, 40, 84, 210],
+      [198, 36, 104, 155],
+      [125, 32, 120, 105],
+    ];
+    for (let g = 3; g >= 1; g--) {
+      const gu = diveU - g * 0.16;
+      if (gu <= 0.02 || gu >= 0.98) continue;
+      const gt = 1.24 + gu * 0.15;
+      const st = samplePilferActorState(gt, pCast.casterX, pCast.casterY, pCast.targetX, pCast.targetY, pCast.enemyTopY);
+      const gRes = renderHeroPixelFx({
+        renderer: this, rigParts: heroRig.parts, unit,
+        clipName: 'pilfer', clipTime: Math.max(1.24, clipT - g * 0.02), wallTime: gt, phaseShift: 0, fxOn: false, scale: 1,
+      });
+      gg.clearRect(0, 0, gc.width, gc.height);
+      gg.globalCompositeOperation = 'source-over';
+      gg.drawImage(gRes.colorCanvas, 0, 0, gRes.colorCanvas.width, gRes.colorCanvas.height, 0, 0, gc.width, gc.height);
+      const imgData = gg.getImageData(0, 0, gc.width, gc.height);
+      const d = imgData.data;
+      const pal = pals[g];
+      for (let i = 0; i < d.length; i += 4) {
+        if (d[i + 3] < 128) { d[i + 3] = 0; continue; }
+        const lum = (d[i] + d[i + 1] + d[i + 2]) / 3;
+        const hi = lum > 110;
+        d[i]     = hi ? Math.min(255, pal[0] + 40) : (pal[0] >> 1);
+        d[i + 1] = hi ? Math.min(255, pal[1] + 24) : (pal[1] >> 1);
+        d[i + 2] = hi ? Math.min(255, pal[2] + 30) : (pal[2] >> 1);
+        d[i + 3] = pal[3];
+      }
+      gg.putImageData(imgData, 0, 0);
+      targetCtx.save();
+      targetCtx.imageSmoothingEnabled = false;
+      targetCtx.drawImage(gc, Math.round(st.x - gRes.pivotX), Math.round(st.y - gRes.footY));
+      targetCtx.restore();
+    }
+  }
+
+  drawPilferPhaseSlices(outCtx, finalSprite, bufW, bufH, bufAx, bufAy, scale, dstX, dstY, pk, actorAlpha) {
+    if (!this._pilferSliceC || this._pilferSliceC.width !== bufW || this._pilferSliceC.height !== bufH) {
+      this._pilferSliceC = document.createElement('canvas');
+      this._pilferSliceC.width = bufW;
+      this._pilferSliceC.height = bufH;
+      this._pilferSliceG = this._pilferSliceC.getContext('2d');
+    }
+    const sc = this._pilferSliceC;
+    const sg = this._pilferSliceG;
+    sg.setTransform(1, 0, 0, 1, 0, 0);
+    sg.clearRect(0, 0, bufW, bufH);
+    sg.imageSmoothingEnabled = false;
+    sg.drawImage(finalSprite, 0, 0, bufW * scale, bufH * scale, 0, 0, bufW, bufH);
+    const imgData = sg.getImageData(0, 0, bufW, bufH);
+    const d = imgData.data;
+    const tintAmt = clamp(pk * 1.25, 0, 1);
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      const yRow = (i >> 2) / bufW | 0;
+      if (pk > 0.72 && (yRow & 1) === 1) {
+        d[i + 3] = 0;
+        continue;
+      }
+      d[i]     = Math.round(d[i]     + (255 - d[i])     * (tintAmt * 0.75));
+      d[i + 1] = Math.round(d[i + 1] + (40  - d[i + 1]) * (tintAmt * 0.65));
+      d[i + 2] = Math.round(d[i + 2] + (128 - d[i + 2]) * (tintAmt * 0.80));
+    }
+    sg.putImageData(imgData, 0, 0);
+
+    const bands = [
+      { sy: 0, sh: bufAy - 35, shift: -12 * pk, wScale: 1 - pk * 0.55 },
+      { sy: bufAy - 35, sh: 16, shift: 14 * pk, wScale: 1 - pk * 0.60 },
+      { sy: bufAy - 19, sh: bufH - (bufAy - 19), shift: -10 * pk, wScale: 1 - pk * 0.52 },
+    ];
+    outCtx.globalAlpha = actorAlpha;
+    for (const b of bands) {
+      const dw = Math.max(1, Math.round(bufW * b.wScale));
+      const bx = Math.round(dstX + (bufW - dw) * 0.5 + b.shift);
+      outCtx.drawImage(sc, 0, b.sy, bufW, b.sh, bx, dstY + b.sy, dw, b.sh);
     }
   }
 
@@ -2540,6 +2691,9 @@ export class Renderer {
     if (skillLoc?.ghost && useHeroRig) {
       this.drawHeroAfterimages(unit, battle, ux, uy, skillRealT, depthShift, skillLoc.ghostOffsets);
     }
+    if (skillLoc?.pilferDiveU >= 0 && skillLoc?.pilferCast && useHeroRig) {
+      this.drawPilferDiveAfterimages(unit, battle, skillLoc.pilferCast, skillLoc.pilferDiveU, skillRealT);
+    }
     if (skillLoc?.hidden) return;
     const heroRigH = useHeroRig ? (this.assets.heroRig.manifest.heroHeights?.[unit.id] ?? 50) : null;
     const mobSize = useMobRig ? this.assets.mobs.manifest[unit.sprite].size : null;
@@ -2911,8 +3065,12 @@ export class Renderer {
       outCtx.drawImage(this.outlineBuf, 0, 0, BUF_W, BUF_H, dstX, dstY, BUF_W, BUF_H);
       outCtx.restore();
     }
-    outCtx.globalAlpha = actorAlpha;
-    outCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, dstX, dstY, BUF_W, BUF_H);
+    if (skillLoc?.pilferSlice > 0.005) {
+      this.drawPilferPhaseSlices(outCtx, finalSprite, BUF_W, BUF_H, BUF_AX, BUF_AY, s, dstX, dstY, skillLoc.pilferSlice, actorAlpha);
+    } else {
+      outCtx.globalAlpha = actorAlpha;
+      outCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, dstX, dstY, BUF_W, BUF_H);
+    }
     if (this.pendingHeroGlow && alive) {
       outCtx.globalCompositeOperation = 'lighter';
       outCtx.drawImage(
@@ -3139,6 +3297,171 @@ export class Renderer {
       ptrRect(x - 1, topY + 2, 3, 1, color);
       ptrRect(x, topY + 3, 1, 1, color);
     }
+  }
+
+  paintPilferMood(now, hd, targetCtx = null) {
+    if (!this.pilferCasts?.length) return;
+    const ctx = targetCtx ?? this.vfxBackCtx ?? this.ctx;
+    this.pilferCasts = this.pilferCasts.filter((cast) => (now - cast.start) / GAME_TIME_SCALE <= 3.25);
+    const smooth = (a, b, v) => {
+      const k = clamp((v - a) / (b - a), 0, 1);
+      return k * k * (3 - 2 * k);
+    };
+    for (const cast of this.pilferCasts) {
+      const t = (now - cast.start) / GAME_TIME_SCALE;
+      if (t < 0 || t > 3.20) continue;
+      const ex = cast.tx + (hd && this.hd2d ? this.hd2d.spriteShift(cast.ty) : 0);
+      const ey = cast.ty;
+
+      let dim = 0;
+      if (t < 0.22) dim = smooth(0.0, 0.22, t) * 0.50;
+      else if (t < 2.65) dim = 0.50;
+      else dim = (1 - smooth(2.65, 3.20, t)) * 0.50;
+
+      if (dim > 0.005) {
+        ctx.fillStyle = `rgba(14, 7, 16, ${dim.toFixed(3)})`;
+        ctx.fillRect(0, 0, 480, 270);
+        const washK = dim / 0.50;
+        const wg = ctx.createRadialGradient(236, 175, 18, 236, 175, 210);
+        wg.addColorStop(0, `rgba(128, 20, 68, ${(0.18 * washK).toFixed(3)})`);
+        wg.addColorStop(0.55, `rgba(68, 14, 72, ${(0.10 * washK).toFixed(3)})`);
+        wg.addColorStop(1, 'rgba(14, 7, 16, 0)');
+        ctx.fillStyle = wg;
+        ctx.fillRect(0, 0, 480, 270);
+      }
+
+      if (t >= 1.34 && t < 1.48) {
+        const fu = (t - 1.34) / 0.14;
+        const fa = Math.sin(fu * Math.PI) * (1 - fu) * 0.28;
+        ctx.fillStyle = `rgba(255, 58, 92, ${fa.toFixed(3)})`;
+        ctx.fillRect(0, 0, 480, 270);
+      }
+
+      if (t >= 1.34 && t <= 2.30) {
+        const dt = t - 1.34;
+        const floorFade = dt < 0.08 ? smooth(0, 0.08, dt) : 1 - smooth(0.16, 0.96, dt);
+        if (floorFade > 0.01) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'lighter';
+          const gx = ex, gy = ey + 2;
+          const grad = ctx.createRadialGradient(gx, gy, 2, gx, gy, 112);
+          grad.addColorStop(0, `rgba(255, 48, 82, ${(0.72 * floorFade).toFixed(3)})`);
+          grad.addColorStop(0.42, `rgba(205, 16, 52, ${(0.44 * floorFade).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(90, 6, 28, 0)');
+          ctx.translate(gx, gy);
+          ctx.scale(1.48, 0.34);
+          ctx.translate(-gx, -gy);
+          ctx.fillStyle = grad;
+          ctx.fillRect(gx - 118, gy - 118, 236, 236);
+          ctx.restore();
+        }
+      }
+    }
+  }
+
+  resolvePilferCastCoords(cast, hd) {
+    const battle = this._currentBattle;
+    const [ax, ay] = (cast.actor && battle) ? this.unitPos(cast.actor, battle) : [cast.ax, cast.ay];
+    const [tx, ty] = (cast.target && battle) ? this.unitPos(cast.target, battle) : [cast.tx, cast.ty];
+    const shiftA = hd && this.hd2d ? this.hd2d.spriteShift(ay) : 0;
+    const shiftT = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
+    const topY = cast.target
+      ? (this.spriteTops.get(cast.target) ?? (ty - (cast.enemyH ?? this.unitHeight(cast.target))))
+      : (ty - (cast.enemyH ?? 66));
+    return {
+      casterX: ax + shiftA,
+      casterY: ay,
+      targetX: tx + shiftT,
+      targetY: ty,
+      enemyTopY: topY,
+    };
+  }
+
+  paintPilferBack(now, hd, targetCtx = null) {
+    if (!this.pilferCasts?.length) return;
+    const ctx = targetCtx ?? this.vfxBackCtx ?? this.ctx;
+    ctx.imageSmoothingEnabled = false;
+    for (const cast of this.pilferCasts) {
+      const t = (now - cast.start) / GAME_TIME_SCALE;
+      if (t < 0 || t > 3.20) continue;
+      const c = this.resolvePilferCastCoords(cast, hd);
+      const res = renderPilferLive(t, c.casterX, c.casterY, c.targetX, c.targetY, c.enemyTopY, cast.seed);
+      ctx.drawImage(res.backCanvas, 0, 0);
+    }
+  }
+
+  paintPilferFront(now, hd, targetCtx = null) {
+    if (!this.pilferCasts?.length) return [];
+    const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
+    ctx.imageSmoothingEnabled = false;
+    const bloomList = [];
+    for (const cast of this.pilferCasts) {
+      const t = (now - cast.start) / GAME_TIME_SCALE;
+      if (t < 0 || t > 3.20) continue;
+      const c = this.resolvePilferCastCoords(cast, hd);
+      const res = renderPilferLive(t, c.casterX, c.casterY, c.targetX, c.targetY, c.enemyTopY, cast.seed);
+      ctx.drawImage(res.frontCanvas, 0, 0);
+      bloomList.push({
+        name: 'pilfer-fx',
+        splitBloom: true,
+        lightCanvas: res.lightCanvas,
+        seed: cast.seed,
+        stage: this._currentBattle?.stage ?? 'citadel',
+        sheet: { pivot: [0, 0], image: res.frontCanvas },
+        frame: { x: 0, y: 0, w: 480, h: 270 },
+        flip: false,
+        x: 0,
+        y: 0,
+        elapsed: t,
+        duration: 3.20,
+        primary: true,
+        bloom: FX_BLOOM['pilfer-fx'],
+      });
+    }
+    return bloomList;
+  }
+
+  paintStealBanners(now, targetCtx = null) {
+    if (!this.stealBanners?.length) return;
+    const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
+    const smooth = (a, b, v) => {
+      const k = clamp((v - a) / (b - a), 0, 1);
+      return k * k * (3 - 2 * k);
+    };
+    const next = [];
+    for (const b of this.stealBanners) {
+      const age = (now - b.start) / GAME_TIME_SCALE;
+      if (age > 1.43) continue;
+      next.push(b);
+      if (age < 0) continue;
+      const fadeIn = smooth(0.0, 0.12, age);
+      const fadeOut = 1 - smooth(1.18, 1.43, age);
+      const alpha = fadeIn * fadeOut;
+      if (alpha <= 0.04) continue;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.font = '600 9px Georgia, serif';
+      ctx.textBaseline = 'middle';
+      const tw = Math.ceil(ctx.measureText(b.label).width);
+      const bw = tw + 26;
+      const bh = 16;
+      const bx = Math.round(this.viewW / 2 - bw / 2);
+      const by = this.wide ? 22 : 18;
+      ctx.fillStyle = 'rgba(10, 9, 18, 0.88)';
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.fillStyle = 'rgba(216, 174, 86, 0.72)';
+      ctx.fillRect(bx, by, bw, 1);
+      ctx.fillRect(bx, by + bh - 1, bw, 1);
+      ctx.fillStyle = '#e8c060';
+      ctx.fillRect(bx + 7, by + 6, 4, 4);
+      ctx.fillStyle = '#fff6dc';
+      ctx.fillRect(bx + 8, by + 7, 2, 2);
+      ctx.fillStyle = '#f4ecd8';
+      ctx.textAlign = 'left';
+      ctx.fillText(b.label, bx + 15, by + Math.round(bh / 2) + 0.5);
+      ctx.restore();
+    }
+    this.stealBanners = next;
   }
 
   paintSovereignMood(now, hd, targetCtx = null) {
@@ -4171,13 +4494,16 @@ export class Renderer {
     this.heroBars = [];
     this.updateTargetAnim(battle, hd);
     this.paintSovereignMood(battle.now, hd);
+    this.paintPilferMood(battle.now, hd);
     this.paintSpellStageAtmosphere(battle.now, battle, hd);
     const backFx = this.paintEffects(battle.now, hd, 'back');
+    this.paintPilferBack(battle.now, hd);
     this.paintTargetGroundRing(battle);
     for (const actor of actors) this.actor(actor, battle);
     this.paintProjectiles(battle.now, battle, hd);
     this.paintSovereignSwordsAndSparks(battle.now, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
+    const pilferFrontFx = this.paintPilferFront(battle.now, hd);
     this.paintWebglEffects(battle, cam);
     if (this.lootSystem) {
       const nowMs = performance.now() * 0.001;
@@ -4193,7 +4519,7 @@ export class Renderer {
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();
     if (hd && this.hd2d) {
       this.hd2d.paintActorGlows(this.actorGlows, cam);
-      this.hd2d.paintEffectBloom([...backFx, ...frontFx], cam, this.reduceMotion.matches);
+      this.hd2d.paintEffectBloom([...backFx, ...frontFx, ...pilferFrontFx], cam, this.reduceMotion.matches);
       if (this.lootSystem) this.hd2d.paintLootBloom(this.lootSystem.getBloomLights(), cam);
       if (this.cam.impactFlash) {
         const fl = this.cam.impactFlash;
@@ -4233,6 +4559,7 @@ export class Renderer {
     ctx.restore();
     // Draw damage numbers & callout tags strictly at 1:1 integer pixel coordinates outside camera transforms!
     this.paintPopups(battle.now, battle, hd);
+    this.paintStealBanners(battle.now);
     if (battle.cutIn) this.cutIn(battle);
     this.paintTransitionOverlay(battle, hd);
     if (curtain) this.paintRoundCurtain(curtain, hd);

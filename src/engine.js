@@ -12,6 +12,7 @@ const weakest = (units) => live(units).reduce((lowest, unit) =>
 const active = (unit, status, time) => (unit.status[status] ?? 0) > time;
 const isAreaOrSoulMove = (move) => Boolean(
   move && (move.cost > 0 || move.folder === 'AoE' || move.target === 'allEnemies' || move.target === 'party'
+    || move.effect === 'pilfer-fx'
     || (move.waveTimes?.length && move.waveTimes[move.waveTimes.length - 1] >= 1.8))
 );
 const isEnemyAreaMove = (move) => Boolean(
@@ -26,7 +27,7 @@ const PARRY_ARTS_GAIN = 20; // +1 full Arts bar segment (arts = sb / 20)
 const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
-  'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95, 'sovereign-blade-strike': 1.80,
+  'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95, 'sovereign-blade-strike': 1.80, 'pilfer-fx': 1.60,
   'comet-shower-cast': 1.50,
   'ancient-magic': 2.10,
   'grand-trinity': 2.20,
@@ -786,6 +787,31 @@ export class Battle {
     return choices[Math.floor(this.random() * choices.length)] ?? pool[0];
   }
 
+  applySteal(actor, enemy) {
+    if (!enemy) return;
+    if (!enemy.pilfered) {
+      enemy.pilfered = true;
+      const tierPool = enemy.boss
+        ? ['phoenix_down', 'ether', 'aegis_tonic']
+        : ((enemy.maxHp || 0) >= 2800 || (enemy.loot || 0) >= 3)
+          ? ['hi_potion', 'ether']
+          : ['hi_potion', 'potion'];
+      let key = tierPool[Math.floor(this.random() * tierPool.length)];
+      if (!ITEMS[key] || ITEMS[key].kind === 'material') {
+        key = Object.keys(ITEMS).find((id) => ITEMS[id]?.kind !== 'material');
+      }
+      if (key && ITEMS[key]) {
+        this.items[key] = (this.items[key] || 0) + 1;
+        this.itemDrops[key] = (this.itemDrops[key] ?? 0) + 1;
+        this.emit({ type: 'steal', actor, target: enemy, itemKey: key, label: 'Stole ' + ITEMS[key].name + ' x1' });
+        return;
+      }
+    }
+    const amt = Math.min(400, Math.max(150, Math.round(140 + (enemy.maxHp || 1000) * 0.04)));
+    this.gold += amt;
+    this.emit({ type: 'steal', actor, target: enemy, gold: amt, label: 'Stole ' + amt + ' G' });
+  }
+
   scheduleWaveHeal(hero, targets, move) {
     const times = move.waveTimes;
     const weights = move.waveWeights ?? times.map(() => 1 / times.length);
@@ -1011,6 +1037,9 @@ export class Battle {
                 flip: this.random() < .5,
                 heavy: isLast,
               });
+            }
+            if (wi === 0 && move.stealsItem) {
+              this.applySteal(hero, enemy);
             }
             if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
             if (wi === 0 && move.status && enemy.hp) {
@@ -1379,6 +1408,7 @@ export class Battle {
           enemy.hitHeavy = Boolean(move.cost || critical || multiplier > 1 || move.hits > 1);
           enemy.hitCrit = critical || multiplier > 1;
           this.hurt(enemy, damage, popupTag, move.hits);
+          if (move.stealsItem) this.applySteal(hero, enemy);
           const fx = this.pickRandomHitFx(action.hitFx, null);
           if (fx) {
             this.emit({

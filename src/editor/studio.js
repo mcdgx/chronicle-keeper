@@ -23,6 +23,7 @@ const heroPoseNames = {
   holy_smite: 'Holy Smite',
   ice_fang: 'Ice Fang',
   pyre_cleave: 'Pyre Cleave',
+  pilfer: 'Pilfer',
   sovereign_blade: 'Sovereign Blade',
   windbreaker: 'Windbreaker',
   comet_shower: 'Comet Shower',
@@ -940,6 +941,9 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
       const hit = active.nextImpact++;
       const moveColor = classificationColor('skill', inferSkillClassification(move), move.color);
       if (!active.supportive) target.hitAt = active.release + active.impacts[hit];
+      if (hit === 0 && move.stealsItem) {
+        painter.handle({ type: 'steal', actor, target, itemKey: 'hi_potion', label: 'Stole Hi-Potion x1' }, active.release + active.impacts[hit], battle);
+      }
       const wavePool = move.waveHitFx?.[hit]?.length ? move.waveHitFx[hit] : (move.hitFx?.length ? move.hitFx : null);
       if (wavePool?.length) {
         const fx = move.waveHitFx?.[hit]?.length
@@ -1001,8 +1005,10 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     }
     lighting.fctx.clearRect(0, 0, glow.width, glow.height);
     painter.paintSovereignMood(time, false);
+    painter.paintPilferMood(time, false);
     painter.paintSpellStageAtmosphere(time, battle, false);
     const back = painter.paintEffects(time, false, 'back');
+    painter.paintPilferBack(time, false);
     if (view === 'Vs Dummy' || sequence) {
       if (enemy) painter.actor(actor, battle);
       painter.actor(dummy, battle);
@@ -1013,13 +1019,15 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     painter.paintProjectiles(time, battle, false);
     painter.paintSovereignSwordsAndSparks(time, false, painter.vfxFrontCtx ?? painter.ctx, lighting.fctx);
     const front = painter.paintEffects(time, false, 'front');
+    const pilferFront = painter.paintPilferFront(time, false);
     painter.paintWebglEffects(battle);
     if (foreground) {
       const fgCtx = painter.vfxFrontCtx ?? painter.ctx;
       fgCtx.drawImage(foreground, 0, 0, 480, 270);
     }
+    painter.paintStealBanners(time);
     if (mood) lighting.paintAoEMood(mood, null);
-    lighting.paintEffectBloom([...back, ...front], null, reducedMotion.matches);
+    lighting.paintEffectBloom([...back, ...front, ...pilferFront], null, reducedMotion.matches);
   }, () => sequence ? 1 : speedFactor());
 
   return { stage, zoom, playMove, canPlay, viewChoices, actionStatus, cancelMove() {

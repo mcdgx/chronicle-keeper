@@ -140,7 +140,7 @@ const html = readFileSync(join(root, 'index.html'), 'utf8');
 
 const modules = ['data', 'pixelfx-live', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'mob-ambient-fx', 'renderer', 'overworld', 'camp-menu', 'main'];
 const exportsByModule = {
-  'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit',
+  'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit, extractPixelfxLightCanvas, samplePilferTrajectory, samplePilferActorState, renderPilferLive',
   'webgl-vfx': 'WEBGL_VFX_META, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, createWebglVfxLayer',
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
   audio: 'BattleAudio, BGM_TRACKS, SFX_CUES',

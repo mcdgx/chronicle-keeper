@@ -401,6 +401,7 @@ const ABILITY_DESC = {
   grand_trinity: 'Wide-Area Tri-Elemental — 3D Gothic Sky Seal unleashing Volcanic Inferno, Glacial Spires & Tempest Plasma (3 hits)',
   windbreaker: 'Soul Art — leaping twin wind arrows & charged hurricane finisher (3 hits)',
   sovereign_blade: 'Light Soul Art — sapphire halo charge & colossal summoned greatsword cleave (2 hits)',
+  pilfer: 'Shadowblade Soul Art — Shadow-Rift Phase Blink, aerial crimson dive slash, and live item steal',
 };
 
 const sandbox = new URLSearchParams(location.search).get('studio') === '1';
@@ -1884,7 +1885,18 @@ async function load() {
     applyGameData(draft ?? saved?.gameData ?? {});
     battle = new Battle({ emit(event) {
       if (event.type === 'sound') gameAudio.play(event.name, event);
-      else renderer?.handle(event, battle.now, battle);
+      else {
+        if (event.type === 'steal' && event.gold) {
+          displayedGold += event.gold;
+          if (wideGoldTxt) put(wideGoldTxt, displayedGold.toLocaleString('en-US') + ' G');
+          if (wideLootPill) {
+            wideLootPill.classList.add('pop');
+            clearTimeout(lootPopTimeout);
+            lootPopTimeout = setTimeout(() => wideLootPill.classList.remove('pop'), 110);
+          }
+        }
+        renderer?.handle(event, battle.now, battle);
+      }
     } });
     const mobEdits = (sandbox ? readStudioDraft(MOB_DRAFT_KEY) : null) ?? saved?.mobManifest ?? null;
     const assets = await loadAssets((progress) => {

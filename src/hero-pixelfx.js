@@ -13,11 +13,13 @@ const FOOT_Y = HERO_RIG_FRAME.footY;
 
 export const HERO_CLIP_DURATIONS = {
   idle: 1.85,
+  ready: 1.40,
   attack: 0.94,
   triple_slash: 1.96,
   holy_smite: 1.55,
   ice_fang: 4.30,
   pyre_cleave: 2.65,
+  pilfer: 3.20,
   sovereign_blade: 3.25,
   cross_blade_reckoning: 3.60,
   windbreaker: 2.70,
@@ -43,6 +45,136 @@ const seg = (t, a, b) => clamp((t - a) / (b - a));
 const packRGBA = (r, g, b, a = 255) => ((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
 const C_OUTLINE = packRGBA(8, 6, 22, 255);
 
+export const HERO_SKIN_TONES = {
+  alden: {
+    skFD: packRGBA(134, 93, 83), skFM: packRGBA(180, 128, 103), skFL: packRGBA(235, 182, 141),
+    skBD: packRGBA(108, 72, 58), skBM: packRGBA(154, 108, 84),  skBL: packRGBA(202, 146, 119),
+  },
+  ronin: {
+    skFD: packRGBA(132, 86, 68), skFM: packRGBA(188, 134, 104), skFL: packRGBA(234, 182, 148),
+    skBD: packRGBA(102, 66, 52), skBM: packRGBA(154, 106, 82),  skBL: packRGBA(202, 152, 122),
+  },
+  sera: {
+    skFD: packRGBA(144, 96, 76), skFM: packRGBA(202, 148, 118), skFL: packRGBA(244, 198, 166),
+    skBD: packRGBA(114, 74, 58), skBM: packRGBA(166, 118, 92),  skBL: packRGBA(214, 166, 136),
+  },
+  kael: {
+    skFD: packRGBA(132, 86, 68), skFM: packRGBA(188, 134, 104), skFL: packRGBA(234, 182, 148),
+    skBD: packRGBA(102, 66, 52), skBM: packRGBA(154, 106, 82),  skBL: packRGBA(202, 152, 122),
+  },
+  lyra: {
+    skFD: packRGBA(148, 98, 78), skFM: packRGBA(208, 154, 122), skFL: packRGBA(248, 204, 172),
+    skBD: packRGBA(118, 76, 60), skBM: packRGBA(172, 122, 96),  skBL: packRGBA(218, 172, 140),
+  },
+  rowan: {
+    skFD: packRGBA(136, 88, 68), skFM: packRGBA(192, 138, 106), skFL: packRGBA(238, 186, 150),
+    skBD: packRGBA(104, 68, 52), skBM: packRGBA(156, 108, 84),  skBL: packRGBA(204, 156, 124),
+  },
+  vex: {
+    skFD: packRGBA(101, 74, 73), skFM: packRGBA(134, 94, 84),   skFL: packRGBA(167, 116, 96),
+    skBD: packRGBA(72, 53, 57),  skBM: packRGBA(114, 76, 67),   skBL: packRGBA(134, 92, 76),
+  },
+};
+
+export const GLOVE_PALETTES = {
+  knight_cobalt: {
+    forearmGlove: true,
+    skinRatioNear: 0.08,
+    skinRatioFar: 0.08,
+    shCapNear: 0.14,
+    shCapFar: 0.06,
+    brFD: packRGBA(34, 43, 74),   brFM: packRGBA(59, 69, 88),   brF: packRGBA(109, 119, 130), brFL: packRGBA(125, 134, 146), brFL2: packRGBA(92, 102, 118),
+    brBD: packRGBA(23, 26, 46),   brBM: packRGBA(47, 50, 65),   brB: packRGBA(89, 94, 108),   brBL: packRGBA(109, 119, 130),
+  },
+  shadowblade_obsidian: {
+    forearmGlove: true,
+    skinRatioNear: 0.28,
+    skinRatioFar: 0.24,
+    shCapNear: 0.14,
+    shCapFar: 0.06,
+    brFD: packRGBA(21, 22, 34),   brFM: packRGBA(36, 38, 49),   brF: packRGBA(58, 60, 68),    brFL: packRGBA(124, 136, 151), brFL2: packRGBA(92, 95, 110),
+    brBD: packRGBA(19, 21, 36),   brBM: packRGBA(34, 36, 48),   brB: packRGBA(56, 58, 72),    brBL: packRGBA(115, 125, 140),
+  },
+  ranger_leather: {
+    forearmGlove: false,
+    exposedWristSkin: true,
+    brFD: packRGBA(74, 42, 30),   brFM: packRGBA(112, 68, 46),  brF: packRGBA(146, 94, 62),   brFL: packRGBA(198, 144, 92),  brFL2: packRGBA(168, 114, 72),
+    brBD: packRGBA(56, 32, 24),   brBM: packRGBA(84, 52, 36),   brB: packRGBA(122, 80, 56),   brBL: packRGBA(158, 108, 76),
+  },
+  ronin_haori: {
+    forearmGlove: false,
+    brFD: packRGBA(74, 44, 30),   brFM: packRGBA(96, 58, 38),   brF: packRGBA(116, 72, 46),   brFL: packRGBA(168, 114, 72),
+    brBD: packRGBA(54, 32, 22),   brBM: packRGBA(64, 38, 26),   brB: packRGBA(74, 44, 30),    brBL: packRGBA(120, 76, 48),
+  },
+  archmage_indigo: {
+    forearmGlove: false,
+    brFD: packRGBA(110, 86, 46),  brFM: packRGBA(138, 110, 60), brF: packRGBA(162, 132, 72),  brFL: packRGBA(224, 188, 104),
+    brBD: packRGBA(78, 60, 32),   brBM: packRGBA(94, 74, 40),   brB: packRGBA(110, 86, 46),   brBL: packRGBA(164, 132, 72),
+  },
+  dragoon_emerald: {
+    forearmGlove: false,
+    brFD: packRGBA(64, 78, 88),   brFM: packRGBA(84, 100, 112), brF: packRGBA(104, 122, 134), brFL: packRGBA(172, 190, 204),
+    brBD: packRGBA(44, 54, 62),   brBM: packRGBA(54, 66, 76),   brB: packRGBA(64, 78, 88),    brBL: packRGBA(116, 134, 146),
+  },
+  cleric_ivory: {
+    forearmGlove: false,
+    brFD: packRGBA(94, 34, 42),   brFM: packRGBA(118, 42, 50),  brF: packRGBA(142, 48, 56),   brFL: packRGBA(216, 176, 90),
+    brBD: packRGBA(68, 24, 32),   brBM: packRGBA(82, 30, 38),   brB: packRGBA(94, 34, 42),    brBL: packRGBA(168, 132, 68),
+  },
+};
+
+export const SHOE_PALETTES = {
+  knight_cobalt: {
+    cuffTrim: [59, 69, 88],
+    dark: [45, 50, 64],
+    mid: [86, 92, 104],
+    lit: [125, 133, 143],
+    hi: [170, 179, 188],
+  },
+  ranger_woodland: {
+    cuffTrim: [108, 73, 58],
+    dark: [34, 22, 27],
+    mid: [76, 48, 40],
+    lit: [113, 76, 59],
+    hi: [138, 96, 70],
+  },
+  shadowblade_obsidian: {
+    cuffTrim: [64, 68, 80],
+    dark: [18, 20, 32],
+    mid: [36, 38, 50],
+    lit: [54, 57, 66],
+    hi: [78, 84, 96],
+  },
+  ronin_haori: {
+    cuffTrim: [56, 74, 122],
+    dark: [26, 28, 44],
+    mid: [58, 62, 84],
+    lit: [108, 96, 84],
+    hi: [168, 146, 118],
+  },
+  archmage_indigo: {
+    cuffTrim: [162, 132, 72],
+    dark: [24, 26, 48],
+    mid: [42, 52, 86],
+    lit: [72, 92, 132],
+    hi: [148, 138, 112],
+  },
+  dragoon_emerald: {
+    cuffTrim: [72, 114, 98],
+    dark: [26, 38, 42],
+    mid: [48, 72, 70],
+    lit: [86, 120, 114],
+    hi: [144, 172, 168],
+  },
+  cleric_ivory: {
+    cuffTrim: [184, 152, 96],
+    dark: [68, 54, 48],
+    mid: [118, 98, 84],
+    lit: [172, 152, 128],
+    hi: [224, 208, 178],
+  },
+};
+
 const ARM_PALETTES = {
   ronin_haori: {
     fDark: packRGBA(18, 25, 56), fMid: packRGBA(34, 46, 86), fLit: packRGBA(56, 74, 122),
@@ -52,11 +184,12 @@ const ARM_PALETTES = {
     skBD: packRGBA(102, 66, 52), skBM: packRGBA(154, 106, 82), skBL: packRGBA(202, 152, 122),
   },
   alden_plate: {
-    fDark: packRGBA(36, 48, 82), fMid: packRGBA(64, 80, 118), fLit: packRGBA(122, 138, 170),
-    bDark: packRGBA(24, 34, 62), bMid: packRGBA(46, 60, 94), bLit: packRGBA(86, 102, 136),
-    brF: packRGBA(122, 138, 166), brFL: packRGBA(196, 210, 234), brB: packRGBA(76, 90, 118), brBL: packRGBA(136, 152, 178),
-    skFD: packRGBA(132, 86, 68), skFM: packRGBA(188, 134, 104), skFL: packRGBA(234, 182, 148),
-    skBD: packRGBA(102, 66, 52), skBM: packRGBA(154, 106, 82), skBL: packRGBA(202, 152, 122),
+    fDark: packRGBA(32, 38, 60), fMid: packRGBA(59, 69, 88), fLit: packRGBA(119, 125, 139),
+    bDark: packRGBA(23, 26, 46), bMid: packRGBA(54, 62, 82), bLit: packRGBA(89, 94, 108),
+    brF: packRGBA(109, 119, 130), brFM: packRGBA(59, 69, 88), brFD: packRGBA(34, 43, 74), brFL: packRGBA(125, 134, 146),
+    brB: packRGBA(89, 94, 108), brBM: packRGBA(47, 50, 65), brBD: packRGBA(23, 26, 46), brBL: packRGBA(109, 119, 130),
+    skFD: packRGBA(134, 93, 83), skFM: packRGBA(180, 128, 103), skFL: packRGBA(235, 182, 141),
+    skBD: packRGBA(108, 72, 58), skBM: packRGBA(154, 108, 84), skBL: packRGBA(202, 146, 119),
   },
   sera_robes: {
     fDark: packRGBA(16, 42, 52), fMid: packRGBA(28, 68, 78), fLit: packRGBA(48, 102, 114),
@@ -165,6 +298,13 @@ const WEAPON_META = {
     core: packRGBA(255, 253, 232), mid: packRGBA(248, 204, 108), outer: packRGBA(142, 212, 112), streak: packRGBA(244, 252, 216),
     glowRGB: [255, 212, 112], coolRGB: [128, 208, 114], sparkA: packRGBA(255, 250, 214), sparkB: packRGBA(198, 228, 126),
   },
+  scarlet_fangs: {
+    kind: 'twin_daggers',
+    part: 'weapon_scarlet_fangs_front', bladeLen: 18, pivotX: 18, pivotY: 20, restDeg: 48.0,
+    offPart: 'weapon_scarlet_fangs_rear', offBladeLen: 18, offPivotX: 8, offPivotY: 9, offRestDeg: -180.0,
+    core: packRGBA(255, 245, 248), mid: packRGBA(255, 66, 104), outer: packRGBA(168, 16, 54), streak: packRGBA(255, 198, 214),
+    glowRGB: [255, 58, 96], coolRGB: [188, 20, 74], sparkA: packRGBA(255, 244, 248), sparkB: packRGBA(255, 76, 114),
+  },
   shadow_daggers: {
     kind: 'twin_daggers',
     part: 'weapon_shadow_daggers_front', bladeLen: 14, pivotX: 16, pivotY: 14, restDeg: 36.0,
@@ -193,17 +333,20 @@ const isDaggersKind = (kind) => kind === 'twin_daggers';
 // ============================================================================
 export const POSE_TEMPLATES = {
   sword: {
-    guard:  { hipDx: 0, hipDy: 0, torsoRot: 0, headRot: 0, ffX: OX + 19, ffLift: 0, bfX: OX + 39, bfLift: 0, cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0, tsubaX: -3.5, tsubaY: -7.0, bladeDeg: 25, farMode: 'far_outer_down', nearMode: 'near_back_down' },
-    // Shared Sword "Before Attack" / Battle-Ready Stance (Alden & Ronin share this 1 pose!)
-    ready:  { hipDx: 2.6, hipDy: 1.1, torsoRot: 6.4, headRot: -2.6, ffX: OX + 18.4, ffLift: 0, bfX: OX + 40.2, bfLift: 0, cloakRot: -12, ribRot: -17, pauldFarRot: 20, pauldNearRot: -15, pauldDy: -1.1, tsubaX: -7.4, tsubaY: -20.8, bladeDeg: 118, farMode: 'high_front', nearMode: 'near_back_down' },
-    coil:   { hipDx: 1.6, hipDy: 0.8, torsoRot: 3.5, headRot: -1.5, ffX: OX + 19.3, ffLift: 0, bfX: OX + 39.5, bfLift: 0, cloakRot: 5, ribRot: 7, pauldFarRot: 6, pauldNearRot: -4, pauldDy: 0, tsubaX: -7.2, tsubaY: -12.5, bladeDeg: 58, farMode: 'far_outer_down', nearMode: 'near_back_down' },
-    lift:   { hipDx: 2.6, hipDy: 1.2, torsoRot: 6.2, headRot: -2.2, ffX: OX + 19.3, ffLift: 0.4, bfX: OX + 40.0, bfLift: 0, cloakRot: 9, ribRot: 12, pauldFarRot: 18, pauldNearRot: -14, pauldDy: -1.0, tsubaX: -8.5, tsubaY: -21.0, bladeDeg: 102, farMode: 'high_front', nearMode: 'near_back_down' },
-    high:   { hipDx: 3.4, hipDy: 1.3, torsoRot: 8.5, headRot: -3.0, ffX: OX + 18.2, ffLift: 1.2, bfX: OX + 40.2, bfLift: 0, cloakRot: 13, ribRot: 17, pauldFarRot: 28, pauldNearRot: -22, pauldDy: -1.8, tsubaX: -5.5, tsubaY: -26.5, bladeDeg: 138, farMode: 'high_front', nearMode: 'high_front' },
-    flash:  { hipDx: -12.0, hipDy: 3.3, torsoRot: -15.5, headRot: 6.0, ffX: OX + 0.5, ffLift: 0, bfX: OX + 36.5, bfLift: 0, cloakRot: -29, ribRot: -38, pauldFarRot: -14, pauldNearRot: 12, pauldDy: 0, tsubaX: -16.0, tsubaY: -4.8, bladeDeg: -23.5, farMode: 'lunge_below', nearMode: 'lunge_below' },
-    impact: { hipDx: -13.8, hipDy: 3.8, torsoRot: -16.5, headRot: 7.0, ffX: OX - 0.8, ffLift: 0, bfX: OX + 36.5, bfLift: 0, cloakRot: -25, ribRot: -33, pauldFarRot: -16, pauldNearRot: 14, pauldDy: 0, tsubaX: -15.5, tsubaY: -4.0, bladeDeg: -26.0, farMode: 'lunge_below', nearMode: 'lunge_below' },
-    hold:   { hipDx: -13.8, hipDy: 3.8, torsoRot: -14.5, headRot: 6.0, ffX: OX - 0.8, ffLift: 0, bfX: OX + 36.5, bfLift: 0, cloakRot: -10, ribRot: -14, pauldFarRot: -14, pauldNearRot: 10, pauldDy: 0, tsubaX: -14.8, tsubaY: -4.4, bladeDeg: -24.0, farMode: 'lunge_below', nearMode: 'lunge_below' },
-    recoil: { hipDx: -13.8, hipDy: 4.0, torsoRot: -15.5, headRot: 6.5, ffX: OX - 0.8, ffLift: 0, bfX: OX + 36.5, bfLift: 0, cloakRot: -5, ribRot: -7, pauldFarRot: -16, pauldNearRot: 12, pauldDy: 0.4, tsubaX: -14.8, tsubaY: -3.4, bladeDeg: -28.5, farMode: 'lunge_below', nearMode: 'lunge_below' },
-    back:   { hipDx: -7.0, hipDy: 1.9, torsoRot: -6.0, headRot: 2.2, ffX: OX + 8.0, ffLift: 1.5, bfX: OX + 38.0, bfLift: 0, cloakRot: -5, ribRot: -7, pauldFarRot: -6, pauldNearRot: 4, pauldDy: 0, tsubaX: -9.8, tsubaY: -5.2, bladeDeg: -6, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    guard:       { hipDx: 0, hipDy: 0, torsoRot: 0, headRot: 0, ffX: OX + 19, ffLift: 0, bfX: OX + 39, bfLift: 0, cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0, tsubaX: -3.5, tsubaY: -7.0, bladeDeg: 25, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    // Shared Sword "Before Attack" / Battle-Ready Stance (face & eyes clear!)
+    ready:       { hipDx: 1.8, hipDy: 1.0, torsoRot: 4.8, headRot: -2.2, ffX: OX + 17.8, ffLift: 0, bfX: OX + 40.0, bfLift: 0, kneeDropF: 0.6, kneeDropB: 0.5, cloakRot: -12, ribRot: -17, pauldFarRot: 18, pauldNearRot: -14, pauldDy: -0.9, tsubaX: -10.8, tsubaY: -16.8, bladeDeg: 106, farMode: 'high_front', nearMode: 'near_back_down' },
+    castChannel: { hipDx: 2.2, hipDy: 0.8, torsoRot: 6.2, headRot: -3.0, ffX: OX + 18.0, ffLift: 0, bfX: OX + 40.2, bfLift: 0, kneeDropF: 0.5, kneeDropB: 0.5, cloakRot: -18, ribRot: -24, pauldFarRot: 22, pauldNearRot: -16, pauldDy: -1.1, tsubaX: -11.4, tsubaY: -19.8, bladeDeg: 94, farMode: 'high_front', nearMode: 'near_back_down' },
+    castRelease: { hipDx: -2.2, hipDy: 1.6, torsoRot: -6.5, headRot: 3.0, ffX: OX + 15.6, ffLift: 0, bfX: OX + 39.2, bfLift: 0, kneeDropF: 0.9, kneeDropB: 0.7, cloakRot: -24, ribRot: -30, pauldFarRot: -8, pauldNearRot: 6, pauldDy: 0, tsubaX: -13.5, tsubaY: -8.8, bladeDeg: 12, farMode: 'lunge_below', nearMode: 'near_back_down' },
+    defend:      { hipDx: 1.5, hipDy: 2.9, torsoRot: -8.0, headRot: 3.8, ffX: OX + 15.6, ffLift: 0, bfX: OX + 39.4, bfLift: 0, kneeDropF: 1.4, kneeDropB: 1.2, cloakRot: 9, ribRot: 8, pauldFarRot: -6, pauldNearRot: 5, pauldDy: 0.4, tsubaX: -10.6, tsubaY: -8.6, bladeDeg: 78, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    coil:        { hipDx: 2.2, hipDy: 1.4, torsoRot: 4.5, headRot: -2.0, ffX: OX + 19.2, ffLift: 0, bfX: OX + 40.0, bfLift: 0, kneeDropF: 0.7, kneeDropB: 0.9, cloakRot: 7, ribRot: 9, pauldFarRot: 8, pauldNearRot: -6, pauldDy: 0, tsubaX: -7.5, tsubaY: -12.8, bladeDeg: 58, farMode: 'far_outer_down', nearMode: 'near_back_down' },
+    lift:        { hipDx: 3.0, hipDy: 1.2, torsoRot: 7.0, headRot: -2.6, ffX: OX + 19.0, ffLift: 0.6, bfX: OX + 40.2, bfLift: 0, kneeDropF: 0.5, kneeDropB: 0.8, cloakRot: 11, ribRot: 14, pauldFarRot: 20, pauldNearRot: -15, pauldDy: -1.1, tsubaX: -9.2, tsubaY: -20.8, bladeDeg: 102, farMode: 'high_front', nearMode: 'near_back_down' },
+    high:        { hipDx: 3.8, hipDy: 1.1, torsoRot: 9.2, headRot: -3.4, ffX: OX + 18.2, ffLift: 1.4, bfX: OX + 40.4, bfLift: 0, kneeDropF: 0.3, kneeDropB: 0.8, cloakRot: 15, ribRot: 19, pauldFarRot: 28, pauldNearRot: -22, pauldDy: -1.8, tsubaX: -6.2, tsubaY: -26.2, bladeDeg: 138, farMode: 'high_front', nearMode: 'high_front' },
+    flash:       { hipDx: -12.0, hipDy: 3.4, torsoRot: -15.5, headRot: 6.2, ffX: OX + 0.6, ffLift: 0, bfX: OX + 36.5, bfLift: 0, kneeDropF: 1.2, kneeDropB: 0.6, cloakRot: -29, ribRot: -38, pauldFarRot: -14, pauldNearRot: 12, pauldDy: 0, tsubaX: -16.0, tsubaY: -4.8, bladeDeg: -22.5, farMode: 'lunge_below', nearMode: 'lunge_below' },
+    impact:      { hipDx: -13.8, hipDy: 3.8, torsoRot: -16.8, headRot: 7.2, ffX: OX - 0.8, ffLift: 0, bfX: OX + 36.5, bfLift: 0, kneeDropF: 1.4, kneeDropB: 0.7, cloakRot: -25, ribRot: -33, pauldFarRot: -16, pauldNearRot: 14, pauldDy: 0, tsubaX: -15.5, tsubaY: -4.0, bladeDeg: -25.5, farMode: 'lunge_below', nearMode: 'lunge_below' },
+    hold:        { hipDx: -13.8, hipDy: 3.8, torsoRot: -14.8, headRot: 6.2, ffX: OX - 0.8, ffLift: 0, bfX: OX + 36.5, bfLift: 0, kneeDropF: 1.3, kneeDropB: 0.6, cloakRot: -10, ribRot: -14, pauldFarRot: -14, pauldNearRot: 10, pauldDy: 0, tsubaX: -14.8, tsubaY: -4.4, bladeDeg: -24.0, farMode: 'lunge_below', nearMode: 'lunge_below' },
+    recoil:      { hipDx: -13.6, hipDy: 4.1, torsoRot: -15.8, headRot: 6.6, ffX: OX - 0.8, ffLift: 0, bfX: OX + 36.5, bfLift: 0, kneeDropF: 1.5, kneeDropB: 0.7, cloakRot: -5, ribRot: -7, pauldFarRot: -16, pauldNearRot: 12, pauldDy: 0.4, tsubaX: -14.8, tsubaY: -3.4, bladeDeg: -28.5, farMode: 'lunge_below', nearMode: 'lunge_below' },
+    back:        { hipDx: -7.0, hipDy: 1.9, torsoRot: -6.0, headRot: 2.2, ffX: OX + 8.0, ffLift: 1.6, bfX: OX + 38.0, bfLift: 0, cloakRot: -5, ribRot: -7, pauldFarRot: -6, pauldNearRot: 4, pauldDy: 0, tsubaX: -9.8, tsubaY: -5.2, bladeDeg: -6, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
   poleGuard: { hipDx: 0, hipDy: 0, torsoRot: 0, headRot: 0, ffX: OX + 19, ffLift: 0, bfX: OX + 39, bfLift: 0, cloakRot: 0, ribRot: 0, pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0, tsubaX: -3.5, tsubaY: -7.0, bladeDeg: 22, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   // Shared Staff-Wielder Mage Idle Pose (Sera & Lyra hold diagonal staves at exact restDeg!)
@@ -547,17 +690,38 @@ const WEAPON_ID_MAP = {
   staff_astral: 'astral_staff',
   ronin_katana: 'ronin_katana',
   bow_hunting_longbow: 'hunting_bow',
+  daggers_scarlet_fangs: 'scarlet_fangs',
   daggers_shadow_twin: 'shadow_daggers',
 };
 
 const OUTFIT_ID_MAP = {
-  knight_cobalt:        { armor: 'alden_plate',    pauldron: 'alden_pauldrons', legs: 'alden_greaves' },
-  archmage_indigo:      { armor: 'sera_robes',     pauldron: 'none',            legs: 'sera_boots' },
-  dragoon_emerald:      { armor: 'kael_scale',     pauldron: 'kael_pauldron',   legs: 'kael_greaves' },
-  cleric_ivory:         { armor: 'lyra_vestments', pauldron: 'lyra_mantle',     legs: 'lyra_boots' },
-  ronin_haori:          { armor: 'ronin_haori',    pauldron: 'ronin_sode',      legs: 'ronin_hakama' },
-  ranger_woodland:      { armor: 'rowan_leather',  pauldron: 'none',            legs: 'rowan_boots' },
-  shadowblade_obsidian: { armor: 'vex_stealth',    pauldron: 'none',            legs: 'vex_boots' },
+  knight_cobalt:        { armor: 'alden_plate',    pauldron: 'alden_pauldrons', legs: 'alden_greaves', defaultGloves: 'knight_cobalt',        defaultShoes: 'knight_cobalt' },
+  archmage_indigo:      { armor: 'sera_robes',     pauldron: 'none',            legs: 'sera_boots',    defaultGloves: 'archmage_indigo',      defaultShoes: 'archmage_indigo' },
+  dragoon_emerald:      { armor: 'kael_scale',     pauldron: 'kael_pauldron',   legs: 'kael_greaves',  defaultGloves: 'dragoon_emerald',      defaultShoes: 'dragoon_emerald' },
+  cleric_ivory:         { armor: 'lyra_vestments', pauldron: 'lyra_mantle',     legs: 'lyra_boots',    defaultGloves: 'cleric_ivory',         defaultShoes: 'cleric_ivory' },
+  ronin_haori:          { armor: 'ronin_haori',    pauldron: 'ronin_sode',      legs: 'ronin_hakama',  defaultGloves: 'ronin_haori',          defaultShoes: 'ronin_haori' },
+  ranger_woodland:      { armor: 'rowan_leather',  pauldron: 'none',            legs: 'rowan_boots',   defaultGloves: 'ranger_leather',       defaultShoes: 'ranger_woodland' },
+  shadowblade_obsidian: { armor: 'vex_stealth',    pauldron: 'none',            legs: 'vex_boots',     defaultGloves: 'shadowblade_obsidian', defaultShoes: 'shadowblade_obsidian' },
+};
+
+export const GLOVE_ID_MAP = {
+  gloves_knight_cobalt:        'knight_cobalt',
+  gloves_shadowblade_obsidian: 'shadowblade_obsidian',
+  gloves_ranger_leather:       'ranger_leather',
+  gloves_ronin_haori:          'ronin_haori',
+  gloves_archmage_indigo:      'archmage_indigo',
+  gloves_dragoon_emerald:      'dragoon_emerald',
+  gloves_cleric_ivory:         'cleric_ivory',
+};
+
+export const SHOE_ID_MAP = {
+  shoes_knight_cobalt:        'knight_cobalt',
+  shoes_ranger_woodland:      'ranger_woodland',
+  shoes_shadowblade_obsidian: 'shadowblade_obsidian',
+  shoes_ronin_haori:          'ronin_haori',
+  shoes_archmage_indigo:      'archmage_indigo',
+  shoes_dragoon_emerald:      'dragoon_emerald',
+  shoes_cleric_ivory:         'cleric_ivory',
 };
 
 const HEADGEAR_ID_MAP = {
@@ -745,7 +909,7 @@ export function resolveHeroRigLoadout(unit) {
       : unit?.id === 'kael' ? 'dragoon_halberd'
       : unit?.id === 'lyra' ? 'lunar_staff'
       : unit?.id === 'rowan' ? 'hunting_bow'
-      : unit?.id === 'vex' ? 'shadow_daggers' : 'cobalt_sword');
+      : unit?.id === 'vex' ? 'scarlet_fangs' : 'cobalt_sword');
 
   const outfitKey = lo.outfit
     ?? (unit?.id === 'sera' ? 'archmage_indigo'
@@ -771,6 +935,20 @@ export function resolveHeroRigLoadout(unit) {
   else if ((!lo.cape || lo.cape === 'none') && outfitKey === 'ranger_woodland') cape = 'rowan_cape';
   else if ((!lo.cape || lo.cape === 'none') && outfitKey === 'shadowblade_obsidian') cape = 'vex_cape';
 
+  const defaultGloves = outfitParts.defaultGloves || 'knight_cobalt';
+  const gloves = (lo.gloves && lo.gloves !== 'none' && (GLOVE_ID_MAP[lo.gloves] || GLOVE_PALETTES[lo.gloves]))
+    ? (GLOVE_ID_MAP[lo.gloves] || lo.gloves)
+    : defaultGloves;
+
+  const defaultShoes = outfitParts.defaultShoes || 'knight_cobalt';
+  const shoes = (lo.shoes && lo.shoes !== 'none' && (SHOE_ID_MAP[lo.shoes] || SHOE_PALETTES[lo.shoes]))
+    ? (SHOE_ID_MAP[lo.shoes] || lo.shoes)
+    : defaultShoes;
+
+  const skinTone = (lo.skinTone && HERO_SKIN_TONES[lo.skinTone])
+    ? lo.skinTone
+    : (unit?.id && HERO_SKIN_TONES[unit.id] ? unit.id : 'alden');
+
   return {
     weapon,
     head,
@@ -778,6 +956,11 @@ export function resolveHeroRigLoadout(unit) {
     pauldron: outfitParts.pauldron,
     cape,
     legs: outfitParts.legs,
+    gloves,
+    defaultGloves,
+    shoes,
+    defaultShoes,
+    skinTone,
   };
 }
 
@@ -817,6 +1000,22 @@ function epx2x(src, w, h) {
   return out;
 }
 
+function buildEpxFromRaw(src, w, h) {
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if ((src[y * w + x] >>> 24) >= 128) {
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    }
+  }
+  const e2 = epx2x(src, w, h);
+  return { w, h, raw: src, w4: w * 4, h4: h * 4, epx4: epx2x(e2, w * 2, h * 2), x0, y0, x1, y1 };
+}
+
 function getHeroPartEpx(cache, img) {
   if (!img) return null;
   let entry = cache.get(img);
@@ -831,21 +1030,169 @@ function getHeroPartEpx(cache, img) {
   g.imageSmoothingEnabled = false;
   g.drawImage(img, 0, 0);
   const src = new Uint32Array(g.getImageData(0, 0, w, h).data.buffer);
-  let x0 = w, y0 = h, x1 = -1, y1 = -1;
-  for (let y = 0; y < h; y++) {
+  entry = buildEpxFromRaw(src, w, h);
+  cache.set(img, entry);
+  return entry;
+}
+
+function remapLuminanceRamp(lum, dark, mid, lit, hi) {
+  const t = clamp((lum - 30) / 128, 0, 1);
+  let r, g, b;
+  if (t < 0.42) {
+    const k = t / 0.42;
+    r = lerp(dark[0], mid[0], k); g = lerp(dark[1], mid[1], k); b = lerp(dark[2], mid[2], k);
+  } else if (t < 0.80) {
+    const k = (t - 0.42) / 0.38;
+    r = lerp(mid[0], lit[0], k); g = lerp(mid[1], lit[1], k); b = lerp(mid[2], lit[2], k);
+  } else {
+    const k = (t - 0.80) / 0.20;
+    r = lerp(lit[0], hi[0], k); g = lerp(lit[1], hi[1], k); b = lerp(lit[2], hi[2], k);
+  }
+  return packRGBA(Math.round(r), Math.round(g), Math.round(b), 255);
+}
+
+function unpackRGB(col) {
+  return [col & 255, (col >>> 8) & 255, (col >>> 16) & 255];
+}
+
+function getShoeShinPartEpx(cache, img, shinKey, shoeKey, defaultShoeKey) {
+  const base = getHeroPartEpx(cache, img);
+  if (!base || !shoeKey || shoeKey === defaultShoeKey) return base;
+  const sPal = SHOE_PALETTES[shoeKey];
+  if (!sPal) return base;
+  if (!base._shoeVariants) base._shoeVariants = new Map();
+  const vKey = `${shinKey}|${shoeKey}`;
+  const hit = base._shoeVariants.get(vKey);
+  if (hit) return hit;
+
+  const { w, h, raw } = base;
+  const out = new Uint32Array(raw);
+  const cuffY = shinKey.startsWith('alden_') || shinKey.startsWith('kael_') ? 41 : 40;
+  for (let y = cuffY; y < h; y++) {
     for (let x = 0; x < w; x++) {
-      if ((src[y * w + x] >>> 24) >= 128) {
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
+      const i = y * w + x;
+      const col = raw[i];
+      if ((col >>> 24) < 128) continue;
+      const r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+      if (r <= 24 && g <= 22 && b <= 45) {
+        out[i] = C_OUTLINE;
+        continue;
+      }
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      if (y === cuffY && sPal.cuffTrim) {
+        const trim = sPal.cuffTrim;
+        const k = clamp((lum - 30) / 110, 0.45, 1.15);
+        out[i] = packRGBA(
+          Math.min(255, Math.round(trim[0] * k)),
+          Math.min(255, Math.round(trim[1] * k)),
+          Math.min(255, Math.round(trim[2] * k)),
+          255,
+        );
+      } else {
+        out[i] = remapLuminanceRamp(lum, sPal.dark, sPal.mid, sPal.lit, sPal.hi);
       }
     }
   }
-  const e2 = epx2x(src, w, h);
-  entry = { w, h, raw: src, w4: w * 4, h4: h * 4, epx4: epx2x(e2, w * 2, h * 2), x0, y0, x1, y1 };
-  cache.set(img, entry);
-  return entry;
+  const built = buildEpxFromRaw(out, w, h);
+  base._shoeVariants.set(vKey, built);
+  return built;
+}
+
+function getGloveIdlePartEpx(cache, img, partType, loadout) {
+  const base = getHeroPartEpx(cache, img);
+  if (!base) return base;
+  const gloveDiffers = loadout.gloves && loadout.gloves !== loadout.defaultGloves;
+  const shoeDiffers = loadout.shoes && loadout.shoes !== loadout.defaultShoes;
+  if (!gloveDiffers && (!shoeDiffers || partType !== 'near_arm')) return base;
+  if (loadout.armor !== 'alden_plate') return base;
+
+  const gPal = GLOVE_PALETTES[loadout.gloves];
+  const sPal = HERO_SKIN_TONES[loadout.skinTone] || HERO_SKIN_TONES.alden;
+  if (!gPal) return base;
+
+  if (!base._gloveVariants) base._gloveVariants = new Map();
+  const vKey = `${partType}|${loadout.gloves}|${loadout.skinTone}|${shoeDiffers ? 1 : 0}`;
+  const hit = base._gloveVariants.get(vKey);
+  if (hit) return hit;
+
+  const { w, h, raw } = base;
+  const out = new Uint32Array(raw);
+
+  const remapGlovePx = (i, r, g, b, isNear) => {
+    const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+    const d = unpackRGB(isNear ? (gPal.brFD || gPal.brFM || gPal.brF) : (gPal.brBD || gPal.brBM || gPal.brB));
+    const m = unpackRGB(isNear ? (gPal.brFM || gPal.brF) : (gPal.brBM || gPal.brB));
+    const l = unpackRGB(isNear ? gPal.brF : gPal.brB);
+    const hi = unpackRGB(isNear ? gPal.brFL : gPal.brBL);
+    out[i] = remapLuminanceRamp(lum, d, m, l, hi);
+  };
+
+  if (partType === 'near_arm') {
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = y * w + x;
+        const col = raw[i];
+        if ((col >>> 24) < 128) continue;
+        // Clear boot-cuff overlaps from near_arm when shoes are swapped
+        if (shoeDiffers && y >= 41) {
+          out[i] = 0;
+          continue;
+        }
+        if (!gloveDiffers) continue;
+        const r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+        if (r <= 24 && g <= 22 && b <= 45) continue;
+        // Exposed fingers gripping hilt (x=26..31, y=28..30) stay hero's real skin tone
+        if (x >= 26 && x <= 31 && y >= 28 && y <= 30 && r > g + 12) {
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          out[i] = lum > 155 ? sPal.skFL : lum > 115 ? sPal.skFM : sPal.skFD;
+          continue;
+        }
+        // Far forearm cuff (x=22..23, y=26..31 & x=26..29, y=30..31)
+        const isFarCuff = (x >= 22 && x <= 23 && y >= 26 && y <= 31) || (x >= 26 && x <= 29 && y >= 30 && y <= 31);
+        // Near forearm cuff (x=31..35, y=25..30)
+        const isNearCuff = (x >= 31 && x <= 35 && y >= 25 && y <= 30) && !(x === 34 && y === 25);
+        if (isFarCuff || isNearCuff) {
+          if (gPal.exposedWristSkin && ((x === 34 && y >= 26 && y <= 27) || (x === 22 && y >= 26 && y <= 27))) {
+            out[i] = isNearCuff ? sPal.skFM : sPal.skBM;
+          } else {
+            remapGlovePx(i, r, g, b, isNearCuff);
+          }
+        }
+      }
+    }
+  } else if (partType === 'torso' && gloveDiffers) {
+    for (let y = 25; y <= 29; y++) {
+      for (let x = 22; x <= 33; x++) {
+        if (x !== 22 && x < 31) continue;
+        const i = y * w + x;
+        const col = raw[i];
+        if ((col >>> 24) < 128) continue;
+        const r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+        if (r <= 24 && g <= 22 && b <= 45) continue;
+        const isNear = x >= 31;
+        if (gPal.exposedWristSkin && ((x === 33 && y >= 25 && y <= 26) || (x === 22 && y === 26))) {
+          out[i] = isNear ? sPal.skFM : sPal.skBM;
+        } else {
+          remapGlovePx(i, r, g, b, isNear);
+        }
+      }
+    }
+  } else if (partType === 'far_arm' && gloveDiffers) {
+    for (let y = 26; y <= 31; y++) {
+      for (let x = 18; x <= 23; x++) {
+        const i = y * w + x;
+        const col = raw[i];
+        if ((col >>> 24) < 128) continue;
+        const r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+        if (r <= 24 && g <= 22 && b <= 45) continue;
+        remapGlovePx(i, r, g, b, false);
+      }
+    }
+  }
+
+  const built = buildEpxFromRaw(out, w, h);
+  base._gloveVariants.set(vKey, built);
+  return built;
 }
 
 function ensureRigBuffers(renderer) {
@@ -1183,12 +1530,16 @@ function solveNaturalElbow(sh, hd, maxL1, maxL2, mode) {
   return ePlus[1] >= eMinus[1] ? ePlus : eMinus;
 }
 
-function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
+function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash, gloveKey = null, skinKey = null) {
   const { color, maskA, maskB, maskC, maskD } = buf;
   const pal = ARM_PALETTES[armorKey] || ARM_PALETTES.ronin_haori;
+  const gPal = (gloveKey && GLOVE_PALETTES[gloveKey]) ? GLOVE_PALETTES[gloveKey] : pal;
+  const sPal = (skinKey && HERO_SKIN_TONES[skinKey]) ? HERO_SKIN_TONES[skinKey] : pal;
   maskA.fill(0); maskB.fill(0); maskC.fill(0); maskD.fill(0);
-  const isGlove = Boolean(pal.forearmGlove);
-  const wr = [lerp(el[0], hd[0], isGlove ? 0.80 : 0.78), lerp(el[1], hd[1], isGlove ? 0.80 : 0.78)];
+  const isBareUpperGlove = Boolean(pal.forearmGlove);
+  const isForearmGlove = Boolean(gPal.forearmGlove);
+  const hasWristSkin = Boolean(gPal.exposedWristSkin) && !isBareUpperGlove;
+  const wr = [lerp(el[0], hd[0], (isBareUpperGlove || isForearmGlove) ? 0.80 : 0.78), lerp(el[1], hd[1], (isBareUpperGlove || isForearmGlove) ? 0.80 : 0.78)];
   const midF = [lerp(el[0], wr[0], 0.52), lerp(el[1], wr[1], 0.52)];
   const segPoly = (mask, p0, p1, r0, r1) => {
     const vx = p1[0] - p0[0], vy = p1[1] - p0[1], L = Math.max(1e-5, Math.hypot(vx, vy));
@@ -1202,7 +1553,7 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
   };
   let shStart = sh;
   let split = el;
-  if (isGlove) {
+  if (isBareUpperGlove) {
     const capR = isNear ? (pal.shCapNear ?? 0.16) : (pal.shCapFar ?? 0.05);
     const sr = isNear ? (pal.skinRatioNear ?? 0.56) : (pal.skinRatioFar ?? 0.46);
     shStart = [lerp(sh[0], el[0], capR), lerp(sh[1], el[1], capR)];
@@ -1256,21 +1607,22 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
     }
   }
   const cD = isNear ? pal.fDark : pal.bDark, cM = isNear ? pal.fMid : pal.bMid, cL = isNear ? pal.fLit : pal.bLit;
-  const brRim = isNear ? pal.brF : pal.brB;
-  const brMid = isNear ? (pal.brFM || pal.brF) : (pal.brBM || pal.brB);
-  const brD = isNear ? (pal.brFD || brMid) : (pal.brBD || brMid);
-  const brL = isNear ? pal.brFL : pal.brBL;
-  const skD = isNear ? pal.skFD : pal.skBD, skM = isNear ? pal.skFM : pal.skBM, skL = isNear ? pal.skFL : pal.skBL;
+  const brRim = isNear ? gPal.brF : gPal.brB;
+  const brMid = isNear ? (gPal.brFM || gPal.brF) : (gPal.brBM || gPal.brB);
+  const brD = isNear ? (gPal.brFD || brMid) : (gPal.brBD || brMid);
+  const brL = isNear ? gPal.brFL : gPal.brBL;
+  const skD = isNear ? sPal.skFD : sPal.skBD, skM = isNear ? sPal.skFM : sPal.skBM, skL = isNear ? sPal.skFL : sPal.skBL;
   const applyF = (col) => (flash <= 0.01 ? col : packRGBA(
     lerp(col & 255, 255, flash) | 0,
     lerp((col >>> 8) & 255, 255, flash) | 0,
     lerp((col >>> 16) & 255, 255, flash) | 0,
   ));
-  const armVert = isGlove && Math.abs(wr[1] - el[1]) > Math.abs(wr[0] - el[0]) * 1.1;
-  const upVert = isGlove && Math.abs(split[1] - shStart[1]) > Math.abs(split[0] - shStart[0]) * 1.1;
+  const useGloveForearm = isBareUpperGlove || isForearmGlove;
+  const armVert = useGloveForearm && Math.abs(wr[1] - el[1]) > Math.abs(wr[0] - el[0]) * 1.1;
+  const upVert = isBareUpperGlove && Math.abs(split[1] - shStart[1]) > Math.abs(split[0] - shStart[0]) * 1.1;
   let wristHiIdx = -1;
   let wristHiIdx2 = -1;
-  if (isGlove) {
+  if (useGloveForearm) {
     const wx = lerp(midF[0], wr[0], 0.42);
     const wy = lerp(midF[1], wr[1], 0.42) - (armVert ? 0 : 0.35);
     let bestD = 999;
@@ -1296,15 +1648,19 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
     for (let x = 1; x < FW - 1; x++) {
       const i = row + x;
       if (maskD[i]) color[i] = applyF(y < hy ? skL : (y === hy && x <= hx ? skL : y === hy ? skM : skD));
-      else if (isGlove && (maskB[i] || maskC[i])) {
+      else if (useGloveForearm && (isBareUpperGlove ? (maskB[i] || maskC[i]) : (maskC[i] || (maskB[i] && !maskA[i])))) {
         const gTop = !(maskB[i - FW] | maskC[i - FW]);
         const gSide = armVert && !(maskB[i + (isNear ? 1 : -1)] | maskC[i + (isNear ? 1 : -1)]);
         const gBot = y === FOOT_Y || !(maskB[i + FW] | maskC[i + FW]) || (armVert && !(maskB[i + (isNear ? -1 : 1)] | maskC[i + (isNear ? -1 : 1)]));
         const isWristHi = i === wristHiIdx;
         const isWristHi2 = isNear && i === wristHiIdx2;
-        color[i] = applyF(isWristHi ? brL : isWristHi2 ? (pal.brFL2 || brL) : (gTop || gSide) ? brRim : gBot ? brD : brMid);
+        color[i] = applyF(isWristHi ? brL : isWristHi2 ? (gPal.brFL2 || brL) : (gTop || gSide) ? brRim : gBot ? brD : brMid);
       } else if (maskC[i]) color[i] = applyF(!maskC[i - FW] ? brL : brRim);
-      else if (maskA[i] || maskB[i]) {
+      else if (hasWristSkin && maskB[i]) {
+        const wTop = !maskB[i - FW];
+        const wBot = y === FOOT_Y || !maskB[i + FW];
+        color[i] = applyF(wTop ? skL : wBot ? skD : skM);
+      } else if (maskA[i] || maskB[i]) {
         const aTop = !(maskA[i - FW] | maskB[i - FW]) || (upVert && !(maskA[i + (isNear ? 1 : -1)] | maskB[i + (isNear ? 1 : -1)]));
         const aBot = y === FOOT_Y || !(maskA[i + FW] | maskB[i + FW]) || (upVert && !(maskA[i + (isNear ? -1 : 1)] | maskB[i + (isNear ? -1 : 1)]));
         color[i] = applyF(aTop ? cL : aBot ? cD : cM);
@@ -1319,7 +1675,7 @@ function rotateOffset(ox, oy, dx, dy, rotDeg) {
   return [ox + dx * c - dy * s, oy + dx * s + dy * c];
 }
 
-function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
+function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn, getShoePart = null) {
   const { color } = buf;
   const frontSoleY = FOOT_Y - (sp.ffLift || 0);
   const backSoleY = FOOT_Y - (sp.bfLift || 0);
@@ -1341,6 +1697,7 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
     bare_legs:     ['bare_shin_f',  'bare_shin_b',  'bare_thigh_f',  'bare_thigh_b'],
   };
   const [sfKey, sbKey, tfKey, tbKey] = legMap[loadout.legs] || legMap.alden_greaves;
+  const resolveShin = getShoePart || getPart;
   const flash = sp.flash || 0;
   const gShinRotB = sp.lockLegs ? 0 : (sp.shinRotB != null ? sp.shinRotB : -bLean * 1.4);
   const gShinRotF = sp.lockLegs ? 0 : (sp.shinRotF != null ? sp.shinRotF : fLean * 1.1);
@@ -1373,14 +1730,15 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
     kneePosB = [lerp(gKneeShinB[0], airKneeB[0], airK), lerp(gKneeShinB[1], airKneeB[1], airK)];
   }
   const legPad = useKneePivot ? 4 : 2;
+  const shinClipY = sp.isKo ? FOOT_Y + 2 : FOOT_Y;
 
   // 1. Back leg (authentic shin + authentic thigh)
   if (useKneePivot) {
-    blitPartEpx(color, light, FW, FH, getPart(sbKey), 35.5, 40, kneePosB[0], kneePosB[1], shinRotB, { flash, extraPad: legPad });
+    blitPartEpx(color, light, FW, FH, resolveShin(sbKey), 35.5, 40, kneePosB[0], kneePosB[1], shinRotB, { flash, extraPad: legPad, maxClipY: shinClipY });
   } else {
-    blitPartEpx(color, light, FW, FH, getPart(sbKey), 39, 50, sp.bfX, backSoleY, shinRotB, { flash, extraPad: legPad });
+    blitPartEpx(color, light, FW, FH, resolveShin(sbKey), 39, 50, sp.bfX, backSoleY, shinRotB, { flash, extraPad: legPad, maxClipY: shinClipY });
   }
-  blitPartEpx(color, light, FW, FH, getPart(tbKey), 30, 33, hipX + 2.0, thighY, thighRotB, { flash, extraPad: legPad });
+  blitPartEpx(color, light, FW, FH, getPart(tbKey), 30, 33, hipX + 2.0, thighY, thighRotB, { flash, extraPad: legPad, maxClipY: shinClipY });
 
   // 2. Inner cloak tail (for armored/cloaked heroes behind front leg)
   const hasFrontSkirt = loadout.armor === 'sera_robes' || loadout.armor === 'lyra_vestments';
@@ -1395,16 +1753,16 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
       rowan_cape: 'rowan_cloak_inner',
       vex_cape: 'vex_cloak_inner',
     };
-    blitPartEpx(color, light, FW, FH, getPart(inMap[loadout.cape] || 'alden_cloak_inner'), 28, 34, hipX, hipY + 1, sp.cloakRot * 0.35, { flash, extraPad: 2 });
+    blitPartEpx(color, light, FW, FH, getPart(inMap[loadout.cape] || 'alden_cloak_inner'), 28, 34, hipX, hipY + 1, sp.cloakRot * 0.35, { flash, extraPad: 2, maxClipY: shinClipY });
   }
 
   // 3. Front leg (authentic shin + authentic thigh with knee-guards!)
   if (useKneePivot) {
-    blitPartEpx(color, light, FW, FH, getPart(sfKey), 20.5, 40, kneePosF[0], kneePosF[1], shinRotF, { flash, extraPad: legPad });
+    blitPartEpx(color, light, FW, FH, resolveShin(sfKey), 20.5, 40, kneePosF[0], kneePosF[1], shinRotF, { flash, extraPad: legPad, maxClipY: shinClipY });
   } else {
-    blitPartEpx(color, light, FW, FH, getPart(sfKey), 19, 50, sp.ffX, frontSoleY, shinRotF, { flash, extraPad: legPad });
+    blitPartEpx(color, light, FW, FH, resolveShin(sfKey), 19, 50, sp.ffX, frontSoleY, shinRotF, { flash, extraPad: legPad, maxClipY: shinClipY });
   }
-  blitPartEpx(color, light, FW, FH, getPart(tfKey), 25.5, 33, hipX - 2.5, thighY, thighRotF, { flash, extraPad: legPad });
+  blitPartEpx(color, light, FW, FH, getPart(tfKey), 25.5, 33, hipX - 2.5, thighY, thighRotF, { flash, extraPad: legPad, maxClipY: shinClipY });
 
   // 4. Authentic flowing split mage/cleric robe skirts in FRONT of boots (Sera & Lyra!)
   if (hasFrontSkirt) {
@@ -1903,34 +2261,72 @@ function sampleUniqueVictory(heroId, weaponKind, clipTime, dur, wallT, phaseShif
     };
   }
 
-  // 1) ALDEN — Knight's Noble Salute (raises sword upright across front, gleaming blade, cape billowing)
+  // 1) ALDEN — Knight's Triumph Flourish (energetic sword spin/sweep -> held noble salute with billowing crimson cape)
   if (style === 'alden') {
+    const coil = {
+      ...BASE,
+      hipDx: 1.6, hipDy: 2.0, torsoRot: -6.0, headRot: 2.8,
+      ffX: OX + 18.8, ffLift: 0, bfX: OX + 39.6, bfLift: 0,
+      kneeDropF: 1.0, kneeDropB: 0.9,
+      cloakRot: 9, ribRot: 12, pauldFarRot: -8, pauldNearRot: 8, pauldDy: 0.3,
+      tsubaX: -6.0, tsubaY: -4.2, bladeDeg: -22,
+      farMode: 'lunge_below', nearMode: 'near_back_down',
+    };
+    const sweepApex = {
+      ...BASE,
+      hipDx: -1.4, hipDy: -1.2, torsoRot: 4.5, headRot: -2.0,
+      ffX: OX + 19.6, ffLift: 0.8, bfX: OX + 37.8, bfLift: 0,
+      cloakRot: -24, ribRot: -30, pauldFarRot: 22, pauldNearRot: -18, pauldDy: -1.4,
+      tsubaX: -9.5, tsubaY: -20.5, bladeDeg: 132,
+      farMode: 'high_front', nearMode: 'high_front',
+    };
     const salute = {
       ...BASE,
       hipDx: -0.6, hipDy: -0.6, torsoRot: -1.5, headRot: 1.2,
       ffX: OX + 21.0, ffLift: 0, bfX: OX + 36.8, bfLift: 0,
-      cloakRot: -15, ribRot: -20, pauldFarRot: 16, pauldNearRot: -12, pauldDy: -0.9,
-      tsubaX: -10.5, tsubaY: -13.5, bladeDeg: 89,
+      cloakRot: -16, ribRot: -20, pauldFarRot: 16, pauldNearRot: -12, pauldDy: -0.9,
+      tsubaX: -11.5, tsubaY: -14.8, bladeDeg: 86,
       farMode: 'high_front', nearMode: 'near_back_down',
     };
-    const introEnd = 0.28;
+    const introEnd = 0.46;
     const holdU = holdPhaseOf(introEnd);
     const s = Math.sin(holdU * TAU);
-    const p = uRaw < introEnd ? blendPose(BASE, salute, smoothstep(0.0, introEnd, uRaw)) : {
-      ...salute,
-      hipDy: salute.hipDy + s * 0.45,
-      torsoRot: salute.torsoRot + s * 0.7,
-      cloakRot: salute.cloakRot + s * 4.5,
-      ribRot: salute.ribRot + s * 6.0,
-      tsubaY: salute.tsubaY + s * 0.55,
-      bladeDeg: salute.bladeDeg + s * 1.4,
-    };
+    let p, smear = null, star = 0, glintBoost = 0.7;
+    if (uRaw < 0.14) {
+      p = blendPose(BASE, coil, smoothstep(0.0, 0.14, uRaw));
+      glintBoost = 0.9;
+    } else if (uRaw < 0.32) {
+      const t = seg(uRaw, 0.14, 0.32);
+      const snap = 1 - Math.pow(1 - t, 2.6);
+      p = blendPose(coil, sweepApex, snap);
+      smear = { startDeg: lerp(-22, 52, t), endDeg: p.bladeDeg + 2, thick: lerp(7.8, 3.0, t), intensity: 0.82 * Math.sin(t * Math.PI), sparks: t < 0.65, seed: 3.2 };
+      glintBoost = 1.75;
+      star = Math.sin(t * Math.PI) * 1.1;
+    } else if (uRaw < introEnd) {
+      const t = seg(uRaw, 0.32, introEnd);
+      p = blendPose(sweepApex, salute, smoothstep(0, 1, t));
+      glintBoost = lerp(1.5, 1.35, t);
+      star = 0.55 + 0.35 * t;
+    } else {
+      p = {
+        ...salute,
+        hipDy: salute.hipDy + s * 0.45,
+        torsoRot: salute.torsoRot + s * 0.7,
+        cloakRot: salute.cloakRot + s * 4.8,
+        ribRot: salute.ribRot + s * 6.0,
+        tsubaY: salute.tsubaY + s * 0.55,
+        bladeDeg: salute.bladeDeg + s * 1.4,
+      };
+      glintBoost = 1.15 + 0.45 * Math.pow(Math.max(0, Math.sin(holdU * TAU)), 2);
+      star = 0.45 + 0.55 * Math.pow(Math.max(0, Math.sin(holdU * TAU * 1.5)), 2);
+    }
     return {
       ...p,
-      wave: { amp: 1.75, phase: wallT * 9.5 + phaseShift * TAU, gustX: -1.55, gustY: -0.65 },
-      ribWave: { amp: 2.0, phase: wallT * 12.0 + phaseShift * TAU, gustX: -1.8, gustY: -0.8 },
-      glintPhase: (uRaw * 1.8) % 1, glintBoost: uRaw > 0.24 ? 1.45 : 0.7,
-      star: uRaw > 0.24 ? (0.45 + 0.55 * Math.pow(Math.max(0, Math.sin(holdU * TAU * 1.5)), 2)) : 0,
+      wave: { amp: 1.85, phase: wallT * 10.2 + phaseShift * TAU, gustX: -1.65, gustY: -0.70 },
+      ribWave: { amp: 2.10, phase: wallT * 12.6 + phaseShift * TAU, gustX: -1.9, gustY: -0.82 },
+      smear,
+      glintPhase: (uRaw * 1.8) % 1, glintBoost,
+      star,
       flash: 0, shakeX: 0, shakeY: 0,
     };
   }
@@ -2159,7 +2555,7 @@ function withDaggerOffhand(p, BASE, isDaggers) {
 
 function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restDeg = 25.5, heroId = null, offRestDeg = -166.0) {
   const dur = HERO_CLIP_DURATIONS[clip] ?? HERO_CLIP_DURATIONS.idle;
-  const looping = clip === 'idle' || clip === 'cast' || clip === 'defend' || clip === 'kneel';
+  const looping = clip === 'idle' || clip === 'ready' || clip === 'cast' || clip === 'defend' || clip === 'kneel';
   const u = looping
     ? ((((clipTime % dur) + dur) % dur) / dur)
     : clamp(clipTime / dur, 0, 1);
@@ -2225,6 +2621,30 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       wave: { amp: 1.45, phase: wallT * 5.6 + phaseShift * TAU, gustX: -0.40, gustY: -0.12 },
       ribWave: { amp: 1.75, phase: wallT * 8.2 + phaseShift * TAU, gustX: -0.45, gustY: -0.20 },
       glintPhase: 0, glintBoost: 0,
+      flash: 0, shakeX: 0, shakeY: 0,
+    };
+  }
+
+  if (clip === 'ready') {
+    const s = Math.sin(uu * TAU);
+    const R = isBow ? POSE_TEMPLATES.bow.ready
+      : weaponKind === 'halberd' ? POSE_TEMPLATES.halberd.ready
+      : weaponKind === 'arcane_staff' ? POSE_TEMPLATES.arcaneStaff.ready
+      : weaponKind === 'lunar_staff' ? POSE_TEMPLATES.lunarStaff.ready
+      : isDaggers ? POSE_TEMPLATES.daggers.coil
+      : SW.ready;
+    return {
+      ...R,
+      hipDy: (R.hipDy ?? 0) + s * 0.42,
+      torsoRot: (R.torsoRot ?? 0) + s * 0.75,
+      headRot: (R.headRot ?? 0) - s * 0.35,
+      cloakRot: (R.cloakRot ?? 0) + s * 3.8,
+      ribRot: (R.ribRot ?? 0) + s * 5.2,
+      tsubaY: (R.tsubaY ?? BASE.tsubaY) + s * 0.40,
+      bladeDeg: isBow ? 0 : (R.bladeDeg ?? BASE.bladeDeg) + s * 1.4,
+      wave: { amp: 1.55, phase: wallT * 8.5 + phaseShift * TAU, gustX: -0.95, gustY: -0.36 },
+      ribWave: { amp: 1.85, phase: wallT * 11.2 + phaseShift * TAU, gustX: -1.20, gustY: -0.45 },
+      glintPhase: (uu * 1.4) % 1, glintBoost: 0.72 + 0.32 * (0.5 + 0.5 * s),
       flash: 0, shakeX: 0, shakeY: 0,
     };
   }
@@ -2295,6 +2715,24 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         offX: 8.5, offY: -1.5 + s * 0.35, offBladeDeg: -162 - s * 1.1, handLowerOff: 0,
         wave: { amp: 0.75, phase: wallT * 4.2 + phaseShift * TAU, gustX: -0.15, gustY: 0.05 },
         ribWave: { amp: 0.95, phase: wallT * 5.6 + phaseShift * TAU, gustX: -0.2, gustY: 0.05 },
+        glintPhase: 0.4, glintBoost: 0.12,
+        flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
+    if (weaponKind === 'sword') {
+      return {
+        hipDx: 1.4, hipDy: 6.8 + s * 0.65,
+        torsoRot: -10.5 + s * 1.2, headRot: 6.0 - s * 0.7,
+        ffX: OX + 16.5, ffLift: 0, bfX: OX + 36.5, bfLift: 0,
+        kneeDropF: 1.8, kneeDropB: 6.2, shinRotB: 30,
+        cloakRot: 12 + s * 2.4, ribRot: 14 + s * 3.0,
+        pauldFarRot: -6, pauldNearRot: 6, pauldDy: 0.5,
+        tsubaX: -11.4, tsubaY: -12.6 + s * 0.35, bladeDeg: -78 + s * 0.8,
+        handUpperOff: -1.4, handLowerOff: -4.2,
+        farMode: 'far_outer_down', nearMode: 'near_back_down',
+        clipWeaponToFoot: true,
+        wave: { amp: 0.72, phase: wallT * 4.0 + phaseShift * TAU, gustX: -0.14, gustY: 0.08 },
+        ribWave: { amp: 0.90, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.18, gustY: 0.08 },
         glintPhase: 0.4, glintBoost: 0.12,
         flash: 0, shakeX: 0, shakeY: 0,
       };
@@ -2883,6 +3321,109 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     }, BASE, isDaggers);
   }
 
+  if (clip === 'pilfer') {
+    const realT = u * dur;
+    const adaptPilfer = (pose, ground = false) => {
+      if (isDaggers) return pose;
+      const out = { ...pose, handUpperOff: undefined, handLowerOff: undefined };
+      if (isPole && ground) {
+        out.bladeDeg = Math.max(out.bladeDeg, -18);
+        out.tsubaY = Math.min(out.tsubaY, -5.0);
+      } else if (isBow) {
+        out.bladeDeg = clamp(out.bladeDeg, -22, 24);
+      }
+      return out;
+    };
+    const crouchThrow = adaptPilfer({
+      ...BASE,
+      hipDx: -2.0, hipDy: 5.8, torsoRot: -16.0, headRot: 8.0,
+      ffX: OX + 14.0, ffLift: 0, bfX: OX + 41.0, bfLift: 0,
+      cloakRot: -20, ribRot: -26, pauldFarRot: -8, pauldNearRot: 8, pauldDy: 0.6,
+      tsubaX: -8.5, tsubaY: 4.5, bladeDeg: -34, handUpperOff: 0,
+      offX: 12.5, offY: 1.5, offBladeDeg: -146, handLowerOff: 0,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    }, true);
+    const ambushHover = adaptPilfer({
+      ...BASE,
+      hipDx: 1.0, hipDy: 3.2, torsoRot: -20.0, headRot: 10.0,
+      ffX: OX + 16.0, ffLift: 6.0, bfX: OX + 35.5, bfLift: 4.8,
+      cloakRot: 36, ribRot: 44, pauldFarRot: -14, pauldNearRot: 12, pauldDy: 0.4,
+      tsubaX: -6.5, tsubaY: -15.5, bladeDeg: 138, handUpperOff: 0,
+      offX: 9.5, offY: -12.0, offBladeDeg: 22, handLowerOff: 0,
+      farMode: 'high_front', nearMode: 'high_front',
+    }, false);
+    const diveSlash = adaptPilfer({
+      ...BASE,
+      hipDx: -7.5, hipDy: 1.6, torsoRot: -24.0, headRot: 12.0,
+      ffX: OX + 13.5, ffLift: 4.5, bfX: OX + 38.5, bfLift: 3.0,
+      cloakRot: 42, ribRot: 48, pauldFarRot: -18, pauldNearRot: 16, pauldDy: 0.2,
+      tsubaX: -16.5, tsubaY: -7.5, bladeDeg: -142, handUpperOff: 0,
+      offX: -9.0, offY: -5.5, offBladeDeg: -36, handLowerOff: 0,
+      farMode: 'far_outer_down', nearMode: 'high_front',
+    }, false);
+    const landPoise = adaptPilfer({
+      ...BASE,
+      hipDx: -1.0, hipDy: 3.6, torsoRot: -7.0, headRot: 3.5,
+      ffX: OX + 18.0, ffLift: 0, bfX: OX + 39.5, bfLift: 0,
+      cloakRot: -18, ribRot: -24, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0.4,
+      tsubaX: -14.5, tsubaY: -7.5, bladeDeg: 32, handUpperOff: 0,
+      offX: 12.5, offY: -0.5, offBladeDeg: -162, handLowerOff: 0,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    }, true);
+
+    let p = BASE, smear = null, offSmear = null, star = 0, offStar = 0, glintBoost = 0.5, glintPhase = 0.5;
+    let gustX = -0.5, gustY = -0.2, amp = 1.6;
+
+    if (realT < 0.25) {
+      const k = smoothstep(0.0, 0.16, realT);
+      p = blendPose(BASE, crouchThrow, k);
+      gustX = -2.2 * k; gustY = -0.9 * k; amp = 2.6;
+      glintBoost = 0.9;
+    } else if (realT < 0.82) {
+      p = crouchThrow;
+    } else if (realT < 1.24) {
+      const k = smoothstep(0.82, 0.98, realT);
+      const bob = Math.sin((realT - 0.82) * 14.0) * 0.9;
+      p = blendPose(crouchThrow, ambushHover, k);
+      p.hipDy += bob;
+      p.cloakRot += Math.sin(realT * 22.0) * 7.5;
+      p.ribRot += Math.cos(realT * 24.0) * 8.0;
+      gustX = 1.2; gustY = -2.6; amp = 3.6;
+      glintBoost = 2.4;
+      glintPhase = ((realT - 0.82) / 0.42) % 1;
+      star = smoothstep(0.86, 1.04, realT) * 1.15;
+      offStar = star * 0.9;
+    } else if (realT < 1.56) {
+      const k = smoothstep(1.24, 1.38, realT);
+      p = blendPose(ambushHover, diveSlash, k);
+      gustX = 3.6; gustY = -2.4; amp = 3.8;
+      glintBoost = 2.5;
+      if (realT >= 1.24 && realT <= 1.40) {
+        const st = seg(realT, 1.24, 1.40);
+        smear = { startDeg: 138, endDeg: lerp(60, -142, st), thick: lerp(5.5, 2.0, st), intensity: 0.72, sparks: true, seed: 7.7 };
+        offSmear = isDaggers
+          ? { startDeg: 22, endDeg: lerp(-10, -36, st), thick: lerp(4.5, 1.6, st), intensity: 0.65, sparks: true, seed: 8.3 }
+          : null;
+      }
+    } else if (realT < 2.66) {
+      p = landPoise;
+    } else {
+      const k = smoothstep(2.66, 3.10, realT);
+      p = blendPose(landPoise, BASE, k);
+      gustX = lerp(-1.8, -0.45, k); gustY = lerp(-0.9, -0.14, k);
+      amp = lerp(2.6, 1.55, k);
+    }
+
+    return {
+      ...p,
+      wave: { amp, phase: wallT * 13.5 + phaseShift * TAU, gustX, gustY },
+      ribWave: { amp: amp * 1.28, phase: wallT * 16.0 + phaseShift * TAU, gustX: gustX * 1.15, gustY: gustY * 1.15 },
+      smear, offSmear, star, offStar,
+      glintPhase, glintBoost,
+      flash: 0, shakeX: 0, shakeY: 0,
+    };
+  }
+
   if (clip === 'pyre_cleave') {
     const PC = POSE_TEMPLATES.pyreCleave;
     const realT = u * dur;
@@ -3374,36 +3915,53 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       };
     }
 
-    // SWORD OVERHEAD FLASH CUT
+    // SWORD OVERHEAD FLASH CUT (5-beat kinetic arc: Coil -> Lift/Apex -> Explosive Lunge -> Follow-Through Dip -> Zanshin Recovery)
     let p, shakeX = 0, shakeY = 0, smear = null, star = 0, glintBoost = 0.35, glintPhase = 0.5;
-    if (u < 0.12) p = blendPose(SW.guard, SW.coil, smoothstep(0, 0.12, u));
-    else if (u < 0.25) { p = blendPose(SW.coil, SW.lift, smoothstep(0.12, 0.25, u)); glintBoost = 0.75; glintPhase = seg(u, 0.12, 0.25); }
-    else if (u < 0.36) { p = blendPose(SW.lift, SW.high, smoothstep(0.25, 0.36, u)); glintBoost = 1.1; glintPhase = 0.85; }
+    if (u < 0.13) p = blendPose(SW.guard, SW.coil, smoothstep(0, 0.13, u));
+    else if (u < 0.25) { p = blendPose(SW.coil, SW.lift, smoothstep(0.13, 0.25, u)); glintBoost = 0.78; glintPhase = seg(u, 0.13, 0.25); }
+    else if (u < 0.36) { p = blendPose(SW.lift, SW.high, smoothstep(0.25, 0.36, u)); glintBoost = 1.15; glintPhase = 0.85; }
     else if (u < 0.46) {
       const t = seg(u, 0.36, 0.46);
-      p = { ...SW.high, hipDx: SW.high.hipDx + t * 0.5, torsoRot: SW.high.torsoRot + t * 1.0, bladeDeg: SW.high.bladeDeg + t * 3.0, cloakRot: SW.high.cloakRot + t * 2.5, ribRot: SW.high.ribRot + t * 3.5 };
-      star = Math.sin(t * Math.PI); glintBoost = 1.45; glintPhase = 0.92;
+      const breath = Math.sin(t * Math.PI);
+      p = { ...SW.high, hipDx: SW.high.hipDx + t * 0.6, hipDy: SW.high.hipDy + t * 0.2, torsoRot: SW.high.torsoRot + t * 1.1, bladeDeg: SW.high.bladeDeg + t * 3.2, cloakRot: SW.high.cloakRot + t * 2.8, ribRot: SW.high.ribRot + t * 3.6 };
+      star = breath; glintBoost = 1.48; glintPhase = 0.92;
     } else if (u < 0.52) {
       const t = seg(u, 0.46, 0.52), snap = 1 - Math.pow(1 - t, 3);
       p = blendPose(SW.flash, SW.impact, snap);
-      shakeX = Math.sin(u * 380) * 1.2 * (1 - t); shakeY = Math.cos(u * 440) * 0.7 * (1 - t);
-      smear = { startDeg: lerp(146, 76, t), endDeg: p.bladeDeg, thick: lerp(13.5, 9.0, t), intensity: lerp(1.0, 0.88, t), sparks: true, seed: t };
-      glintBoost = 1.65; glintPhase = lerp(0.1, 0.95, t);
-    } else if (u < 0.60) {
-      const t = seg(u, 0.52, 0.60);
+      shakeX = Math.sin(u * 380) * 1.15 * (1 - t); shakeY = Math.cos(u * 440) * 0.65 * (1 - t);
+      smear = { startDeg: lerp(142, 64, t), endDeg: p.bladeDeg - 1.5, thick: lerp(12.5, 8.2, t), intensity: lerp(1.0, 0.86, t), sparks: true, seed: t };
+      glintBoost = 1.68; glintPhase = lerp(0.1, 0.95, t);
+    } else if (u < 0.62) {
+      const t = seg(u, 0.52, 0.62);
       p = blendPose(SW.impact, SW.hold, smoothstep(0, 1, t));
-      if (t < 0.72) smear = { startDeg: lerp(70, 6, t / 0.72), endDeg: p.bladeDeg, thick: lerp(8.5, 3.2, t / 0.72), intensity: 0.72 * (1 - t / 0.72), sparks: t < 0.35, seed: 1 + t };
-      glintBoost = lerp(1.0, 0.45, t);
-    } else if (u < 0.70) { p = { ...SW.hold }; glintBoost = 0.4; }
-    else if (u < 0.78) p = blendPose(SW.hold, SW.recoil, smoothstep(0.70, 0.78, u));
-    else if (u < 0.84) p = blendPose(SW.recoil, SW.hold, smoothstep(0.78, 0.84, u) * 0.55);
-    else if (u < 0.92) p = blendPose(SW.recoil, SW.back, smoothstep(0.84, 0.92, u));
-    else p = blendPose(SW.back, SW.guard, smoothstep(0.92, 1.0, u));
-    const gust = u >= 0.45 && u <= 0.66 ? Math.sin(seg(u, 0.45, 0.66) * Math.PI) : 0;
+      if (t < 0.58) {
+        const ft = t / 0.58;
+        smear = { startDeg: lerp(54, -4, ft), endDeg: p.bladeDeg - 1.5, thick: lerp(7.2, 2.4, ft), intensity: 0.66 * (1 - ft), sparks: t < 0.28, seed: 1 + t };
+      }
+      glintBoost = lerp(1.05, 0.46, t);
+    } else if (u < 0.72) {
+      const t = seg(u, 0.62, 0.72);
+      p = blendPose(SW.hold, SW.recoil, smoothstep(0, 1, t));
+      glintBoost = lerp(0.45, 0.35, t);
+    } else if (u < 0.81) {
+      const t = seg(u, 0.72, 0.81);
+      p = blendPose(SW.recoil, SW.hold, smoothstep(0, 1, t) * 0.65);
+      glintBoost = 0.32;
+    } else if (u < 0.91) {
+      p = blendPose(SW.hold, SW.back, smoothstep(0.81, 0.91, u));
+      glintBoost = 0.25;
+    } else {
+      const t = seg(u, 0.91, 1.0);
+      p = blendPose(SW.back, SW.guard, smoothstep(0, 1, t));
+      const settle = Math.sin(t * Math.PI) * 0.65;
+      p.hipDy = (p.hipDy ?? 0) + settle;
+      glintBoost = 0.15 * (1 - t);
+    }
+    const gust = u >= 0.45 && u <= 0.68 ? Math.sin(seg(u, 0.45, 0.68) * Math.PI) : 0;
     return {
       ...p,
-      wave: { amp: 1.2 + gust * 1.6, phase: wallT * 11.5, gustX: -0.35 - gust * 2.2, gustY: -0.15 - gust * 0.9 },
-      ribWave: { amp: 1.6 + gust * 1.9, phase: wallT * 14.5, gustX: -0.45 - gust * 2.8, gustY: -0.2 - gust * 1.2 },
+      wave: { amp: 1.25 + gust * 1.65, phase: wallT * 11.8, gustX: -0.35 - gust * 2.3, gustY: -0.15 - gust * 0.95 },
+      ribWave: { amp: 1.60 + gust * 1.95, phase: wallT * 14.8, gustX: -0.45 - gust * 2.8, gustY: -0.2 - gust * 1.2 },
       smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
     };
   }
@@ -4073,21 +4631,55 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       };
     }
     if (weaponKind === 'sword') {
-      const R = POSE_TEMPLATES.sword.ready;
+      const CH = POSE_TEMPLATES.sword.castChannel;
+      const RL = POSE_TEMPLATES.sword.castRelease;
+      const surge = Math.sin(uu * TAU);
+      const pulse = Math.pow(Math.max(0, Math.sin(uu * TAU * 1.5)), 2);
+      // Seamless 240fps channel -> release thrust surge -> channel return
+      let p;
+      let waveAmp = 1.85;
+      let gustX = -1.35;
+      let gustY = -0.85;
+      let glintBoost = 1.42 + 0.35 * pulse;
+      let star = 0.42 + 0.55 * pulse;
+      if (uu < 0.62) {
+        const chU = uu / 0.62;
+        const th = Math.sin(chU * TAU);
+        p = {
+          ...CH,
+          hipDy: CH.hipDy + th * 0.48,
+          torsoRot: CH.torsoRot + th * 1.1,
+          headRot: CH.headRot - th * 0.5,
+          cloakRot: CH.cloakRot + th * 4.5,
+          ribRot: CH.ribRot + th * 6.5,
+          tsubaY: CH.tsubaY + th * 0.55,
+          bladeDeg: CH.bladeDeg + th * 2.0,
+        };
+      } else if (uu < 0.80) {
+        const t = seg(uu, 0.62, 0.80);
+        const snap = 1 - Math.pow(1 - t, 2.4);
+        p = blendPose(CH, RL, snap * 0.68);
+        waveAmp = lerp(1.85, 2.35, snap);
+        gustX = lerp(-1.35, -2.10, snap);
+        gustY = lerp(-0.85, -1.15, snap);
+        glintBoost = 1.75;
+        star = 0.85 * (1 - t * 0.35);
+      } else {
+        const t = smoothstep(0.80, 1.0, uu);
+        p = blendPose(blendPose(CH, RL, 0.68), CH, t);
+        waveAmp = lerp(2.35, 1.85, t);
+        gustX = lerp(-2.10, -1.35, t);
+        gustY = lerp(-1.15, -0.85, t);
+        glintBoost = lerp(1.55, 1.42, t);
+        star = lerp(0.55, 0.42, t);
+      }
       return {
-        ...R,
-        hipDy: R.hipDy + s * 0.45,
-        torsoRot: R.torsoRot + s * 0.9,
-        headRot: R.headRot - s * 0.4,
-        cloakRot: R.cloakRot + s * 4.2,
-        ribRot: R.ribRot + s * 6.5,
-        tsubaY: R.tsubaY + s * 0.5,
-        bladeDeg: R.bladeDeg + s * 1.8,
-        wave: { amp: 1.65, phase: wallT * 10.5 + phaseShift * TAU, gustX: -1.25, gustY: -0.55 },
-        ribWave: { amp: 2.0, phase: wallT * 13.5 + phaseShift * TAU, gustX: -1.65, gustY: -0.75 },
-        glintPhase: (uu * 1.8) % 1, glintBoost: 1.40,
-        star: 0.30 + 0.55 * Math.pow(Math.max(0, Math.sin(uu * TAU * 1.5)), 2),
-        castMotes: false, flash: 0, shakeX: 0, shakeY: 0,
+        ...p,
+        wave: { amp: waveAmp, phase: wallT * 11.4 + phaseShift * TAU, gustX, gustY },
+        ribWave: { amp: waveAmp + 0.35, phase: wallT * 14.2 + phaseShift * TAU, gustX: gustX * 1.2, gustY: gustY * 1.15 },
+        glintPhase: (uu * 1.8) % 1, glintBoost,
+        star,
+        castMotes: true, flash: 0, shakeX: surge * 0.12, shakeY: 0,
       };
     }
     if (weaponKind === 'halberd') {
@@ -4196,6 +4788,24 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         flash: 0, shakeX: 0, shakeY: 0,
       };
     }
+    if (weaponKind === 'sword') {
+      const D = SW.defend;
+      return {
+        ...D,
+        hipDy: D.hipDy + s * 0.32,
+        torsoRot: D.torsoRot + s * 0.55,
+        headRot: D.headRot - s * 0.30,
+        cloakRot: D.cloakRot + s * 1.6,
+        ribRot: D.ribRot + s * 2.4,
+        tsubaY: D.tsubaY + s * 0.28,
+        bladeDeg: D.bladeDeg + s * 1.2,
+        wave: { amp: 0.78, phase: wallT * 5.2 + phaseShift * TAU, gustX: 0.14, gustY: 0.14 },
+        ribWave: { amp: 0.95, phase: wallT * 6.6 + phaseShift * TAU, gustX: 0.14, gustY: 0.08 },
+        glintPhase: (uu * 1.4) % 1, glintBoost: 0.78 + 0.32 * (0.5 + 0.5 * s),
+        star: 0.18 + 0.24 * (0.5 + 0.5 * s),
+        flash: 0, shakeX: 0, shakeY: 0,
+      };
+    }
     return {
       ...BASE,
       hipDx: 1.4, hipDy: 1.7 + s * 0.3, torsoRot: -5.5, headRot: 2.5,
@@ -4210,20 +4820,29 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
   }
 
   if (clip === 'hurt') {
-    const k = u < 0.25 ? smoothstep(0, 0.25, u) : (1 - smoothstep(0.25, 1.0, u));
+    const k = u < 0.18
+      ? easeOutQuad(seg(u, 0.0, 0.18))
+      : u < 0.36
+        ? 1.0 - seg(u, 0.18, 0.36) * 0.12
+        : 0.88 * (1 - smoothstep(0.36, 1.0, u));
+    const heelLift = u < 0.55 ? Math.sin(clamp(u / 0.55, 0, 1) * Math.PI) : 0;
+    const settle = u > 0.72 ? Math.sin(seg(u, 0.72, 1.0) * Math.PI) * 0.65 : 0;
     return {
       ...BASE,
-      hipDx: 4.2 * k, hipDy: 0.9 * k, torsoRot: 12.5 * k, headRot: -5.0 * k,
-      ffX: (isStaff ? OX + 22.5 : OX + 20.5) + 1.8 * k, bfX: (isStaff ? OX + 36.5 : OX + 39.5) + 1.2 * k,
-      cloakRot: 18 * k, ribRot: 26 * k, pauldFarRot: 10 * k, pauldNearRot: -6 * k, pauldDy: -0.5 * k,
-      tsubaX: BASE.tsubaX + 2.2 * k, tsubaY: BASE.tsubaY + 1.4 * k,
-      bladeDeg: isBow ? 0 : isDaggers ? (BASE.bladeDeg - 16 * k) : isStaff ? (BASE.bladeDeg - 16 * k) : (14 - 14 * k),
+      hipDx: 4.5 * k, hipDy: 1.3 * k + settle, torsoRot: 14.5 * k, headRot: -6.8 * k,
+      ffX: (isStaff ? OX + 22.5 : OX + 20.6) + 2.0 * k,
+      ffLift: (isBow || isStaff) ? 0.6 * heelLift : 1.5 * heelLift,
+      bfX: (isStaff ? OX + 36.5 : OX + 39.6) + 1.0 * k,
+      kneeDropF: 0.5 * k, kneeDropB: 0.8 * k,
+      cloakRot: 22 * k, ribRot: 28 * k, pauldFarRot: 11 * k, pauldNearRot: -7 * k, pauldDy: -0.5 * k,
+      tsubaX: BASE.tsubaX + 2.4 * k, tsubaY: BASE.tsubaY + 1.8 * k,
+      bladeDeg: isBow ? 0 : isDaggers ? (BASE.bladeDeg - 16 * k) : isStaff ? (BASE.bladeDeg - 16 * k) : lerp(BASE.bladeDeg, -6, k),
       ...(isDaggers ? { offX: BASE.offX - 2.0 * k, offY: BASE.offY + 0.8 * k, offBladeDeg: BASE.offBladeDeg + 14 * k, handUpperOff: 0, handLowerOff: 0 } : {}),
-      wave: { amp: 1.6, phase: wallT * 14.0, gustX: 1.8 * k, gustY: -0.4 * k },
-      ribWave: { amp: 1.9, phase: wallT * 16.0, gustX: 2.2 * k, gustY: -0.6 * k },
+      wave: { amp: 1.7, phase: wallT * 14.5, gustX: 2.0 * k, gustY: -0.45 * k },
+      ribWave: { amp: 2.0, phase: wallT * 16.5, gustX: 2.4 * k, gustY: -0.65 * k },
       glintPhase: 0.4, glintBoost: 0.15,
-      flash: u < 0.18 ? (1 - u / 0.18) * 0.62 : 0,
-      shakeX: u < 0.3 ? Math.sin(u * 120) * 1.2 * (1 - u / 0.3) : 0, shakeY: 0,
+      flash: u < 0.14 ? (1 - u / 0.14) * 0.44 : 0,
+      shakeX: u < 0.28 ? Math.sin(u * 130) * 1.1 * (1 - u / 0.28) : 0, shakeY: 0,
     };
   }
 
@@ -4251,6 +4870,8 @@ export function renderHeroPixelFx({
 
   const getPart = (name) => getHeroPartEpx(epxCache, rigParts?.[name]);
   const loadout = resolveHeroRigLoadout(unit);
+  const getShoePart = (name) => getShoeShinPartEpx(epxCache, rigParts?.[name], name, loadout.shoes, loadout.defaultShoes);
+  const getIdlePart = (name, partType) => getGloveIdlePartEpx(epxCache, rigParts?.[name], partType, loadout);
   const wMeta = WEAPON_META[loadout.weapon] || WEAPON_META.cobalt_sword;
   const isBow = isBowKind(wMeta.kind);
   const isDaggers = isDaggersKind(wMeta.kind);
@@ -4288,6 +4909,7 @@ export function renderHeroPixelFx({
     heroCacheEntry = renderer._heroFrameCache.get(unit.id);
     heroCacheKey = [
       loadout.weapon, loadout.armor, loadout.head, loadout.cape, loadout.hair,
+      loadout.gloves, loadout.shoes, loadout.skinTone,
       clipName, fxOn ? 1 : 0, sp.isKo ? 1 : 0,
       Math.round(hipX * 2), Math.round(hipY * 2),
       Math.round((sp.torsoRot || 0) * 10), Math.round((sp.headRot || 0) * 10),
@@ -4366,7 +4988,7 @@ export function renderHeroPixelFx({
   }
 
   // 3. Grounded authentic multi-part legs + flowing mage/cleric robe skirts
-  drawGroundedLegs(buf, fxOn ? light : null, hipX, hipY, sp, loadout, getPart, fxOn);
+  drawGroundedLegs(buf, fxOn ? light : null, hipX, hipY, sp, loadout, getPart, fxOn, getShoePart);
 
   // Authentic artist-painted idle arms whenever resting with matching weapon class (zero clunky IK tubes in idle!)
   const idleArmEntry = IDLE_ARM_MAP[loadout.armor] || null;
@@ -4423,7 +5045,9 @@ export function renderHeroPixelFx({
     kael_scale: 'kael_torso', lyra_vestments: 'lyra_torso', rowan_leather: 'rowan_torso',
     vex_stealth: 'vex_torso', bare: 'torso_bare',
   };
-  blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(torsoMap[loadout.armor] || 'alden_torso'), 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
+  const torsoName = torsoMap[loadout.armor] || 'alden_torso';
+  const torsoPart = useIdleArms ? getIdlePart(torsoName, 'torso') : getPart(torsoName);
+  blitPartEpx(color, fxOn ? light : null, FW, FH, torsoPart, 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
 
   const restRad = restDeg * Math.PI / 180;
   const wRotDeg = sp.bladeDeg - restDeg;
@@ -4438,10 +5062,10 @@ export function renderHeroPixelFx({
     });
   }
   if (useIdleArms) {
-    const farPart = getPart(idleArmEntry.far);
+    const farPart = getIdlePart(idleArmEntry.far, 'far_arm');
     if (farPart) blitPartEpx(color, fxOn ? light : null, FW, FH, farPart, 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
   } else {
-    drawSleekArm(buf, shFar, elFar, handUpper, false, loadout.armor, sp.flash);
+    drawSleekArm(buf, shFar, elFar, handUpper, false, loadout.armor, sp.flash, loadout.gloves, loadout.skinTone);
   }
   if (loadout.pauldron === 'ronin_sode' || loadout.pauldron === 'alden_pauldrons' || loadout.pauldron === 'kael_pauldron') {
     const pfKey = loadout.pauldron === 'alden_pauldrons' ? 'alden_pauldron_far' : loadout.pauldron === 'kael_pauldron' ? 'kael_pauldron_far' : 'ronin_pauldron_far';
@@ -4528,6 +5152,7 @@ export function renderHeroPixelFx({
       emissiveOrb: fxOn && !sp.isKo ? wMeta.emissiveOrb : null,
       glint: fxOn && !sp.isKo && sp.glintBoost > 0.01 ? { pivotX: wMeta.pivotX, pivotY: wMeta.pivotY, ax: Math.cos(restRad), ay: Math.sin(restRad), len: wMeta.bladeLen, u: sp.glintPhase, width: 0.28, boost: sp.glintBoost, rgb: wMeta.glowRGB } : null,
       flash: sp.flash, extraPad: 3,
+      maxClipY: sp.clipWeaponToFoot ? FOOT_Y : FOOT_Y + 2,
     });
   }
   const tipPos = arrowTipPos || (isBow ? [wPivot[0] - 4, wPivot[1] - 1] : [wPivot[0] + bx * wMeta.bladeLen, wPivot[1] + by * wMeta.bladeLen]);
@@ -4545,9 +5170,9 @@ export function renderHeroPixelFx({
     });
   }
   if (useIdleArms) {
-    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(idleArmEntry.near), 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
+    blitPartEpx(color, fxOn ? light : null, FW, FH, getIdlePart(idleArmEntry.near, 'near_arm'), 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
   } else {
-    drawSleekArm(buf, shNear, elNear, handLower, true, loadout.armor, sp.flash);
+    drawSleekArm(buf, shNear, elNear, handLower, true, loadout.armor, sp.flash, loadout.gloves, loadout.skinTone);
   }
   if (loadout.pauldron === 'alden_pauldrons') {
     blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('alden_pauldron_near'), 32, 17, shNear[0] + 0.8, shNear[1] - 2.6 + sp.pauldDy, sp.pauldNearRot, { flash: sp.flash, extraPad: 2 });
