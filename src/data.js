@@ -49,8 +49,19 @@ export let ABILITIES = {
     duration: 20, effect: 'heal', sound: 'buff',
   },
   sb_alden: {
-    folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 5.8,
-    hits: 4, effect: 'double-slash', sound: 'slash',
+    folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 6.4,
+    hits: 5, effect: 'lotus-reckoning', clip: 'cross_blade_reckoning', sound: 'slash',
+    waveTimes: [0.55, 0.80, 1.06, 1.34, 1.98],
+    waveWeights: [0.12, 0.13, 0.15, 0.18, 0.42],
+    waveHitFx: [
+      ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
+      ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
+      ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
+      ['hit-sovereign-1', 'hit-sovereign-2'],
+      ['hit-sovereign-1', 'hit-sovereign-2'],
+    ],
+    hitFx: ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3', 'hit-sovereign-1', 'hit-sovereign-2'],
+    shakes: [[0.55, 2.0], [0.80, 2.3], [1.06, 2.8], [1.34, 3.4], [1.98, 5.8]],
   },
   sb_sera: {
     folder: 'Soul Breaks', name: 'Astral Meteor', label: 'Meteor', cost: 100, cast: 1.3, power: 7.8,
@@ -936,7 +947,7 @@ export const LAYERED_VFX = [
   'ancient-magic', 'sovereign-blade-strike',
 ];
 
-export const WEBGL_VFX = ['grand-trinity'];
+export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning'];
 
 export const VFX = [
   ...WEBGL_VFX,
@@ -1384,6 +1395,10 @@ export function validateGameData(overrides = {}) {
       }
       const saved = data.ABILITIES[key];
       if (isRecord(saved) && saved.mp === undefined && move.mp !== undefined) saved.mp = move.mp;
+      if (key === 'sb_alden' && isRecord(saved) && saved.effect === 'double-slash') {
+        Object.assign(saved, structuredClone(move));
+        continue;
+      }
       if (isRecord(saved) && saved.effect === move.effect && saved.waveHitFx === undefined && move.waveHitFx) {
         saved.waveHitFx = structuredClone(move.waveHitFx);
       }

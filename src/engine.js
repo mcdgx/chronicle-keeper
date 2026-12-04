@@ -30,6 +30,7 @@ const FALLBACK_EFFECT_DURATION = {
   'comet-shower-cast': 1.50,
   'ancient-magic': 2.10,
   'grand-trinity': 2.20,
+  'lotus-reckoning': 1.80,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'shield-of-hope': 1.75, 'earthsplitter': 2.45,
   meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
 };

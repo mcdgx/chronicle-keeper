@@ -71,6 +71,7 @@ const ACCELERATION = {
   'hit-comet-1': 2, 'hit-comet-2': 2, 'hit-comet-3': 2,
   'hit-ancient-1': 2, 'hit-ancient-2': 2, 'hit-ancient-3': 2,
   'grand-trinity': 2,
+  'lotus-reckoning': 2,
 };
 for (const name of AOE_SPELLS) {
   ACCELERATION[name] = 2;
@@ -187,6 +188,7 @@ const FX_BLOOM = {
   'hit-ancient-2':   { rgb: [0.86, 0.78, 1.00], bloom: 0.90, floor: 0.40, radius: 0.22, peak: 0.16, flare: 0.52, yOff: 0 },
   'hit-ancient-3':   { rgb: [0.86, 0.78, 1.00], bloom: 0.92, floor: 0.42, radius: 0.24, peak: 0.16, flare: 0.56, yOff: 0 },
   'grand-trinity':   { rgb: [0.78, 0.52, 1.00], bloom: 1.00, floor: 0.85, radius: 0.44, peak: 0.72, flare: 0.84, yOff: -34 },
+  'lotus-reckoning': { rgb: [1.00, 0.48, 0.14], bloom: 0.98, floor: 0.72, radius: 0.40, peak: 0.68, flare: 0.80, yOff: -28 },
 };
 const DEFAULT_BLOOM = { rgb: [1.0, 0.92, 0.72], bloom: 0.68, floor: 0.35, radius: 0.2, peak: 0.28, flare: 0.32, yOff: -18 };
 export const getEffectAcceleration = (name) => ACCELERATION[name] ?? 1;
@@ -1060,17 +1062,22 @@ export class Renderer {
     const fxTint = { color, tintStrength, hueShift };
     if (isWebglVfx(effect)) {
       const hd = battle ? this.usesHd2d(battle) : this.hd2dEnabled;
+      const isLotus = effect === 'lotus-reckoning';
+      const [ax, ay] = actor ? this.unitPos(actor, battle) : AOE_ANCHORS.ally;
+      const actorShift = actor && hd && this.hd2d ? this.hd2d.spriteShift(ay) : 0;
       const pts = (targets?.length ? targets : battle?.enemies ?? []).map((t) => {
         const [tx, ty] = this.unitPos(t, battle);
         const shift = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
+        const unitMidY = Math.max(22, Math.round(this.unitHeight(t) * 0.48));
         return {
           x: tx + shift,
           y: ty,
-          midY: t.boss ? 40 : (t.commands ? 20 : 24),
+          midY: isLotus ? unitMidY : (t.boss ? 40 : (t.commands ? 20 : 24)),
+          boss: Boolean(t.boss),
         };
       });
       const fallback = AOE_ANCHORS.enemy;
-      const anchors = pts.length ? pts : [{ x: fallback[0], y: fallback[1], midY: 24 }];
+      const anchors = pts.length ? pts : [{ x: fallback[0], y: fallback[1], midY: 24, boss: false }];
       this.effects.push({
         name: effect,
         baseName: effect,
@@ -1079,6 +1086,7 @@ export class Renderer {
         x: anchors.reduce((s, p) => s + p.x, 0) / anchors.length,
         y: anchors.reduce((s, p) => s + p.y, 0) / anchors.length,
         anchors,
+        caster: { x: ax + actorShift, y: ay },
         start: now + delay,
         waveTimes: event.waveTimes,
         primary: true,
@@ -1350,7 +1358,7 @@ export class Renderer {
   }
 
   sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
-    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker' && unit.actClip !== 'sovereign_blade') return null;
+    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker' && unit.actClip !== 'sovereign_blade' && unit.actClip !== 'cross_blade_reckoning') return null;
     const dur = HERO_CLIP_DURATIONS[unit.actClip];
     if (realT < 0 || realT >= dur) return null;
     const target = battle.enemies?.find((e) => e.id === unit.actTargetId) ?? battle.enemies?.[0];
@@ -1362,6 +1370,82 @@ export class Renderer {
       const k = clamp((x - a) / (b - a), 0, 1);
       return k * k * (3 - 2 * k);
     };
+    if (unit.actClip === 'cross_blade_reckoning') {
+      const mx = tx + (target?.boss ? 68 : 56);
+      const my = ty;
+      const fx = clamp(tx - 44, 38, 430);
+      const fy = clamp(ty + 24, 150, 252);
+      if (realT < 0.24) {
+        return { x: ux, y: uy, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      if (realT < 0.46) {
+        const k = smooth(0.24, 0.46, realT);
+        const jumpY = -Math.sin(k * Math.PI) * 9;
+        return {
+          x: ux + (mx - ux) * k,
+          y: uy + (my - uy) * k,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.45, 1),
+          ghost: true,
+          ghostOffsets: [0.052, 0.026],
+        };
+      }
+      if (realT < 1.24) {
+        let sx = mx;
+        if (realT >= 0.94 && realT < 1.16) {
+          const su = smooth(0.94, 1.16, realT);
+          sx = mx - Math.sin(su * Math.PI) * 12;
+        }
+        return { x: sx, y: my, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      if (realT < 1.56) {
+        const k = smooth(1.24, 1.44, realT);
+        const jumpY = -k * 22;
+        return {
+          x: mx + 16 * k,
+          y: my - 2 * k,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.45, 1),
+          ghost: false,
+        };
+      }
+      if (realT < 1.90) {
+        const k = clamp((realT - 1.56) / 0.34, 0, 1);
+        const jumpY = -22 - Math.sin(k * Math.PI) * 1.5;
+        return {
+          x: mx + 16,
+          y: my - 2,
+          jumpY,
+          shadowFade: 0.54,
+          ghost: false,
+        };
+      }
+      if (realT < 2.48) {
+        const k = smooth(1.90, 2.02, realT);
+        const jumpY = -22 * (1 - Math.pow(k, 0.78));
+        return {
+          x: (mx + 16) + (fx - (mx + 16)) * k,
+          y: (my - 2) + (fy - (my - 2)) * k,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.45, 1),
+          ghost: realT < 2.12,
+          ghostOffsets: [0.044, 0.022],
+        };
+      }
+      if (realT < 2.94) {
+        const rt = smooth(2.48, 2.92, realT);
+        const jumpY = -Math.sin(rt * Math.PI) * 28;
+        return {
+          x: fx + (ux - fx) * rt,
+          y: fy + (uy - fy) * rt,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.35, 1),
+          ghost: rt > 0.05 && rt < 0.90,
+          ghostOffsets: [0.048, 0.024],
+        };
+      }
+      return { x: ux, y: uy, jumpY: 0, shadowFade: 1, ghost: false };
+    }
     if (unit.actClip === 'windbreaker') {
       let x = ux;
       let jumpY = 0;
