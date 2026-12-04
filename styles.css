@@ -78,7 +78,7 @@ img, canvas { image-rendering: pixelated; }
   box-shadow: 0 0 0 1px rgba(218, 190, 134, 0.22), 0 16px 48px rgba(2, 5, 13, 0.58);
 }
 
-#hd2d-bg, #hd2d-shadow, #hd2d-vfx-back, #vfx-back, #arena, #heroes, #vfx-front, #hd2d-frame, #hd2d-fg, .overlay {
+#hd2d-bg, #hd2d-shadow, #vfx-back, #arena, #heroes, #vfx-front, #hd2d-frame, #hd2d-fg, .overlay {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -95,7 +95,7 @@ img, canvas { image-rendering: pixelated; }
   pointer-events: none;
   image-rendering: pixelated;
 }
-#hd2d-shadow, #hd2d-vfx-back, #hd2d-fg {
+#hd2d-shadow, #hd2d-fg {
   display: block;
   pointer-events: none;
   image-rendering: auto;
@@ -1185,10 +1185,6 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .cmd-panel:hover {
   border-color: rgba(228, 201, 142, 0.58);
-}
-.cmd-panel.is-cinema-dim {
-  opacity: 0.14;
-  pointer-events: none;
 }
 .cmd-head {
   display: flex;
@@ -4550,7 +4546,7 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
     background: var(--room);
     box-shadow: none;
   }
-  #hd2d-bg, #hd2d-shadow, #hd2d-vfx-back, #vfx-back, #arena, #heroes, #vfx-front, #hd2d-frame, #hd2d-fg, #overworld-canvas {
+  #hd2d-bg, #hd2d-shadow, #vfx-back, #arena, #heroes, #vfx-front, #hd2d-frame, #hd2d-fg, #overworld-canvas {
     left: 50%;
     top: 0;
     width: calc(100dvh * 16 / 9);

@@ -48,7 +48,6 @@ if (new URLSearchParams(location.search).get('studio') === '1') {
 const canvas = byId('arena');
 const bgCanvas = byId('hd2d-bg');
 const shadowCanvas = byId('hd2d-shadow');
-const vfxBackHd2dCanvas = byId('hd2d-vfx-back');
 const vfxBackCanvas = byId('vfx-back');
 const heroCanvas = byId('heroes');
 const vfxFrontCanvas = byId('vfx-front');
@@ -641,29 +640,18 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   put(byId('w-round'), 'Round ' + battle.round + ' / ' + ROUNDS.length);
   put(byId('w-loc'), isBossRound ? (ZONES[activeZoneId]?.bossName ?? name) : (ZONES[activeZoneId]?.title ?? name));
 
-  const cinemaBannerActive = Boolean(
-    (battle.spellFreeze?.hd2dVfx && battle.now < battle.spellFreeze.until) ||
-    renderer?.hasActiveHd2dCinemaBanner?.(battle.now)
-  );
   const alertEl = byId('w-alert');
   const ultName = boss?.cast?.key ?? boss?.ultimate ?? 'Inferno Breath';
   const dupRound = battle.banner.style === 'round';
-  const alertText = cinemaBannerActive ? ''
-    : charging ? 'Charging ' + ultName
+  const alertText = charging ? 'Charging ' + ultName
     : enraging ? boss.name + ' enrages'
     : (showAction && !dupRound) ? battle.banner.name : '';
   attribute(alertEl, 'aria-hidden', !alertText);
-  if (cinemaBannerActive) {
-    put(alertEl, '');
-    alertEl.style.opacity = '0';
-    alertEl.style.display = 'none';
-  } else {
-    alertEl.style.opacity = '';
-    alertEl.style.display = '';
-    if (alertText) {
-      put(alertEl, alertText);
-      attribute(alertEl, 'data-style', charging || enraging ? 'danger' : '');
-    }
+  alertEl.style.opacity = '';
+  alertEl.style.display = '';
+  if (alertText) {
+    put(alertEl, alertText);
+    attribute(alertEl, 'data-style', charging || enraging ? 'danger' : '');
   }
 
   if (wideBossHud) {
@@ -747,9 +735,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     openDrawerCat = null;
   }
   const canAct = battle.interactive && !battle.auto && Boolean(battle.activeHero);
-  const cinemaActive = Boolean(battle.spellFreeze?.hd2dVfx && battle.now < battle.spellFreeze.until);
   wideCmdPanel?.classList.toggle('is-ready', canAct);
-  wideCmdPanel?.classList.toggle('is-cinema-dim', cinemaActive);
   if (wideCmdPortrait && hero) {
     const parts = renderer?.assets?.heroRig?.parts;
     const nextPortKey = hero.id + ':' + resolveHeroRigLoadout(hero).head;
@@ -1901,7 +1887,7 @@ async function load() {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
     }, mobEdits);
     overworldRenderer?.setAtlasImages(assets.atlas);
-    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackHd2dCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
+    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
     renderer.setLootCallbacks({
       onSound: (name) => gameAudio.play(name),
       onGoldCollect: (val) => {

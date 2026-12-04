@@ -5,7 +5,6 @@ import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
   readStudioDraft } from '../assets.js?v=12';
 import { Hd2dStage } from '../hd2d.js';
-import { HD2D_VFX_IDS, getHd2dVfxDuration, getHd2dVfxLighting, paintHd2dVfxBack, paintHd2dVfxFront } from '../hd2d-vfx.js';
 import { Renderer } from '../renderer.js?v=12';
 import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=12';
 import { BattleAudio } from '../audio.js';
@@ -782,9 +781,6 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
   bg.className = 'pix-vfx';
   bg.setAttribute('aria-hidden', 'true');
   const bgCtx = bg.getContext('2d');
-  const vfxBackHd2d = canvas(960, 540, 'HD-2D Back VFX');
-  vfxBackHd2d.setAttribute('aria-hidden', 'true');
-  const vfxBackHd2dCtx = vfxBackHd2d.getContext('2d');
   const vfxBack = canvas(480, 270, 'Back Skill VFX');
   vfxBack.className = 'pix-vfx';
   vfxBack.setAttribute('aria-hidden', 'true');
@@ -797,7 +793,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
   vfxFront.setAttribute('aria-hidden', 'true');
   const glow = canvas(960, 540, 'Effect bloom');
   glow.setAttribute('aria-hidden', 'true');
-  const stage = el('div', 'duel-stage', bg, vfxBackHd2d, vfxBack, art, heroes, vfxFront, glow);
+  const stage = el('div', 'duel-stage', bg, vfxBack, art, heroes, vfxFront, glow);
   const zoom = setupZoom(sectionKey, stage);
   const painter = new Renderer(art, assets, { heroCanvas: heroes, vfxBackCanvas: vfxBack, vfxFrontCanvas: vfxFront });
   const lighting = new Hd2dStage(null, glow, assets.stages);
@@ -894,9 +890,8 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
             ox: s.ox, oy: s.oy,
           }, active.release, battle);
         }
-      } else if (move.effect || move.hd2dVfx) painter.handle({ type: 'effect', actor, targets: [target],
-        effect: move.effect, extra: move.extra, hd2dVfx: move.hd2dVfx,
-        cinemaBanner: move.cinemaBanner ?? active.name,
+      } else if (move.effect) painter.handle({ type: 'effect', actor, targets: [target],
+        effect: move.effect, extra: move.extra,
         isSingleTarget: move.target !== 'allEnemies' && move.target !== 'party',
         delay: move.effectDelay, waveTimes: move.waveTimes,
         group: move.party || ['party', 'allEnemies'].includes(move.target),
@@ -937,16 +932,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     if (!enemy && unit.loadout) actor.loadout = unit.loadout;
     battle.now = battle.combatTime = time;
     advanceMove(time);
-    painter.syncHd2dEffects(battle);
     const foreground = paintBackdrop(painter, enemy ? 'bridge' : 'forest', bgCtx);
-    const hd2dLight = getHd2dVfxLighting(painter.effects, time);
-    if (hd2dLight.dim > 0.005) {
-      bgCtx.fillStyle = `rgba(8, 12, 26, ${(hd2dLight.dim * 0.72).toFixed(3)})`;
-      bgCtx.fillRect(0, 0, bg.width, bg.height);
-    }
-    vfxBackHd2dCtx.setTransform(1, 0, 0, 1, 0, 0);
-    vfxBackHd2dCtx.clearRect(0, 0, vfxBackHd2d.width, vfxBackHd2d.height);
-    paintHd2dVfxBack(vfxBackHd2dCtx, painter.effects, time);
     const s = painter.arenaScale ?? 1;
     painter.ctx.setTransform(s, 0, 0, s, 0, 0);
     painter.ctx.imageSmoothingEnabled = false;
@@ -982,9 +968,6 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     }
     lighting.fctx.clearRect(0, 0, glow.width, glow.height);
     lighting.paintEffectBloom([...back, ...front], null, reducedMotion.matches);
-    paintHd2dVfxFront(lighting.fctx, painter.effects, time);
-    painter.paintHd2dCinemaBanner(lighting.fctx, battle);
-    painter.effects = painter.effects.filter((fx) => !fx.hd2dVfx || (time - fx.start) < (fx.duration ?? getHd2dVfxDuration(fx.hd2dVfx) * GAME_TIME_SCALE));
   }, () => sequence ? 1 : speedFactor());
 
   return { stage, zoom, playMove, canPlay, viewChoices, actionStatus, cancelMove() {
@@ -1488,7 +1471,6 @@ function moveInspector(key, move, enemy, roster, rig, onPreview) {
         numberField(move, 'duration', 'Duration (s)', 0, 300, .01, true))),
     section('Effects', choice(move, 'effect', 'VFX sheet', [['', 'None'], ...options(EFFECT_CHOICES)], ''),
       choice(move, 'extra', 'Extra VFX', [['', 'None'], ...options(EFFECT_CHOICES)], ''),
-      choice(move, 'hd2dVfx', 'HD-2D Cinema VFX', [['', 'None'], ...options(HD2D_VFX_IDS)], ''),
       ...(enemy ? [
         choice(move, 'clip', 'Animation clip', [['', 'Default attack'], ...options(clips)], ''),
         grid(numberField(move, 'clipSpeed', 'Clip speed', .1, 10, .05, true),
