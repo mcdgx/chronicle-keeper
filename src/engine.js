@@ -1,7 +1,7 @@
 import {
   ABILITIES, DOLL_CATALOG, ENEMY_MOVES, GAME_TIME_SCALE, HEROES, ITEMS, MAX_BATTLE_HEROES, ROUNDS, SPEEDS,
   abilityMpCost, expForNextLevel, formatStatDelta, getEnemyDrops, getEnemyExp, getEnemyMastery,
-  getWeaponLabel, masteryForNextRank, moveKind, rateMedals, roleStatGrowth,
+  getWeaponLabel, masteryForNextRank, moveKind, rateMedals, resolveMoveTiming, roleStatGrowth,
 } from './data.js';
 
 const live = (units) => units.filter((unit) => unit.hp > 0);
@@ -510,28 +510,48 @@ export class Battle {
     this.heroActions[hero.id] = (this.heroActions[hero.id] ?? 0) + 1;
     this.allyId = null;
     hero.atb = 0;
+    hero.actAt = this.now;
     hero.parryLocked = false;
     delete hero.status.guard;
-    for (const target of targets) {
-      if (item.kind === 'aegis') this.applyStatus(target, 'aegis', item.power);
-      if (item.kind === 'heal') this.heal(target, item.power);
-      if (item.kind === 'revive') {
-        this.heal(target, Math.max(1, Math.round(target.maxHp * item.power / 100)));
-        target.parryLocked = false;
-        target.parryUntil = -10;
-      }
-      if (item.kind === 'restore') {
-        const mpGain = Math.max(60, Math.round(target.maxMp * 0.5));
-        const restoredMp = Math.min(mpGain, target.maxMp - target.mp);
-        target.mp += restoredMp;
-        if (restoredMp > 0) this.emit({ type: 'popup', target, value: '+' + restoredMp + ' MP', heal: true });
-        for (const cKey of Object.keys(target.charges)) {
-          target.charges[cKey] = Math.min(ABILITIES[cKey].uses, target.charges[cKey] + item.power);
+    const effectName = item.kind === 'aegis' ? 'heal-aoe' : 'heal';
+    const timing = resolveMoveTiming({ effect: effectName }, effectName);
+    const hitDelay = timing.hitDelay ?? 0;
+    const applyItem = () => {
+      for (const target of targets) {
+        if (item.kind === 'revive') {
+          if (target.hp <= 0) {
+            this.heal(target, Math.max(1, Math.round(target.maxHp * item.power / 100)));
+            target.koAt = -10;
+            target.parryLocked = false;
+            target.parryUntil = -10;
+            target.atb = Math.max(target.atb, 0.25);
+          }
+          continue;
+        }
+        if (target.hp <= 0) continue;
+        if (item.kind === 'aegis') this.applyStatus(target, 'aegis', item.power);
+        if (item.kind === 'heal') this.heal(target, item.power);
+        if (item.kind === 'restore') {
+          const mpGain = Math.max(60, Math.round(target.maxMp * 0.5));
+          const restoredMp = Math.min(mpGain, target.maxMp - target.mp);
+          target.mp += restoredMp;
+          if (restoredMp > 0) this.emit({ type: 'popup', target, value: '+' + restoredMp + ' MP', heal: true });
+          for (const cKey of Object.keys(target.charges)) {
+            target.charges[cKey] = Math.min(ABILITIES[cKey].uses, target.charges[cKey] + item.power);
+          }
         }
       }
-    }
+    };
     this.setBanner(item.name);
-    this.showEffect(hero, targets, { effect: item.kind === 'aegis' ? 'heal-aoe' : 'heal', sound: 'heal', party: item.kind === 'aegis' });
+    this.showEffect(hero, targets, { effect: effectName, sound: 'heal', party: item.kind === 'aegis' });
+    if (hitDelay > 0) {
+      this.pendingEvents.push({
+        at: this.now + hitDelay * GAME_TIME_SCALE,
+        run: applyItem,
+      });
+    } else {
+      applyItem();
+    }
     this.selectReady(hero.id);
     this.syncAtbPhases();
     return true;
@@ -933,6 +953,10 @@ export class Battle {
       this.pendingEvents.push({
         at,
         run: () => {
+          if (wi === 0 && move.target !== 'allEnemies' && states.every((st) => st.enemy.hp <= 0)) {
+            const replacement = live(this.enemies)[0];
+            if (replacement) states[0] = { enemy: replacement, total: 0, hits: 0, finalized: false, lastFx: null };
+          }
           let weakness = false;
           let anyCrit = false;
           let anyHit = false;
@@ -1002,7 +1026,7 @@ export class Battle {
               enemy.atb = 0;
               enemy.cast = null;
               this.awardEnemyLoot(enemy);
-              if (st.hits >= (area ? 2 : 1) && !st.finalized) {
+              if (st.hits >= 2 && !st.finalized) {
                 st.finalized = true;
                 this.emit({ type: 'popup', target: enemy, value: st.total, total: true, delay: area ? .16 : 0 });
               }
@@ -1224,6 +1248,7 @@ export class Battle {
     this.heroActions[hero.id] = (this.heroActions[hero.id] ?? 0) + 1;
     this.setBanner(move.name);
     let resolvedAction = move;
+    let timedMove = move;
     let targets = [];
     let impact;
     if (kind === 'guard') {
@@ -1231,6 +1256,9 @@ export class Battle {
       this.emit({ type: 'popup', target: hero, value: 'GUARD', heal: true });
       this.showEffect(hero, [hero], move);
     } else if (kind === 'heal' || kind === 'buff') {
+      const timing = resolveMoveTiming(move);
+      timedMove = { ...move, ...timing };
+      resolvedAction = timedMove;
       const allies = live(this.heroes);
       const fallen = move.revive ? this.heroes.filter((unit) => unit.hp <= 0) : [];
       const single = move.target === 'self' ? hero
@@ -1238,13 +1266,14 @@ export class Battle {
         ?? fallen[0]
         ?? weakest(allies);
       targets = move.target === 'party' ? (move.revive ? [...this.heroes] : allies) : single ? [single] : [];
-      if (targets.length) this.showEffect(hero, targets, move);
-      if (move.waveTimes?.length && (move.heal || move.revive)) {
-        this.scheduleWaveHeal(hero, targets, move);
-      } else if (move.waveTimes?.length && kind === 'buff') {
-        this.scheduleWaveBuff(hero, targets, move);
+      if (targets.length) this.showEffect(hero, targets, timedMove);
+      if (timedMove.waveTimes?.length && (move.heal || move.revive)) {
+        this.scheduleWaveHeal(hero, targets, timedMove);
+      } else if (timedMove.waveTimes?.length && kind === 'buff') {
+        this.scheduleWaveBuff(hero, targets, timedMove);
       } else impact = (impactTargets) => {
         for (const target of impactTargets) {
+          if (target.hp <= 0 && !move.revive) continue;
           if (move.revive && target.hp <= 0) {
             const reviveHp = Math.max(1, Math.round(target.maxHp * move.revive / 100));
             const restored = Math.min(reviveHp, target.maxHp - target.hp);
@@ -1257,6 +1286,15 @@ export class Battle {
           }
           if (move.status && target.hp > 0) this.applyStatus(target, move.status, move.duration);
           if (!move.heal && !move.revive) this.emit({ type: 'popup', target, value: move.name === 'Haste' ? 'HASTE' : 'AEGIS', heal: true });
+          const fx = this.pickRandomHitFx(timedMove.hitFx, null);
+          if (fx) {
+            this.emit({
+              type: 'hitEffect', target, effect: fx,
+              ox: Math.round((this.random() - .5) * 8),
+              oy: Math.round((this.random() - .5) * 6),
+              flip: this.random() < .5,
+            });
+          }
         }
       };
     } else {
@@ -1265,7 +1303,10 @@ export class Battle {
         enemies.find((enemy) => enemy.id === this.targetId) ?? enemies[0];
       targets = move.target === 'allEnemies' ? enemies : target ? [target] : [];
       hero.actTargetId = targets[0]?.id ?? null;
-      const action = key === 'attack' ? { ...move, effect: basicAttackEffect(hero, move.effect) } : move;
+      const baseAction = key === 'attack' ? { ...move, hitDelay: undefined, effect: basicAttackEffect(hero, move.effect) } : move;
+      const timing = resolveMoveTiming(baseAction, baseAction.effect);
+      const action = { ...baseAction, ...timing };
+      timedMove = action;
       const isBowShot = action.effect === 'bow-arrow';
       const isWindbreaker = action.clip === 'windbreaker';
       resolvedAction = action;
@@ -1307,9 +1348,9 @@ export class Battle {
         });
       }
       if (move.randomMeteors?.length) {
-        this.scheduleRandomMeteorAttack(hero, move, magic);
-      } else if (move.waveTimes?.length) {
-        this.scheduleWaveAttack(hero, targets, move, magic);
+        this.scheduleRandomMeteorAttack(hero, action, magic);
+      } else if (action.waveTimes?.length) {
+        this.scheduleWaveAttack(hero, targets, action, magic);
       } else impact = (impactTargets) => {
         if (!impactTargets.length) return;
         let weakness = false;
@@ -1338,6 +1379,16 @@ export class Battle {
           enemy.hitHeavy = Boolean(move.cost || critical || multiplier > 1 || move.hits > 1);
           enemy.hitCrit = critical || multiplier > 1;
           this.hurt(enemy, damage, popupTag, move.hits);
+          const fx = this.pickRandomHitFx(action.hitFx, null);
+          if (fx) {
+            this.emit({
+              type: 'hitEffect', target: enemy, effect: fx,
+              ox: Math.round((this.random() - .5) * 14),
+              oy: Math.round((this.random() - .5) * 10),
+              flip: this.random() < .5,
+              heavy: enemy.hitHeavy,
+            });
+          }
           if (isBowShot) {
             this.emit({ type: 'sound', name: 'slash' });
           }
@@ -1366,13 +1417,15 @@ export class Battle {
         if (weakness) this.gain(hero, 19);
       };
     }
-    const effectiveHitDelay = (resolvedAction?.effect === 'bow-arrow') ? 0.61 : (move.hitDelay ?? 0);
-    const delayed = impact && effectiveHitDelay > 0;
+    const effectiveHitDelay = (resolvedAction?.effect === 'bow-arrow') ? 0.61 : (timedMove.hitDelay ?? 0);
+    const delayed = Boolean(impact && effectiveHitDelay > 0);
     if (delayed) {
       this.pendingEvents.push({
         at: this.now + effectiveHitDelay * GAME_TIME_SCALE,
         run: () => {
-          const livingTargets = live(targets);
+          const livingTargets = (kind === 'heal' || kind === 'buff')
+            ? (move.revive ? targets : live(targets))
+            : live(targets);
           if (!livingTargets.length && (kind === 'damage' || magic) && move.target !== 'allEnemies') {
             const replacement = this.enemies.find((enemy) => enemy.hp > 0);
             if (replacement) livingTargets.push(replacement);
@@ -1385,7 +1438,7 @@ export class Battle {
     } else {
       impact?.(targets);
     }
-    if (isAreaOrSoulMove(move)) this.startSpellFreeze(resolvedAction, move);
+    if (isAreaOrSoulMove(timedMove)) this.startSpellFreeze(resolvedAction, timedMove);
     if (!move.cost) this.gain(hero, kind === 'damage' || magic ? 28 : 25);
     if (!delayed) {
       this.updateOutcome();
@@ -1425,7 +1478,7 @@ export class Battle {
     }
   }
 
-  scheduleEnemyWaveAttack(enemy, targets, move, magic) {
+  scheduleEnemyWaveAttack(enemy, targets, move, magic, warnedWave0 = false) {
     const times = move.waveTimes;
     const weights = move.waveWeights ?? times.map(() => 1 / times.length);
     const wSum = weights.reduce((s, w) => s + w, 0) || 1;
@@ -1446,15 +1499,21 @@ export class Battle {
 
     times.forEach((sec, wi) => {
       const isLast = wi === times.length - 1;
-      const warnAt = t0 + Math.max(0, sec - PARRY_WARN_LEAD_SEC) * GAME_TIME_SCALE;
-      this.pendingEvents.push({
-        at: warnAt,
-        run: () => this.warnParryTargets(states.map((st) => st.hero)),
-      });
+      if (!(wi === 0 && warnedWave0)) {
+        const warnAt = t0 + Math.max(0, sec - PARRY_WARN_LEAD_SEC) * GAME_TIME_SCALE;
+        this.pendingEvents.push({
+          at: warnAt,
+          run: () => this.warnParryTargets(states.map((st) => st.hero)),
+        });
+      }
       const at = t0 + sec * GAME_TIME_SCALE;
       this.pendingEvents.push({
         at,
         run: () => {
+          if (wi === 0 && !move.party && move.target !== 'allEnemies' && states.every((st) => st.hero.hp <= 0)) {
+            const replacement = live(this.heroes)[0];
+            if (replacement) states[0] = { hero: replacement, total: 0, hits: 0, finalized: false, lastFx: null };
+          }
           let anyCrit = false;
           let anyHit = false;
           for (const st of states) {
@@ -1552,80 +1611,132 @@ export class Battle {
   }
 
   resolveEnemy(enemy) {
-    const { key, targetId } = enemy.cast;
+    const { key, targetId, warned } = enemy.cast;
     const move = ENEMY_MOVES[key];
     const kind = moveKind(move);
     const magic = kind === 'magic';
+    const timing = resolveMoveTiming(move);
+    const timedMove = { ...move, ...timing };
     enemy.cast = null;
     enemy.actAt = this.now;
     enemy.actClip = move.clip ?? 'attack';
     enemy.actClipSpeed = Number.isFinite(move.clipSpeed) && move.clipSpeed > 0 ? move.clipSpeed : null;
-    enemy.actLunge = move.lunge ?? (move.waveTimes?.length >= 2 ? 'double' : null);
-    enemy.actWaveTimes = move.waveTimes?.length ? move.waveTimes : null;
+    enemy.actLunge = move.lunge ?? (timedMove.waveTimes?.length >= 2 ? 'double' : null);
+    enemy.actWaveTimes = timedMove.waveTimes?.length ? timedMove.waveTimes : null;
     const group = move.target === 'allEnemies' || move.party;
     this.setBanner(move.name ?? key, 1.1, group ? 'danger' : '');
     if (['guard', 'heal', 'buff'].includes(kind)) {
       const living = live(this.enemies);
       const targets = kind === 'guard' || move.target === 'self' ? [enemy] :
         move.target === 'party' ? living : [weakest(living)];
-      this.showEffect(enemy, targets, { ...move, party: targets.length > 1 });
-      for (const target of targets) {
-        if (kind === 'guard') this.applyStatus(target, 'guard', move.duration ?? 24);
-        if (move.heal) this.heal(target, move.heal);
-        if (move.status) this.applyStatus(target, move.status, move.duration);
+      this.showEffect(enemy, targets, { ...timedMove, party: targets.length > 1 });
+      const applySupport = () => {
+        for (const target of targets) {
+          if (target.hp <= 0) continue;
+          if (kind === 'guard') this.applyStatus(target, 'guard', move.duration ?? 24);
+          if (move.heal) this.heal(target, move.heal);
+          if (move.status) this.applyStatus(target, move.status, move.duration);
+        }
+      };
+      const supportDelay = timing.hitDelay ?? 0;
+      if (supportDelay > 0) {
+        this.pendingEvents.push({ at: this.now + supportDelay * GAME_TIME_SCALE, run: applySupport });
+      } else {
+        applySupport();
       }
-      if (isEnemyAreaMove(move)) this.startSpellFreeze(move, move);
+      if (isEnemyAreaMove(timedMove)) this.startSpellFreeze(timedMove, timedMove);
       return;
     }
     const allies = live(this.heroes);
     const target = allies.find((hero) => hero.id === targetId) ?? allies[0];
-    const targets = group ? allies : [target];
-    this.showEffect(enemy, targets, { ...move, party: group });
-    if (isEnemyAreaMove(move)) this.startSpellFreeze(move, move);
-    if (move.waveTimes?.length) {
-      this.scheduleEnemyWaveAttack(enemy, targets, move, magic);
+    const targets = group ? allies : target ? [target] : [];
+    this.showEffect(enemy, targets, { ...timedMove, party: group });
+    if (isEnemyAreaMove(timedMove)) this.startSpellFreeze(timedMove, timedMove);
+    if (timedMove.waveTimes?.length) {
+      this.scheduleEnemyWaveAttack(enemy, targets, timedMove, magic, Boolean(warned));
       return;
     }
-    let anyCrit = false;
-    let anyLanded = false;
-    for (const hero of targets) {
-      if (this.tryParryHit(enemy, hero)) continue;
-      anyLanded = true;
-      const guarded = active(hero, 'guard', this.combatTime);
-      const critical = this.random() < .08;
-      const pierced = guarded && critical;
-      if (pierced) delete hero.status.guard;
-      if (critical) anyCrit = true;
-      const blocked = guarded && !pierced;
-      const armor = Math.min(1, (magic ? hero.res : hero.def) *
-        (active(hero, 'aegis', this.combatTime) ? 1.35 : 1) *
-        (!magic && active(hero, 'armorBreak', this.combatTime) ? .65 : 1));
-      const attack = active(enemy, 'powerBreak', this.combatTime) ? .65 : 1;
-      const row = !magic && hero.row === 'Back' ? .82 : 1;
-      const damage = Math.round(move.power * attack * (1 - armor) * (blocked ? .42 : 1) * row *
-        (critical ? 1.5 : 1) * (enemy.enraged ? 1.1 : 1) * (.95 + this.random() * .10));
-      this.stats.damage += Math.min(hero.hp, damage);
-      const popupTag = pierced ? 'PIERCE!' : blocked ? 'GUARD' : critical ? 'CRITICAL!' : '';
-      hero.hitDir = 1;
-      hero.hitHeavy = group || critical;
-      hero.hitCrit = critical;
-      this.hurt(hero, damage, popupTag, move.hits);
-      if (blocked) this.showEffect(enemy, [hero], { effect: 'guard-block', sound: 'block' });
-      if (hero.hp && move.status) this.applyStatus(hero, move.status, move.duration);
-      this.gain(hero, group ? 23 : 14);
+    const hitDelay = timing.hitDelay ?? 0;
+    const t0 = this.now;
+    if (!warned && targets.length) {
+      const warnDelay = Math.max(0, hitDelay - PARRY_WARN_LEAD_SEC);
+      if (warnDelay > 0) {
+        this.pendingEvents.push({
+          at: t0 + warnDelay * GAME_TIME_SCALE,
+          run: () => this.warnParryTargets(live(targets)),
+        });
+      } else {
+        this.warnParryTargets(targets);
+      }
     }
-    if (anyLanded) {
-      this.hitStop = group ? .1 : anyCrit ? .07 : .035;
-      this.emit({
-        type: 'shake',
-        strength: group || anyCrit ? 3.2 : 1.35,
-        dirX: 1,
-        heavy: group || anyCrit,
-        crit: anyCrit,
-        target: targets[0],
+    const applySingleEnemyHit = (impactTargets) => {
+      if (!impactTargets.length) return;
+      let anyCrit = false;
+      let anyLanded = false;
+      for (const hero of impactTargets) {
+        if (this.tryParryHit(enemy, hero)) continue;
+        anyLanded = true;
+        const guarded = active(hero, 'guard', this.combatTime);
+        const critical = this.random() < .08;
+        const pierced = guarded && critical;
+        if (pierced) delete hero.status.guard;
+        if (critical) anyCrit = true;
+        const blocked = guarded && !pierced;
+        const armor = Math.min(1, (magic ? hero.res : hero.def) *
+          (active(hero, 'aegis', this.combatTime) ? 1.35 : 1) *
+          (!magic && active(hero, 'armorBreak', this.combatTime) ? .65 : 1));
+        const attack = active(enemy, 'powerBreak', this.combatTime) ? .65 : 1;
+        const row = !magic && hero.row === 'Back' ? .82 : 1;
+        const damage = Math.round(move.power * attack * (1 - armor) * (blocked ? .42 : 1) * row *
+          (critical ? 1.5 : 1) * (enemy.enraged ? 1.1 : 1) * (.95 + this.random() * .10));
+        this.stats.damage += Math.min(hero.hp, damage);
+        const popupTag = pierced ? 'PIERCE!' : blocked ? 'GUARD' : critical ? 'CRITICAL!' : '';
+        hero.hitDir = 1;
+        hero.hitHeavy = group || critical;
+        hero.hitCrit = critical;
+        this.hurt(hero, damage, popupTag, move.hits);
+        const fx = this.pickRandomHitFx(timedMove.hitFx, null);
+        if (fx) {
+          this.emit({
+            type: 'hitEffect', target: hero, effect: fx,
+            ox: Math.round((this.random() - .5) * 12),
+            oy: Math.round((this.random() - .5) * 8),
+            flip: this.random() < .5,
+            heavy: hero.hitHeavy,
+          });
+        }
+        if (blocked) this.showEffect(enemy, [hero], { effect: 'guard-block', sound: 'block' });
+        if (hero.hp && move.status) this.applyStatus(hero, move.status, move.duration);
+        this.gain(hero, group ? 23 : 14);
+      }
+      if (anyLanded) {
+        this.hitStop = group ? .1 : anyCrit ? .07 : .035;
+        this.emit({
+          type: 'shake',
+          strength: group || anyCrit ? 3.2 : 1.35,
+          dirX: 1,
+          heavy: group || anyCrit,
+          crit: anyCrit,
+          target: impactTargets[0],
+        });
+      }
+      this.updateOutcome();
+    };
+    if (hitDelay > 0) {
+      this.pendingEvents.push({
+        at: t0 + hitDelay * GAME_TIME_SCALE,
+        run: () => {
+          const livingTargets = live(targets);
+          if (!livingTargets.length && !group) {
+            const replacement = live(this.heroes)[0];
+            if (replacement) livingTargets.push(replacement);
+          }
+          applySingleEnemyHit(livingTargets);
+        },
       });
+    } else {
+      applySingleEnemyHit(targets);
     }
-    this.updateOutcome();
   }
 
   updateOutcome() {
@@ -1760,15 +1871,20 @@ export class Battle {
       }
       if (enemy.cast) {
         enemy.cast.remaining -= step;
-        if (!enemy.cast.warned && enemy.cast.remaining <= PARRY_WARN_LEAD_B) {
-          enemy.cast.warned = true;
+        if (!enemy.cast.warned) {
           const move = ENEMY_MOVES[enemy.cast.key];
           const kind = move ? moveKind(move) : 'damage';
-          if (move && !['guard', 'heal', 'buff'].includes(kind) && !move.waveTimes?.length) {
-            const allies = live(this.heroes);
-            const group = move.target === 'allEnemies' || move.party;
-            const target = allies.find((hero) => hero.id === enemy.cast.targetId) ?? allies[0];
-            this.warnParryTargets(group ? allies : target ? [target] : []);
+          if (move && !['guard', 'heal', 'buff'].includes(kind)) {
+            const timing = resolveMoveTiming(move);
+            const firstImpactSec = timing.waveTimes?.length ? timing.waveTimes[0] : (timing.hitDelay ?? 0);
+            const preCastWarnLeadB = Math.max(0, PARRY_WARN_LEAD_SEC - firstImpactSec) * GAME_TIME_SCALE;
+            if (preCastWarnLeadB > 0 && enemy.cast.remaining <= preCastWarnLeadB) {
+              enemy.cast.warned = true;
+              const allies = live(this.heroes);
+              const group = move.target === 'allEnemies' || move.party;
+              const target = allies.find((hero) => hero.id === enemy.cast.targetId) ?? allies[0];
+              this.warnParryTargets(group ? allies : target ? [target] : []);
+            }
           }
         }
         if (enemy.cast.remaining <= 0) this.resolveEnemy(enemy);

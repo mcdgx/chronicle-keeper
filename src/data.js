@@ -4,9 +4,14 @@ export const MAX_BATTLE_HEROES = 4;
 
 export let ABILITIES = {
   sb_ronin: { name: 'Iaijutsu Gale', folder: 'Soul Breaks', label: 'Iaijutsu', cost: 100, cast: .9, power: 5.6,
-    hits: 4, elements: ['Wind'], effect: 'double-slash', extra: 'gale-slice', sound: 'wind' },
+    hits: 4, elements: ['Wind'], effect: 'double-slash', extra: 'gale-slice', sound: 'wind',
+    waveTimes: [0.24, 0.56, 0.72, 0.94], waveWeights: [0.22, 0.24, 0.26, 0.28],
+    hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },
   sb_rowan: { name: 'Verdant Volley', folder: 'Soul Breaks', label: 'Volley', cost: 100, cast: .9, power: 5.4,
-    hits: 4, elements: ['Wind'], effect: 'razor-gale', sound: 'wind' },
+    hits: 4, elements: ['Wind'], effect: 'razor-gale', sound: 'wind',
+    waveTimes: [1.18, 1.56, 1.98, 2.96], waveWeights: [0.20, 0.22, 0.24, 0.34],
+    hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'],
+    shakes: [[1.18, 1.6], [1.98, 2.0], [2.96, 3.8]] },
   sb_vex: {
     name: 'Phantom Twin-Fang', label: 'Twin-Fang', folder: 'Soul Breaks', cost: 100, cast: 0.75, power: 6.2,
     hits: 5, elements: ['Dark', 'Wind'], clip: 'triple_slash', effect: 'umbral-rend',
@@ -18,35 +23,35 @@ export let ABILITIES = {
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
   armor_break: {
     name: 'Armor Break', uses: 4, mp: 18, cast: .8, power: 1.35, status: 'armorBreak', duration: 15,
-    effect: 'double-slash', sound: 'slash',
+    effect: 'double-slash', sound: 'slash', waveTimes: [0.24, 0.56], waveWeights: [0.46, 0.54],
   },
   aegis_guard: {
     name: 'Aegis Guard', uses: 3, mp: 26, cast: .8, kind: 'buff', target: 'party', status: 'aegis',
-    duration: 20, effect: 'heal-aoe', sound: 'buff',
+    duration: 20, effect: 'heal-aoe', sound: 'buff', hitDelay: 0.68,
   },
   blizzara: {
     name: 'Blizzara', uses: 6, mp: 24, cast: 1, power: 1.9, magic: true, elements: ['Ice'],
-    effect: 'frost-nova', sound: 'ice',
+    effect: 'frost-nova', sound: 'ice', hitDelay: 0.34, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
   },
   thundara: {
     name: 'Thundara', uses: 6, mp: 22, cast: .9, power: 1.9, magic: true, elements: ['Lightning'],
-    effect: 'thunderclap', sound: 'thunder',
+    effect: 'thunderclap', sound: 'thunder', hitDelay: 0.21, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
   },
   frost_jump: {
     name: 'Frost Jump', uses: 6, mp: 20, cast: .85, power: 1.85, elements: ['Ice'], jump: true,
-    effect: 'frost-nova', sound: 'ice',
+    effect: 'frost-nova', sound: 'ice', hitDelay: 0.34, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
   },
   power_break: {
     name: 'Power Break', uses: 4, mp: 18, cast: .75, power: 1.4, status: 'powerBreak', duration: 15,
-    effect: 'double-slash', sound: 'slash',
+    effect: 'double-slash', sound: 'slash', waveTimes: [0.24, 0.56], waveWeights: [0.46, 0.54],
   },
   curaga: {
     name: 'Curaga', uses: 6, mp: 28, cast: .8, kind: 'heal', target: 'ally', heal: 1650,
-    effect: 'heal', sound: 'heal',
+    effect: 'heal', sound: 'heal', hitDelay: 0.65,
   },
   haste: {
     name: 'Haste', uses: 4, mp: 22, cast: .85, kind: 'buff', target: 'ally', status: 'haste',
-    duration: 20, effect: 'heal', sound: 'buff',
+    duration: 20, effect: 'heal', sound: 'buff', hitDelay: 0.65,
   },
   sb_alden: {
     folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 6.4,
@@ -66,14 +71,17 @@ export let ABILITIES = {
   sb_sera: {
     folder: 'Soul Breaks', name: 'Astral Meteor', label: 'Meteor', cost: 100, cast: 1.3, power: 7.8,
     target: 'allEnemies', magic: true, elements: ['Fire'], effect: 'meteor', sound: 'fire',
+    hitDelay: 0.39, hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
   },
   sb_kael: {
     folder: 'Soul Breaks', name: 'Skybreaker Dive', label: 'Skybreaker', cost: 100, cast: 1.05, power: 5.1, hits: 3,
     elements: ['Ice', 'Wind'], jump: true, effect: 'double-slash', extra: 'frost-nova', sound: 'ice',
+    waveTimes: [0.24, 0.56, 0.92], waveWeights: [0.28, 0.32, 0.40],
+    hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
   },
   sb_lyra: {
     folder: 'Soul Breaks', name: 'Sanctuary Hymn', label: 'Sanctuary', cost: 100, cast: 1, kind: 'heal',
-    target: 'party', heal: 1400, status: 'regen', duration: 16, effect: 'heal-aoe', sound: 'heal',
+    target: 'party', heal: 1400, status: 'regen', duration: 16, effect: 'heal-aoe', sound: 'heal', hitDelay: 0.68,
   },
   ember_snap: {
     name: 'Ember Snap', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
@@ -371,12 +379,22 @@ export let ABILITIES = {
     shakes: [[1.34, 3.2], [1.74, 5.6]],
     sequentialHitFx: true,
   },
+  pilfer: {
+    name: 'Pilfer', label: 'Pilfer', folder: 'Soul Arts',
+    uses: 5, mp: 28, cast: 0.45, power: 3.25, target: 'enemy',
+    elements: ['Dark'], effect: 'pilfer-fx', sound: 'slash', clip: 'pilfer',
+    waveTimes: [1.34], waveWeights: [1.0],
+    hitFx: ['hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3'],
+    shakes: [[1.34, 5.8]],
+    stealsItem: true,
+  },
 };
 
 export const DOLL_CATALOG = {
   weapon: [
     { id: 'ronin_katana', label: 'Ronin Katana', rigOnly: true },
     { id: 'bow_hunting_longbow', label: 'Hunting Bow', rigOnly: true },
+    { id: 'daggers_scarlet_fangs', label: 'Scarlet Fangs', rigOnly: true },
     { id: 'daggers_shadow_twin', label: 'Shadow Twin Daggers', rigOnly: true },
     { id: 'sword_knight_steel', label: 'Steel Sword' },
     { id: 'sword_flame_brand', label: 'Flame Brand' },
@@ -459,7 +477,7 @@ export let HEROES = [
   { id: 'vex', name: 'Vex', job: 'Shadowblade', row: 'Front', hp: 2850, mp: 185, attack: 485,
     magic: 260, def: .14, res: .18, rate: 1.26, x: 204, y: 278, wideX: 334, wideY: 224, skills: ['armor_break', 'power_break'],
     sprite: 'hero_alden', portrait: 'portrait_alden',
-    loadout: { cape: 'cape_shadowblade_plum', outfit: 'shadowblade_obsidian', hair: 'vex_silver_mask', headgear: 'none', weapon: 'daggers_shadow_twin' } },
+    loadout: { cape: 'cape_shadowblade_plum', outfit: 'shadowblade_obsidian', hair: 'vex_silver_mask', headgear: 'none', weapon: 'daggers_scarlet_fangs' } },
 ].map((hero) => {
   const skills = [...new Set([...hero.skills, ...sharedNewSkills])];
   return {
@@ -996,6 +1014,8 @@ export const VFX = [
   'hit-ancient-1', 'hit-ancient-2', 'hit-ancient-3',
   'sovereign-blade-charge',
   'hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3',
+  'pilfer-fx',
+  'hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
 ];
 
@@ -1004,6 +1024,116 @@ export const EFFECT_CHOICES = [
   ...VFX.filter((id) => !LAYERED_VFX_PARTS.has(id)),
   ...LAYERED_VFX,
 ];
+
+// Universal real-time impact timings per VFX effect ID (seconds after VFX start).
+// Moves with explicit waveTimes or hitDelay override these defaults; all other moves inherit them.
+export const VFX_IMPACT_TIMES = {
+  'flame-pillar': {
+    waveTimes: [0.38, 0.64],
+    waveWeights: [0.40, 0.60],
+    hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[0.38, 2.6], [0.64, 3.6]],
+  },
+  'sword-slash': { hitDelay: 0.14 },
+  'double-slash': { waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55] },
+  'frost-nova': { hitDelay: 0.34, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
+  thunderclap: { hitDelay: 0.21, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'] },
+  heal: { hitDelay: 0.65 },
+  'heal-aoe': { hitDelay: 0.68 },
+  meteor: { hitDelay: 0.39, hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'] },
+  'bow-arrow': { hitDelay: 0.61 },
+  'moss-rune-circle': { hitDelay: 0.55 },
+  'moss-granite-cleave': { hitDelay: 0.35 },
+  'moss-leaf-storm': { hitDelay: 0.60 },
+  'ember-snap': { hitDelay: 0.12, hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'] },
+  'spark-jolt': { hitDelay: 0.04, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'] },
+  'frost-shard': { hitDelay: 0.23, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
+  'gale-slice': { waveTimes: [0.09, 0.22], waveWeights: [0.46, 0.54], hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },
+  'stone-jab': { hitDelay: 0.16, hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'] },
+  'glimmer-ray': { hitDelay: 0.21, hitFx: ['hit-light-1', 'hit-light-2', 'hit-light-3'] },
+  'shadow-needle': { hitDelay: 0.24, hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'] },
+  'mend-dew': { hitDelay: 0.28 },
+  'spring-mist': { hitDelay: 0.26 },
+  'spear-pierce': { hitDelay: 0.05 },
+  'staff-hit': { hitDelay: 0.02 },
+  'blunt-strike': { hitDelay: 0.03 },
+  'knife-slice': { waveTimes: [0.035, 0.135], waveWeights: [0.48, 0.52] },
+  'guard-block': { hitDelay: 0.08 },
+  'blaze-burst': { waveTimes: [0.10, 0.30, 0.54], waveWeights: [0.28, 0.32, 0.40], hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'] },
+  'volt-surge': { hitDelay: 0.08, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'] },
+  'glacier-spike': { waveTimes: [0.20, 0.62], waveWeights: [0.40, 0.60], hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
+  'tempest-cyclone': { waveTimes: [0.16, 0.42, 0.68], waveWeights: [0.28, 0.32, 0.40], hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },
+  'quake-pillar': { waveTimes: [0.08, 0.54, 0.92], waveWeights: [0.26, 0.30, 0.44], hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'] },
+  'radiant-lance': { hitDelay: 0.18, hitFx: ['hit-light-1', 'hit-light-2', 'hit-light-3'] },
+  'umbral-rend': { hitDelay: 0.44, hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'] },
+  'verdant-grace': { hitDelay: 0.38 },
+  'tidal-surge': { hitDelay: 0.32 },
+  'phoenix-sweep': { waveTimes: [2.18, 2.52, 2.86, 3.22], waveWeights: [0.20, 0.22, 0.23, 0.35], hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'] },
+  'thunder-tempest': { waveTimes: [1.24, 1.58, 2.05, 2.45, 2.92], waveWeights: [0.15, 0.16, 0.17, 0.18, 0.34], hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'] },
+  'glacial-hailstorm': { waveTimes: [1.28, 1.70, 2.18, 2.62, 3.06], waveWeights: [0.16, 0.16, 0.18, 0.18, 0.32], hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
+  'razor-gale': { waveTimes: [1.18, 1.56, 1.98, 2.44, 2.96], waveWeights: [0.15, 0.16, 0.17, 0.18, 0.34], hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },
+  'titan-avalanche': { waveTimes: [1.33, 1.72, 2.20, 2.68, 3.16], waveWeights: [0.15, 0.16, 0.17, 0.18, 0.34], hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'] },
+  'eclipse-cataclysm': { waveTimes: [1.48, 2.05, 2.60, 3.22], waveWeights: [0.18, 0.22, 0.22, 0.38], hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'] },
+  'seraph-radiance': { waveTimes: [1.66, 2.05, 2.44, 2.92], waveWeights: [0.20, 0.22, 0.24, 0.34], hitFx: ['hit-light-1', 'hit-light-2', 'hit-light-3'] },
+  'soulblade-judgment': { waveTimes: [2.30, 2.58, 2.93], waveWeights: [0.26, 0.28, 0.46], hitFx: ['hit-soulblade-1', 'hit-soulblade-2', 'hit-soulblade-3'] },
+  'holy-revival': { waveTimes: [2.20, 2.62], waveWeights: [0.76, 0.24], hitFx: ['hit-revival-1', 'hit-revival-2', 'hit-revival-3'] },
+  'blossom-canopy': { waveTimes: [1.15, 1.95, 2.75], waveWeights: [0.28, 0.32, 0.40], hitFx: ['hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3'] },
+  'moonlit-rain': { waveTimes: [1.10, 1.90, 2.70], waveWeights: [0.28, 0.32, 0.40], hitFx: ['hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3'] },
+  'shield-of-hope': { waveTimes: [1.75, 2.15], hitFx: ['hit-hope-1', 'hit-hope-2', 'hit-hope-3'] },
+  'grand-trinity': { waveTimes: [1.05, 2.25, 3.20], waveWeights: [0.28, 0.32, 0.40] },
+  'lotus-reckoning': { waveTimes: [0.55, 0.80, 1.06, 1.34, 1.98], waveWeights: [0.12, 0.13, 0.15, 0.18, 0.42] },
+  'triple-slash-fx': { waveTimes: [0.33, 0.66, 1.12], waveWeights: [0.26, 0.29, 0.45] },
+  'holy-smite-fx': { waveTimes: [0.62], waveWeights: [1.0] },
+  'ice-fang-fx': { waveTimes: [2.18, 2.38, 2.56, 3.12], waveWeights: [0.22, 0.18, 0.22, 0.38], hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
+  'pyre-cleave-fx': { waveTimes: [1.42, 1.85, 2.38], waveWeights: [0.26, 0.30, 0.44], hitFx: ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'] },
+  'windbreaker-charge': { waveTimes: [0.72, 1.04, 2.16], waveWeights: [0.22, 0.26, 0.52], hitFx: ['hit-windbreaker-1', 'hit-windbreaker-2', 'hit-windbreaker-3'] },
+  'comet-shower-cast': { hitDelay: 0.96 },
+  'comet-meteor-1': { hitDelay: 0.30 },
+  'comet-meteor-2': { hitDelay: 0.30 },
+  'ancient-magic': { waveTimes: [2.28, 2.48, 2.82], waveWeights: [0.20, 0.30, 0.50], hitFx: ['hit-ancient-1', 'hit-ancient-2', 'hit-ancient-3'] },
+  'sovereign-blade-strike': { waveTimes: [1.34, 1.74], waveWeights: [0.32, 0.68], hitFx: ['hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3'] },
+  'pilfer-fx': { waveTimes: [1.34], waveWeights: [1.0], hitFx: ['hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3'], shakes: [[1.34, 5.8]] },
+  earthsplitter: { waveTimes: [2.29, 2.99, 3.59, 3.79], waveWeights: [0.18, 0.22, 0.24, 0.36], hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'] },
+};
+
+export function resolveMoveTiming(move, effectOverride = null) {
+  const eff = effectOverride ?? move?.effect;
+  const def = eff ? VFX_IMPACT_TIMES[eff] : null;
+  if (move?.waveTimes?.length) {
+    return {
+      waveTimes: move.waveTimes,
+      waveWeights: move.waveWeights ?? (def?.waveTimes?.length === move.waveTimes.length ? def.waveWeights : undefined),
+      hitFx: move.hitFx ?? def?.hitFx,
+      shakes: move.shakes ?? def?.shakes,
+      hitDelay: move.hitDelay ?? 0,
+    };
+  }
+  if (move?.hitDelay !== undefined) {
+    return {
+      waveTimes: null,
+      waveWeights: null,
+      hitFx: move.hitFx ?? def?.hitFx,
+      shakes: move.shakes,
+      hitDelay: move.hitDelay,
+    };
+  }
+  if (def?.waveTimes?.length) {
+    return {
+      waveTimes: def.waveTimes,
+      waveWeights: def.waveWeights,
+      hitFx: move?.hitFx ?? def.hitFx,
+      shakes: move?.shakes ?? def.shakes,
+      hitDelay: def.waveTimes[0],
+    };
+  }
+  return {
+    waveTimes: null,
+    waveWeights: null,
+    hitFx: move?.hitFx ?? def?.hitFx,
+    shakes: move?.shakes ?? def?.shakes,
+    hitDelay: def?.hitDelay ?? 0,
+  };
+}
 
 export const SOUND_CUES = [
   'select', 'cancel', 'slash', 'heavy', 'crit', 'block', 'parry', 'parry-stance', 'parry-miss',
@@ -1424,11 +1554,14 @@ export function validateGameData(overrides = {}) {
       if (!isRecord(saved) || saved.effect !== move.effect ||
           saved.hitDelay !== undefined || saved.waveTimes !== undefined) continue;
       if (move.hitDelay !== undefined) saved.hitDelay = move.hitDelay;
-      if (move.waveTimes && ['Low-Level', 'Weapon', 'Medium'].includes(move.folder) &&
-          (saved.hits === undefined || (key === 'knife_slice' && saved.hits === 2))) {
+      if (move.waveTimes) {
         saved.waveTimes = [...move.waveTimes];
-        saved.waveWeights ??= [...move.waveWeights];
-        if (key === 'knife_slice') delete saved.hits;
+        if (move.waveWeights) saved.waveWeights ??= [...move.waveWeights];
+        if (move.hitFx) saved.hitFx ??= [...move.hitFx];
+        if (move.shakes) saved.shakes ??= structuredClone(move.shakes);
+        if (key === 'knife_slice' && saved.hits === 2) delete saved.hits;
+      } else if (move.hitFx && saved.hitFx === undefined) {
+        saved.hitFx = [...move.hitFx];
       }
     }
   }

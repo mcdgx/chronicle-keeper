@@ -1,7 +1,7 @@
 import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES, MONSTER_CLASSIFICATIONS,
   SKILL_CLASSIFICATIONS, SOUND_CUES, STATUS_NAMES, VFX, applyMobEdits, classificationColor,
   exportGameData, inferMonsterClassification, inferSkillClassification, isArtAbility, mergeGameUpdate,
-  mergeMobUpdate, moveKind, validateGameData } from '../data.js';
+  mergeMobUpdate, moveKind, resolveMoveTiming, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
   readStudioDraft } from '../assets.js?v=12';
 import { Hd2dStage } from '../hd2d.js';
@@ -864,18 +864,20 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     actor.actClip = actor.actClipSpeed = actor.actLunge = actor.actWaveTimes = null;
     const kind = moveKind(move);
     const supportive = ['heal', 'buff', 'guard'].includes(kind) || move.target === 'self';
+    const timing = resolveMoveTiming(move);
+    const timedMove = { ...move, ...timing };
     const release = elapsed + (move.cast ?? (name === 'Inferno Breath' ? 3.2 : .74));
     sequence = {
-      move: { ...move }, name, start: elapsed, release, target: supportive ? actor : dummy, supportive,
+      move: timedMove, name, start: elapsed, release, target: supportive ? actor : dummy, supportive,
       castClip: kind === 'guard' ? 'defend' : 'cast', released: false, nextImpact: 0,
       meteors: move.randomMeteors?.length ? Array.from({ length: move.randomMeteors[1] ?? move.randomMeteors[0] }, (_, i) => (0.66 + i * 0.27) * GAME_TIME_SCALE) : null,
       nextMeteor: 0,
     };
-    sequence.impacts = move.waveTimes?.length ? move.waveTimes.map((time) => time * GAME_TIME_SCALE) :
+    sequence.impacts = timedMove.waveTimes?.length ? timedMove.waveTimes.map((time) => time * GAME_TIME_SCALE) :
       move.randomMeteors?.length ? Array.from({ length: move.randomMeteors[1] ?? move.randomMeteors[0] }, (_, i) => (0.66 + i * 0.27 + 0.30) * GAME_TIME_SCALE) :
       Array.from({ length: move.hits ?? 1 }, (_, i) =>
-        (move.hitDelay !== undefined ? move.hitDelay * GAME_TIME_SCALE : move.effectDelay ?? 0) + i * .11);
-    sequence.end = release + Math.max(painter.effectDuration(move), sequence.impacts.at(-1) + .35, .75);
+        (timedMove.hitDelay ? timedMove.hitDelay * GAME_TIME_SCALE : move.effectDelay ?? 0) + i * .11);
+    sequence.end = release + Math.max(painter.effectDuration(timedMove), sequence.impacts.at(-1) + .35, .75);
     playing = true;
     canPlay.textContent = 'Pause';
     actionStatus.textContent = name + ' / Casting';
@@ -998,6 +1000,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     }
     lighting.fctx.clearRect(0, 0, glow.width, glow.height);
     painter.paintSovereignMood(time, false);
+    painter.paintSpellStageAtmosphere(time, battle, false);
     const back = painter.paintEffects(time, false, 'back');
     if (view === 'Vs Dummy' || sequence) {
       if (enemy) painter.actor(actor, battle);

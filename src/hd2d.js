@@ -360,6 +360,429 @@ export function wavePulse(times, elapsed) {
   return pulse;
 }
 
+function makeSparkStamp(size, stops) {
+  const c = document.createElement('canvas');
+  c.width = size;
+  c.height = size;
+  const ctx = c.getContext('2d');
+  const half = size * 0.5;
+  const g = ctx.createRadialGradient(half, half, 0, half, half, half);
+  for (const [offset, color] of stops) g.addColorStop(offset, color);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+  return c;
+}
+
+function makeLinearVStamp(w, h, stops) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 0, h);
+  for (const [offset, color] of stops) g.addColorStop(offset, color);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+  return c;
+}
+
+function makeBloomBuf(w, h) {
+  const c = document.createElement('canvas');
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  return { c, ctx, w, h };
+}
+
+let _fireStamps = null;
+function getFireStamps() {
+  if (_fireStamps) return _fireStamps;
+  _fireStamps = {
+    sparkGlowHot: makeSparkStamp(24, [
+      [0.00, 'rgba(255, 255, 240, 1.00)'],
+      [0.14, 'rgba(255, 236, 156, 0.88)'],
+      [0.34, 'rgba(255, 178, 56, 0.44)'],
+      [0.64, 'rgba(255, 96, 20, 0.14)'],
+      [1.00, 'rgba(255, 64, 8, 0.00)'],
+    ]),
+    sparkGlowAmber: makeSparkStamp(28, [
+      [0.00, 'rgba(255, 236, 150, 0.92)'],
+      [0.20, 'rgba(255, 166, 48, 0.62)'],
+      [0.48, 'rgba(248, 92, 18, 0.24)'],
+      [0.78, 'rgba(196, 36, 10, 0.07)'],
+      [1.00, 'rgba(176, 24, 8, 0.00)'],
+    ]),
+    sparkGlowEmber: makeSparkStamp(36, [
+      [0.00, 'rgba(255, 194, 96, 0.68)'],
+      [0.26, 'rgba(245, 102, 24, 0.34)'],
+      [0.60, 'rgba(192, 42, 12, 0.11)'],
+      [1.00, 'rgba(140, 20, 6, 0.00)'],
+    ]),
+    spellSkyTintStamp: makeLinearVStamp(4, 185, [
+      [0.00, 'rgba(164, 34, 12, 0.16)'],
+      [1.00, 'rgba(164, 34, 12, 0.00)'],
+    ]),
+    spellFloorBounceStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(255, 206, 98, 1.00)'],
+      [0.38, 'rgba(255, 114, 28, 0.63)'],
+      [0.72, 'rgba(204, 44, 14, 0.28)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    spellHeroRefStamp: makeSparkStamp(128, [
+      [0.00, 'rgba(255, 120, 36, 1.00)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    spellColumnAuraStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(255, 224, 130, 1.00)'],
+      [0.36, 'rgba(255, 132, 34, 0.72)'],
+      [0.72, 'rgba(220, 52, 16, 0.28)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    spellBaseMagmaStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(255, 212, 118, 1.00)'],
+      [0.45, 'rgba(255, 108, 28, 0.60)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    spellWideWashWarmStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(250, 112, 36, 1.00)'],
+      [0.38, 'rgba(250, 112, 36, 0.64)'],
+      [0.72, 'rgba(250, 112, 36, 0.22)'],
+      [1.00, 'rgba(250, 112, 36, 0.00)'],
+    ]),
+    spellWideWashHotStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(255, 224, 178, 1.00)'],
+      [0.38, 'rgba(255, 224, 178, 0.64)'],
+      [0.72, 'rgba(255, 224, 178, 0.22)'],
+      [1.00, 'rgba(255, 224, 178, 0.00)'],
+    ]),
+    spellSkyFlashStamp: makeLinearVStamp(4, 440, [
+      [0.00, 'rgba(255, 224, 148, 0.28)'],
+      [0.55, 'rgba(255, 138, 48, 0.15)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+  };
+  return _fireStamps;
+}
+
+const hash01 = (i, salt) => {
+  const s = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
+  return s - Math.floor(s);
+};
+const clamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
+const lerpNum = (a, b, t) => a + (b - a) * t;
+const easeOut3 = (x) => 1 - Math.pow(1 - clamp01(x), 3);
+
+export function computeFlameAtmoMetrics(t, wallClock, waveTimes = [0.38, 0.64]) {
+  const moodStrength = t < 0.34
+    ? (t / 0.34) * 0.34
+    : t < 0.86
+      ? 0.98
+      : Math.max(0, 1 - (t - 0.86) / 0.47);
+  const fireHeat = t < 0.34
+    ? (t / 0.34) * 0.28
+    : t < 0.86
+      ? 1.0
+      : Math.max(0, 1 - (t - 0.86) / 0.45);
+  const fireFlicker = 0.88 + 0.12 * Math.sin(wallClock * 23.0) * Math.cos(wallClock * 15.0 + 1.1);
+  let skyFlash = 0;
+  const w0 = waveTimes?.[0] ?? 0.38;
+  const w1 = waveTimes?.[1] ?? 0.64;
+  const f1 = t - w0;
+  if (f1 >= 0 && f1 < 0.18) skyFlash = Math.max(skyFlash, Math.pow(1 - f1 / 0.18, 1.35) * 0.60);
+  const f2 = t - w1;
+  if (f2 >= 0 && f2 < 0.22) skyFlash = Math.max(skyFlash, Math.pow(1 - f2 / 0.22, 1.25) * 0.92);
+  return { moodStrength, fireHeat, fireFlicker, skyFlash };
+}
+
+export function paintFlameStageAtmosphere(sCtx, flameItems, wallClock, stageId) {
+  if (!sCtx || !flameItems?.length) return null;
+  const stamps = getFireStamps();
+  const isGlade = stageId === 'forest';
+  let strongest = null;
+  for (const item of flameItems) {
+    const t = item.elapsed;
+    const waveTimes = item.waveTimes?.length ? item.waveTimes : [0.38, 0.64];
+    const m = computeFlameAtmoMetrics(t, wallClock, waveTimes);
+    if (!strongest || m.fireHeat > strongest.heat) {
+      strongest = { x: item.x, y: item.y, heat: m.fireHeat, flicker: m.fireFlicker, flash: m.skyFlash };
+    }
+    if (m.moodStrength <= 0.02) continue;
+    sCtx.save();
+    sCtx.globalAlpha = (isGlade ? 0.21 : 0.18) * m.moodStrength;
+    sCtx.fillStyle = '#0c060c';
+    sCtx.fillRect(-16, -16, 512, 302);
+
+    sCtx.globalAlpha = m.moodStrength;
+    sCtx.drawImage(stamps.spellSkyTintStamp, -16, 0, 512, 185);
+
+    sCtx.globalCompositeOperation = 'lighter';
+    const rad = (76 + 46 * m.fireHeat + m.skyFlash * 28) * (0.94 + 0.06 * m.fireFlicker);
+    const radY = rad * 0.36;
+    sCtx.globalAlpha = Math.min(0.76, (0.58 * m.fireHeat + m.skyFlash * 0.28) * m.fireFlicker);
+    sCtx.drawImage(stamps.spellFloorBounceStamp, item.x - rad, item.y - radY, rad * 2, radY * 2);
+
+    if (m.fireHeat > 0.35) {
+      sCtx.globalAlpha = 0.10 * m.fireHeat * m.fireFlicker;
+      const rx = item.x < 240 ? 135 : 105;
+      sCtx.drawImage(stamps.spellHeroRefStamp, rx, 130, 240, 120);
+    }
+
+    sCtx.strokeStyle = '#ffcc66';
+    sCtx.lineWidth = 1.6;
+    for (let w = 0; w < waveTimes.length; w++) {
+      const dt = t - waveTimes[w];
+      if (dt >= 0 && dt < 0.28) {
+        const u = dt / 0.28;
+        const ringR = 16 + u * (w === 1 ? 86 : 68);
+        sCtx.globalAlpha = (1 - u) * 0.48;
+        sCtx.beginPath();
+        sCtx.ellipse(item.x, item.y + 1, ringR, ringR * 0.31, 0, 0, Math.PI * 2);
+        sCtx.stroke();
+      }
+    }
+    sCtx.restore();
+  }
+  return strongest;
+}
+
+function drawSparkParticle(ctx, stamps, px, py, haloSize, haloAlpha, coreSize, coreColor, coreAlpha, useHot) {
+  if (haloAlpha > 0.015 && haloSize > 1) {
+    ctx.globalAlpha = haloAlpha < 0 ? 0 : haloAlpha > 1 ? 1 : haloAlpha;
+    ctx.drawImage(useHot ? stamps.sparkGlowHot : stamps.sparkGlowAmber, px - haloSize * 0.5, py - haloSize * 0.5, haloSize, haloSize);
+  }
+  if (coreAlpha > 0.03 && coreSize > 0.4) {
+    ctx.globalAlpha = coreAlpha < 0 ? 0 : coreAlpha > 1 ? 1 : coreAlpha;
+    ctx.fillStyle = coreColor;
+    ctx.fillRect(px - coreSize * 0.5, py - coreSize * 0.5, coreSize, coreSize);
+  }
+}
+
+function drawStreakParticle(ctx, stamps, px, py, ux, uy, streakLen, haloSize, haloAlpha, coreSize, coreColor, coreAlpha, useHot) {
+  if (haloAlpha > 0.015 && haloSize > 1) {
+    ctx.globalAlpha = haloAlpha < 0 ? 0 : haloAlpha > 1 ? 1 : haloAlpha;
+    ctx.drawImage(useHot ? stamps.sparkGlowHot : stamps.sparkGlowAmber, px - haloSize * 0.5, py - haloSize * 0.5, haloSize, haloSize);
+  }
+  if (coreAlpha > 0.04) {
+    const ca = coreAlpha < 0 ? 0 : coreAlpha > 1 ? 1 : coreAlpha;
+    ctx.globalAlpha = ca * 0.72;
+    ctx.strokeStyle = '#ff8a24';
+    ctx.lineWidth = Math.max(1.0, coreSize * 0.72);
+    ctx.beginPath();
+    ctx.moveTo(px - ux * streakLen, py - uy * streakLen);
+    ctx.lineTo(px, py);
+    ctx.stroke();
+
+    ctx.globalAlpha = ca;
+    ctx.strokeStyle = coreColor;
+    ctx.lineWidth = Math.max(0.9, coreSize * 0.52);
+    ctx.beginPath();
+    ctx.moveTo(px - ux * streakLen * 0.45, py - uy * streakLen * 0.45);
+    ctx.lineTo(px, py);
+    ctx.stroke();
+    ctx.fillStyle = '#fffef0';
+    ctx.fillRect(px - coreSize * 0.5, py - coreSize * 0.5, coreSize, coreSize);
+  }
+}
+
+function renderOctopathFirePillarParticles(ctx, t, targetX, targetY, stageMode) {
+  const stamps = getFireStamps();
+  const isGlade = stageMode === 'forest' || stageMode === 'glade';
+  const bx = targetX * 2;
+  const by = targetY * 2;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+
+  // 1. Telegraph Rising Fire-Dust (0.00 - 0.38s)
+  if (t >= 0.0 && t <= 0.38) {
+    for (let i = 0; i < 38; i++) {
+      const delay = hash01(i, 1.3) * 0.15;
+      const age = t - delay;
+      if (age <= 0) continue;
+      const life = 0.18 + hash01(i, 2.7) * 0.16;
+      if (age >= life) continue;
+      const u = age / life;
+      const env = Math.sin(u * Math.PI);
+      const tw = 0.42 + 0.58 * Math.sin(t * (22 + hash01(i, 3.1) * 20) + i * 2.4);
+      const a0 = hash01(i, 4.2) * Math.PI * 2;
+      const r0 = 20 + hash01(i, 5.1) * 94;
+      const rad = r0 * (1 - u * 0.34);
+      const ang = a0 + u * (0.9 + hash01(i, 6.4) * 1.1);
+      const sway = Math.sin(t * 9.5 + i * 1.7) * 5.0;
+      const px = bx + Math.cos(ang) * rad + sway;
+      const py = by + Math.sin(ang) * rad * 0.31 - age * (95 + hash01(i, 7.8) * 95);
+      const hot = tw > 0.66 || i % 3 === 0;
+      const haloSize = (8 + hash01(i, 8.3) * 8) * (0.75 + 0.45 * tw);
+      const haloAlpha = (isGlade ? 0.44 : 0.36) * env * (0.55 + 0.45 * tw);
+      const coreSize = 1.2 + hash01(i, 9.1) * 0.7;
+      drawSparkParticle(ctx, stamps, px, py, haloSize, haloAlpha, coreSize, hot ? '#fffce0' : '#ffc654', (isGlade ? 0.92 : 0.86) * env * tw, hot);
+    }
+  }
+
+  // 2. Pillar Helical Fine Spark Cascade (0.34 - 1.35s)
+  if (t >= 0.34 && t <= 1.35) {
+    for (let i = 0; i < 124; i++) {
+      const wave = i < 54 ? 0 : i < 86 ? 1 : 2;
+      const delay = wave === 0 ? 0.34 + hash01(i, 10.7) * 0.20 : wave === 1 ? 0.58 + hash01(i, 11.3) * 0.22 : 0.74 + hash01(i, 12.1) * 0.28;
+      const age = t - delay;
+      if (age <= 0) continue;
+      const life = wave === 2 ? 0.42 + hash01(i, 13.4) * 0.32 : 0.34 + hash01(i, 13.9) * 0.36;
+      if (age >= life) continue;
+
+      const u = age / life;
+      const env = Math.min(1, u * 9.0) * (1 - Math.pow(u, 1.55));
+      const tw = 0.50 + 0.50 * Math.sin(t * (20 + hash01(i, 14.2) * 26) + i * 1.9);
+      const isAfter = t >= 0.78;
+      const cool = clamp01(u * 0.78 + (isAfter ? 0.22 : 0) - tw * 0.22);
+
+      let px, py, ux, uy;
+      if (i % 3 === 0) {
+        const dir = i % 2 === 0 ? 1 : -1;
+        const a0 = hash01(i, 15.1) * Math.PI * 2;
+        const omega = dir * (4.8 + hash01(i, 15.8) * 5.2);
+        const a = a0 + omega * age;
+        const rad = lerpNum(24 + hash01(i, 16.3) * 34, 68 + hash01(i, 16.9) * 110, easeOut3(u));
+        const yStart = by - 16 - hash01(i, 17.5) * 165;
+        const vyRise = -(185 + hash01(i, 18.2) * 165);
+        const draftX = Math.sin(t * (4.2 + hash01(i, 18.9) * 3.0) + i) * 12;
+        const ca = Math.cos(a);
+        const sa = Math.sin(a);
+        px = bx + ca * rad + draftX;
+        py = yStart + vyRise * age + sa * rad * 0.22 + 24 * age * age;
+        const vx = -sa * rad * omega;
+        const vy = vyRise + 48 * age;
+        const sp = Math.hypot(vx, vy) || 1;
+        ux = vx / sp;
+        uy = vy / sp;
+      } else {
+        const side = hash01(i, 19.3) < 0.45 ? -1 : 1;
+        const sx0 = bx + (hash01(i, 19.8) - 0.5) * 76;
+        const sy0 = by - 24 - hash01(i, 20.4) * (wave === 0 ? 145 : 230);
+        const vx0 = side * (55 + hash01(i, 21.1) * 190);
+        const vy0 = -(110 + hash01(i, 21.7) * 175);
+        const drag = 1.65;
+        const expDrag = Math.exp(-drag * age);
+        const f = (1 - expDrag) / drag;
+        px = sx0 + vx0 * f + Math.sin(t * (4.5 + hash01(i, 22.3) * 3.5) + i * 2.2) * (10 + 12 * u);
+        py = sy0 + vy0 * f + 28 * age * age + Math.cos(t * 3.8 + i * 1.4) * 5;
+        const vx = vx0 * expDrag;
+        const vy = vy0 * expDrag + 56 * age;
+        const sp = Math.hypot(vx, vy) || 1;
+        ux = vx / sp;
+        uy = vy / sp;
+      }
+
+      const inBeatStreak = ((t >= 0.36 && t <= 0.58) || (t >= 0.62 && t <= 0.84)) && age < 0.24 && (i % 2 === 0);
+      const haloSize = (11 + hash01(i, 23.5) * 12) * (0.72 + 0.40 * tw) * (1 - u * 0.25);
+      const haloAlpha = (isGlade ? 0.58 : 0.48) * env * (0.50 + 0.50 * tw);
+      const coreSize = (1.2 + hash01(i, 24.1) * 1.2) * (1 - u * 0.25);
+      const coreAlpha = (isGlade ? 0.96 : 0.92) * env * (0.48 + 0.52 * tw);
+      const coreColor = cool < 0.30 ? '#fffee8' : cool < 0.62 ? '#ffd45c' : '#ff7620';
+      const useHot = cool < 0.48;
+
+      if (inBeatStreak) {
+        drawStreakParticle(ctx, stamps, px, py, ux, uy, (4.0 + hash01(i, 24.8) * 5.0) * (1 - age / 0.24), haloSize, haloAlpha, coreSize, coreColor, coreAlpha, useHot);
+      } else {
+        drawSparkParticle(ctx, stamps, px, py, haloSize, haloAlpha, coreSize, coreColor, coreAlpha, useHot);
+      }
+    }
+  }
+
+  // 3. Subtle Foreground Depth Ember Glints (0.36 - 1.35s)
+  if (t >= 0.36 && t <= 1.35) {
+    ctx.fillStyle = '#ffe08a';
+    for (let i = 0; i < 14; i++) {
+      const delay = 0.36 + hash01(i, 30.1) * 0.28;
+      const age = t - delay;
+      if (age <= 0) continue;
+      const life = 0.55 + hash01(i, 31.3) * 0.45;
+      if (age >= life) continue;
+      const u = age / life;
+      const env = Math.sin(u * Math.PI);
+      const tw = 0.6 + 0.4 * Math.sin(t * (7 + hash01(i, 32.1) * 6) + i * 2.5);
+      const px = bx + (hash01(i, 33.4) - 0.42) * 320 + Math.sin(t * 2.8 + i) * 18;
+      const py = by - 35 - hash01(i, 34.7) * 260 - age * (48 + hash01(i, 35.2) * 55);
+      const size = (18 + hash01(i, 36.1) * 14) * (0.85 + 0.25 * tw);
+      const alpha = (0.18 + hash01(i, 37.3) * 0.16) * env * tw;
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(stamps.sparkGlowEmber, px - size * 0.5, py - size * 0.5, size, size);
+      ctx.globalAlpha = Math.min(1, alpha * 1.45);
+      ctx.fillRect(px - 0.75, py - 0.75, 1.5, 1.5);
+    }
+  }
+  ctx.restore();
+}
+
+function renderOctopathFireHitSparks(ctx, variant, localT, targetX, targetY, stageMode, flip = false, seed = 1) {
+  if (localT < 0 || localT > 0.52) return;
+  const stamps = getFireStamps();
+  const isGlade = stageMode === 'forest' || stageMode === 'glade';
+  const hx = targetX * 2;
+  const hy = targetY * 2;
+  const seedSalt = (seed % 97) * 0.013;
+  const count = 42;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < count; i++) {
+    const delay = hash01(i, 40.1 + variant + seedSalt) * 0.045;
+    const age = localT - delay;
+    if (age <= 0) continue;
+    const life = 0.28 + hash01(i, 41.3 + variant) * 0.20;
+    if (age >= life) continue;
+    const u = age / life;
+    const fade = (1 - Math.pow(u, 1.45)) * Math.min(1, u * 14);
+    const tw = 0.45 + 0.55 * Math.sin(localT * (26 + hash01(i, 42.7) * 24) + i * 2.1);
+
+    let a0;
+    let curl = 0;
+    if (variant === 2) {
+      a0 = -2.45 + hash01(i, 43.1 + seedSalt) * 2.55;
+      curl = (hash01(i, 44.3) - 0.5) * 0.95;
+    } else if (variant === 3) {
+      a0 = (i / count) * Math.PI * 2 + (hash01(i, 43.7 + seedSalt) - 0.5) * 0.35;
+      curl = 1.25 + hash01(i, 44.9) * 0.85;
+    } else {
+      a0 = (i / count) * Math.PI * 2 + (hash01(i, 43.3 + seedSalt) - 0.5) * 0.32;
+      curl = (hash01(i, 44.1) - 0.5) * 0.70;
+    }
+
+    const speed = (145 + hash01(i, 45.2 + variant) * 225) * (variant === 2 ? 1.12 : variant === 1 ? 1.08 : 1.0);
+    const drag = 2.6;
+    const expDrag = Math.exp(-drag * age);
+    const disp = speed * (1 - expDrag) / drag;
+    const aNow = a0 + curl * u * 0.65;
+    const grav = 165;
+    const ca = Math.cos(aNow) * (flip ? -1 : 1);
+    const sa = Math.sin(aNow);
+    const px = hx + ca * disp;
+    const py = hy + sa * disp + 0.5 * grav * age * age - age * 28;
+
+    const vScale = speed * expDrag;
+    const vx = (ca * vScale - sa * disp * curl * 0.65 / life * (flip ? -1 : 1));
+    const vy = sa * vScale + Math.cos(aNow) * disp * curl * 0.65 / life + grav * age - 28;
+    const sp = Math.hypot(vx, vy) || 1;
+    const ux = vx / sp;
+    const uy = vy / sp;
+
+    const hot = i % 3 !== 2;
+    const cool = clamp01(u * 0.85 - tw * 0.20);
+    const coreColor = cool < 0.28 ? '#fffeec' : cool < 0.62 ? '#ffd660' : '#ff8424';
+    const haloSize = (10 + hash01(i, 46.5) * 11) * (0.72 + 0.40 * tw) * (1 - u * 0.35);
+    const haloAlpha = (isGlade ? 0.54 : 0.46) * fade * (0.55 + 0.45 * tw);
+    const coreSize = (1.3 + hash01(i, 47.1) * 1.1) * (1 - u * 0.30);
+    const coreAlpha = (isGlade ? 0.96 : 0.90) * fade * (0.55 + 0.45 * tw);
+
+    if (age < 0.19 && i % 2 === 0) {
+      drawStreakParticle(ctx, stamps, px, py, ux, uy, (4.5 + hash01(i, 48.3) * 4.5) * (1 - age / 0.19), haloSize, haloAlpha, coreSize, coreColor, coreAlpha, hot && cool < 0.45);
+    } else {
+      drawSparkParticle(ctx, stamps, px, py, haloSize, haloAlpha, coreSize, coreColor, coreAlpha, hot && cool < 0.45);
+    }
+  }
+  ctx.restore();
+}
+
 export class Hd2dStage {
   constructor(bgCanvas, fgCanvas, stages, frameCanvas = null, stageFx = null) {
     this.bgCanvas = bgCanvas;
@@ -951,74 +1374,196 @@ export class Hd2dStage {
     fctx.restore();
   }
 
+  ensureBloomPyramid() {
+    if (this._bloomPyramid) return this._bloomPyramid;
+    const glow = document.createElement('canvas');
+    glow.width = 480;
+    glow.height = 270;
+    const glowCtx = glow.getContext('2d');
+    glowCtx.imageSmoothingEnabled = false;
+    this._bloomPyramid = {
+      glow,
+      glowCtx,
+      tight: makeBloomBuf(240, 135),
+      mid: makeBloomBuf(120, 68),
+      midS: makeBloomBuf(84, 48),
+      wide: makeBloomBuf(60, 34),
+      wideS: makeBloomBuf(34, 20),
+    };
+    return this._bloomPyramid;
+  }
+
   paintEffectBloom(activeEffects, cam = null, reduceMotion = false) {
     if (!this.fctx || !activeEffects?.length) return;
     const fctx = this.fctx;
-    const scaleX = this.fgCanvas.width / 480;
-    const scaleY = this.fgCanvas.height / 270;
-    fctx.save();
-    this.applyCamTransform(fctx, this.fgCanvas.width, this.fgCanvas.height, cam);
-    fctx.globalCompositeOperation = 'lighter';
-
+    const fw = this.fgCanvas.width;
+    const fh = this.fgCanvas.height;
+    const scaleX = fw / 480;
+    const scaleY = fh / 270;
+    const legacyFx = [];
+    const splitFx = [];
     for (const fx of activeEffects) {
-      const { sheet, frame, flip, x, y, elapsed, duration, waveTimes, area, primary, bloom } = fx;
-      const power = bloom.bloom ?? 0.72;
-      const drawX = Math.round(x) * scaleX;
-      const drawY = Math.round(y) * scaleY;
-
-      if (sheet && frame) {
-        const [px, py] = sheet.pivot;
-        fctx.save();
-        fctx.imageSmoothingEnabled = false;
-        fctx.translate(drawX, drawY);
-        if (flip) fctx.scale(-1, 1);
-        fctx.globalAlpha = Math.min(0.32, (area ? 0.22 : 0.28) * power);
-        fctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, -px * scaleX, -py * scaleY, frame.w * scaleX, frame.h * scaleY);
-        fctx.restore();
-      }
-
-      if (!primary) continue;
-      const [r, g, b] = bloom.rgb;
-      const rgbStr = `${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}`;
-      const progress = elapsed / duration;
-      const peak = bloom.peak ?? 0.28;
-      const buildupPeak = area && waveTimes?.length ? Math.min(peak, waveTimes[0] * .76 / duration) : peak;
-      const buildup = Math.max(0, 1 - Math.abs(progress - buildupPeak) * 2.5) *
-        Math.min(1, (1 - progress) * 10);
-      const impact = reduceMotion ? 0 : wavePulse(waveTimes, elapsed);
-      const pulse = Math.min(1, buildup * (area ? .55 : 1) + impact);
-
-      const cy = drawY + (bloom.yOff ?? -16) * scaleY;
-
-      if (pulse > 0.02) {
-        const rad = (area ? 88 : 46) * power * scaleX;
-        const grad = fctx.createRadialGradient(drawX, cy, 2, drawX, cy, rad);
-        grad.addColorStop(0, `rgba(255,255,255,${(0.28 * pulse + 0.16 * impact).toFixed(3)})`);
-        grad.addColorStop(0.38, `rgba(${rgbStr},${(0.26 * pulse).toFixed(3)})`);
-        grad.addColorStop(1, `rgba(${rgbStr},0)`);
-        fctx.fillStyle = grad;
-        fctx.fillRect(drawX - rad, cy - rad, rad * 2, rad * 2);
-      }
-
-      const flare = bloom.flare ?? 0;
-      const flarePulse = area ? Math.max(impact, buildup * .32) : pulse;
-      if (!reduceMotion && flarePulse > 0.22 && flare > 0) {
-        fctx.save();
-        const rx = (50 + 38 * flare) * scaleX;
-        const a = Math.min(0.22, (area ? 0.28 : 0.15) * flarePulse * flare);
-        fctx.translate(drawX, cy);
-        fctx.scale(2.2, 0.2);
-        const lg = fctx.createRadialGradient(0, 0, 2, 0, 0, rx * 0.5);
-        lg.addColorStop(0, `rgba(255,255,255,${(a * 1.35).toFixed(3)})`);
-        lg.addColorStop(0.32, `rgba(${rgbStr},${a.toFixed(3)})`);
-        lg.addColorStop(1, `rgba(${rgbStr},0)`);
-        fctx.fillStyle = lg;
-        fctx.fillRect(-rx * 0.55, -rx * 0.55, rx * 1.1, rx * 1.1);
-        fctx.restore();
-      }
+      if (fx.splitBloom && fx.lightCanvas) splitFx.push(fx);
+      else legacyFx.push(fx);
     }
 
-    fctx.restore();
+    if (legacyFx.length) {
+      fctx.save();
+      this.applyCamTransform(fctx, fw, fh, cam);
+      fctx.globalCompositeOperation = 'lighter';
+
+      for (const fx of legacyFx) {
+        const { sheet, frame, flip, x, y, elapsed, duration, waveTimes, area, primary, bloom } = fx;
+        const power = bloom.bloom ?? 0.72;
+        const drawX = Math.round(x) * scaleX;
+        const drawY = Math.round(y) * scaleY;
+
+        if (sheet && frame) {
+          const [px, py] = sheet.pivot;
+          fctx.save();
+          fctx.imageSmoothingEnabled = false;
+          fctx.translate(drawX, drawY);
+          if (flip) fctx.scale(-1, 1);
+          fctx.globalAlpha = Math.min(0.32, (area ? 0.22 : 0.28) * power);
+          fctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, -px * scaleX, -py * scaleY, frame.w * scaleX, frame.h * scaleY);
+          fctx.restore();
+        }
+
+        if (!primary) continue;
+        const [r, g, b] = bloom.rgb;
+        const rgbStr = `${Math.round(r * 255)}, ${Math.round(g * 255)}, ${Math.round(b * 255)}`;
+        const progress = elapsed / duration;
+        const peak = bloom.peak ?? 0.28;
+        const buildupPeak = area && waveTimes?.length ? Math.min(peak, waveTimes[0] * .76 / duration) : peak;
+        const buildup = Math.max(0, 1 - Math.abs(progress - buildupPeak) * 2.5) *
+          Math.min(1, (1 - progress) * 10);
+        const impact = reduceMotion ? 0 : wavePulse(waveTimes, elapsed);
+        const pulse = Math.min(1, buildup * (area ? .55 : 1) + impact);
+
+        const cy = drawY + (bloom.yOff ?? -16) * scaleY;
+
+        if (pulse > 0.02) {
+          const rad = (area ? 88 : 46) * power * scaleX;
+          const grad = fctx.createRadialGradient(drawX, cy, 2, drawX, cy, rad);
+          grad.addColorStop(0, `rgba(255,255,255,${(0.28 * pulse + 0.16 * impact).toFixed(3)})`);
+          grad.addColorStop(0.38, `rgba(${rgbStr},${(0.26 * pulse).toFixed(3)})`);
+          grad.addColorStop(1, `rgba(${rgbStr},0)`);
+          fctx.fillStyle = grad;
+          fctx.fillRect(drawX - rad, cy - rad, rad * 2, rad * 2);
+        }
+
+        const flare = bloom.flare ?? 0;
+        const flarePulse = area ? Math.max(impact, buildup * .32) : pulse;
+        if (!reduceMotion && flarePulse > 0.22 && flare > 0) {
+          fctx.save();
+          const rx = (50 + 38 * flare) * scaleX;
+          const a = Math.min(0.22, (area ? 0.28 : 0.15) * flarePulse * flare);
+          fctx.translate(drawX, cy);
+          fctx.scale(2.2, 0.2);
+          const lg = fctx.createRadialGradient(0, 0, 2, 0, 0, rx * 0.5);
+          lg.addColorStop(0, `rgba(255,255,255,${(a * 1.35).toFixed(3)})`);
+          lg.addColorStop(0.32, `rgba(${rgbStr},${a.toFixed(3)})`);
+          lg.addColorStop(1, `rgba(${rgbStr},0)`);
+          fctx.fillStyle = lg;
+          fctx.fillRect(-rx * 0.55, -rx * 0.55, rx * 1.1, rx * 1.1);
+          fctx.restore();
+        }
+      }
+      fctx.restore();
+    }
+
+    if (splitFx.length) {
+      const pyr = this.ensureBloomPyramid();
+      const gctx = pyr.glowCtx;
+      gctx.setTransform(1, 0, 0, 1, 0, 0);
+      gctx.clearRect(0, 0, 480, 270);
+      gctx.globalCompositeOperation = 'lighter';
+      for (const fx of splitFx) {
+        const [px, py] = fx.sheet.pivot;
+        gctx.save();
+        gctx.translate(Math.round(fx.x), Math.round(fx.y));
+        if (fx.flip) gctx.scale(-1, 1);
+        gctx.drawImage(fx.lightCanvas, -px, -py);
+        gctx.restore();
+      }
+
+      // 3-Band Additive Bloom Pyramid: Tight Corona -> Mid Fiery Aura -> Wide Atmospheric Halo
+      pyr.tight.ctx.clearRect(0, 0, pyr.tight.w, pyr.tight.h);
+      pyr.tight.ctx.drawImage(pyr.glow, 0, 0, pyr.tight.w, pyr.tight.h);
+      pyr.midS.ctx.clearRect(0, 0, pyr.midS.w, pyr.midS.h);
+      pyr.midS.ctx.drawImage(pyr.tight.c, 0, 0, pyr.midS.w, pyr.midS.h);
+      pyr.mid.ctx.clearRect(0, 0, pyr.mid.w, pyr.mid.h);
+      pyr.mid.ctx.drawImage(pyr.midS.c, 0, 0, pyr.mid.w, pyr.mid.h);
+      pyr.wideS.ctx.clearRect(0, 0, pyr.wideS.w, pyr.wideS.h);
+      pyr.wideS.ctx.drawImage(pyr.mid.c, 0, 0, pyr.wideS.w, pyr.wideS.h);
+      pyr.wide.ctx.clearRect(0, 0, pyr.wide.w, pyr.wide.h);
+      pyr.wide.ctx.drawImage(pyr.wideS.c, 0, 0, pyr.wide.w, pyr.wide.h);
+
+      const stamps = getFireStamps();
+      const wallClock = performance.now() * 0.001;
+      let maxSkyFlash = 0;
+      let maxFlicker = 1.0;
+
+      fctx.save();
+      this.applyCamTransform(fctx, fw, fh, cam);
+      fctx.globalCompositeOperation = 'lighter';
+
+      for (const fx of splitFx) {
+        if (fx.name !== 'flame-pillar') continue;
+        const m = computeFlameAtmoMetrics(fx.elapsed, wallClock, fx.waveTimes);
+        maxSkyFlash = Math.max(maxSkyFlash, m.skyFlash);
+        maxFlicker = m.fireFlicker;
+
+        const pxCenter = fx.x * scaleX;
+        const pyFloor = fx.y * scaleY;
+        const pyMid = (fx.y - 78) * scaleY;
+
+        if (m.fireHeat > 0.02) {
+          const auraR = (148 + m.skyFlash * 40) * (0.94 + 0.06 * m.fireFlicker);
+          const aPeak = (0.27 * m.fireHeat + m.skyFlash * 0.16) * m.fireFlicker;
+          fctx.globalAlpha = clamp01(aPeak);
+          fctx.drawImage(stamps.spellColumnAuraStamp, pxCenter - auraR * 0.68, pyMid - auraR * 1.38, auraR * 1.36, auraR * 2.76);
+
+          const baseR = (124 + m.skyFlash * 32) * m.fireFlicker;
+          fctx.globalAlpha = clamp01(0.30 * m.fireHeat * m.fireFlicker);
+          fctx.drawImage(stamps.spellBaseMagmaStamp, pxCenter - baseR * 1.45, pyFloor - 6 - baseR * 0.56, baseR * 2.90, baseR * 1.12);
+        }
+
+        const washAlpha = (m.moodStrength * 0.25 + m.skyFlash * 0.22) * (0.94 + 0.06 * m.fireFlicker);
+        const wr = 390;
+        const hotBlend = m.skyFlash * 0.55;
+        fctx.globalAlpha = clamp01(washAlpha * (1 - hotBlend * 0.45));
+        fctx.drawImage(stamps.spellWideWashWarmStamp, pxCenter - wr, pyMid + 20 - wr, wr * 2, wr * 2);
+        if (hotBlend > 0.02) {
+          fctx.globalAlpha = clamp01(washAlpha * hotBlend);
+          fctx.drawImage(stamps.spellWideWashHotStamp, pxCenter - wr, pyMid + 20 - wr, wr * 2, wr * 2);
+        }
+        if (m.skyFlash > 0.02) {
+          fctx.globalAlpha = clamp01(m.skyFlash);
+          fctx.drawImage(stamps.spellSkyFlashStamp, -40, 0, fw + 80, 440);
+        }
+      }
+
+      const pulse = (1.0 + maxSkyFlash * 0.26) * (0.95 + 0.05 * maxFlicker);
+      fctx.globalAlpha = clamp01(0.48 * pulse);
+      fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
+      fctx.globalAlpha = clamp01(0.68 * pulse);
+      fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
+      fctx.globalAlpha = clamp01(0.68 * pulse);
+      fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
+
+      if (!reduceMotion) {
+        for (const fx of splitFx) {
+          if (fx.name === 'flame-pillar') {
+            renderOctopathFirePillarParticles(fctx, fx.elapsed, fx.x, fx.y, fx.stage);
+          } else if (fx.name.startsWith('hit-fire-')) {
+            const v = parseInt(fx.name.slice(-1), 10) || 1;
+            renderOctopathFireHitSparks(fctx, v, fx.elapsed, fx.x, fx.y, fx.stage, fx.flip, fx.seed ?? 1);
+          }
+        }
+      }
+      fctx.restore();
+    }
   }
 
   paintImpactFlash(flash, cam = null) {

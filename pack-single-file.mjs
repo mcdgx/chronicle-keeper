@@ -140,12 +140,12 @@ const html = readFileSync(join(root, 'index.html'), 'utf8');
 
 const modules = ['data', 'pixelfx-live', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'renderer', 'overworld', 'camp-menu', 'main'];
 const exportsByModule = {
-  'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas',
+  'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit',
   'webgl-vfx': 'WEBGL_VFX_META, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, createWebglVfxLayer',
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
   audio: 'BattleAudio, BGM_TRACKS, SFX_CUES',
   engine: 'Battle',
-  hd2d: 'Hd2dStage, wavePulse',
+  hd2d: 'Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere',
   pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',
   'mob-pixelfx': 'renderMobPixelFx',
   'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',

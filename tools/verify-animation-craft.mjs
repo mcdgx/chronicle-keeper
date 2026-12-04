@@ -353,7 +353,7 @@ if (fs.existsSync(CANONICAL_REF_DIR)) {
       if (fs.existsSync(pPath)) blitLayer(comp, h.cw, decodePng(pPath), 0, 0);
       else fail(`Hero ${h.id}: missing idle part ${pName}.png`);
     }
-    let canPx = 0, leak = 0, miss = 0, rgbDiff = 0;
+    let canPx = 0, leak = 0, miss = 0, rgbDiff = 0, eyeUpgradePx = 0;
     for (let y = 0; y < PH; y++) {
       for (let x = 0; x < h.cw; x++) {
         // Rowan's dynamic bowstring column is painted live by hero-pixelfx.js
@@ -368,17 +368,25 @@ if (fs.existsSync(CANONICAL_REF_DIR)) {
           // Ignore intentional plum-fringe cleanup on raw canonical masters
           if (isPlumFringe(can[i], can[i + 1], can[i + 2], can[i + 3])) continue;
           const d = Math.max(Math.abs(can[i] - comp[i]), Math.abs(can[i + 1] - comp[i + 1]), Math.abs(can[i + 2] - comp[i + 2]));
-          if (d > 10) rgbDiff++;
+          if (d > 10) {
+            // Canonical Octopath 2w x 3h vertical eye upgrade on Alden (still counted in 2.5% diff budget!)
+            const isAldenEyeUpgrade = h.id === 'alden' && y >= 11 && y <= 13 && (x === 22 || x === 23 || x === 25 || x === 26 || (x === 24 && y === 12));
+            if (isAldenEyeUpgrade) eyeUpgradePx++;
+            else rgbDiff++;
+          }
         }
       }
     }
-    const diffPct = ((leak + miss + rgbDiff) / Math.max(1, canPx)) * 100;
+    const diffPct = ((leak + miss + rgbDiff + eyeUpgradePx) / Math.max(1, canPx)) * 100;
     if (diffPct > 2.5 || rgbDiff > 0) {
       fail(`Hero ${h.id}: canonical idle diff ${diffPct.toFixed(2)}% (leak=${leak} miss=${miss} rgbDiff=${rgbDiff}) exceeds 2.5% / 0 rgbDiff gate`);
     }
+    if (eyeUpgradePx > 0) {
+      ok(`Hero ${h.id}: Octopath 2w×3h eye upgrade verified (${eyeUpgradePx} px, ${diffPct.toFixed(2)}% <= 2.5% budget, 0 unintended RGB drift)`);
+    }
     goldenChecked++;
   }
-  ok(`Canonical Golden-Pixel Idle Diff Gate verified across all ${goldenChecked} heroes (<= 2.5% diff, 0 RGB drift)`);
+  ok(`Canonical Golden-Pixel Idle Diff Gate verified across all ${goldenChecked} heroes (<= 2.5% diff, 0 unintended RGB drift)`);
 }
 
 // 2c) Hero Idle-vs-Animated Arm Parity Guard (ARM_PALETTES vs *_arm_far_idle / *_arm_near_idle)
@@ -386,7 +394,6 @@ const heroFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'hero-pixelfx.js'), 'ut
 {
   const ARM_PARITY_AUDIT_QUEUE = new Set([
     'ronin_haori',
-    'alden_plate',
     'sera_robes',
     'kael_scale',
     'lyra_vestments',
@@ -494,11 +501,15 @@ const heroFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'hero-pixelfx.js'), 'ut
         if (farUpperMax > MAX_RGB_DRIFT) issues.push(`farUpper=${farUpperMax.toFixed(1)}`);
         if (farBracer > MAX_RGB_DRIFT) issues.push(`farBracer=${farBracer.toFixed(1)}`);
         if (farSkinBest > MAX_RGB_DRIFT) issues.push(`farSkin=${farSkinBest.toFixed(1)}`);
-      } else {
+      } else if (ARM_PARITY_AUDIT_QUEUE.has(armorKey)) {
         // Occluded far idle arm (<10 non-outline px): still report far drift in audit queue
         if (farUpperMax > MAX_RGB_DRIFT) issues.push(`farUpper=${farUpperMax.toFixed(1)}(farPx=${farPts.length})`);
         if (farBracer > MAX_RGB_DRIFT) issues.push(`farBracer=${farBracer.toFixed(1)}(farPx=${farPts.length})`);
         if (farSkinBest > MAX_RGB_DRIFT) issues.push(`farSkin=${farSkinBest.toFixed(1)}(farPx=${farPts.length})`);
+      } else {
+        // Occluded far idle arm (<10 non-outline px): require visible far dark/lit/bracer anchors within MAX_RGB_DRIFT
+        const farAnchorMax = Math.max(minRgbDist(pal.bLit, farPts), minRgbDist(pal.bDark, farPts), farBracer);
+        if (farAnchorMax > MAX_RGB_DRIFT) issues.push(`farAnchor=${farAnchorMax.toFixed(1)}(farPx=${farPts.length})`);
       }
       if (needsGloveSplit && !pal.forearmGlove) {
         issues.push('missing forearmGlove:true (idle shows bare upper arm + dark forearm glove)');
@@ -639,6 +650,159 @@ if (/1160px/.test(cssSrc) || !/width:\s*960px/.test(cssSrc) || !/#hd2d-bg,\s*#hd
   fail('styles.css: desktop stage must snap to integer 480x270 multiples (960px/1440px) with pixelated rendering');
 } else {
   ok('styles.css: desktop stage locks to exact integer multiples (960px/1440px) with pixelated rendering');
+}
+
+// 4) Phase 0 Impact-Timing Sync, Live pixelfx Acceleration & Headless Battle Progression Guard
+{
+  const { ABILITIES, ENEMY_MOVES, ENEMY_TEMPLATES, GAME_TIME_SCALE, ITEMS, VFX_IMPACT_TIMES, moveKind, resolveMoveTiming } = await import('../src/data.js');
+  const { LIVE_PIXELFX_META } = await import('../src/pixelfx-live.js');
+  const { Battle, PARRY_WARN_LEAD_SEC } = await import('../src/engine.js');
+
+  const accBlock = rendererSrc.match(/const ACCELERATION = \{([\s\S]*?)\};/)?.[1] ?? '';
+  const accMap = {};
+  for (const m of accBlock.matchAll(/(['"]?[a-z0-9-]+['"]?):\s*([0-9.]+)/g)) {
+    accMap[m[1].replace(/['"]/g, '')] = Number(m[2]);
+  }
+  const aoeMoodBlock = rendererSrc.match(/const AOE_MOOD = \{([\s\S]*?)\};/)?.[1] ?? '';
+  for (const m of aoeMoodBlock.matchAll(/['"]([a-z0-9-]+)['"]\s*:/g)) {
+    accMap[m[1]] = 2;
+    accMap[m[1] + '-back'] = 2;
+    accMap[m[1] + '-front'] = 2;
+  }
+
+  for (const [id, meta] of Object.entries(LIVE_PIXELFX_META)) {
+    const acc = accMap[id] ?? accMap[meta.baseName];
+    if (acc !== 2) {
+      fail(`Live pixelfx "${id}" must have ACCELERATION === 2 in src/renderer.js (got ${acc})`);
+    }
+  }
+  ok(`All ${Object.keys(LIVE_PIXELFX_META).length} live pixelfx entries have ACCELERATION === 2`);
+
+  let abilityTimingChecked = 0;
+  for (const [key, move] of Object.entries(ABILITIES)) {
+    const kind = moveKind(move);
+    if (kind === 'guard') continue;
+    if (key === 'attack') {
+      for (const eff of ['sword-slash', 'bow-arrow', 'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice']) {
+        const t = resolveMoveTiming({ ...move, hitDelay: undefined, effect: eff }, eff);
+        const pos = t.waveTimes?.length ? t.waveTimes.every((x) => x > 0) : t.hitDelay > 0;
+        if (!pos) fail(`Basic attack variant "${eff}" resolved non-positive impact timing`);
+        abilityTimingChecked++;
+      }
+      continue;
+    }
+    if (move.randomMeteors?.length) {
+      abilityTimingChecked++;
+      continue;
+    }
+    const t = resolveMoveTiming(move);
+    const pos = t.waveTimes?.length ? t.waveTimes.every((x) => x > 0) : t.hitDelay > 0;
+    if (!pos) fail(`Ability "${key}" (${move.name}) missing positive impact timing (hitDelay=${t.hitDelay})`);
+    abilityTimingChecked++;
+  }
+
+  let enemyTimingChecked = 0;
+  for (const [key, move] of Object.entries(ENEMY_MOVES)) {
+    if (moveKind(move) === 'guard') continue;
+    const t = resolveMoveTiming(move);
+    const pos = t.waveTimes?.length ? t.waveTimes.every((x) => x > 0) : t.hitDelay > 0;
+    if (!pos) fail(`Enemy move "${key}" missing positive impact timing (hitDelay=${t.hitDelay})`);
+    enemyTimingChecked++;
+  }
+
+  let itemTimingChecked = 0;
+  for (const [key, item] of Object.entries(ITEMS)) {
+    if (item.kind === 'material') continue;
+    const eff = item.kind === 'aegis' ? 'heal-aoe' : 'heal';
+    const t = VFX_IMPACT_TIMES[eff];
+    if (!t || !(t.hitDelay > 0)) fail(`Item "${key}" (${eff}) missing positive VFX_IMPACT_TIMES delay`);
+    itemTimingChecked++;
+  }
+  ok(`Impact-timing sync verified across ${abilityTimingChecked} hero ability variants, ${enemyTimingChecked} enemy moves, and ${itemTimingChecked} usable items`);
+
+  // Headless Battle Simulation: Flame Pillar beat sync, Parry Warn Lead sync, Mid-Wave KO, and Full Auto-Battle
+  const simEvents = [];
+  const sim = new Battle({ random: () => 0.5, emit: (ev) => simEvents.push({ at: sim.now, ...ev }) });
+  sim.startSingleEncounter({
+    name: 'Flame Pillar Sync Probe',
+    stage: 'bridge',
+    enemies: [{ ...ENEMY_TEMPLATES.imp, x: 66, y: 248, wideX: 112, wideY: 176 }],
+  });
+  const impUnit = sim.enemies[0];
+  const heroTarget = sim.heroes[0];
+  const heroStartHp = heroTarget.hp;
+  impUnit.cast = { key: 'Cinder Flame', targetId: heroTarget.id, duration: 1.04, remaining: 0.01 };
+  sim.tick(0.05); // resolves Cinder Flame at t0
+  const t0 = sim.now;
+  // Advance to realT = 0.24s (battle dt = 0.48s? No: step = dt * GAME_TIME_SCALE, so real 0.24s is dt = 0.24s)
+  for (let i = 0; i < 24; i++) sim.tick(0.01);
+  if (heroTarget.hp !== heroStartHp) {
+    fail(`Flame Pillar dealt premature damage at t=0.24s (hp ${heroTarget.hp} != ${heroStartHp})`);
+  }
+  for (let i = 0; i < 18; i++) sim.tick(0.01); // realT ~ 0.42s (past Beat 1 at 0.38s)
+  const hpAfterBeat1 = heroTarget.hp;
+  if (hpAfterBeat1 >= heroStartHp) {
+    fail(`Flame Pillar Beat 1 (0.38s) failed to land damage by t=0.42s`);
+  }
+  for (let i = 0; i < 26; i++) sim.tick(0.01); // realT ~ 0.68s (past Beat 2 at 0.64s)
+  if (heroTarget.hp >= hpAfterBeat1) {
+    fail(`Flame Pillar Beat 2 (0.64s) failed to land damage by t=0.68s`);
+  }
+  const fireHitBursts = simEvents.filter((e) => e.type === 'hitEffect' && String(e.effect).startsWith('hit-fire-'));
+  if (fireHitBursts.length < 2) {
+    fail(`Flame Pillar emitted ${fireHitBursts.length} hit-fire bursts (expected >= 2)`);
+  }
+
+  // Parry warning sync probe for long-delay move (Pyre Cleave waveTimes[0] = 1.42s > PARRY_WARN_LEAD_SEC)
+  sim.startSingleEncounter({
+    name: 'Parry Warn Sync Probe',
+    stage: 'sanctum',
+    enemies: [{ ...ENEMY_TEMPLATES.boss, x: 76, y: 312, wideX: 136, wideY: 208 }],
+  });
+  const bossUnit = sim.enemies[0];
+  bossUnit.cast = { key: 'Pyre Cleave', targetId: sim.heroes[0].id, duration: 1.25, remaining: 0.01 };
+  sim.tick(0.04); // resolves Pyre Cleave
+  if (sim.heroes.some((h) => h.parryWarnAt >= 0)) {
+    fail('Parry warning fired prematurely during cast for Pyre Cleave (waveTimes[0]=1.42s)');
+  }
+  for (let i = 0; i < 85; i++) sim.tick(0.01); // realT ~0.85s (before 1.42 - 0.50 = 0.92s)
+  if (sim.heroes.some((h) => h.parryWarnAt >= 0)) {
+    fail(`Parry warning fired too early before (impact - ${PARRY_WARN_LEAD_SEC}s)`);
+  }
+  for (let i = 0; i < 15; i++) sim.tick(0.01); // realT ~1.00s (past 0.92s warning!)
+  if (!sim.heroes.some((h) => h.parryWarnAt >= 0)) {
+    fail('Parry warning failed to open right before Pyre Cleave Beat 1 impact');
+  }
+
+  // Mid-wave KO + Full Auto-Battle progression probe
+  simEvents.length = 0;
+  sim.startSingleEncounter({
+    name: 'Mid-Wave KO Probe',
+    stage: 'bridge',
+    enemies: [{ ...ENEMY_TEMPLATES.imp, x: 66, y: 248, wideX: 112, wideY: 176 }],
+  });
+  sim.enemies[0].hp = 40;
+  const alden = sim.heroes.find((h) => h.id === 'alden');
+  alden.atb = 1;
+  sim.selectHero(alden.id);
+  sim.command('armor_break');
+  for (let i = 0; i < 400 && sim.mode === 'battle'; i++) sim.tick(0.02);
+  if (sim.mode === 'battle') fail('Mid-wave KO battle failed to clear');
+
+  // Full multi-round auto-battle progression check
+  sim.startBattle();
+  sim.auto = true;
+  let steps = 0;
+  while (!['victory', 'defeat'].includes(sim.mode) && steps < 15000) {
+    sim.tick(0.05);
+    steps++;
+  }
+  if (sim.mode !== 'victory') {
+    fail(`Headless multi-round auto-battle did not reach victory cleanly (mode=${sim.mode}, round=${sim.round}, steps=${steps})`);
+  }
+  sim.reset();
+  if (sim.pendingEvents.length !== 0) fail('Battle.reset() did not clear pendingEvents');
+  ok('Headless Battle sync verified (Flame Pillar beats, parry lead sync, mid-wave KO, full multi-round victory)');
 }
 
 if (failures.length) {

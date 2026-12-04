@@ -1,10 +1,10 @@
 import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
-import { Hd2dStage, wavePulse } from './hd2d.js';
+import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=14';
 import { createLootSystem } from './loot-pixelfx.js';
-import { renderLivePixelfxCanvas } from './pixelfx-live.js';
+import { renderLivePixelfxCanvas, renderLivePixelfxSplit } from './pixelfx-live.js';
 import { createWebglVfxLayer, getWebglVfxDuration, getWebglVfxLighting, isWebglVfx } from './webgl-vfx.js';
 
 const SOVEREIGN_EMBER_SPARKS = Array.from({ length: 28 }, (_, i) => ({
@@ -40,7 +40,7 @@ const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
 const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
 const ACCELERATION = {
   'sword-slash': 1, 'double-slash': 1, 'frost-nova': 2.65, thunderclap: 1.55,
-  heal: 1.55, 'heal-aoe': 2.1, meteor: 3.25, 'flame-pillar': 3.55,
+  heal: 1.55, 'heal-aoe': 2.1, meteor: 3.25, 'flame-pillar': 2,
   // Offset the half-speed battle clock for these sheets.
   'ember-snap': 2, 'spark-jolt': 2, 'frost-shard': 2, 'gale-slice': 2, 'stone-jab': 2,
   'glimmer-ray': 2, 'shadow-needle': 2, 'mend-dew': 2, 'spring-mist': 2,
@@ -86,7 +86,7 @@ const FX_BLOOM = {
   heal:            { rgb: [0.44, 0.96, 0.68], bloom: 0.70, floor: 0.38, radius: 0.20, peak: 0.38, flare: 0.28, yOff: -20 },
   'heal-aoe':      { rgb: [0.48, 0.98, 0.72], bloom: 0.76, floor: 0.46, radius: 0.30, peak: 0.36, flare: 0.34, yOff: -12 },
   meteor:          { rgb: [1.0, 0.44, 0.14], bloom: 0.90, floor: 0.60, radius: 0.34, peak: 0.36, flare: 0.68, yOff: -18 },
-  'flame-pillar':  { rgb: [1.0, 0.52, 0.16], bloom: 0.82, floor: 0.54, radius: 0.25, peak: 0.30, flare: 0.52, yOff: -24 },
+  'flame-pillar':  { rgb: [1.0, 0.52, 0.16], bloom: 0.94, floor: 0.62, radius: 0.28, peak: 0.38, flare: 0.56, yOff: -34 },
   'ember-snap':    { rgb: [1.0, 0.46, 0.15], bloom: 0.76, floor: 0.42, radius: 0.20, peak: 0.20, flare: 0.40, yOff: -22 },
   'spark-jolt':    { rgb: [0.35, 0.71, 1.0], bloom: 0.78, floor: 0.44, radius: 0.20, peak: 0.15, flare: 0.46, yOff: -22 },
   'frost-shard':   { rgb: [0.43, 0.88, 1.0], bloom: 0.74, floor: 0.40, radius: 0.20, peak: 0.23, flare: 0.38, yOff: -22 },
@@ -1186,7 +1186,7 @@ export class Renderer {
       const directed = slash || effect === 'spear-pierce' || effect === 'knife-slice';
       const flip = event.flip ?? (effect === 'guard-block' ? ax < tx : (directed && ax > tx));
       const groundOrigin = new Set([
-        'heal', 'ember-snap', 'spark-jolt', 'frost-shard', 'gale-slice',
+        'heal', 'flame-pillar', 'ember-snap', 'spark-jolt', 'frost-shard', 'gale-slice',
         'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
         'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
         'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
@@ -2159,6 +2159,26 @@ export class Renderer {
       keyGrad.addColorStop(1, light.shadeColor);
       r.fillStyle = keyGrad;
       r.fillRect(bx, topY, bw, bh);
+
+      if (this._frameFireLight && this._frameFireLight.heat > 0.04) {
+        const fl = this._frameFireLight;
+        const dist = Math.abs(x - fl.x);
+        const prox = Math.max(0.24, Math.min(1.0, 1 - dist / 280));
+        const rimAlpha = Math.min(0.62, (0.42 * fl.heat + fl.flash * 0.34) * fl.flicker * prox);
+        if (rimAlpha > 0.03) {
+          r.globalCompositeOperation = 'lighter';
+          const dir = dist < 24 ? 0 : (x < fl.x ? 1 : -1);
+          const fg = r.createLinearGradient(
+            BUF_AX + dir * halfW, midY - height * 0.2,
+            BUF_AX - dir * halfW, midY + height * 0.25,
+          );
+          fg.addColorStop(0, `rgba(255, 168, 56, ${rimAlpha.toFixed(3)})`);
+          fg.addColorStop(0.65, `rgba(240, 88, 22, ${(rimAlpha * 0.45).toFixed(3)})`);
+          fg.addColorStop(1, 'rgba(220, 48, 12, 0)');
+          r.fillStyle = fg;
+          r.fillRect(bx, topY, bw, bh);
+        }
+      }
     }
 
     if (hitFlashSpec) {
@@ -2687,13 +2707,29 @@ export class Renderer {
     if (hd) finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer);
     else if (koDissolve > 0) {
       finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer);
-    } else if (hitFlashSpec || hitFlash) {
-      aCtx.save();
-      aCtx.setTransform(s, 0, 0, s, 0, 0);
-      aCtx.globalCompositeOperation = 'source-atop';
-      aCtx.fillStyle = hitFlashSpec ? 'rgba(255, 248, 218, 0.85)' : 'rgba(255, 104, 76, 0.55)';
-      aCtx.fillRect(0, 0, BUF_W, BUF_H);
-      aCtx.restore();
+    } else {
+      if (alive && this._frameFireLight && this._frameFireLight.heat > 0.04) {
+        const fl = this._frameFireLight;
+        const dist = Math.abs(drawX - fl.x);
+        const prox = Math.max(0.24, Math.min(1.0, 1 - dist / 280));
+        const rimAlpha = Math.min(0.55, (0.38 * fl.heat + fl.flash * 0.30) * fl.flicker * prox);
+        if (rimAlpha > 0.03) {
+          aCtx.save();
+          aCtx.setTransform(s, 0, 0, s, 0, 0);
+          aCtx.globalCompositeOperation = 'source-atop';
+          aCtx.fillStyle = `rgba(255, 138, 42, ${rimAlpha.toFixed(3)})`;
+          aCtx.fillRect(0, 0, BUF_W, BUF_H);
+          aCtx.restore();
+        }
+      }
+      if (hitFlashSpec || hitFlash) {
+        aCtx.save();
+        aCtx.setTransform(s, 0, 0, s, 0, 0);
+        aCtx.globalCompositeOperation = 'source-atop';
+        aCtx.fillStyle = hitFlashSpec ? 'rgba(255, 248, 218, 0.85)' : 'rgba(255, 104, 76, 0.55)';
+        aCtx.fillRect(0, 0, BUF_W, BUF_H);
+        aCtx.restore();
+      }
     }
 
     // 2.2) Guard Parry visual feedback: 0.20s red incoming-attack flash, active parry stance sheen, golden deflect flash
@@ -3158,6 +3194,26 @@ export class Renderer {
     }
   }
 
+  paintSpellStageAtmosphere(now, battle, hd, targetCtx = null) {
+    const ctx = targetCtx ?? this.vfxBackCtx ?? this.ctx;
+    const flameItems = [];
+    for (const effect of this.effects) {
+      if (effect.name !== 'flame-pillar') continue;
+      const sheet = this.assets.effects[effect.name];
+      if (!sheet) continue;
+      const elapsedSec = ((now - effect.start) * (ACCELERATION[effect.name] ?? 1));
+      const durSec = sheet.duration / 1000;
+      if (elapsedSec < 0 || elapsedSec >= durSec) continue;
+      const drawX = effect.x + ((!effect.mood || effect.unitAnchored) && hd && this.hd2d ? this.hd2d.spriteShift(effect.y) : 0);
+      flameItems.push({ x: drawX, y: effect.y, elapsed: elapsedSec, waveTimes: effect.waveTimes });
+    }
+    if (!flameItems.length) {
+      this._frameFireLight = null;
+      return;
+    }
+    this._frameFireLight = paintFlameStageAtmosphere(ctx, flameItems, performance.now() * 0.001, battle?.stage ?? 'citadel');
+  }
+
   paintSovereignSwordsAndSparks(now, hd, targetCtx = null, bloomCtx = null) {
     if (!this.sovereignCasts?.length) return;
     const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
@@ -3395,9 +3451,11 @@ export class Renderer {
       const hasTint = (Boolean(effect.color) && (effect.tintStrength ?? 0) > 0.005) || Math.abs(effect.hueShift ?? 0) >= 1;
       const baseBloom = FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM;
       if (sheet.livePixelfx) {
-        const rendered = renderLivePixelfxCanvas(effect.name, elapsed / 1000, effect.seed ?? 1);
+        const rendered = sheet.splitBloom
+          ? renderLivePixelfxSplit(effect.name, elapsed / 1000, effect.seed ?? 1)
+          : renderLivePixelfxCanvas(effect.name, elapsed / 1000, effect.seed ?? 1);
         if (!rendered) return false;
-        const { canvas, pivot, w, h } = rendered;
+        const { canvas, lightCanvas = null, pivot, w, h } = rendered;
         const [px, py] = pivot;
         const tinted = hasTint
           ? colorizeRegion(this, '_fxTintCanvas', canvas, 0, 0, w, h, {
@@ -3415,6 +3473,10 @@ export class Renderer {
         ctx.restore();
         active.push({
           name: effect.baseName ?? effect.name,
+          splitBloom: Boolean(sheet.splitBloom && lightCanvas),
+          lightCanvas,
+          seed: effect.seed ?? 1,
+          stage: this._currentBattle?.stage ?? 'citadel',
           sheet: { pivot, image: canvas },
           frame: { x: 0, y: 0, w, h },
           flip: effect.flip,
@@ -3578,8 +3640,14 @@ export class Renderer {
       const elapsed = (now - effect.start) * 1000 * (ACCELERATION[effect.name] ?? 1);
       if (elapsed < 0 || elapsed >= sheet.duration) continue;
       const bloom = FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM;
-      const progress = clamp(elapsed / sheet.duration, 0, 1);
-      const env = Math.max(0, 1 - Math.abs(progress - bloom.peak) * 2.1) * (1 - Math.max(0, (progress - 0.82) / 0.18));
+      let env;
+      if (effect.name === 'flame-pillar') {
+        const m = computeFlameAtmoMetrics(elapsed / 1000, performance.now() * 0.001, effect.waveTimes);
+        env = Math.min(1.25, (m.fireHeat * 0.85 + m.skyFlash * 0.45) * m.fireFlicker);
+      } else {
+        const progress = clamp(elapsed / sheet.duration, 0, 1);
+        env = Math.max(0, 1 - Math.abs(progress - bloom.peak) * 2.1) * (1 - Math.max(0, (progress - 0.82) / 0.18));
+      }
       if (env <= 0.04) continue;
       const [r, g, b] = bloom.rgb;
       lights.push({
@@ -4092,6 +4160,7 @@ export class Renderer {
     this.heroBars = [];
     this.updateTargetAnim(battle, hd);
     this.paintSovereignMood(battle.now, hd);
+    this.paintSpellStageAtmosphere(battle.now, battle, hd);
     const backFx = this.paintEffects(battle.now, hd, 'back');
     this.paintTargetGroundRing(battle);
     for (const actor of actors) this.actor(actor, battle);

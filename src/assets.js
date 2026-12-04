@@ -13,7 +13,7 @@ export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin'
     'double-slash': 'armor_break', 'triple-slash-fx': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael', 'razor-gale': 'sb_kael', 'windbreaker-charge': 'sb_kael',
     'stone-jab': 'power_break', 'quake-pillar': 'power_break', 'titan-avalanche': 'power_break', earthsplitter: 'power_break',
     'glimmer-ray': 'aegis_guard', 'radiant-lance': 'aegis_guard', 'seraph-radiance': 'aegis_guard', 'soulblade-judgment': 'aegis_guard', 'holy-smite-fx': 'aegis_guard', 'sovereign-blade-strike': 'aegis_guard', 'holy-revival': 'sb_lyra', 'lotus-reckoning': 'sb_alden',
-    'shadow-needle': 'armor_break', 'umbral-rend': 'armor_break', 'eclipse-cataclysm': 'armor_break',
+    'shadow-needle': 'armor_break', 'umbral-rend': 'armor_break', 'eclipse-cataclysm': 'armor_break', 'pilfer-fx': 'armor_break',
     'spear-pierce': 'frost_jump', 'ice-fang-fx': 'frost_jump', 'staff-hit': 'haste', 'blunt-strike': 'power_break',
     'knife-slice': 'armor_break', 'guard-block': 'defend',
     heal: 'curaga', 'mend-dew': 'curaga', 'verdant-grace': 'curaga', 'blossom-canopy': 'sb_lyra',
@@ -88,6 +88,7 @@ async function sheet(name) {
     const meta = LIVE_PIXELFX_META[name];
     return {
       livePixelfx: true,
+      splitBloom: Boolean(meta.splitBloom),
       name,
       duration: meta.durationMs,
       pivot: meta.pivot,
