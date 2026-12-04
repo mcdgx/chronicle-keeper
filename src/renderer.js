@@ -471,21 +471,6 @@ const STAGE_LIGHT = {
     depthTint: 'rgb(192, 200, 232)',
     depthStrength: 0.15,
   },
-  citadel_pixelcore: {
-    shadowColor: '#050814',
-    shadowAlpha: 0.50,
-    contactAlpha: 0.54,
-    shadowShear: 0.44,
-    shadowSquash: 0.28,
-    ambientTop: 'rgb(246, 248, 255)',
-    ambientBot: 'rgb(214, 224, 244)',
-    keyColor: 'rgba(206, 228, 255, 0.22)',
-    warmColor: 'rgba(255, 176, 108, 0.18)',
-    shadeColor: 'rgba(22, 30, 54, 0.16)',
-    keyDir: [-1, -1],
-    depthTint: 'rgb(196, 210, 236)',
-    depthStrength: 0.12,
-  },
 };
 const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.combatTime;
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
@@ -528,7 +513,7 @@ export class Renderer {
       this.canvas.height = 270 * this.arenaScale;
     }
     this.ctx.imageSmoothingEnabled = false;
-    this.hd2dEnabled = Boolean(bgCanvas && (assets.stages?.woodlands?.ground || assets.stages?.citadel_bridge?.ground || assets.stages?.citadel_pixelcore?.pc_normal));
+    this.hd2dEnabled = Boolean(bgCanvas && (assets.stages?.woodlands?.ground || assets.stages?.citadel_bridge?.ground));
     this.hd2d = this.hd2dEnabled ? new Hd2dStage(bgCanvas, fgCanvas, assets.stages, frameCanvas, assets.stageFx) : null;
     this.hd2d?.setLayout();
     this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -2972,7 +2957,6 @@ export class Renderer {
         radius: this.wide ? bloom.radius * 0.85 : bloom.radius,
         r, g, b,
         power: bloom.floor * env,
-        effectName: effect.baseName ?? effect.name,
       });
     }
     for (const enemy of battle.enemies) {

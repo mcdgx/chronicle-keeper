@@ -637,34 +637,6 @@ export let ZONES = {
       ] },
     ],
   },
-  citadel_pixelcore: {
-    id: 'citadel_pixelcore',
-    title: 'Citadel of Ash · Pixelcore',
-    tag: 'Pixelcore',
-    intro: 'Four heroes. Four gates. Pixelcore HD-2D lighting with spell-reactive states.',
-    bossName: 'Ignis Rex',
-    victoryTitle: 'Citadel secured',
-    victorySummary: 'Ignis Rex has fallen.',
-    defeatSummary: 'The Citadel still stands. Try the battle again.',
-    rounds: [
-      { name: 'Cinder Gate', stage: 'citadel_pixelcore', enemies: [
-        { template: 'cinder_hound', x: 66, y: 248, wideX: 112, wideY: 176 },
-        { template: 'imp', x: 90, y: 314, wideX: 172, wideY: 204 },
-      ] },
-      { name: 'Reliquary Cloister', stage: 'citadel_pixelcore', enemies: [
-        { template: 'ashen_wraith', x: 64, y: 256, wideX: 108, wideY: 184 },
-        { template: 'gloom_mimic', x: 92, y: 324, wideX: 176, wideY: 208 },
-      ] },
-      { name: 'Iron Rampart', stage: 'citadel_pixelcore', enemies: [
-        { template: 'sentinel', x: 58, y: 248, wideX: 104, wideY: 164 },
-        { template: 'pyre_gargoyle', x: 98, y: 292, wideX: 176, wideY: 190 },
-        { template: 'barrow_executioner', x: 56, y: 342, wideX: 110, wideY: 216 },
-      ] },
-      { name: 'Ignis Rex', stage: 'citadel_pixelcore', enemies: [
-        { template: 'boss', x: 76, y: 312, wideX: 136, wideY: 208 },
-      ] },
-    ],
-  },
   mire: {
     id: 'mire',
     title: 'Mire of Whispers',
@@ -1367,7 +1339,7 @@ export function validateGameData(overrides = {}) {
   const checkRoundsList = (list) => {
     requireData(Array.isArray(list) && list.length > 0 && list.length <= 30, 'Use 1?30 rounds.');
     for (const round of list) {
-      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'mire', 'caverns', 'citadel_pixelcore', 'classic'].includes(round.stage) &&
+      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'mire', 'caverns', 'classic'].includes(round.stage) &&
         optional(round.folder, (v) => words(v, 48)) &&
         Array.isArray(round.enemies) && round.enemies.length > 0 && round.enemies.length <= 12, 'Each round needs a name, a stage and 1?12 monsters.');
       for (const enemy of round.enemies) {
