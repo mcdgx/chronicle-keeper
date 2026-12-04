@@ -652,6 +652,21 @@ export class Renderer {
     this.targetAnim = { id: null, x: 0, y: 0, topY: 0, ringRx: 18, lastMs: null, switchAt: -10 };
     this.bgDim = 0;
     this._lastDimNow = null;
+    this.allFrameLights = [];
+    this._dynLightOut = {
+      shadowShear: 0.46,
+      shadowSquash: 0.28,
+      shadowAlpha: 0.28,
+      shadowRgb: [8, 12, 24],
+      rimDirX: -0.7,
+      rimDirY: -0.7,
+      rimR: 255,
+      rimG: 240,
+      rimB: 178,
+      rimAlpha: 0.26,
+      rimPx: 1,
+      spellPower: 0,
+    };
     this.webglVfx?.clear();
   }
 
@@ -2189,11 +2204,13 @@ export class Renderer {
       [this.actorBuf, this.actorCtx] = make(bw, bh);
       [this.shadowBuf, this.shadowCtx] = make(bw, bh);
       [this.rimBuf, this.rimCtx] = make(bw, bh);
+      [this.rimEdgeBuf, this.rimEdgeCtx] = make(bw, bh);
     }
     if (!this.heroActorBuf || this.heroActorBuf.width !== BUF_W || this.heroActorBuf.height !== BUF_H) {
       [this.heroActorBuf, this.heroActorCtx] = make(BUF_W, BUF_H);
       [this.heroShadowBuf, this.heroShadowCtx] = make(BUF_W, BUF_H);
       [this.heroRimBuf, this.heroRimCtx] = make(BUF_W, BUF_H);
+      [this.heroRimEdgeBuf, this.heroRimEdgeCtx] = make(BUF_W, BUF_H);
     }
     if (!this.outlineBuf || this.outlineBuf.width !== BUF_W || this.outlineBuf.height !== BUF_H) {
       [this.outlineBuf, this.outlineCtx] = make(BUF_W, BUF_H);
@@ -2227,7 +2244,151 @@ export class Renderer {
     return offset;
   }
 
-  drawCastShadow(x, uy, lift, height, footOffset, light, alphaScale = 1, hd = false, width = 32, useHeroLayer = false) {
+  computeActorDynamicLight(x, groundY, height, battle, light, hd = false) {
+    const out = this._dynLightOut ?? (this._dynLightOut = {});
+    const stageId = battle?.stage ?? 'bridge';
+    const kdx = light.keyDir?.[0] ?? -1;
+    const kdy = light.keyDir?.[1] ?? -1;
+    const klen = Math.hypot(kdx, kdy) || 1;
+    const kx = kdx / klen;
+    const ky = kdy / klen;
+
+    const keyRgb = stageId === 'forest' ? [255, 240, 178]
+      : stageId === 'sanctum' ? [255, 194, 126]
+      : stageId === 'mire' ? [164, 242, 206]
+      : stageId === 'caverns' ? [162, 224, 255]
+      : [188, 214, 255];
+
+    const baseW = 0.36;
+    let vecX = kx * baseW;
+    let vecY = ky * baseW;
+    let colR = keyRgb[0] * baseW;
+    let colG = keyRgb[1] * baseW;
+    let colB = keyRgb[2] * baseW;
+    let colW = baseW;
+
+    const baseShadowW = 0.42;
+    let shShearSum = light.shadowShear * baseShadowW;
+    let shW = baseShadowW;
+    let maxSpellAtten = 0;
+    let spellPower = 0;
+    const midY = groundY - height * 0.5;
+
+    if (hd && this.hd2d && stageId !== 'forest' && this.hd2d.torch > 0.05) {
+      const st = this.hd2d.stages?.[this.hd2d.resolveStageId(stageId)];
+      const braziers = st?.manifest?.lighting?.braziers;
+      if (Array.isArray(braziers)) {
+        for (let i = 0; i < braziers.length; i++) {
+          const b = braziers[i];
+          const bx = b[0] * 480;
+          const by = b[1] * 270;
+          const dx = bx - x;
+          const dy = (by - 12) - midY;
+          const dist = Math.hypot(dx, dy) || 1;
+          const atten = 0.36 * this.hd2d.torch * clamp(1 - dist / 300, 0.12, 1.0);
+          vecX += (dx / dist) * atten;
+          vecY += (dy / dist) * atten;
+          colR += 255 * atten;
+          colG += 162 * atten;
+          colB += 72 * atten;
+          colW += atten;
+          const awayShear = clamp(((x - bx) / Math.max(36, Math.abs(groundY - by) + 54)) * 0.9, -0.9, 0.9);
+          shShearSum += awayShear * atten * 0.65;
+          shW += atten * 0.65;
+        }
+      }
+    }
+
+    const flList = this.allFrameLights;
+    if (flList?.length) {
+      for (let i = 0; i < flList.length; i++) {
+        const l = flList[i];
+        if (!l || l.power <= 0.03) continue;
+        const dx = l.x - x;
+        const dy = (l.y - 14) - midY;
+        const dist = Math.hypot(dx, dy) || 1;
+        const effRad = Math.max(180, (l.radius ?? 0.20) * 950);
+        const atten = l.power * clamp(1 - dist / effRad, 0.16, 1.0) * 1.45;
+        vecX += (dx / dist) * atten;
+        vecY += (dy / dist) * atten;
+        colR += (l.r * 255) * atten;
+        colG += (l.g * 255) * atten;
+        colB += (l.b * 255) * atten;
+        colW += atten;
+        const awayShear = clamp(((x - l.x) / Math.max(24, Math.abs(groundY - l.y) + 42)) * 1.40, -1.40, 1.40);
+        shShearSum += awayShear * atten * 1.85;
+        shW += atten * 1.85;
+        if (atten > maxSpellAtten) maxSpellAtten = atten;
+        spellPower += atten;
+      }
+    }
+
+    const elLight = this._frameElementLight;
+    const elPow = elLight ? (elLight.intensity ?? elLight.heat ?? 0) : 0;
+    if (elLight && elPow > 0.04) {
+      const elY = elLight.y ?? (groundY - 12);
+      const dx = elLight.x - x;
+      const dy = (elY - 14) - midY;
+      const dist = Math.hypot(dx, dy) || 1;
+      const prox = clamp(1 - dist / (elLight.radius ?? 300), 0.22, 1.0);
+      const atten = (0.55 * elPow + (elLight.flash ?? 0) * 0.45) * (elLight.flicker ?? 1) * prox;
+      const [er, eg, eb] = elLight.rimColor ?? elLight.rgb1 ?? [255, 168, 56];
+      vecX += (dx / dist) * atten;
+      vecY += (dy / dist) * atten;
+      colR += er * atten;
+      colG += eg * atten;
+      colB += eb * atten;
+      colW += atten;
+      const awayShear = clamp(((x - elLight.x) / Math.max(24, Math.abs(groundY - elY) + 42)) * 1.40, -1.40, 1.40);
+      shShearSum += awayShear * atten * 1.85;
+      shW += atten * 1.85;
+      if (atten > maxSpellAtten) maxSpellAtten = atten;
+      spellPower += atten;
+    }
+
+    const imp = this.cam?.impactFlash;
+    if (imp) {
+      const age = performance.now() * 0.001 - imp.since;
+      if (age >= 0 && age < imp.dur) {
+        const u = age / imp.dur;
+        const fPow = imp.peak * (1 - u) * (1 - u) * 1.3;
+        const dx = imp.x - x;
+        const dy = imp.y - midY;
+        const dist = Math.hypot(dx, dy) || 1;
+        const atten = fPow * clamp(1 - dist / 280, 0.2, 1.0);
+        vecX += (dx / dist) * atten;
+        vecY += (dy / dist) * atten;
+        colR += imp.rgb[0] * atten;
+        colG += imp.rgb[1] * atten;
+        colB += imp.rgb[2] * atten;
+        colW += atten;
+        const awayShear = clamp(((x - imp.x) / Math.max(24, Math.abs(groundY - imp.y) + 42)) * 1.2, -1.2, 1.2);
+        shShearSum += awayShear * atten * 1.2;
+        shW += atten * 1.2;
+        if (atten > maxSpellAtten) maxSpellAtten = atten;
+        spellPower += atten;
+      }
+    }
+
+    const vlen = Math.hypot(vecX, vecY) || 1;
+    out.rimDirX = vecX / vlen;
+    out.rimDirY = vecY / vlen;
+    out.rimR = Math.round(clamp(colR / colW, 0, 255));
+    out.rimG = Math.round(clamp(colG / colW, 0, 255));
+    out.rimB = Math.round(clamp(colB / colW, 0, 255));
+    out.rimAlpha = clamp(0.26 + spellPower * 0.56, 0.24, 0.82);
+    out.rimPx = spellPower >= 0.35 ? 2 : 1;
+    out.spellPower = spellPower;
+
+    out.shadowShear = clamp(shShearSum / Math.max(0.01, shW), -1.18, 1.18);
+    out.shadowSquash = clamp(light.shadowSquash + maxSpellAtten * 0.14, 0.24, 0.42);
+    out.shadowAlpha = clamp(0.25 + Math.min(0.15, spellPower * 0.16), 0.20, 0.40);
+    const [sr, sg, sb] = hexToRgb(light.shadowColor);
+    out.shadowRgb = [Math.round(sr * 0.75 + 2), Math.round(sg * 0.75 + 3), Math.round(sb * 0.75 + 7)];
+    return out;
+  }
+
+  drawCastShadow(x, uy, lift, height, footOffset, light, alphaScale = 1, hd = false, width = 32, useHeroLayer = false, dyn = null) {
     const { ctx, sctx, shadowCanvas } = this;
     const actorBuf = useHeroLayer ? this.heroActorBuf : this.actorBuf;
     const shadowBuf = useHeroLayer ? this.heroShadowBuf : this.shadowBuf;
@@ -2239,17 +2400,22 @@ export class Renderer {
     const topY = Math.max(0, Math.floor(footBufY - fadeSpan - 2));
     const hBox = Math.min(BUF_H - topY, Math.ceil(footBufY - topY + 4));
 
+    const shear = dyn ? dyn.shadowShear : light.shadowShear;
+    const squash = dyn ? dyn.shadowSquash : light.shadowSquash;
+    const shAlpha = dyn ? dyn.shadowAlpha : clamp(light.shadowAlpha * 0.62, 0.20, 0.40);
+    const [sr, sg, sb] = dyn ? dyn.shadowRgb : hexToRgb(light.shadowColor);
+
     // Single-pass silhouette tint + vertical distance fade using source-in gradient (half the GPU flushes!)
     shadowCtx.save();
     shadowCtx.setTransform(s, 0, 0, s, 0, 0);
+    shadowCtx.imageSmoothingEnabled = false;
     shadowCtx.globalCompositeOperation = 'source-over';
     shadowCtx.clearRect(0, topY, BUF_W, hBox);
     shadowCtx.drawImage(actorBuf, 0, topY * s, BUF_W * s, hBox * s, 0, topY, BUF_W, hBox);
     shadowCtx.globalCompositeOperation = 'source-in';
-    const [sr, sg, sb] = hexToRgb(light.shadowColor);
     const fade = shadowCtx.createLinearGradient(0, footBufY - fadeSpan, 0, footBufY + 2);
     fade.addColorStop(0, `rgba(${sr},${sg},${sb},0)`);
-    fade.addColorStop(0.48, `rgba(${sr},${sg},${sb},0.38)`);
+    fade.addColorStop(0.45, `rgba(${sr},${sg},${sb},0.42)`);
     fade.addColorStop(0.86, `rgba(${sr},${sg},${sb},0.88)`);
     fade.addColorStop(1, `rgba(${sr},${sg},${sb},1)`);
     shadowCtx.fillStyle = fade;
@@ -2257,7 +2423,7 @@ export class Renderer {
     shadowCtx.restore();
 
     const airScale = clamp(1 - lift * 0.011, 0.52, 1);
-    const shiftX = lift * light.shadowShear * 0.32;
+    const shiftX = lift * shear * 0.32;
 
     if (hd && sctx && shadowCanvas) {
       const sx = shadowCanvas.width / 480;
@@ -2266,7 +2432,7 @@ export class Renderer {
       const gy = groundY * sy;
       sctx.save();
       this.hd2d?.applyCamTransform(sctx, shadowCanvas.width, shadowCanvas.height, this.frameCam);
-      sctx.imageSmoothingEnabled = true;
+      sctx.imageSmoothingEnabled = false;
 
       // Grounded boot-sole contact occlusion (plants heroes & bosses firmly into stone/dirt!)
       const contactRx = clamp(width * 0.34, 8, 34) * airScale * sx;
@@ -2285,23 +2451,24 @@ export class Renderer {
         sctx.restore();
       }
 
-      sctx.globalAlpha = light.shadowAlpha * alphaScale;
+      sctx.globalAlpha = shAlpha * alphaScale;
       sctx.translate(gx, gy + 0.4 * sy);
-      sctx.transform(airScale * sx, 0, -light.shadowShear * airScale * sx, light.shadowSquash * airScale * sy, 0, 0);
+      sctx.transform(airScale * sx, 0, -shear * airScale * sx, squash * airScale * sy, 0, 0);
       sctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
       sctx.restore();
       return;
     }
 
     ctx.save();
-    ctx.globalAlpha = light.shadowAlpha * 0.8 * alphaScale;
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = shAlpha * 0.85 * alphaScale;
     ctx.translate(x + shiftX, groundY);
-    ctx.transform(airScale, 0, -light.shadowShear * airScale, light.shadowSquash * airScale, 0, 0);
+    ctx.transform(airScale, 0, -shear * airScale, squash * airScale, 0, 0);
     ctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
     ctx.restore();
   }
 
-  applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null, useHeroLayer = false) {
+  applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null, useHeroLayer = false, dyn = null) {
     // Tight-box black-preserving lighting (minimizes Skia GPU raster flushes & fill area!)
     const actorBuf = useHeroLayer ? this.heroActorBuf : this.actorBuf;
     const r = useHeroLayer ? this.heroRimCtx : this.rimCtx;
@@ -2342,26 +2509,48 @@ export class Renderer {
       r.fillStyle = keyGrad;
       r.fillRect(bx, topY, bw, bh);
 
-      if (this._frameFireLight && this._frameFireLight.heat > 0.04) {
-        const fl = this._frameFireLight;
-        const dist = Math.abs(x - fl.x);
-        const prox = Math.max(0.24, Math.min(1.0, 1 - dist / 280));
-        const rimAlpha = Math.min(0.62, (0.42 * fl.heat + fl.flash * 0.34) * fl.flicker * prox);
-        if (rimAlpha > 0.03) {
-          r.globalCompositeOperation = 'lighter';
-          const dir = dist < 24 ? 0 : (x < fl.x ? 1 : -1);
-          const fg = r.createLinearGradient(
-            BUF_AX + dir * halfW, midY - height * 0.2,
-            BUF_AX - dir * halfW, midY + height * 0.25,
-          );
-          const [r1, g1, b1] = fl.rgb1 ?? [255, 168, 56];
-          const [r2, g2, b2] = fl.rgb2 ?? [240, 88, 22];
-          fg.addColorStop(0, `rgba(${r1}, ${g1}, ${b1}, ${rimAlpha.toFixed(3)})`);
-          fg.addColorStop(0.65, `rgba(${r2}, ${g2}, ${b2}, ${(rimAlpha * 0.45).toFixed(3)})`);
-          fg.addColorStop(1, `rgba(${r2}, ${g2}, ${b2}, 0)`);
-          r.fillStyle = fg;
+      const elLight = this._frameElementLight;
+      const elPower = elLight ? (elLight.intensity ?? elLight.heat ?? 0) : 0;
+      if (elLight && elPower > 0.04 && elLight.tintColor) {
+        const dist = Math.abs(x - elLight.x);
+        const prox = Math.max(0.24, Math.min(1.0, 1 - dist / (elLight.radius ?? 280)));
+        const tintA = Math.min(0.14, (0.10 * elPower + (elLight.flash ?? 0) * 0.08) * (elLight.flicker ?? 1) * prox);
+        if (tintA > 0.015) {
+          r.globalCompositeOperation = 'source-atop';
+          const [tr, tg, tb] = elLight.tintColor;
+          r.fillStyle = `rgba(${tr}, ${tg}, ${tb}, ${tintA.toFixed(3)})`;
           r.fillRect(bx, topY, bw, bh);
         }
+      }
+
+      // 2.2) Crisp 1-2px directional pixel rim highlight strictly on the light-facing outer silhouette edge
+      const rimEdgeBuf = useHeroLayer ? this.heroRimEdgeBuf : this.rimEdgeBuf;
+      const eCtx = useHeroLayer ? this.heroRimEdgeCtx : this.rimEdgeCtx;
+      if (dyn && rimEdgeBuf && eCtx && dyn.rimAlpha > 0.02) {
+        let ox = -Math.round(dyn.rimDirX * dyn.rimPx);
+        let oy = -Math.round(dyn.rimDirY * 1);
+        if (ox === 0 && oy === 0) {
+          ox = (light.keyDir?.[0] ?? -1) < 0 ? 1 : -1;
+          oy = 1;
+        }
+        eCtx.save();
+        eCtx.setTransform(s, 0, 0, s, 0, 0);
+        eCtx.imageSmoothingEnabled = false;
+        eCtx.globalCompositeOperation = 'source-over';
+        eCtx.clearRect(bx, topY, bw, bh);
+        eCtx.drawImage(rimBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
+        eCtx.globalCompositeOperation = 'destination-out';
+        eCtx.drawImage(rimBuf, bx * s, topY * s, bw * s, bh * s, bx + ox, topY + oy, bw, bh);
+        eCtx.globalCompositeOperation = 'source-in';
+        eCtx.fillStyle = `rgb(${dyn.rimR},${dyn.rimG},${dyn.rimB})`;
+        eCtx.fillRect(bx, topY, bw, bh);
+        eCtx.restore();
+
+        r.globalCompositeOperation = 'lighter';
+        r.globalAlpha = dyn.rimAlpha;
+        r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
+        r.globalAlpha = 1;
+        r.globalCompositeOperation = 'source-over';
       }
     }
 
@@ -2598,7 +2787,10 @@ export class Renderer {
 
   actor(unit, battle) {
     const { ctx } = this;
-    const { now } = battle;
+    const rawNow = battle.now;
+    const isHitStopped = (battle.hitStop ?? 0) > 0;
+    if (!isHitStopped) this._lastUnfrozenPoseNow = rawNow;
+    const now = isHitStopped ? (this._lastUnfrozenPoseNow ?? rawNow) : rawNow;
     const hero = Boolean(unit.commands);
     const alive = unit.hp > 0;
     const useHeroRig = hero && Boolean(this.assets.heroRig?.manifest && this.assets.heroRig?.parts);
@@ -2879,32 +3071,37 @@ export class Renderer {
     // 1) Octopath-style soft projected ground shadow + grounded boot contact occlusion
     const footKey = useHeroRig ? (alive ? 'herorig_' + unit.id : 'herorig_ko') : useDoll ? (alive ? 'doll' : 'doll_ko') : unit.sprite;
     const footOffset = useHeroRig ? 0 : this.measureFootOffset(footKey, useHeroLayer);
+    const dynLight = this.computeActorDynamicLight(drawX, groundY + footOffset, height, battle, light, hd);
     const shadowAlpha = (koDissolve > 0
       ? (unit.boss ? Math.max(0, 1 - Math.max(0, koDissolve - 0.10) / 0.45) : Math.max(0, 1 - koDissolve * 1.45))
       : actorAlpha) * (skillLoc?.shadowFade ?? 1);
     if (shadowAlpha > 0.01) {
-      this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, footOffset, light, shadowAlpha, hd, width, useHeroLayer);
+      this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, footOffset, light, shadowAlpha, hd, width, useHeroLayer, dynLight);
     }
 
-    // 2) Black-preserving multiply + soft-light character lighting + crisp specular hit-flash / KO dissolve
+    // 2) Black-preserving multiply + soft-light character lighting + crisp directional rim + hit-flash / KO dissolve
     let finalSprite = aBuf;
     const lightW = useHeroRig ? 86 : width;
     const lightH = useHeroRig ? 74 : height;
     const koOpts = koDissolve > 0 ? { boss: Boolean(unit.boss), stage: battle.stage } : null;
-    if (hd) finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer);
+    if (hd) finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer, dynLight);
     else if (koDissolve > 0) {
-      finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer);
+      finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer, dynLight);
     } else {
-      if (alive && this._frameFireLight && this._frameFireLight.heat > 0.04) {
-        const fl = this._frameFireLight;
-        const dist = Math.abs(drawX - fl.x);
-        const prox = Math.max(0.24, Math.min(1.0, 1 - dist / 280));
-        const rimAlpha = Math.min(0.55, (0.38 * fl.heat + fl.flash * 0.30) * fl.flicker * prox);
+      const elLight = this._frameElementLight;
+      const elPower = elLight ? (elLight.intensity ?? elLight.heat ?? 0) : 0;
+      if (alive && elLight && elPower > 0.04) {
+        const dist = Math.abs(drawX - elLight.x);
+        const radius = elLight.radius ?? 280;
+        const prox = Math.max(0.24, Math.min(1.0, 1 - dist / radius));
+        const flash = elLight.flash ?? 0;
+        const flicker = elLight.flicker ?? 1;
+        const rimAlpha = Math.min(0.58, (0.38 * elPower + flash * 0.30) * flicker * prox);
         if (rimAlpha > 0.03) {
           aCtx.save();
           aCtx.setTransform(s, 0, 0, s, 0, 0);
           aCtx.globalCompositeOperation = 'source-atop';
-          const [r1, g1, b1] = fl.rgb1 ?? [255, 138, 42];
+          const [r1, g1, b1] = elLight.rimColor ?? elLight.rgb1 ?? [255, 138, 42];
           aCtx.fillStyle = `rgba(${r1}, ${g1}, ${b1}, ${rimAlpha.toFixed(3)})`;
           aCtx.fillRect(0, 0, BUF_W, BUF_H);
           aCtx.restore();
@@ -3576,9 +3773,20 @@ export class Renderer {
     const slashLight = slashItems.length
       ? paintSlashStageAtmosphere(ctx, slashItems, stageId)
       : null;
-    this._frameFireLight = flameLight && slashLight
+    let bestLight = flameLight && slashLight
       ? (flameLight.heat >= slashLight.heat ? flameLight : slashLight)
       : (flameLight ?? slashLight);
+    for (const effect of this.effects) {
+      if (!effect.webglVfx) continue;
+      const realT = (now - effect.start) / GAME_TIME_SCALE;
+      const info = getWebglVfxLighting(effect, realT);
+      const el = info?.elementLight;
+      if (!el) continue;
+      const elPow = el.intensity ?? el.heat ?? 0;
+      const bestPow = bestLight ? (bestLight.intensity ?? bestLight.heat ?? 0) : 0;
+      if (!bestLight || elPow > bestPow) bestLight = el;
+    }
+    this._frameElementLight = bestLight;
   }
 
   paintSovereignSwordsAndSparks(now, hd, targetCtx = null, bloomCtx = null) {
@@ -3992,13 +4200,13 @@ export class Renderer {
     const now = battle.now;
     const pulse = 0.88 + 0.12 * Math.sin(now * 8.4);
     for (const effect of this.effects) {
-      if (lights.length >= 3) break;
+      if (lights.length >= 6) break;
       if (effect.webglVfx) {
         const realT = (now - effect.start) / GAME_TIME_SCALE;
         const info = getWebglVfxLighting(effect, realT);
         if (info?.floorLights?.length) {
           for (const fl of info.floorLights) {
-            if (lights.length >= 3) break;
+            if (lights.length >= 6) break;
             lights.push(fl);
           }
         }
@@ -4088,6 +4296,7 @@ export class Renderer {
         lights.push({ x: sx, y: hy - 2, radius: this.wide ? 0.13 : 0.19, r: 0.32, g: 0.78, b: 1.0, power: 0.30 });
       }
     }
+    this.allFrameLights = lights.slice(0, 8);
     return lights.slice(0, 3);
   }
 
