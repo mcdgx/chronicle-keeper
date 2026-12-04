@@ -394,6 +394,7 @@ const heroFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'hero-pixelfx.js'), 'ut
 {
   const ARM_PARITY_AUDIT_QUEUE = new Set([
     'ronin_haori',
+    'alden_plate',
     'sera_robes',
     'kael_scale',
     'lyra_vestments',
