@@ -270,6 +270,7 @@ function buildDefaultHeroCampData(spec) {
 
   const weaponAltsByHero = {
     alden: [
+      { name: 'Steel Sword', dollSlot: 'weapon', dollId: 'sword_knight_steel', rarity: 'Common', enh: 5, maxEnh: 15, statDelta: { HP: 20, ATK: 42, MAG: 8, DEF: 6, SPD: 2, CRIT: 4 }, art: 'Armor Break', skillKey: 'armor_break', artMastery: 50, weaponType: 'Greatsword', augments: ['+8 ATK'] },
       { name: 'Flame Brand', dollSlot: 'weapon', dollId: 'sword_flame_brand', rarity: 'Epic', enh: 10, maxEnh: 15, statDelta: { HP: 40, ATK: 68, MAG: 14, DEF: 10, SPD: 4, CRIT: 8 }, art: 'Solar Cleave', skillKey: 'armor_break', artMastery: 70, weaponType: 'Greatsword', augments: ['+16% Fire Damage', '+14 ATK'] },
       { name: 'Holy Blade', dollSlot: 'weapon', dollId: 'sword_holy_blade', rarity: 'Legendary', enh: 15, maxEnh: 15, statDelta: { HP: 100, ATK: 92, MAG: 20, DEF: 22, SPD: 6, CRIT: 10 }, art: 'Aegis Stance', skillKey: 'aegis_guard', artMastery: 100, weaponType: 'Greatsword', augments: ['+1 Gem Slot', '+18 DEF'] },
     ],

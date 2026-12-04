@@ -26,7 +26,7 @@ const PARRY_ARTS_GAIN = 20; // +1 full Arts bar segment (arts = sb / 20)
 const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
-  'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95,
+  'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95, 'sovereign-blade-strike': 1.80,
   'comet-shower-cast': 1.50,
   'ancient-magic': 2.10,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'shield-of-hope': 1.75, 'earthsplitter': 2.45,
@@ -620,6 +620,11 @@ export class Battle {
   }
 
   showEffect(actor, targets, action) {
+    if (action.chargeEffect) this.emit({
+      type: 'effect', actor, targets: [actor], effect: action.chargeEffect,
+      isSingleTarget: true, delay: 0, group: false,
+      color: action.color, tintStrength: action.tintStrength ?? 0, hueShift: action.hueShift ?? 0,
+    });
     if (action.effect) this.emit({
       type: 'effect', actor, targets, effect: action.effect, extra: action.extra,
       isSingleTarget: action.target !== 'allEnemies' && action.target !== 'party' && targets.length <= 1,

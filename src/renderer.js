@@ -6,6 +6,17 @@ import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './
 import { createLootSystem } from './loot-pixelfx.js';
 import { renderLivePixelfxCanvas } from './pixelfx-live.js';
 
+const SOVEREIGN_EMBER_SPARKS = Array.from({ length: 28 }, (_, i) => ({
+  x0: ((i * 37) % 110) - 55,
+  y0: -((i * 19) % 24),
+  vx: (((i * 53) % 80) - 40) * 1.1,
+  vy: -24 - ((i * 29) % 48),
+  t0: (i % 2 === 0 ? 1.34 : 1.74) + (i % 7) * 0.035,
+  dur: 0.45 + (i % 5) * 0.12,
+  size: i % 4 === 0 ? 2 : 1,
+  sapphire: i % 6 === 0,
+}));
+
 const AOE_MOOD = {
   'ancient-magic': { tint: [0.46, 0.32, 0.80], dimBoost: 0.38, side: 'enemy' },
   'eclipse-cataclysm': { tint: [0.46, 0.14, 0.44], dimBoost: 0.42, side: 'enemy' },
@@ -18,6 +29,7 @@ const AOE_MOOD = {
   'soulblade-judgment': { tint: [1.0, 0.85, 0.38], dimBoost: 0.16, side: 'enemy' },
   'ice-fang-fx': { tint: [0.18, 0.62, 0.96], dimBoost: 0.22, side: 'enemy' },
   'pyre-cleave-fx': { tint: [0.98, 0.42, 0.12], dimBoost: 0.22, side: 'enemy' },
+  'sovereign-blade-strike': { tint: [1.0, 0.86, 0.36], dimBoost: 0.24, side: 'enemy' },
   'holy-revival': { tint: [1.0, 0.90, 0.56], dimBoost: 0.14, side: 'ally' },
   'blossom-canopy': { tint: [0.98, 0.62, 0.78], dimBoost: 0.08, side: 'ally' },
   'moonlit-rain': { tint: [0.28, 0.82, 0.86], dimBoost: 0.14, side: 'ally' },
@@ -40,6 +52,8 @@ const ACCELERATION = {
   'comet-shower-cast': 2, 'comet-meteor-1': 2, 'comet-meteor-2': 2,
   'windbreaker-charge': 2, 'windbreaker-arrow': 2, 'windbreaker-arrow-charged': 2,
   'hit-windbreaker-1': 2, 'hit-windbreaker-2': 2, 'hit-windbreaker-3': 2,
+  'sovereign-blade-charge': 2,
+  'hit-sovereign-1': 2, 'hit-sovereign-2': 2, 'hit-sovereign-3': 2,
   'hit-fire-1': 2, 'hit-fire-2': 2, 'hit-fire-3': 2,
   'hit-pyre-1': 2, 'hit-pyre-2': 2, 'hit-pyre-3': 2,
   'hit-lightning-1': 2, 'hit-lightning-2': 2, 'hit-lightning-3': 2,
@@ -118,6 +132,11 @@ const FX_BLOOM = {
   'hit-windbreaker-1':  { rgb: [0.34, 0.96, 0.68], bloom: 0.84, floor: 0.34, radius: 0.19, peak: 0.18, flare: 0.44, yOff: 0 },
   'hit-windbreaker-2':  { rgb: [0.34, 0.96, 0.68], bloom: 0.86, floor: 0.36, radius: 0.20, peak: 0.18, flare: 0.46, yOff: 0 },
   'hit-windbreaker-3':  { rgb: [0.42, 0.98, 0.74], bloom: 0.92, floor: 0.42, radius: 0.24, peak: 0.22, flare: 0.56, yOff: 0 },
+  'sovereign-blade-charge': { rgb: [0.42, 0.78, 1.0], bloom: 0.90, floor: 0.46, radius: 0.28, peak: 0.55, flare: 0.58, yOff: -24 },
+  'sovereign-blade-strike': { rgb: [1.0, 0.86, 0.36], bloom: 0.96, floor: 0.64, radius: 0.38, peak: 0.28, flare: 0.72, yOff: -34 },
+  'hit-sovereign-1': { rgb: [1.0, 0.86, 0.38], bloom: 0.86, floor: 0.38, radius: 0.20, peak: 0.18, flare: 0.48, yOff: 0 },
+  'hit-sovereign-2': { rgb: [0.54, 0.84, 1.0], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.50, yOff: 0 },
+  'hit-sovereign-3': { rgb: [1.0, 0.88, 0.44], bloom: 0.92, floor: 0.44, radius: 0.24, peak: 0.22, flare: 0.58, yOff: 0 },
   // 27 Randomized On-Hit & On-Heal Bursts
   'hit-fire-1':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
   'hit-fire-2':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
@@ -592,6 +611,7 @@ export class Renderer {
 
   reset() {
     this.effects = [];
+    this.sovereignCasts = [];
     this.projectiles = [];
     this.popups = [];
     this.bounds = new Map();
@@ -1043,11 +1063,30 @@ export class Renderer {
       } else if (sheets[first]) {
         pushLayer(first, 'front');
       }
+      if (effect === 'sovereign-blade-strike') {
+        this.sovereignCasts.push({ start: now, target: targets[0], x, y });
+      }
       return;
     }
 
     const push = (name, x, y, d = 0, flip = false, waveTimes) =>
       this.effects.push({ name, x, y, flip, start: now + d, waveTimes, ...fxTint });
+    if (effect === 'sovereign-blade-charge') {
+      const [ax, ay] = this.unitPos(actor, battle);
+      this.effects.push({
+        name: effect,
+        layer: 'back',
+        trackActor: actor,
+        x: ax,
+        y: ay,
+        flip: false,
+        unitAnchored: true,
+        start: now + delay,
+        waveTimes: event.waveTimes,
+        ...fxTint,
+      });
+      return;
+    }
     if (effect === 'comet-shower-cast') {
       const [ax, ay] = this.unitPos(actor, battle);
       this.effects.push({
@@ -1268,7 +1307,7 @@ export class Renderer {
   }
 
   sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
-    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker') return null;
+    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker' && unit.actClip !== 'sovereign_blade') return null;
     const dur = HERO_CLIP_DURATIONS[unit.actClip];
     if (realT < 0 || realT >= dur) return null;
     const target = battle.enemies?.find((e) => e.id === unit.actTargetId) ?? battle.enemies?.[0];
@@ -1319,6 +1358,30 @@ export class Renderer {
       }
       const shadowFade = clamp(1 - Math.abs(jumpY) / 56, 0, 1);
       return { x, y: uy, jumpY, shadowFade, ghost, ghostOffsets: [0.04, 0.02] };
+    }
+    if (unit.actClip === 'sovereign_blade') {
+      const prepX = ux - 46;
+      const cleaveX = ux - 76;
+      if (realT < 0.46) {
+        const k = smooth(0.0, 0.46, realT);
+        return { x: ux + (prepX - ux) * k, y: uy, jumpY: -Math.sin(k * Math.PI) * 3.5, ghost: false };
+      }
+      if (realT < 1.24) {
+        return { x: prepX, y: uy, jumpY: 0, ghost: false };
+      }
+      if (realT < 1.38) {
+        const k = 1 - Math.pow(1 - smooth(1.24, 1.38, realT), 2.4);
+        return { x: prepX + (cleaveX - prepX) * k, y: uy, jumpY: 0, ghost: true, ghostOffsets: [0.04, 0.02] };
+      }
+      if (realT < 2.84) {
+        return { x: cleaveX, y: uy, jumpY: 0, ghost: false };
+      }
+      if (realT < 3.16) {
+        const rt = clamp((realT - 2.84) / 0.32, 0, 1);
+        const easeR = smooth(0, 1, rt);
+        return { x: cleaveX + (ux - cleaveX) * easeR, y: uy, jumpY: -Math.sin(rt * Math.PI) * 6.0, ghost: true };
+      }
+      return { x: ux, y: uy, jumpY: 0, ghost: false };
     }
     if (unit.actClip === 'pyre_cleave') {
       const prepX = ux - 16;
@@ -2880,6 +2943,277 @@ export class Renderer {
     }
   }
 
+  paintSovereignMood(now, hd, targetCtx = null) {
+    if (!this.sovereignCasts?.length) return;
+    const ctx = targetCtx ?? this.vfxBackCtx ?? this.ctx;
+    this.sovereignCasts = this.sovereignCasts.filter((cast) => (now - cast.start) / GAME_TIME_SCALE <= 3.30);
+    for (const cast of this.sovereignCasts) {
+      const sec = (now - cast.start) / GAME_TIME_SCALE;
+      if (sec < 0 || sec > 3.25) continue;
+      const ex = cast.x + (hd && this.hd2d ? this.hd2d.spriteShift(cast.y) : 0);
+      const ey = cast.y;
+      const moodIn = Math.min(1, sec / 0.22);
+      const moodOut = sec <= 2.48 ? 1 : Math.max(0, 1 - (sec - 2.48) / 0.72);
+      const moodEnv = moodIn * moodOut;
+      const flash2 = Math.max(0, 1 - Math.abs(sec - 1.74) / 0.22);
+      const darkAlpha = (this._currentBattle?.zone === 'citadel' ? 0.38 : 0.48) * moodEnv;
+      if (darkAlpha > 0.01) {
+        const vig = ctx.createRadialGradient(220, 165, 65, 240, 135, 310);
+        vig.addColorStop(0, `rgba(6, 10, 22, ${(darkAlpha * 0.85).toFixed(3)})`);
+        vig.addColorStop(1, `rgba(4, 7, 16, ${Math.min(0.72, darkAlpha * 1.15).toFixed(3)})`);
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, 480, 270);
+      }
+      const floorIn = sec >= 1.24 ? Math.min(1, (sec - 1.24) / 0.16) : 0;
+      const floorOut = sec <= 2.15 ? 1 : Math.max(0, 1 - (sec - 2.15) / 0.45);
+      const floorEnv = floorIn * floorOut;
+      if (floorEnv > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const fg = ctx.createRadialGradient(ex + 28, ey - 4, 8, ex + 28, ey - 4, 150);
+        const fa = (0.34 * floorEnv + 0.16 * flash2).toFixed(3);
+        fg.addColorStop(0, `rgba(255, 196, 72, ${fa})`);
+        fg.addColorStop(0.55, `rgba(235, 120, 28, ${(0.18 * floorEnv).toFixed(3)})`);
+        fg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = fg;
+        ctx.fillRect(0, 110, 480, 160);
+        ctx.restore();
+      }
+      const shaftAlpha = 0.17 * moodEnv + 0.10 * flash2;
+      if (shaftAlpha > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        const shafts = [
+          [42, 0, 168, 270, 38],
+          [148, 0, 272, 270, 52],
+          [338, 0, 232, 270, 42],
+        ];
+        for (const [x0, y0, x1, y1, w] of shafts) {
+          const g = ctx.createLinearGradient(x0, y0, x1, y1);
+          g.addColorStop(0, `rgba(218, 236, 255, ${shaftAlpha.toFixed(3)})`);
+          g.addColorStop(0.7, `rgba(255, 224, 150, ${(shaftAlpha * 0.62).toFixed(3)})`);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x0 + w, y0);
+          ctx.lineTo(x1 + w * 1.4, y1);
+          ctx.lineTo(x1, y1);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  paintSovereignSwordsAndSparks(now, hd, targetCtx = null, bloomCtx = null) {
+    if (!this.sovereignCasts?.length) return;
+    const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
+    const bctx = bloomCtx ?? (hd && this.hd2d ? this.hd2d.fctx : null);
+    const bScale = bctx ? (bctx.canvas.width / 480) : 2;
+    const diagImg = this.assets.vfxImages?.['sovereign-giant-sword-diag'];
+    const xlImg = this.assets.vfxImages?.['sovereign-giant-sword-xl'];
+    ctx.imageSmoothingEnabled = false;
+
+    for (const cast of this.sovereignCasts) {
+      const sec = (now - cast.start) / GAME_TIME_SCALE;
+      if (sec < 1.24 || sec > 3.10) continue;
+      const ex = cast.x + (hd && this.hd2d ? this.hd2d.spriteShift(cast.y) : 0);
+      const ey = cast.y;
+
+      // Beat 3: Diagonal Sovereign Greatsword + 2 Flanking Spectral Echoes (1.24s -> 1.57s)
+      if (diagImg && sec >= 1.24 && sec <= 1.57) {
+        const ux = -0.3746, uy = 0.9272;
+        const tipX = 4, tipY = 112;
+        const echoes = [
+          { landX: ex - 28, landY: ey + 2, t0: 1.24, tHit: 1.31, tEnd: 1.46 },
+          { landX: ex + 26, landY: ey + 2, t0: 1.25, tHit: 1.33, tEnd: 1.48 },
+        ];
+        for (const e of echoes) {
+          if (sec < e.t0 || sec > e.tEnd) continue;
+          const fall = Math.min(1, (sec - e.t0) / (e.tHit - e.t0));
+          const travel = sec < e.tHit ? 210 * (1 - Math.pow(fall, 1.35)) : 0;
+          const fadeOut = sec >= e.tHit ? 1 - (sec - e.tHit) / (e.tEnd - e.tHit) : 1;
+          const sc = 0.58;
+          const dx = e.landX - ux * travel - tipX * sc;
+          const dy = e.landY - uy * travel - tipY * sc;
+          const w = Math.round(diagImg.width * sc);
+          const h = Math.round(diagImg.height * sc);
+          ctx.save();
+          ctx.globalAlpha = 0.62 * fadeOut;
+          ctx.drawImage(diagImg, Math.round(dx), Math.round(dy), w, h);
+          ctx.restore();
+          if (bctx) {
+            bctx.save();
+            bctx.globalCompositeOperation = 'lighter';
+            bctx.globalAlpha = 0.28 * fadeOut;
+            bctx.drawImage(diagImg, dx * bScale, dy * bScale, w * bScale, h * bScale);
+            bctx.restore();
+          }
+        }
+
+        const landX = ex - 2;
+        const landY = ey + 2;
+        const tHit1 = 1.34;
+        if (sec < tHit1) {
+          const fall = Math.min(1, (sec - 1.24) / (tHit1 - 1.24));
+          const travel = 230 * (1 - Math.pow(fall, 1.25));
+          for (let g = 3; g >= 1; g--) {
+            const gFall = Math.max(0, fall - g * 0.075);
+            const gTravel = 230 * (1 - Math.pow(gFall, 1.25));
+            const gx = Math.round(landX - ux * gTravel - tipX);
+            const gy = Math.round(landY - uy * gTravel - tipY);
+            ctx.save();
+            ctx.globalAlpha = [0, 0.38, 0.22, 0.11][g];
+            ctx.drawImage(diagImg, gx, gy);
+            ctx.restore();
+          }
+          const dx = Math.round(landX - ux * travel - tipX);
+          const dy = Math.round(landY - uy * travel - tipY);
+          ctx.drawImage(diagImg, dx, dy);
+          if (bctx) {
+            bctx.save();
+            bctx.globalCompositeOperation = 'lighter';
+            bctx.globalAlpha = 0.34;
+            bctx.drawImage(diagImg, dx * bScale, dy * bScale, diagImg.width * bScale, diagImg.height * bScale);
+            bctx.restore();
+          }
+        } else if (sec <= 1.56) {
+          const age = sec - tHit1;
+          const vib = age < 0.18 ? Math.sin(age * 280) * 2.0 * Math.exp(-age * 14) : 0;
+          const shatterFade = sec > 1.53 ? Math.max(0, 1 - (sec - 1.53) / 0.03) : 1;
+          const dx = Math.round(landX + vib - tipX);
+          const dy = Math.round(landY - tipY);
+          ctx.save();
+          ctx.globalAlpha = shatterFade;
+          ctx.drawImage(diagImg, dx, dy);
+          if (age < 0.05 || sec >= 1.53) {
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = sec >= 1.53 ? 0.9 * shatterFade : 0.72 * (1 - age / 0.05);
+            ctx.drawImage(diagImg, dx, dy);
+          }
+          ctx.restore();
+          if (bctx) {
+            bctx.save();
+            bctx.globalCompositeOperation = 'lighter';
+            bctx.globalAlpha = 0.38 * shatterFade;
+            bctx.drawImage(diagImg, dx * bScale, dy * bScale, diagImg.width * bScale, diagImg.height * bScale);
+            bctx.restore();
+          }
+        }
+      }
+
+      // Beat 4: Colossal Sovereign Greatsword XL (116x186, 1.64s -> 2.40s)
+      if (xlImg && sec >= 1.64 && sec <= 2.40) {
+        const tipX = 57, tipY = 183;
+        const landX = ex;
+        const landY = ey + 4;
+        const tHit2 = 1.74;
+        if (sec < tHit2) {
+          const fall = Math.min(1, (sec - 1.64) / (tHit2 - 1.64));
+          const travel = 260 * (1 - Math.pow(fall, 1.55));
+          for (let g = 4; g >= 1; g--) {
+            const gFall = Math.max(0, fall - g * 0.065);
+            const gTravel = 260 * (1 - Math.pow(gFall, 1.55));
+            const gx = Math.round(landX - tipX);
+            const gy = Math.round(landY - gTravel - tipY);
+            ctx.save();
+            ctx.globalAlpha = [0, 0.42, 0.28, 0.16, 0.08][g];
+            ctx.drawImage(xlImg, gx, gy);
+            ctx.restore();
+          }
+          const dx = Math.round(landX - tipX);
+          const dy = Math.round(landY - travel - tipY);
+          ctx.drawImage(xlImg, dx, dy);
+          if (bctx) {
+            bctx.save();
+            bctx.globalCompositeOperation = 'lighter';
+            bctx.globalAlpha = 0.42;
+            bctx.drawImage(xlImg, dx * bScale, dy * bScale, xlImg.width * bScale, xlImg.height * bScale);
+            bctx.restore();
+          }
+        } else if (sec <= 2.18) {
+          const age = sec - tHit2;
+          const vib = age < 0.24 ? Math.sin(age * 260) * 2.4 * Math.exp(-age * 10) : 0;
+          const dx = Math.round(landX + vib - tipX);
+          const dy = Math.round(landY - tipY);
+          ctx.drawImage(xlImg, dx, dy);
+          if (age < 0.09) {
+            ctx.save();
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.globalAlpha = 0.85 * (1 - age / 0.09);
+            ctx.drawImage(xlImg, dx, dy);
+            ctx.restore();
+          }
+          if (bctx) {
+            const pulse = 0.38 + 0.12 * Math.sin(age * 18);
+            bctx.save();
+            bctx.globalCompositeOperation = 'lighter';
+            bctx.globalAlpha = pulse;
+            bctx.drawImage(xlImg, dx * bScale, dy * bScale, xlImg.width * bScale, xlImg.height * bScale);
+            const starX = (landX + vib) * bScale;
+            const starY = (landY - 122) * bScale;
+            const r = 44 * (bScale / 2);
+            const sg = bctx.createRadialGradient(starX, starY, 2, starX, starY, r);
+            sg.addColorStop(0, 'rgba(130, 224, 255, 0.65)');
+            sg.addColorStop(0.5, 'rgba(255, 224, 112, 0.28)');
+            sg.addColorStop(1, 'rgba(0,0,0,0)');
+            bctx.fillStyle = sg;
+            bctx.fillRect(starX - r, starY - r, r * 2, r * 2);
+            bctx.restore();
+          }
+        } else {
+          const u = (sec - 2.18) / 0.22;
+          const fade = Math.max(0, 1 - u);
+          const lift = Math.round(u * 28);
+          const dx = Math.round(landX - tipX);
+          const dy = Math.round(landY - lift - tipY);
+          const visH = Math.max(1, Math.round(xlImg.height * (1 - u * 0.85)));
+          ctx.save();
+          ctx.globalAlpha = fade;
+          ctx.drawImage(xlImg, 0, 0, xlImg.width, visH, dx, dy, xlImg.width, visH);
+          ctx.globalCompositeOperation = 'lighter';
+          for (let s = -3; s <= 3; s++) {
+            const sx = landX + s * 10;
+            const sh = Math.round(38 + (Math.abs(s) % 2) * 24);
+            const sy = landY - 30 - lift * (1.2 + Math.abs(s) * 0.15);
+            ctx.fillStyle = s % 2 === 0 ? `rgba(255, 246, 190, ${(0.65 * fade).toFixed(2)})` : `rgba(128, 220, 255, ${(0.55 * fade).toFixed(2)})`;
+            ctx.fillRect(Math.round(sx), Math.round(sy - sh), 2, sh);
+          }
+          ctx.restore();
+          if (bctx) {
+            bctx.save();
+            bctx.globalCompositeOperation = 'lighter';
+            bctx.globalAlpha = 0.40 * fade;
+            bctx.drawImage(xlImg, 0, 0, xlImg.width, visH, dx * bScale, dy * bScale, xlImg.width * bScale, visH * bScale);
+            bctx.restore();
+          }
+        }
+      }
+
+      // 240Hz Ember Sparks (1.34s -> 3.05s)
+      if (sec >= 1.34 && sec <= 3.05) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (const sp of SOVEREIGN_EMBER_SPARKS) {
+          const age = sec - sp.t0;
+          if (age < 0 || age > sp.dur) continue;
+          const u = age / sp.dur;
+          const drag = (1 - Math.exp(-2.8 * age)) / 2.8;
+          const px = ex + sp.x0 + sp.vx * drag;
+          const py = ey + sp.y0 + sp.vy * drag + 16 * age * age;
+          const alpha = Math.max(0, 1 - u * u);
+          ctx.fillStyle = sp.sapphire
+            ? `rgba(128, 224, 255, ${alpha.toFixed(3)})`
+            : `rgba(255, 228, 120, ${alpha.toFixed(3)})`;
+          ctx.fillRect(Math.round(px), Math.round(py), sp.size, sp.size);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
   paintEffects(now, hd, layer, targetCtx = null) {
     const ctx = targetCtx ?? (layer === 'back' ? this.vfxBackCtx : this.vfxFrontCtx) ?? this.ctx;
     ctx.imageSmoothingEnabled = false;
@@ -2891,7 +3225,17 @@ export class Renderer {
       const elapsed = (now - effect.start) * 1000 * (ACCELERATION[effect.name] ?? 1);
       if (elapsed < 0) return true;
       if (elapsed >= sheet.duration) return false;
-      const drawX = effect.x + ((!effect.mood || effect.unitAnchored) && hd && this.hd2d ? this.hd2d.spriteShift(effect.y) : 0);
+      let ex = effect.x, ey = effect.y;
+      if (effect.trackActor && this._currentBattle) {
+        const [ux, uy] = this.unitPos(effect.trackActor, this._currentBattle);
+        const sinceAct = now - (effect.trackActor.actAt ?? -10);
+        const realT = sinceAct >= 0 ? sinceAct * (1 / GAME_TIME_SCALE) : -1;
+        const loc = realT >= 0 ? this.sampleHeroSkillLocomotion(effect.trackActor, this._currentBattle, ux, uy, realT) : null;
+        if (loc) { ex = loc.x; ey = loc.y + (loc.jumpY ?? 0); }
+        else { ex = ux; ey = uy; }
+      }
+      const drawX = ex + ((!effect.mood || effect.unitAnchored) && hd && this.hd2d ? this.hd2d.spriteShift(ey) : 0);
+      const drawY = ey;
       const hasTint = (Boolean(effect.color) && (effect.tintStrength ?? 0) > 0.005) || Math.abs(effect.hueShift ?? 0) >= 1;
       const baseBloom = FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM;
       if (sheet.livePixelfx) {
@@ -2909,7 +3253,7 @@ export class Renderer {
           : null;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.translate(Math.round(drawX), Math.round(effect.y));
+        ctx.translate(Math.round(drawX), Math.round(drawY));
         if (effect.flip) ctx.scale(-1, 1);
         ctx.drawImage(tinted ?? canvas, -px, -py);
         ctx.restore();
@@ -2919,7 +3263,7 @@ export class Renderer {
           frame: { x: 0, y: 0, w, h },
           flip: effect.flip,
           x: drawX,
-          y: effect.y,
+          y: drawY,
           elapsed: elapsed / 1000,
           duration: sheet.duration / 1000,
           waveTimes: effect.waveTimes,
@@ -2941,7 +3285,7 @@ export class Renderer {
         })
         : null;
       ctx.save();
-      ctx.translate(Math.round(drawX), Math.round(effect.y));
+      ctx.translate(Math.round(drawX), Math.round(drawY));
       if (effect.flip) ctx.scale(-1, 1);
       if (tinted) ctx.drawImage(tinted, -px, -py);
       else ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, -px, -py, frame.w, frame.h);
@@ -2951,7 +3295,7 @@ export class Renderer {
         frame,
         flip: effect.flip,
         x: drawX,
-        y: effect.y,
+        y: drawY,
         elapsed: elapsed / 1000,
         duration: sheet.duration / 1000,
         waveTimes: effect.waveTimes,
@@ -3384,6 +3728,7 @@ export class Renderer {
   }
 
   draw(battle) {
+    this._currentBattle = battle;
     const { ctx } = this;
     ctx.setTransform(this.arenaScale, 0, 0, this.arenaScale, 0, 0);
     ctx.imageSmoothingEnabled = false;
@@ -3463,10 +3808,12 @@ export class Renderer {
     this.enemyBars = [];
     this.heroBars = [];
     this.updateTargetAnim(battle, hd);
+    this.paintSovereignMood(battle.now, hd);
     const backFx = this.paintEffects(battle.now, hd, 'back');
     this.paintTargetGroundRing(battle);
     for (const actor of actors) this.actor(actor, battle);
     this.paintProjectiles(battle.now, battle, hd);
+    this.paintSovereignSwordsAndSparks(battle.now, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
     if (this.lootSystem) {
       const nowMs = performance.now() * 0.001;

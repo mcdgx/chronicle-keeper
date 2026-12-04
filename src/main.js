@@ -397,6 +397,7 @@ const ABILITY_DESC = {
   blossom_canopy: 'Wide-Area Healing — golden sunbeams & swirling petal shower (3 waves)',
   moonlit_rain: 'Wide-Area Water — aurora rain & lotuses restoring party + regen (3 waves)',
   windbreaker: 'Soul Art — leaping twin wind arrows & charged hurricane finisher (3 hits)',
+  sovereign_blade: 'Light Soul Art — sapphire halo charge & colossal summoned greatsword cleave (2 hits)',
 };
 
 const sandbox = new URLSearchParams(location.search).get('studio') === '1';

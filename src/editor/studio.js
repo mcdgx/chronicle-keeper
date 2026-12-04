@@ -22,6 +22,7 @@ const heroPoseNames = {
   holy_smite: 'Holy Smite',
   ice_fang: 'Ice Fang',
   pyre_cleave: 'Pyre Cleave',
+  sovereign_blade: 'Sovereign Blade',
   windbreaker: 'Windbreaker',
   comet_shower: 'Comet Shower',
   ancient_magic: 'Ancient Magic',
@@ -890,12 +891,17 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
             ox: s.ox, oy: s.oy,
           }, active.release, battle);
         }
-      } else if (move.effect) painter.handle({ type: 'effect', actor, targets: [target],
-        effect: move.effect, extra: move.extra,
-        isSingleTarget: move.target !== 'allEnemies' && move.target !== 'party',
-        delay: move.effectDelay, waveTimes: move.waveTimes,
-        group: move.party || ['party', 'allEnemies'].includes(move.target),
-        color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0 }, active.release, battle);
+      } else {
+        if (move.chargeEffect) painter.handle({ type: 'effect', actor, targets: [actor],
+          effect: move.chargeEffect, isSingleTarget: true, delay: 0, group: false,
+          color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0 }, active.release, battle);
+        if (move.effect) painter.handle({ type: 'effect', actor, targets: [target],
+          effect: move.effect, extra: move.extra,
+          isSingleTarget: move.target !== 'allEnemies' && move.target !== 'party',
+          delay: move.effectDelay, waveTimes: move.waveTimes,
+          group: move.party || ['party', 'allEnemies'].includes(move.target),
+          color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0 }, active.release, battle);
+      }
       if (move.sound) sound.play(move.sound);
       actionStatus.textContent = active.name + ' / Impact';
     }
@@ -931,6 +937,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     actor.hueShift = unit.hueShift;
     if (!enemy && unit.loadout) actor.loadout = unit.loadout;
     battle.now = battle.combatTime = time;
+    painter._currentBattle = battle;
     advanceMove(time);
     const foreground = paintBackdrop(painter, enemy ? 'bridge' : 'forest', bgCtx);
     const s = painter.arenaScale ?? 1;
@@ -952,6 +959,8 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
       painter.vfxFrontCtx.clearRect(0, 0, 480, 270);
       painter.vfxFrontCtx.imageSmoothingEnabled = false;
     }
+    lighting.fctx.clearRect(0, 0, glow.width, glow.height);
+    painter.paintSovereignMood(time, false);
     const back = painter.paintEffects(time, false, 'back');
     if (view === 'Vs Dummy' || sequence) {
       if (enemy) painter.actor(actor, battle);
@@ -961,12 +970,12 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
       painter.actor(actor, battle);
     }
     painter.paintProjectiles(time, battle, false);
+    painter.paintSovereignSwordsAndSparks(time, false, painter.vfxFrontCtx ?? painter.ctx, lighting.fctx);
     const front = painter.paintEffects(time, false, 'front');
     if (foreground) {
       const fgCtx = painter.vfxFrontCtx ?? painter.ctx;
       fgCtx.drawImage(foreground, 0, 0, 480, 270);
     }
-    lighting.fctx.clearRect(0, 0, glow.width, glow.height);
     lighting.paintEffectBloom([...back, ...front], null, reducedMotion.matches);
   }, () => sequence ? 1 : speedFactor());
 

@@ -18,6 +18,7 @@ export const HERO_CLIP_DURATIONS = {
   holy_smite: 1.55,
   ice_fang: 4.30,
   pyre_cleave: 2.65,
+  sovereign_blade: 3.25,
   windbreaker: 2.70,
   comet_shower: 2.55,
   ancient_magic: 3.20,
@@ -119,6 +120,11 @@ const WEAPON_META = {
     kind: 'sword', part: 'weapon_holy_blade', bladeLen: 27, pivotX: 30, pivotY: 26, restDeg: 45.0,
     core: packRGBA(255, 255, 246), mid: packRGBA(255, 224, 108), outer: packRGBA(224, 142, 24), streak: packRGBA(255, 246, 188),
     glowRGB: [255, 218, 88], coolRGB: [242, 162, 34], sparkA: packRGBA(255, 252, 220), sparkB: packRGBA(248, 190, 50),
+  },
+  sovereign_blade: {
+    kind: 'sword', part: 'weapon_sovereign_blade', bladeLen: 31, pivotX: 34, pivotY: 31, restDeg: 45.0,
+    core: packRGBA(255, 255, 248), mid: packRGBA(255, 218, 92), outer: packRGBA(82, 168, 255), streak: packRGBA(255, 248, 196),
+    glowRGB: [255, 220, 96], coolRGB: [88, 178, 255], sparkA: packRGBA(255, 252, 224), sparkB: packRGBA(92, 188, 255),
   },
   frostfang: {
     kind: 'halberd', part: 'weapon_frostfang', bladeLen: 30, pivotX: 35, pivotY: 22, restDeg: 24.1, emissiveFrost: true,
@@ -525,6 +531,7 @@ const WEAPON_ID_MAP = {
   sword_knight_steel: 'cobalt_sword',
   sword_flame_brand: 'flame_brand',
   sword_holy_blade: 'holy_blade',
+  sword_sovereign_blade: 'sovereign_blade',
   staff_sapphire_orb: 'sapphire_staff',
   spear_dragoon_halberd: 'dragoon_halberd',
   spear_frostfang: 'frostfang',
@@ -2672,6 +2679,138 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         phase: wallT * (13.0 + gust * 4.8),
         gustX: retreatGust > 0.05 ? 1.8 * retreatGust : (-0.45 - gust * 3.0),
         gustY: -0.2 - gust * 1.3,
+      },
+      smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
+    }, BASE, isDaggers);
+  }
+
+  if (clip === 'sovereign_blade') {
+    const PC = POSE_TEMPLATES.pyreCleave;
+    const realT = u * dur;
+    const lowClamp = (pose) => isPole
+      ? { ...pose, bladeDeg: Math.max(pose.bladeDeg, -12), tsubaY: Math.min(pose.tsubaY, -5.2) }
+      : pose;
+    const prep = lowClamp(PC.prep);
+    const charge = lowClamp({
+      ...PC.chargeHold,
+      hipDx: 2.2, hipDy: 2.2, torsoRot: 7.5, headRot: -3.2,
+      tsubaX: -8.6, tsubaY: -8.0, bladeDeg: 38,
+    });
+    const cleaveMid = lowClamp(PC.sweepMid);
+    const cleaveEnd = lowClamp(PC.sweepEnd);
+    const highFin = lowClamp({
+      ...BASE,
+      hipDx: 2.5, hipDy: 1.4, torsoRot: 8.0, headRot: -3.0,
+      ffX: OX + 18.2, ffLift: 0.6, bfX: OX + 40.0, bfLift: 0,
+      cloakRot: -14, ribRot: -18, pauldFarRot: 24, pauldNearRot: -20, pauldDy: -1.4,
+      tsubaX: -6.2, tsubaY: -24.5, bladeDeg: 132,
+      farMode: 'high_front', nearMode: 'high_front',
+    });
+    const zanshin = lowClamp({
+      ...PC.followHold,
+      hipDx: -10.5, hipDy: 3.4, torsoRot: -13.5, headRot: 5.5,
+      ffX: OX + 0.2, ffLift: 0, bfX: OX + 36.8, bfLift: 0,
+      tsubaX: -14.2, tsubaY: -5.4, bladeDeg: -16.0,
+    });
+
+    let p = BASE, smear = null, star = 0, glintBoost = 0.55, glintPhase = 0.5, shakeX = 0, shakeY = 0;
+    let gust = 0, retreatGust = 0;
+
+    if (realT < 0.46) {
+      const k = smoothstep(0.0, 0.46, realT);
+      p = blendPose(BASE, prep, k);
+      p.cloakRot = lerp(0, -24, k);
+      p.ribRot = lerp(0, -30, k);
+      gust = 1.6 * k;
+      glintBoost = 1.0 + 0.8 * k;
+      glintPhase = lerp(0.1, 0.85, k);
+    } else if (realT < 1.24) {
+      const t = seg(realT, 0.46, 1.24);
+      const tremor = t > 0.55 ? Math.sin(realT * 62) * 0.30 * (t - 0.55) : 0;
+      const baseCharge = blendPose(prep, charge, smoothstep(0.0, 0.28, t));
+      p = {
+        ...baseCharge,
+        tsubaX: baseCharge.tsubaX + tremor,
+        cloakRot: -16 + Math.sin(t * TAU * 1.4) * 3.5,
+        ribRot: -20 + Math.sin(t * TAU * 1.4) * 4.0,
+      };
+      gust = 1.3 + t * 0.9;
+      star = t > 0.72 ? Math.sin(((t - 0.72) / 0.28) * Math.PI) * 1.35 : 0;
+      glintBoost = lerp(1.2, 2.4, t);
+      glintPhase = (realT * 2.4) % 1;
+    } else if (realT < 1.38) {
+      const t = seg(realT, 1.24, 1.38);
+      const snap = 1 - Math.pow(1 - t, 2.8);
+      p = t < 0.44
+        ? blendPose(charge, cleaveMid, smoothstep(0, 0.44, t))
+        : blendPose(cleaveMid, cleaveEnd, smoothstep(0.44, 1.0, snap));
+      gust = 2.4;
+      smear = { startDeg: lerp(142, 26, t), endDeg: p.bladeDeg - 3, thick: lerp(11.5, 5.5, t), intensity: 1.0, sparks: true, seed: 7.1 };
+      glintBoost = 2.2;
+      glintPhase = lerp(0.15, 0.99, t);
+      shakeX = Math.sin(u * 660) * 1.3 * (1 - t);
+    } else if (realT < 1.62) {
+      const t = seg(realT, 1.38, 1.62);
+      p = blendPose(cleaveEnd, highFin, smoothstep(0.0, 1.0, t));
+      gust = 1.5;
+      glintBoost = lerp(1.6, 2.2, t);
+      glintPhase = (realT * 2.6) % 1;
+    } else if (realT < 1.78) {
+      const t = seg(realT, 1.62, 1.78);
+      const snap = 1 - Math.pow(1 - t, 3.0);
+      p = t < 0.42
+        ? blendPose(highFin, cleaveMid, smoothstep(0, 0.42, t))
+        : blendPose(cleaveMid, zanshin, smoothstep(0.42, 1.0, snap));
+      gust = 2.6;
+      smear = { startDeg: lerp(154, 18, t), endDeg: p.bladeDeg - 3, thick: lerp(13.0, 6.2, t), intensity: 1.0, sparks: true, seed: 9.4 };
+      glintBoost = 2.5;
+      glintPhase = lerp(0.2, 0.99, t);
+      shakeX = Math.sin(u * 740) * 1.8 * (1 - t);
+      shakeY = Math.cos(u * 680) * 1.0 * (1 - t);
+    } else if (realT < 2.84) {
+      const t = seg(realT, 1.78, 2.84);
+      p = {
+        ...zanshin,
+        cloakRot: lerp(-22, -8, smoothstep(0, 0.4, t)) + Math.sin(t * Math.PI * 2) * 2.2,
+      };
+      gust = 1.1 * (1 - smoothstep(0.0, 0.65, t));
+      glintBoost = lerp(1.4, 0.45, t);
+    } else if (realT < 3.16) {
+      const t = seg(realT, 2.84, 3.16);
+      p = t < 0.45
+        ? blendPose(zanshin, PC.retreatAir, smoothstep(0, 0.45, t))
+        : blendPose(PC.retreatAir, BASE, smoothstep(0.45, 1.0, t));
+      retreatGust = Math.sin(t * Math.PI);
+      glintBoost = 0.35;
+    } else {
+      const t = seg(realT, 3.16, 3.25);
+      const cushion = Math.sin(t * Math.PI) * 1.0;
+      p = { ...BASE, hipDy: BASE.hipDy + cushion, cloakRot: 2.2 * Math.sin(t * Math.PI) };
+      glintBoost = 0.25;
+    }
+
+    const ffLocal = p.ffX - (OX + 28 + p.hipDx);
+    const bfLocal = p.bfX - (OX + 28 + p.hipDx);
+    const clampedFf = (OX + 28 + p.hipDx) + Math.max(-12, Math.min(-7, ffLocal));
+    const clampedBf = (OX + 28 + p.hipDx) + Math.max(9, Math.min(13.5, bfLocal));
+    if (realT >= 1.24 && realT <= 2.84) {
+      p.ffX = clampedFf;
+      p.bfX = clampedBf;
+    }
+
+    return withDaggerOffhand({
+      ...p,
+      wave: {
+        amp: 1.2 + gust * 1.7 + retreatGust * 1.1,
+        phase: wallT * (10.5 + gust * 4.2),
+        gustX: retreatGust > 0.05 ? 1.8 * retreatGust : (-0.45 - gust * 2.8),
+        gustY: -0.2 - gust * 1.2,
+      },
+      ribWave: {
+        amp: 1.5 + gust * 2.0 + retreatGust * 1.3,
+        phase: wallT * (13.0 + gust * 4.8),
+        gustX: retreatGust > 0.05 ? 2.0 * retreatGust : (-0.55 - gust * 3.2),
+        gustY: -0.25 - gust * 1.4,
       },
       smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
     }, BASE, isDaggers);
