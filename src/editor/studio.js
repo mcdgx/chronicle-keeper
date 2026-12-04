@@ -7,7 +7,7 @@ import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets,
 import { Hd2dStage } from '../hd2d.js';
 import { HD2D_VFX_IDS, getHd2dVfxDuration, getHd2dVfxLighting, paintHd2dVfxBack, paintHd2dVfxFront } from '../hd2d-vfx.js';
 import { Renderer } from '../renderer.js?v=12';
-import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=12';
+import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=13';
 import { BattleAudio } from '../audio.js';
 import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js';
 import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';

@@ -1627,6 +1627,74 @@ function drawBowArrowFX(color, light, origin, intensity, prog, wStyle) {
   }
 }
 
+function drawTwinCastFX(color, light, sealCenter, wPivot, tipPos, offPivot, offTipPos, fx, wStyle, wallTime) {
+  if (!fx || fx.intensity <= 0.02) return;
+  const cx = sealCenter[0], cy = sealCenter[1];
+
+  // Phase 1->2: Converging moonlit-silver & twilight-plum spiral motes + blade-edge glints
+  if (fx.charge > 0.02) {
+    const ch = fx.charge * fx.intensity;
+    for (let i = 0; i < 8; i++) {
+      const ph = (wallTime * 1.45 + i * 0.125) % 1;
+      const r = lerp(22.0, 3.0, easeOutQuad(ph));
+      const ang = ph * TAU * 1.35 + (i / 8) * TAU;
+      const mx = cx + Math.cos(ang) * r;
+      const my = cy + Math.sin(ang) * r * 0.78;
+      const fade = Math.sin(ph * Math.PI) * ch;
+      if (fade > 0.14 && mx >= 1 && mx < FW - 1 && my >= 1 && my <= FOOT_Y) {
+        putPx(color, FW, FH, mx, my, i % 2 === 0 ? wStyle.sparkA : wStyle.sparkB);
+        drawGlow(light, FW, FH, mx, my, 2.2, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.36 * fade);
+      }
+    }
+    // Pulsing edge glints running up both crossed blades
+    const gT = (wallTime * 2.4) % 1;
+    for (const [piv, tip, phaseOff] of [[wPivot, tipPos, 0], [offPivot, offTipPos, 0.35]]) {
+      if (!piv || !tip) continue;
+      const u = (gT + phaseOff) % 1;
+      const gx = lerp(piv[0], tip[0], 0.25 + u * 0.75);
+      const gy = lerp(piv[1], tip[1], 0.25 + u * 0.75);
+      const ga = Math.sin(u * Math.PI) * ch;
+      if (ga > 0.15 && gx >= 1 && gx < FW - 1 && gy >= 1 && gy <= FOOT_Y) {
+        putPx(color, FW, FH, gx, gy, wStyle.core);
+        drawGlow(light, FW, FH, gx, gy, 2.0, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.40 * ga);
+      }
+    }
+    drawGlow(light, FW, FH, cx, cy - 3, 6.5, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.26 * ch);
+  }
+
+  // Phase 3: Explosive twin-blade release streak + 7 moonlit-silver/plum pixel sparks
+  if (fx.release > 0.01 && tipPos) {
+    const p = clamp(fx.release, 0, 1);
+    const ra = Math.sin(clamp(p / 0.85, 0, 1) * Math.PI) * fx.intensity;
+    if (ra > 0.05) {
+      // Sleek forward-left release streak from lead dagger tip
+      if (p < 0.65 && wPivot) {
+        const sa = (1 - p / 0.65) * fx.intensity;
+        const sx0 = lerp(wPivot[0], tipPos[0], 0.45);
+        const sy0 = lerp(wPivot[1], tipPos[1], 0.45);
+        const sx1 = tipPos[0] - (5.0 + p * 8.0);
+        const sy1 = tipPos[1] - (1.2 + p * 1.6);
+        drawPxLine(color, light, FW, FH, sx0, sy0, sx1, sy1, wStyle.outer, 0.72 * sa, wStyle.coolRGB, 0.34 * sa);
+        drawPxLine(color, light, FW, FH, tipPos[0], tipPos[1], sx1 + 1.5, sy1, wStyle.core, 0.90 * sa, wStyle.glowRGB, 0.50 * sa);
+      }
+      // 7 crisp expanding pixel sparks
+      for (let i = 0; i < 7; i++) {
+        const ang = lerp(-1.25, 1.15, i / 6) + Math.PI;
+        const d = 2.0 + easeOutQuad(p) * (10.5 + (i % 3) * 3.5);
+        const px = tipPos[0] + Math.cos(ang) * d;
+        const py = tipPos[1] + Math.sin(ang) * d * 0.72;
+        if (px >= 1 && px < FW - 1 && py >= 1 && py <= FOOT_Y) {
+          putPx(color, FW, FH, px, py, i % 2 === 0 ? wStyle.sparkA : wStyle.sparkB);
+          drawGlow(light, FW, FH, px, py, 2.2, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.42 * ra);
+        }
+      }
+      if (p < 0.55) {
+        drawCrossStar(color, light, tipPos[0], tipPos[1], 4.6, wStyle.glowRGB, (1 - p / 0.55) * fx.intensity);
+      }
+    }
+  }
+}
+
 function blendPose(a, b, t) {
   const out = {};
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
@@ -3330,21 +3398,100 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
   if (clip === 'cast') {
     const s = Math.sin(uu * TAU);
     if (isDaggers) {
-      return {
+      const guard = {
         ...BASE,
-        hipDx: 1.0, hipDy: 1.8 + s * 0.4, torsoRot: -5.5 + s * 0.8, headRot: 2.5 - s * 0.4,
-        ffX: OX + 17.8, bfX: OX + 39.2,
-        kneeDropF: 0.9, kneeDropB: 0.7,
-        cloakRot: -14 + s * 4.5, ribRot: -18 + s * 6.5,
-        pauldFarRot: 6, pauldNearRot: -6, pauldDy: -0.4,
-        tsubaX: -12.5, tsubaY: -8.5 + s * 0.4, bladeDeg: 22 + s * 1.5, handUpperOff: 0,
-        offX: 7.5, offY: -7.5 + s * 0.4, offBladeDeg: -148 - s * 1.5, handLowerOff: 0,
-        farMode: 'far_outer_down', nearMode: 'near_back_down',
-        wave: { amp: 1.75, phase: wallT * 11.0 + phaseShift * TAU, gustX: -1.40, gustY: -0.60 },
-        ribWave: { amp: 2.05, phase: wallT * 13.8 + phaseShift * TAU, gustX: -1.75, gustY: -0.78 },
-        glintPhase: (uu * 1.9) % 1, glintBoost: 1.45,
-        star: 0.35 + 0.50 * Math.pow(Math.max(0, Math.sin(uu * TAU * 1.5)), 2),
-        offStar: 0.35 + 0.50 * Math.pow(Math.max(0, Math.cos(uu * TAU * 1.5)), 2),
+        kneeDropF: 0, kneeDropB: 0,
+        cloakRot: -4, ribRot: -6,
+        pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0,
+        handUpperOff: 0, handLowerOff: 0,
+        farMode: 'down', nearMode: 'near_back_down',
+      };
+      const seal = {
+        ...BASE,
+        hipDx: 1.2, hipDy: 2.4, torsoRot: -6.5, headRot: 3.2,
+        ffX: OX + 17.6, bfX: OX + 39.4,
+        kneeDropF: 1.1, kneeDropB: 0.9,
+        cloakRot: -18, ribRot: -24,
+        pauldFarRot: 8, pauldNearRot: -8, pauldDy: -0.5,
+        tsubaX: -5.5, tsubaY: -5.5, bladeDeg: 60, handUpperOff: 0,
+        offX: -8.5, offY: -6.5, offBladeDeg: -234, handLowerOff: 0,
+        farMode: 'far_outer_down', nearMode: 'down',
+      };
+      const release = {
+        ...BASE,
+        hipDx: -1.5, hipDy: 0.9, torsoRot: 3.5, headRot: -1.6,
+        ffX: OX + 17.0, bfX: OX + 39.8,
+        kneeDropF: 0.4, kneeDropB: 0.3,
+        cloakRot: -26, ribRot: -34,
+        pauldFarRot: 12, pauldNearRot: -10, pauldDy: -0.6,
+        tsubaX: -16.5, tsubaY: -11.5, bladeDeg: 8, handUpperOff: 0,
+        offX: 11.5, offY: -3.5, offBladeDeg: -158, handLowerOff: 0,
+        farMode: 'down', nearMode: 'near_back_down',
+      };
+      let out, waveAmp = 1.85, gustX = -1.4, gustY = -0.65, star = 0, offStar = 0, glintBoost = 0.6, charge = 0, relProg = 0, castInt = 0;
+      if (uu < 0.28) {
+        const k = smoothstep(0.0, 0.28, uu);
+        out = blendPose(guard, seal, k);
+        waveAmp = lerp(1.60, 2.15, k);
+        gustX = lerp(-0.6, -1.85, k);
+        gustY = lerp(-0.2, -0.90, k);
+        charge = smoothstep(0.14, 0.28, uu) * 0.75;
+        castInt = smoothstep(0.12, 0.28, uu);
+        glintBoost = lerp(0.3, 1.35, k);
+        star = k * 0.35;
+        offStar = k * 0.30;
+      } else if (uu < 0.64) {
+        const chU = (uu - 0.28) / 0.36;
+        const pulse = Math.sin(chU * TAU * 1.5);
+        out = {
+          ...seal,
+          hipDy: seal.hipDy + pulse * 0.32,
+          torsoRot: seal.torsoRot + pulse * 0.7,
+          headRot: seal.headRot - pulse * 0.35,
+          cloakRot: seal.cloakRot + Math.sin(chU * TAU * 2) * 3.5,
+          ribRot: seal.ribRot + Math.sin(chU * TAU * 2) * 5.0,
+          tsubaY: seal.tsubaY + pulse * 0.25,
+          offY: seal.offY + pulse * 0.25,
+          bladeDeg: seal.bladeDeg + pulse * 1.6,
+          offBladeDeg: seal.offBladeDeg - pulse * 1.6,
+        };
+        waveAmp = 2.35;
+        gustX = -2.10;
+        gustY = -1.05;
+        charge = 0.75 + 0.25 * Math.sin(chU * Math.PI);
+        castInt = 1.0;
+        glintBoost = 1.65;
+        star = 0.32 + 0.36 * Math.pow(Math.max(0, Math.sin(chU * TAU * 1.5)), 2);
+        offStar = 0.32 + 0.36 * Math.pow(Math.max(0, Math.cos(chU * TAU * 1.5)), 2);
+      } else if (uu < 0.86) {
+        const rk = smoothstep(0.64, 0.72, uu);
+        const holdWave = Math.sin(seg(uu, 0.72, 0.86) * Math.PI);
+        out = blendPose(seal, release, rk);
+        out.cloakRot -= holdWave * 4.0;
+        out.ribRot -= holdWave * 5.5;
+        waveAmp = lerp(2.35, 2.65, rk);
+        gustX = lerp(-2.10, -2.55, rk);
+        gustY = lerp(-1.05, -1.25, rk);
+        relProg = seg(uu, 0.65, 0.86);
+        castInt = 1.0;
+        glintBoost = lerp(1.75, 0.9, seg(uu, 0.64, 0.86));
+        star = uu < 0.78 ? 0.95 * (1 - seg(uu, 0.68, 0.78)) : 0;
+        offStar = uu < 0.74 ? 0.55 * (1 - seg(uu, 0.64, 0.74)) : 0;
+      } else {
+        const rec = smoothstep(0.86, 1.00, uu);
+        out = blendPose(release, guard, rec);
+        waveAmp = lerp(2.30, 1.55, rec);
+        gustX = lerp(-1.80, -0.45, rec);
+        gustY = lerp(-0.85, -0.14, rec);
+        glintBoost = lerp(0.8, 0.0, rec);
+      }
+      return {
+        ...out,
+        wave: { amp: waveAmp, phase: wallT * 13.5 + phaseShift * TAU, gustX, gustY },
+        ribWave: { amp: waveAmp + 0.35, phase: wallT * 16.0 + phaseShift * TAU, gustX: gustX * 1.2, gustY: gustY * 1.2 },
+        glintPhase: (uu * 2.2) % 1, glintBoost,
+        star, offStar,
+        castFx: castInt > 0.02 ? { charge, release: relProg, intensity: castInt } : null,
         castMotes: false, flash: 0, shakeX: 0, shakeY: 0,
       };
     }
@@ -3572,6 +3719,7 @@ export function renderHeroPixelFx({
     && !sp.boltFx?.intensity
     && !sp.lunarFx?.intensity
     && !sp.arrowFx?.intensity
+    && !sp.castFx?.intensity
     && !(sp.fireCharge?.intensity > 0.05)
     && !(sp.glintBoost > 0.01)
     && !wMeta.emissiveFire
@@ -3857,6 +4005,12 @@ export function renderHeroPixelFx({
   if (fxOn && sp.boltFx   && tipPos) drawArcaneBoltFX(color, light, tipPos, sp.bladeDeg, sp.boltFx.intensity, sp.boltFx.prog, wMeta);
   if (fxOn && sp.lunarFx  && tipPos) drawLunarWaveFX(color, light, tipPos, sp.lunarFx.intensity, sp.lunarFx.prog, wMeta);
   if (fxOn && sp.arrowFx  && tipPos) drawBowArrowFX(color, light, wPivot, sp.arrowFx.intensity, sp.arrowFx.prog, wMeta);
+  if (fxOn && sp.castFx   && tipPos) {
+    const sealCenter = offPivot
+      ? [(wPivot[0] + offPivot[0]) * 0.5, (wPivot[1] + offPivot[1]) * 0.5 - 4]
+      : [wPivot[0], wPivot[1] - 4];
+    drawTwinCastFX(color, light, sealCenter, wPivot, tipPos, offPivot, offTipPos, sp.castFx, wMeta, wallTime);
+  }
 
   // 11.5. Unique Character Victory PixelFX (orbiting arcane starlight, halberd ground-plant sparks, sanctuary motes, chiburi flick)
   if (fxOn && sp.victoryFx && tipPos) {
@@ -3966,6 +4120,12 @@ export function renderHeroPixelFx({
       bloom = { x: fxTip[0] - HERO_RIG_FRAME.pivotX, y: fxTip[1] - FOOT_Y, radius: 34, rgb, alpha: 0.22 * activeFx };
     } else if (sp.fireCharge && sp.fireCharge.intensity > 0.05) {
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 26 + 10 * sp.fireCharge.prog, rgb: [255, 138, 44], alpha: 0.24 * sp.fireCharge.intensity };
+    } else if (sp.castFx && sp.castFx.intensity > 0.05) {
+      const cx = sp.castFx.release > 0.01 || !offPivot ? tipPos[0] : (wPivot[0] + offPivot[0]) * 0.5;
+      const cy = sp.castFx.release > 0.01 || !offPivot ? tipPos[1] : (wPivot[1] + offPivot[1]) * 0.5 - 5;
+      const rad = sp.castFx.release > 0.01 ? 30 + 8 * sp.castFx.release : 24 + 8 * sp.castFx.charge;
+      const al = sp.castFx.release > 0.01 ? 0.24 * (1 - sp.castFx.release * 0.6) : 0.12 + 0.14 * sp.castFx.charge;
+      bloom = { x: cx - HERO_RIG_FRAME.pivotX, y: cy - FOOT_Y, radius: rad, rgb: wMeta.glowRGB, alpha: al * sp.castFx.intensity };
     } else if (clipName === 'cast' || clipName === 'victory' || sp.star > 0.25) {
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 26, rgb: wMeta.glowRGB, alpha: 0.14 };
     } else if (wMeta.emissiveFire || wMeta.emissiveFrost || wMeta.emissiveOrb) {
