@@ -5588,6 +5588,2031 @@ const { meta, create } = makeFireHitEffect(3, {
     }
     return { meta, create };
   }
+  const MOD_SWORD_SLASH = (() => {
+
+const meta = {
+  name: "Sword slash",
+  desc: "Sleek wind-shear draw erupts into a razor-sharp icy-steel crescent cleave with forged-gold impact core, diagonal split-flash, and ballistic metallic sparks.",
+  tags: ["skills", "melee", "slash", "sword", "steel", "one-shot"],
+  size: [160, 144],
+  origin: [80, 76],
+  duration: 0.62,
+  loop: false,
+  fps: 30,
+  bg: "dark",
+  options: {
+    seed: 311,
+  },
+};
+
+// Icy-steel crescent ramp + dark indigo trailing wake for high contrast on bright Sunlit Glade grass
+const C_CORE = hex("#ffffff");
+const C_ICY = hex("#d8f2ff");
+const C_STEEL = hex("#6fa4db");
+const C_STEEL_MID = hex("#456fa8");
+const C_INDIGO = hex("#243256");
+const C_INDIGO_DEEP = hex("#161d36");
+
+// Forged-gold impact & ballistic metallic spark ramp (#fffee8 -> #ffd868 -> #ff8a28)
+const C_GOLD_HOT = hex("#fffee8");
+const C_GOLD_CORE = hex("#ffe498");
+const C_AMBER = hex("#ffd868");
+const C_ORANGE = hex("#ff8a28");
+const C_STEEL_WHITE = hex("#dcf4ff");
+
+const T_HIT = 0.14;
+const T_END_VIS = 0.595;
+
+// Safe inner bounds on 160x144 (origin [80, 76]) keeping all 4 outer 1px borders 100% transparent
+const X_MIN = -78;
+const X_MAX = 77;
+const Y_MIN = -74;
+const Y_MAX = 65;
+
+// 4096-entry trig LUT & light edge attenuation LUT
+const LUT_N = 4096;
+const LUT_MASK = LUT_N - 1;
+const LUT_K = LUT_N / TAU;
+const LUT_BIAS = 67108864;
+const SIN_LUT = new Float32Array(LUT_N);
+for (let i = 0; i < LUT_N; i++) SIN_LUT[i] = Math.sin((i / LUT_N) * TAU);
+const fsin = (x) => SIN_LUT[((x * LUT_K + LUT_BIAS) | 0) & LUT_MASK];
+const fcos = (x) => SIN_LUT[((x * LUT_K + 1024 + LUT_BIAS) | 0) & LUT_MASK];
+
+const ATTEN_LUT = new Float32Array(22);
+for (let i = 0; i < 22; i++) ATTEN_LUT[i] = smooth(0, 10, i * 0.5);
+
+const GLOW_LUT = new Float32Array(257);
+for (let i = 0; i <= 256; i++) {
+  const f = 1 - Math.sqrt(i / 256);
+  GLOW_LUT[i] = f * f;
+}
+
+const marginPainters = new WeakMap();
+
+function syncMarginState(p, st) {
+  const aligned = p.sn === 0 && p.cs === 1;
+  st.p = p;
+  st.aligned = aligned;
+  st.w = p.w;
+  st.h = p.h;
+  st.ox = p.ox;
+  st.oy = p.oy;
+  st.C = p.C;
+  st.L = p.L;
+  st.tx = p.tx;
+  st.ty = p.ty;
+  st.fx = p.fx;
+  st.fade = p.fade;
+  st.lightK = p.lightK;
+  st.fadeLight = p.fade * p.lightK;
+  if (aligned) {
+    const xMinS = p.fx === 1 ? p.tx + X_MIN : p.tx - X_MAX;
+    const xMaxS = p.fx === 1 ? p.tx + X_MAX : p.tx - X_MIN;
+    st.cx0 = Math.max(p.ox, Math.ceil(xMinS - 0.5));
+    st.cx1 = Math.min(p.ox + p.w - 1, Math.floor(xMaxS - 0.5));
+    st.cy0 = Math.max(p.oy, Math.ceil(p.ty + Y_MIN - 0.5));
+    st.cy1 = Math.min(p.oy + p.h - 1, Math.floor(p.ty + Y_MAX - 0.5));
+    st.bx0 = xMinS - 1.0;
+    st.bx1 = xMaxS + 1.0;
+    st.by0 = p.ty + Y_MIN - 1.0;
+    st.by1 = p.ty + Y_MAX + 1.0;
+    st.lx0 = Math.max(p.ox, Math.floor(st.bx0) + 1);
+    st.lx1 = Math.min(p.ox + p.w - 1, Math.ceil(st.bx1) - 1);
+    st.ly0 = Math.max(p.oy, Math.floor(st.by0) + 1);
+    st.ly1 = Math.min(p.oy + p.h - 1, Math.ceil(st.by1) - 1);
+  }
+}
+
+function addScreenLight(st, sx, sy, cr, cg, cb, kk) {
+  if (sx < st.lx0 || sx > st.lx1 || sy < st.ly0 || sy > st.ly1) return;
+  const inset = Math.min(sx - st.bx0, st.bx1 - sx, sy - st.by0, st.by1 - sy);
+  if (inset <= 0) return;
+  const m = inset >= 10 ? 1 : ATTEN_LUT[(inset * 2 + 0.5) | 0];
+  const k = kk * m;
+  if (k <= 0.004) return;
+  const idx = (sy - st.oy) * st.w + (sx - st.ox);
+  const d = st.L[idx];
+  const r = Math.min(255, (d & 255) + cr * k) | 0;
+  const g = Math.min(255, ((d >>> 8) & 255) + cg * k) | 0;
+  const b = Math.min(255, ((d >>> 16) & 255) + cb * k) | 0;
+  st.L[idx] = -16777216 | (b << 16) | (g << 8) | r;
+}
+
+function slashMargin(p) {
+  let brush = marginPainters.get(p);
+  if (brush) {
+    syncMarginState(p, brush._st);
+    return brush;
+  }
+  const st = {};
+  syncMarginState(p, st);
+  brush = Object.create(p);
+  brush._st = st;
+
+  brush.put = (sx, sy, c, a = 1) => {
+    if (!c) return;
+    if (st.aligned) {
+      if (sx < st.cx0 || sx > st.cx1 || sy < st.cy0 || sy > st.cy1) return;
+      if (a >= 1 && st.fade >= 1) {
+        st.C[(sy - st.oy) * st.w + (sx - st.ox)] = c;
+      } else {
+        p.put(sx, sy, c, a);
+      }
+      return;
+    }
+    const x = p.fromX(sx + 0.5, sy + 0.5);
+    const y = p.fromY(sx + 0.5, sy + 0.5);
+    if (x >= X_MIN && x <= X_MAX && y >= Y_MIN && y <= Y_MAX) p.put(sx, sy, c, a);
+  };
+
+  brush.add = (sx, sy, c, k = 1) => {
+    if (st.aligned) {
+      const kk = k * st.fadeLight;
+      if (kk <= 0.004) return;
+      addScreenLight(st, sx, sy, c & 255, (c >>> 8) & 255, (c >>> 16) & 255, kk);
+      return;
+    }
+    const x = p.fromX(sx + 0.5, sy + 0.5);
+    const y = p.fromY(sx + 0.5, sy + 0.5);
+    const inset = Math.min(x - X_MIN + 1, X_MAX + 1 - x, y - Y_MIN + 1, Y_MAX + 1 - y);
+    const m = smooth(0, 10, inset);
+    if (m > 0.008) p.add(sx, sy, c, k * m);
+  };
+
+  brush.blendPx = (sx, sy, c, a) => {
+    if (st.aligned) {
+      if (sx >= st.cx0 && sx <= st.cx1 && sy >= st.cy0 && sy <= st.cy1) p.blendPx(sx, sy, c, a);
+      return;
+    }
+    const x = p.fromX(sx + 0.5, sy + 0.5);
+    const y = p.fromY(sx + 0.5, sy + 0.5);
+    if (x >= X_MIN && x <= X_MAX && y >= Y_MIN && y <= Y_MAX) p.blendPx(sx, sy, c, a);
+  };
+
+  brush.glow = (x, y, r, c, k = 0.5) => fastGlow(brush, x, y, r, c, k);
+  brush.glowLine = (x0, y0, x1, y1, r, c, k = 0.5) => fastGlowLine(brush, x0, y0, x1, y1, r, c, k);
+
+  marginPainters.set(p, brush);
+  return brush;
+}
+
+function fastPx(p, x, y, c) {
+  const st = p._st;
+  if (st.aligned && st.fade >= 1) {
+    const sx = Math.floor(st.tx + (Math.floor(x) + 0.5) * st.fx);
+    const sy = Math.floor(st.ty + Math.floor(y) + 0.5);
+    if (sx >= st.cx0 && sx <= st.cx1 && sy >= st.cy0 && sy <= st.cy1) {
+      st.C[(sy - st.oy) * st.w + (sx - st.ox)] = c;
+    }
+    return;
+  }
+  p.px(x, y, c);
+}
+
+function fastPxClamped(p, x, y, c) {
+  const cx = x < X_MIN ? X_MIN : x > X_MAX ? X_MAX : x;
+  const cy = y < Y_MIN ? Y_MIN : y > Y_MAX ? Y_MAX : y;
+  fastPx(p, cx, cy, c);
+}
+
+function fastGlow(p, x, y, r, c, k = 0.5) {
+  if (r < 1 || k <= 0.004) return;
+  const st = p._st;
+  if (!st.aligned) {
+    p.glow(x, y, r, c, k);
+    return;
+  }
+  const kEff = k * st.fadeLight;
+  if (kEff <= 0.004) return;
+  const cx = st.tx + x * st.fx;
+  const cy = st.ty + y;
+  const x0 = Math.max(st.lx0, Math.floor(cx - r));
+  const x1 = Math.min(st.lx1, Math.ceil(cx + r));
+  const y0 = Math.max(st.ly0, Math.floor(cy - r));
+  const y1 = Math.min(st.ly1, Math.ceil(cy + r));
+  if (x1 < x0 || y1 < y0) return;
+
+  const invR = 1 / r;
+  const cr = c & 255;
+  const cg = (c >>> 8) & 255;
+  const cb = (c >>> 16) & 255;
+  const L = st.L;
+  const w = st.w;
+  const ox = st.ox;
+  const oy = st.oy;
+  const bx0 = st.bx0;
+  const bx1 = st.bx1;
+  const by0 = st.by0;
+  const by1 = st.by1;
+  const safeX0 = st.lx0 + 10;
+  const safeX1 = st.lx1 - 10;
+
+  for (let sy = y0; sy <= y1; sy++) {
+    const dy = (sy + 0.5 - cy) * invR;
+    const dy2 = dy * dy;
+    const rowOff = (sy - oy) * w - ox;
+    const iy = Math.min(sy - by0, by1 - sy);
+    if (iy <= 0) continue;
+    const iySafe = iy >= 10;
+    for (let sx = x0; sx <= x1; sx++) {
+      const dx = (sx + 0.5 - cx) * invR;
+      const d2 = dx * dx + dy2;
+      if (d2 >= 1) continue;
+      let kk = GLOW_LUT[(d2 * 256) | 0] * kEff;
+      if (!iySafe || sx < safeX0 || sx > safeX1) {
+        const ix = Math.min(sx - bx0, bx1 - sx);
+        if (ix <= 0) continue;
+        const inset = ix < iy ? ix : iy;
+        if (inset < 10) kk *= ATTEN_LUT[(inset * 2 + 0.5) | 0];
+      }
+      if (kk <= 0.004) continue;
+      const idx = rowOff + sx;
+      const d = L[idx];
+      const lr = Math.min(255, (d & 255) + cr * kk) | 0;
+      const lg = Math.min(255, ((d >>> 8) & 255) + cg * kk) | 0;
+      const lb = Math.min(255, ((d >>> 16) & 255) + cb * kk) | 0;
+      L[idx] = -16777216 | (lb << 16) | (lg << 8) | lr;
+    }
+  }
+}
+
+function fastGlowLine(p, x0, y0, x1, y1, r, c, k = 0.5) {
+  if (r < 1 || k <= 0.004) return;
+  const st = p._st;
+  if (!st.aligned) {
+    p.glowLine(x0, y0, x1, y1, r, c, k);
+    return;
+  }
+  const kEff = k * st.fadeLight;
+  if (kEff <= 0.004) return;
+  const ax = st.tx + x0 * st.fx;
+  const ay = st.ty + y0;
+  const bx = st.tx + x1 * st.fx;
+  const by = st.ty + y1;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const L2 = dx * dx + dy * dy || 1e-9;
+  const invL2 = 1 / L2;
+  const r2 = r * r;
+  const invR2 = 1 / r2;
+  const X0 = Math.max(st.lx0, Math.floor((ax < bx ? ax : bx) - r));
+  const X1 = Math.min(st.lx1, Math.ceil((ax > bx ? ax : bx) + r));
+  const Y0 = Math.max(st.ly0, Math.floor((ay < by ? ay : by) - r));
+  const Y1 = Math.min(st.ly1, Math.ceil((ay > by ? ay : by) + r));
+  if (X1 < X0 || Y1 < Y0) return;
+
+  const cr = c & 255;
+  const cg = (c >>> 8) & 255;
+  const cb = (c >>> 16) & 255;
+  const L = st.L;
+  const w = st.w;
+  const ox = st.ox;
+  const oy = st.oy;
+  const bx0 = st.bx0;
+  const bx1 = st.bx1;
+  const by0 = st.by0;
+  const by1 = st.by1;
+  const safeX0 = st.lx0 + 10;
+  const safeX1 = st.lx1 - 10;
+
+  for (let sy = Y0; sy <= Y1; sy++) {
+    const py = sy + 0.5;
+    const pay = (py - ay) * dy;
+    const rowOff = (sy - oy) * w - ox;
+    const iy = Math.min(sy - by0, by1 - sy);
+    if (iy <= 0) continue;
+    const iySafe = iy >= 10;
+    for (let sx = X0; sx <= X1; sx++) {
+      const px = sx + 0.5;
+      let u = ((px - ax) * dx + pay) * invL2;
+      if (u < 0) u = 0;
+      else if (u > 1) u = 1;
+      const ex = ax + dx * u - px;
+      const ey = ay + dy * u - py;
+      const d2Norm = (ex * ex + ey * ey) * invR2;
+      if (d2Norm >= 1) continue;
+      let kk = GLOW_LUT[(d2Norm * 256) | 0] * kEff;
+      if (!iySafe || sx < safeX0 || sx > safeX1) {
+        const ix = Math.min(sx - bx0, bx1 - sx);
+        if (ix <= 0) continue;
+        const inset = ix < iy ? ix : iy;
+        if (inset < 10) kk *= ATTEN_LUT[(inset * 2 + 0.5) | 0];
+      }
+      if (kk <= 0.004) continue;
+      const idx = rowOff + sx;
+      const d = L[idx];
+      const lr = Math.min(255, (d & 255) + cr * kk) | 0;
+      const lg = Math.min(255, ((d >>> 8) & 255) + cg * kk) | 0;
+      const lb = Math.min(255, ((d >>> 16) & 255) + cb * kk) | 0;
+      L[idx] = -16777216 | (lb << 16) | (lg << 8) | lr;
+    }
+  }
+}
+
+// Arc geometry helper: places an ellipse arc so angle `aMid` passes exactly through (tx, ty)
+function makeArcSpec(tx, ty, R, sy, rot, aStart, aMid, aEnd) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  const lx = Math.cos(aMid) * R;
+  const ly = Math.sin(aMid) * R * sy;
+  const dx = lx * c - ly * s;
+  const dy = lx * s + ly * c;
+  return {
+    cx: tx - dx,
+    cy: ty - dy,
+    R, sy, rot, c, s,
+    aStart, aMid, aEnd,
+    aSpan: aEnd - aStart,
+    midFrac: (aMid - aStart) / (aEnd - aStart),
+  };
+}
+
+function evalArcPt(arc, frac, rOff = 0) {
+  const ang = arc.aStart + arc.aSpan * frac;
+  const r = arc.R + rOff;
+  const lx = fcos(ang) * r;
+  const ly = fsin(ang) * r * arc.sy;
+  return [
+    arc.cx + lx * arc.c - ly * arc.s,
+    arc.cy + lx * arc.s + ly * arc.c,
+  ];
+}
+
+// Main arc passes right through (0, 0) at 45° diagonal from upper-right (+36, -34) to lower-left (-38, +32)
+const MAIN_ARC = makeArcSpec(0, 0, 64, 0.54, -0.74, 0.55, 1.55, 2.55);
+const ECHO_ARC = makeArcSpec(-4, -3, 52, 0.52, -0.74, 0.62, 1.55, 2.46);
+
+// 1. 0.00 - 0.12s: Blade Draw & Wind-Shear Tension (zero premature flash/hit!)
+function drawDrawTension(p, t, seed) {
+  if (t < 0 || t > 0.132) return;
+  const k = seg(t, 0.0, 0.125);
+  const env = fsin(k * Math.PI * 0.92 + 0.08);
+  const lead = ease.outQuad(clamp(k / 0.85));
+
+  // Sleek leading wind-shear ribbon curling into the upper-right entry point
+  const f1 = lerp(-0.18, 0.34, lead);
+  const f0 = Math.max(-0.26, f1 - 0.36 * (0.4 + 0.6 * k));
+  const steps = 14;
+  let px0 = 0, py0 = 0;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const f = lerp(f0, f1, u);
+    const [nx, ny] = evalArcPt(MAIN_ARC, f, -1.5 * (1 - u));
+    if (i > 0) {
+      const col = u > 0.78 ? C_ICY : u > 0.42 ? C_STEEL : C_INDIGO;
+      p.line(px0, py0, nx, ny, col, 1);
+      if (u > 0.5) {
+        p.line(px0 - 1, py0 - 1, nx - 1, ny - 1, C_INDIGO, 1);
+      }
+    }
+    px0 = nx;
+    py0 = ny;
+  }
+
+  // Sleek metallic draw glint at the approaching blade tip (no big explosion yet!)
+  const [gx, gy] = evalArcPt(MAIN_ARC, f1, 0);
+  const glintLen = (3.5 + 5.5 * fsin(k * Math.PI)) * (t > 0.04 ? 1 : 0.6);
+  if (glintLen >= 1.5) {
+    const gl = Math.round(glintLen);
+    p.line(gx - gl, gy, gx + gl, gy, C_ICY, 1);
+    p.line(gx, gy - Math.round(gl * 0.75), gx, gy + Math.round(gl * 0.75), C_ICY, 1);
+    fastPxClamped(p, gx, gy, C_CORE);
+    fastGlow(p, gx, gy, 11 * env, C_STEEL, 0.42 * env);
+  }
+
+  // Subtle inward air-shear motes pulling along the strike arc
+  burst(8, seed + 41, (r, i) => {
+    const start = r.range(0.0, 0.05);
+    const life = r.range(0.06, 0.085);
+    const age = t - start;
+    if (age <= 0 || age >= life) return;
+    const mu = age / life;
+    const f = lerp(r.range(-0.22, 0.10), r.range(0.15, 0.42), mu);
+    const [mx, my] = evalArcPt(MAIN_ARC, f, r.range(-10, 8) * (1 - mu));
+    fastPxClamped(p, mx, my, mu > 0.65 ? C_ICY : C_STEEL_MID);
+    if (i % 2 === 0) fastGlow(p, mx, my, 3.2, C_STEEL, 0.24 * (1 - mu));
+  });
+}
+
+// 2. 0.125 - 0.34s: Luminous Crescent Steel Cleave + Forged-Gold Cut Core
+function drawCrescentSlash(p, arc, t, t0, dur, maxW, isEcho, seed, hasGoldCore) {
+  const u = (t - t0) / dur;
+  if (u <= 0 || u >= 1) return;
+
+  // Rapid sweep hitting (0,0) right at t = 0.14s, completing full arc by ~0.185s
+  const head = ease.outExpo(clamp(u / 0.26));
+  const tail = smooth(0.18, 1.0, u);
+  const arcLen = head - tail;
+  if (arcLen <= 0.025) return;
+
+  const w = maxW * (1 - smooth(0.32, 1.0, u) * 0.80);
+  if (w < 0.6) return;
+
+  const pad = arc.R + w + 6;
+  const rMin = Math.max(0, arc.R - w - 4);
+  const rMax = arc.R + 4;
+  const rMin2 = rMin * rMin;
+  const rMax2 = rMax * rMax;
+  const invSy = 1 / arc.sy;
+  const invSpan = 1 / arc.aSpan;
+  const invArcLen = 1 / arcLen;
+  const a0 = arc.aStart;
+  const cRot = arc.c;
+  const sRot = arc.s;
+  const cx = arc.cx;
+  const cy = arc.cy;
+  const R = arc.R;
+  const midFrac = arc.midFrac;
+  const goldOn = hasGoldCore && t >= 0.132 && t <= 0.215;
+  const goldFade = goldOn ? 1 - smooth(0.165, 0.215, t) : 0;
+  const u22 = u * 22.0;
+
+  const st = p._st;
+  if (st.aligned && st.fade >= 1) {
+    const sx0 = Math.max(st.cx0, Math.floor(st.tx + (st.fx === 1 ? cx - pad : -cx - pad)));
+    const sx1 = Math.min(st.cx1, Math.ceil(st.tx + (st.fx === 1 ? cx + pad : -cx + pad)));
+    const sy0 = Math.max(st.cy0, Math.floor(st.ty + cy - pad));
+    const sy1 = Math.min(st.cy1, Math.ceil(st.ty + cy + pad));
+    const bufC = st.C;
+    const fw = st.w;
+    const ox = st.ox;
+    const oy = st.oy;
+    const tx = st.tx;
+    const ty = st.ty;
+    const fx = st.fx;
+    const fadeLight = st.fadeLight;
+    const cr = C_STEEL & 255, cg = (C_STEEL >>> 8) & 255, cb = (C_STEEL >>> 16) & 255;
+    const gr = C_GOLD_CORE & 255, gg = (C_GOLD_CORE >>> 8) & 255, gb = (C_GOLD_CORE >>> 16) & 255;
+
+    for (let sy = sy0; sy <= sy1; sy++) {
+      const py = sy + 0.5 - ty - cy;
+      const rowOff = (sy - oy) * fw - ox;
+      for (let sx = sx0; sx <= sx1; sx++) {
+        const px = (sx + 0.5 - tx) * fx - cx;
+        const lx = px * cRot + py * sRot;
+        const ly = (-px * sRot + py * cRot) * invSy;
+        const d2 = lx * lx + ly * ly;
+        if (d2 < rMin2 || d2 > rMax2) continue;
+
+        let da = Math.atan2(ly, lx) - a0;
+        if (da < -Math.PI) da += TAU;
+        if (da > Math.PI) da -= TAU;
+        const f = da * invSpan;
+        if (f < tail || f > head) continue;
+
+        const d = Math.sqrt(d2);
+        const along = (f - tail) * invArcLen;
+        // Asymmetrical thick-behind-leading-tip, razor-thin tail profile
+        const env = Math.pow(along, 0.56) * Math.pow(fsin(along * Math.PI), 0.44);
+        const shearEdge = isEcho ? 1.0 : (0.88 + 0.16 * fsin(f * 24.0 - u22 + seed));
+        const localW = w * env * shearEdge;
+        if (localW < 0.35) continue;
+
+        const distIn = R - d;
+        if (distIn < -0.55 || distIn > localW + 1.1) continue;
+
+        // 1px dark indigo trailing shear wake for crisp contrast on bright Sunlit Glade grass
+        if (distIn > localW) {
+          bufC[rowOff + sx] = C_INDIGO;
+          continue;
+        }
+        if (u > 0.52 && distIn > localW * 0.55 && fsin(f * 32.0 + u22 + seed) < -0.18) continue;
+
+        const q = distIn <= 0 ? 0 : distIn / localW;
+        let col, lk = 0, isGold = false;
+
+        if (goldOn && Math.abs(f - midFrac) < 0.13 && q < 0.52 && goldFade > 0.1) {
+          isGold = true;
+          col = q < 0.24 && goldFade > 0.45 ? C_CORE : C_GOLD_CORE;
+          lk = 0.46 * goldFade;
+        } else if (isEcho) {
+          col = q < 0.24 && u < 0.55 ? C_ICY : q < 0.58 ? C_STEEL : C_INDIGO;
+          lk = q < 0.42 ? 0.16 * (1 - u) : 0;
+        } else if (distIn <= 0.65 && along > 0.26 && u < 0.62) {
+          col = C_CORE;
+          lk = 0.36 * (1 - u * 0.45);
+        } else if (q < 0.30 && u < 0.72) {
+          col = C_ICY;
+          lk = 0.26 * (1 - u * 0.5);
+        } else if (q < 0.62) {
+          col = C_STEEL;
+          lk = 0.16 * (1 - u * 0.6);
+        } else {
+          col = q < 0.80 ? C_STEEL_MID : C_INDIGO;
+        }
+
+        bufC[rowOff + sx] = col;
+        if (lk > 0.004) {
+          if (isGold) addScreenLight(st, sx, sy, gr, gg, gb, lk * fadeLight);
+          else addScreenLight(st, sx, sy, cr, cg, cb, lk * fadeLight);
+        }
+      }
+    }
+  } else {
+    p.shade(cx - pad, cy - pad, cx + pad, cy + pad, (px, py, out) => {
+      const rx = px - cx, ry = py - cy;
+      const lx = rx * cRot + ry * sRot;
+      const ly = (-rx * sRot + ry * cRot) * invSy;
+      const d2 = lx * lx + ly * ly;
+      if (d2 < rMin2 || d2 > rMax2) return;
+      let da = Math.atan2(ly, lx) - a0;
+      if (da < -Math.PI) da += TAU;
+      if (da > Math.PI) da -= TAU;
+      const f = da * invSpan;
+      if (f < tail || f > head) return;
+      const d = Math.sqrt(d2);
+      const along = (f - tail) * invArcLen;
+      const env = Math.pow(along, 0.56) * Math.pow(fsin(along * Math.PI), 0.44);
+      const localW = w * env * (isEcho ? 1.0 : (0.88 + 0.16 * fsin(f * 24.0 - u22 + seed)));
+      if (localW < 0.35) return;
+      const distIn = R - d;
+      if (distIn < -0.55 || distIn > localW + 1.1) return;
+      if (u > 0.52 && distIn > localW * 0.55 && fsin(f * 32.0 + u22 + seed) < -0.18) return;
+      out.a = 1;
+      if (distIn > localW) { out.c = C_INDIGO; return; }
+      const q = distIn <= 0 ? 0 : distIn / localW;
+      if (goldOn && Math.abs(f - midFrac) < 0.13 && q < 0.52 && goldFade > 0.1) {
+        out.c = q < 0.24 && goldFade > 0.45 ? C_CORE : C_GOLD_CORE;
+        out.l = C_GOLD_CORE; out.k = 0.46 * goldFade;
+      } else if (isEcho) {
+        out.c = q < 0.24 && u < 0.55 ? C_ICY : q < 0.58 ? C_STEEL : C_INDIGO;
+        if (q < 0.42) { out.l = C_STEEL; out.k = 0.16 * (1 - u); }
+      } else if (distIn <= 0.65 && along > 0.26 && u < 0.62) {
+        out.c = C_CORE; out.l = C_ICY; out.k = 0.36 * (1 - u * 0.45);
+      } else if (q < 0.30 && u < 0.72) {
+        out.c = C_ICY; out.l = C_STEEL; out.k = 0.26 * (1 - u * 0.5);
+      } else if (q < 0.62) {
+        out.c = C_STEEL; out.l = C_STEEL; out.k = 0.16 * (1 - u * 0.6);
+      } else {
+        out.c = q < 0.80 ? C_STEEL_MID : C_INDIGO;
+      }
+    });
+  }
+
+  // Additive steel glow riding the crescent sweep
+  const steps = 6;
+  const gk = (isEcho ? 0.14 : 0.24) * (1 - u * 0.55);
+  const gw = Math.max(3.5, w * 0.9);
+  for (let i = 0; i < steps; i++) {
+    const f0 = lerp(tail, head, i / steps);
+    const f1 = lerp(tail, head, (i + 1) / steps);
+    const [x0, y0] = evalArcPt(arc, f0, -w * 0.25);
+    const [x1, y1] = evalArcPt(arc, f1, -w * 0.25);
+    fastGlowLine(p, x0, y0, x1, y1, gw, isEcho ? C_STEEL_MID : C_STEEL, gk);
+  }
+}
+
+// 3. Sharp sub-70ms tapered diagonal split-flash (zero cartoon starbursts!)
+function drawTaperedSplitLance(p, x0, y0, x1, y1, maxW, u, isHotGold) {
+  if (u <= 0 || u >= 1) return;
+  const reach = ease.outExpo(clamp(u / 0.22));
+  const close = smooth(0.24, 1.0, u);
+  const w = maxW * (1 - close);
+  if (w < 0.45) return;
+
+  const dx = x1 - x0, dy = y1 - y0;
+  const L = Math.hypot(dx, dy) || 1;
+  const ux = dx / L, uy = dy / L;
+  const nx = -uy, ny = ux;
+  const curL = L * reach;
+  const invCurL = 1 / Math.max(1, curL);
+  const ex = x0 + ux * curL, ey = y0 + uy * curL;
+  const pad = w + 2.5;
+  const minX = Math.min(x0, ex) - pad, maxX = Math.max(x0, ex) + pad;
+  const minY = Math.min(y0, ey) - pad, maxY = Math.max(y0, ey) + pad;
+  const midCol = isHotGold ? C_GOLD_CORE : C_ICY;
+  const edgeCol = isHotGold ? C_AMBER : C_STEEL;
+  const lk = 0.48 * (1 - close);
+
+  const st = p._st;
+  if (st.aligned && st.fade >= 1) {
+    const sx0 = Math.max(st.cx0, Math.floor(st.tx + (st.fx === 1 ? minX : -maxX)));
+    const sx1 = Math.min(st.cx1, Math.ceil(st.tx + (st.fx === 1 ? maxX : -minX)));
+    const sy0 = Math.max(st.cy0, Math.floor(st.ty + minY));
+    const sy1 = Math.min(st.cy1, Math.ceil(st.ty + maxY));
+    const bufC = st.C, fw = st.w, ox = st.ox, oy = st.oy, tx = st.tx, ty = st.ty, fx = st.fx;
+    const lr = edgeCol & 255, lg = (edgeCol >>> 8) & 255, lb = (edgeCol >>> 16) & 255;
+    const fl = st.fadeLight * lk;
+    for (let sy = sy0; sy <= sy1; sy++) {
+      const ry = sy + 0.5 - ty - y0;
+      const rowOff = (sy - oy) * fw - ox;
+      for (let sx = sx0; sx <= sx1; sx++) {
+        const rx = (sx + 0.5 - tx) * fx - x0;
+        const along = rx * ux + ry * uy;
+        if (along < 0 || along > curL) continue;
+        const f = along * invCurL;
+        const half = w * 0.5 * Math.pow(fsin(f * Math.PI), 1.35);
+        const perp = Math.abs(rx * nx + ry * ny);
+        if (perp > half) continue;
+        const q = perp / (half > 0.25 ? half : 0.25);
+        bufC[rowOff + sx] = q < 0.45 ? C_CORE : q < 0.78 ? midCol : edgeCol;
+        addScreenLight(st, sx, sy, lr, lg, lb, fl);
+      }
+    }
+  } else {
+    p.shade(minX, minY, maxX, maxY, (px, py, out) => {
+      const rx = px - x0, ry = py - y0;
+      const along = rx * ux + ry * uy;
+      if (along < 0 || along > curL) return;
+      const f = along * invCurL;
+      const half = w * 0.5 * Math.pow(fsin(f * Math.PI), 1.35);
+      const perp = Math.abs(rx * nx + ry * ny);
+      if (perp > half) return;
+      out.a = 1;
+      const q = perp / Math.max(0.25, half);
+      out.c = q < 0.45 ? C_CORE : q < 0.78 ? midCol : edgeCol;
+      out.l = edgeCol;
+      out.k = lk;
+    });
+  }
+  fastGlowLine(p, x0, y0, ex, ey, Math.max(4, w * 1.6), edgeCol, 0.42 * (1 - close));
+}
+
+function drawCleavingSplitFlash(p, t) {
+  const dt = t - T_HIT;
+  if (dt < 0 || dt >= 0.068) return;
+  const u = dt / 0.068;
+  const env = fsin(u * Math.PI * 0.85 + 0.15);
+
+  // Brief razor-hot forged-gold impact core right at the cut point (0, 0)
+  if (dt < 0.036) {
+    const rCore = 5.4 - u * 3.0;
+    p.ellipse(0, 0, rCore * 1.15, rCore * 0.75, C_GOLD_CORE, 1);
+    p.ellipse(0, 0, rCore * 0.65, rCore * 0.45, C_CORE, 1);
+  }
+
+  // Primary diagonal split flash along slash cut tangent (-0.74, +0.67) & cross glint
+  const ux = -0.74, uy = 0.67;
+  const L1 = 28;
+  const L2 = 14;
+  drawTaperedSplitLance(p, -ux * L1, -uy * L1, ux * L1, uy * L1, 3.6, u, true);
+  drawTaperedSplitLance(p, uy * L2, -ux * L2, -uy * L2, ux * L2, 2.2, u, false);
+  fastGlow(p, 0, 0, 22 * env, C_GOLD_CORE, 0.48 * env);
+  fastGlow(p, 0, 0, 36 * env, C_STEEL, 0.32 * env);
+}
+
+// 4. Sculpted dark indigo wind-shear wisps (Chebyshev harmonic form, zero Bayer dithering)
+function drawShearWispLobe(p, cx, cy, r, u, ph, dirX, dirY) {
+  if (r < 1.1 || u <= 0 || u >= 1) return;
+  const erode = smooth(0.54, 1.0, u);
+  const rBase = r * (1 - erode * 0.70);
+  const rMaxBound = rBase * 1.38;
+  const rMaxBound2 = rMaxBound * rMaxBound;
+  const pad = Math.ceil(r * 1.42 + 2);
+  const cosPh = fcos(ph), sinPh = fsin(ph);
+  const ph2 = ph * 1.6 - u * 5.2;
+  const cosPh2 = fcos(ph2), sinPh2 = fsin(ph2);
+  const hasErode = erode > 0.22;
+  const erodeThresh = erode * 1.28 - 0.62;
+  const lit = u < 0.52;
+
+  const st = p._st;
+  if (st.aligned && st.fade >= 1) {
+    const sx0 = Math.max(st.cx0, Math.floor(st.tx + (st.fx === 1 ? cx - pad : -cx - pad)));
+    const sx1 = Math.min(st.cx1, Math.ceil(st.tx + (st.fx === 1 ? cx + pad : -cx + pad)));
+    const sy0 = Math.max(st.cy0, Math.floor(st.ty + cy - pad));
+    const sy1 = Math.min(st.cy1, Math.ceil(st.ty + cy + pad));
+    if (sx1 < sx0 || sy1 < sy0) return;
+    const bufC = st.C, fw = st.w, ox = st.ox, oy = st.oy, tx = st.tx, ty = st.ty, fx = st.fx;
+    for (let sy = sy0; sy <= sy1; sy++) {
+      const py = sy + 0.5 - ty;
+      const dy = py - cy;
+      const dy2 = dy * dy;
+      if (dy2 > rMaxBound2) continue;
+      const rowOff = (sy - oy) * fw - ox;
+      const pyErode = py * 0.7 + ph;
+      for (let sx = sx0; sx <= sx1; sx++) {
+        const px = (sx + 0.5 - tx) * fx;
+        const dx = px - cx;
+        const d2 = dx * dx + dy2;
+        if (d2 > rMaxBound2) continue;
+        const d = Math.sqrt(d2);
+        const invD = d > 1e-4 ? 1 / d : 0;
+        const ca = dx * invD, sa = dy * invD;
+        const ch2 = ca * ca - sa * sa, sh2 = 2 * ca * sa;
+        const ch3 = ca * ch2 - sa * sh2, sh3 = sa * ch2 + ca * sh2;
+        const ch5 = ch2 * ch3 - sh2 * sh3, sh5 = sh2 * ch3 + ch2 * sh3;
+        const lobe = 1.0 + 0.24 * (sh3 * cosPh + ch3 * sinPh) + 0.14 * (ch5 * cosPh2 + sh5 * sinPh2);
+        const rMax = rBase * lobe;
+        if (d > rMax) continue;
+        if (hasErode && fsin(px * 0.85 + pyErode) < erodeThresh) continue;
+        const dotCut = (dx * dirX + dy * dirY) / (d > 0.5 ? d : 0.5);
+        bufC[rowOff + sx] = (lit && dotCut > 0.35 && d > rMax * 0.56) ? C_STEEL_MID
+          : d < rMax * 0.55 ? C_INDIGO : C_INDIGO_DEEP;
+      }
+    }
+    return;
+  }
+
+  p.shade(cx - pad, cy - pad, cx + pad, cy + pad, (px, py, out) => {
+    const dx = px - cx, dy = py - cy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 > rMaxBound2) return;
+    const d = Math.sqrt(d2);
+    const invD = d > 1e-4 ? 1 / d : 0;
+    const ca = dx * invD, sa = dy * invD;
+    const ch2 = ca * ca - sa * sa, sh2 = 2 * ca * sa;
+    const ch3 = ca * ch2 - sa * sh2, sh3 = sa * ch2 + ca * sh2;
+    const ch5 = ch2 * ch3 - sh2 * sh3, sh5 = sh2 * ch3 + ch2 * sh3;
+    const lobe = 1.0 + 0.24 * (sh3 * cosPh + ch3 * sinPh) + 0.14 * (ch5 * cosPh2 + sh5 * sinPh2);
+    const rMax = rBase * lobe;
+    if (d > rMax) return;
+    if (hasErode && fsin(px * 0.85 + py * 0.7 + ph) < erodeThresh) return;
+    out.a = 1;
+    const dotCut = (dx * dirX + dy * dirY) / Math.max(0.5, d);
+    out.c = (lit && dotCut > 0.35 && d > rMax * 0.56) ? C_STEEL_MID
+      : d < rMax * 0.55 ? C_INDIGO : C_INDIGO_DEEP;
+  });
+}
+
+function drawWindShearWisps(p, t, seed) {
+  if (t < 0.145 || t > 0.47) return;
+  burst(7, seed + 173, (r, i) => {
+    const f = 0.25 + (i / 6) * 0.68;
+    const [sx0, sy0] = evalArcPt(MAIN_ARC, f, -6);
+    const delay = 0.145 + f * 0.045;
+    const life = r.range(0.18, 0.28);
+    const age = t - delay;
+    if (age <= 0 || age >= life) return;
+    const k = age / life;
+    const ang = 2.35 + r.range(-0.45, 0.45);
+    const sp = r.range(24, 52);
+    const wx = clamp(sx0 + fcos(ang) * sp * ease.outCubic(k), X_MIN + 6, X_MAX - 6);
+    const wy = clamp(sy0 + fsin(ang) * sp * ease.outCubic(k) - k * 5, Y_MIN + 6, Y_MAX - 6);
+    const rad = r.range(3.2, 5.4) * fsin(Math.min(1, k * 1.25) * Math.PI * 0.65);
+    drawShearWispLobe(p, wx, wy, rad, k, i * 1.9 + seed, -fcos(ang), -fsin(ang));
+  });
+}
+
+// 5. 34 crisp fine 1x1 & 2-5px tapered ballistic metallic sparks (#fffee8 -> #ffd868 -> #ff8a28 & #dcf4ff)
+function drawForgedMetallicSparks(p, t, seed, lights) {
+  if (t < T_HIT || t >= T_END_VIS) return;
+
+  burst(34, seed + 521, (r, i) => {
+    const delay = r.range(0.0, 0.038);
+    const maxLife = Math.min(r.range(0.22, 0.42), T_END_VIS - (T_HIT + delay) - 0.005);
+    if (maxLife <= 0.04) return;
+    const age = t - (T_HIT + delay);
+    if (age <= 0 || age >= maxLife) return;
+
+    const u = age / maxLife;
+    const tw = 0.5 + 0.5 * fsin(t * r.range(28, 48) + i * 2.1);
+    if (u > 0.78 && tw < 0.34) return;
+
+    // 70% tangential spray off the cut trajectory, 30% tight ricochet back-spray
+    const fromArc = i < 24;
+    const arcF = fromArc ? r.range(0.32, 0.92) : r.range(0.42, 0.58);
+    const [ox, oy] = evalArcPt(MAIN_ARC, arcF, r.range(-3, 2));
+    const baseTan = fromArc ? (2.32 + r.range(-0.52, 0.48)) : (-0.78 + r.range(-0.65, 0.65));
+    const sp = fromArc ? r.range(105, 225) : r.range(65, 145);
+    const vx0 = fcos(baseTan) * sp;
+    const vy0 = fsin(baseTan) * sp - r.range(10, 32);
+    const drag = r.range(2.2, 3.4);
+    const grav = r.range(52, 108);
+
+    const e = Math.exp(-drag * age);
+    const f = (1 - e) / drag;
+    const vt = grav / drag;
+    const px = ox + vx0 * f;
+    const py = oy + vt * age + (vy0 - vt) * f;
+    const vxNow = vx0 * e;
+    const vyNow = vt + (vy0 - vt) * e;
+    const speed = Math.hypot(vxNow, vyNow) || 1;
+    const ux = vxNow / speed;
+    const uy = vyNow / speed;
+
+    const isSteel = i % 3 === 1;
+    const cool = clamp(u * 0.88 - tw * 0.22, 0, 1);
+
+    if (u < 0.68 && i % 4 !== 3) {
+      const lenPx = Math.max(2, Math.round(lerp(r.range(3.2, 5.2), 1.8, u)));
+      const invL = 1 / lenPx;
+      for (let s = 0; s <= lenPx; s++) {
+        const localCool = clamp(cool + s * invL * 0.52, 0, 1);
+        const col = isSteel
+          ? (localCool < 0.32 ? C_CORE : localCool < 0.66 ? C_STEEL_WHITE : C_STEEL)
+          : (localCool < 0.24 ? C_GOLD_HOT : localCool < 0.58 ? C_AMBER : C_ORANGE);
+        fastPxClamped(p, px - ux * s, py - uy * s, col);
+      }
+    } else {
+      const col = isSteel
+        ? (cool < 0.38 ? C_STEEL_WHITE : C_STEEL)
+        : (cool < 0.32 ? C_GOLD_HOT : cool < 0.68 ? C_AMBER : C_ORANGE);
+      fastPxClamped(p, px, py, col);
+    }
+
+    if (tw > 0.42 && (u < 0.55 || i % 2 === 0)) {
+      const gCol = isSteel ? C_STEEL : C_AMBER;
+      fastGlow(p, px, py, tw > 0.72 ? 4.0 : 2.8, gCol, 0.28 * (1 - u * 0.75) * tw);
+      if (i % 5 === 0) lights.add(px, py, 5.5, gCol, 0.18 * (1 - u) * tw, 1);
+    }
+  });
+}
+function draw(painter, t, opts = {}) {
+  if (t >= T_END_VIS) return;
+  const p = slashMargin(painter);
+  const seed = opts.seed ?? 311;
+  const lights = new Lights();
+
+  if (t >= T_HIT && t < 0.36) {
+    const lk = 1 - smooth(T_HIT, 0.36, t);
+    lights.add(0, 0, 36, C_STEEL, 0.36 * lk, 1);
+    if (t < 0.23) {
+      const gk = 1 - smooth(T_HIT, 0.23, t);
+      lights.add(0, 0, 18, C_GOLD_CORE, 0.48 * gk, 1);
+    }
+  }
+
+  drawDrawTension(p, t, seed);
+  drawWindShearWisps(p, t, seed);
+  drawCrescentSlash(p, ECHO_ARC, t, 0.145, 0.185, 5.0, true, seed + 17, false);
+  drawCrescentSlash(p, MAIN_ARC, t, 0.126, 0.225, 11.8, false, seed, true);
+  drawCleavingSplitFlash(p, t);
+  drawForgedMetallicSparks(p, t, seed, lights);
+
+  const list = lights.list;
+  for (let i = 0; i < list.length; i++) {
+    const l = list[i];
+    fastGlow(p, l.x, l.y, l.r, l.color, l.k);
+  }
+}
+
+    return { meta, draw };
+  })();
+
+  const MOD_DOUBLE_SLASH = (() => {
+
+const meta = {
+  name: "Double slash",
+  desc: "Taut steel draw unleashes a steep diagonal cyan-steel cleave followed by a coiled counter-turn into a blazing gilded-steel X-cross finisher with shock crescents and spark shower.",
+  tags: ["skills", "melee", "slash", "combo", "cross", "steel", "one-shot"],
+  size: [176, 160],
+  origin: [88, 84],
+  duration: 0.96,
+  loop: false,
+  fps: 30,
+  bg: "dark",
+  options: {
+    seed: 419,
+  },
+};
+
+// Beat 1: Silver-cyan steel + dark indigo trailing wake
+const C_CORE = hex("#ffffff");
+const C_ICY = hex("#d8f2ff");
+const C_STEEL = hex("#6fa4db");
+const C_STEEL_MID = hex("#456fa8");
+const C_INDIGO = hex("#243256");
+const C_INDIGO_DEEP = hex("#161d36");
+
+// Beat 2: Hotter gilded-steel & white-hot cross finisher + forged-amber sparks
+const C_GILD_CREAM = hex("#fff6bc");
+const C_GILD_GOLD = hex("#ffe498");
+const C_GILD_AMBER = hex("#ff9d3b");
+const C_GOLD_HOT = hex("#fffee8");
+const C_AMBER = hex("#ffd868");
+const C_ORANGE = hex("#ff8a28");
+const C_STEEL_WHITE = hex("#dcf4ff");
+
+const T_BEAT1 = 0.22;
+const T_BEAT2 = 0.56;
+const T_END_VIS = 0.93;
+
+// Safe inner bounds on 176x160 (origin [88, 84]) keeping all 4 outer 1px borders 100% transparent
+const X_MIN = -86;
+const X_MAX = 85;
+const Y_MIN = -82;
+const Y_MAX = 73;
+
+// 4096-entry trig LUT & light edge attenuation LUT
+const LUT_N = 4096;
+const LUT_MASK = LUT_N - 1;
+const LUT_K = LUT_N / TAU;
+const LUT_BIAS = 67108864;
+const SIN_LUT = new Float32Array(LUT_N);
+for (let i = 0; i < LUT_N; i++) SIN_LUT[i] = Math.sin((i / LUT_N) * TAU);
+const fsin = (x) => SIN_LUT[((x * LUT_K + LUT_BIAS) | 0) & LUT_MASK];
+const fcos = (x) => SIN_LUT[((x * LUT_K + 1024 + LUT_BIAS) | 0) & LUT_MASK];
+
+const ATTEN_LUT = new Float32Array(22);
+for (let i = 0; i < 22; i++) ATTEN_LUT[i] = smooth(0, 10, i * 0.5);
+
+const GLOW_LUT = new Float32Array(257);
+for (let i = 0; i <= 256; i++) {
+  const f = 1 - Math.sqrt(i / 256);
+  GLOW_LUT[i] = f * f;
+}
+
+const marginPainters = new WeakMap();
+
+function syncMarginState(p, st) {
+  const aligned = p.sn === 0 && p.cs === 1;
+  st.p = p;
+  st.aligned = aligned;
+  st.w = p.w;
+  st.h = p.h;
+  st.ox = p.ox;
+  st.oy = p.oy;
+  st.C = p.C;
+  st.L = p.L;
+  st.tx = p.tx;
+  st.ty = p.ty;
+  st.fx = p.fx;
+  st.fade = p.fade;
+  st.lightK = p.lightK;
+  st.fadeLight = p.fade * p.lightK;
+  if (aligned) {
+    const xMinS = p.fx === 1 ? p.tx + X_MIN : p.tx - X_MAX;
+    const xMaxS = p.fx === 1 ? p.tx + X_MAX : p.tx - X_MIN;
+    st.cx0 = Math.max(p.ox, Math.ceil(xMinS - 0.5));
+    st.cx1 = Math.min(p.ox + p.w - 1, Math.floor(xMaxS - 0.5));
+    st.cy0 = Math.max(p.oy, Math.ceil(p.ty + Y_MIN - 0.5));
+    st.cy1 = Math.min(p.oy + p.h - 1, Math.floor(p.ty + Y_MAX - 0.5));
+    st.bx0 = xMinS - 1.0;
+    st.bx1 = xMaxS + 1.0;
+    st.by0 = p.ty + Y_MIN - 1.0;
+    st.by1 = p.ty + Y_MAX + 1.0;
+    st.lx0 = Math.max(p.ox, Math.floor(st.bx0) + 1);
+    st.lx1 = Math.min(p.ox + p.w - 1, Math.ceil(st.bx1) - 1);
+    st.ly0 = Math.max(p.oy, Math.floor(st.by0) + 1);
+    st.ly1 = Math.min(p.oy + p.h - 1, Math.ceil(st.by1) - 1);
+  }
+}
+
+function addScreenLight(st, sx, sy, cr, cg, cb, kk) {
+  if (sx < st.lx0 || sx > st.lx1 || sy < st.ly0 || sy > st.ly1) return;
+  const inset = Math.min(sx - st.bx0, st.bx1 - sx, sy - st.by0, st.by1 - sy);
+  if (inset <= 0) return;
+  const m = inset >= 10 ? 1 : ATTEN_LUT[(inset * 2 + 0.5) | 0];
+  const k = kk * m;
+  if (k <= 0.004) return;
+  const idx = (sy - st.oy) * st.w + (sx - st.ox);
+  const d = st.L[idx];
+  const r = Math.min(255, (d & 255) + cr * k) | 0;
+  const g = Math.min(255, ((d >>> 8) & 255) + cg * k) | 0;
+  const b = Math.min(255, ((d >>> 16) & 255) + cb * k) | 0;
+  st.L[idx] = -16777216 | (b << 16) | (g << 8) | r;
+}
+
+function doubleSlashMargin(p) {
+  let brush = marginPainters.get(p);
+  if (brush) {
+    syncMarginState(p, brush._st);
+    return brush;
+  }
+  const st = {};
+  syncMarginState(p, st);
+  brush = Object.create(p);
+  brush._st = st;
+
+  brush.put = (sx, sy, c, a = 1) => {
+    if (!c) return;
+    if (st.aligned) {
+      if (sx < st.cx0 || sx > st.cx1 || sy < st.cy0 || sy > st.cy1) return;
+      if (a >= 1 && st.fade >= 1) {
+        st.C[(sy - st.oy) * st.w + (sx - st.ox)] = c;
+      } else {
+        p.put(sx, sy, c, a);
+      }
+      return;
+    }
+    const x = p.fromX(sx + 0.5, sy + 0.5);
+    const y = p.fromY(sx + 0.5, sy + 0.5);
+    if (x >= X_MIN && x <= X_MAX && y >= Y_MIN && y <= Y_MAX) p.put(sx, sy, c, a);
+  };
+
+  brush.add = (sx, sy, c, k = 1) => {
+    if (st.aligned) {
+      const kk = k * st.fadeLight;
+      if (kk <= 0.004) return;
+      addScreenLight(st, sx, sy, c & 255, (c >>> 8) & 255, (c >>> 16) & 255, kk);
+      return;
+    }
+    const x = p.fromX(sx + 0.5, sy + 0.5);
+    const y = p.fromY(sx + 0.5, sy + 0.5);
+    const inset = Math.min(x - X_MIN + 1, X_MAX + 1 - x, y - Y_MIN + 1, Y_MAX + 1 - y);
+    const m = smooth(0, 10, inset);
+    if (m > 0.008) p.add(sx, sy, c, k * m);
+  };
+
+  brush.blendPx = (sx, sy, c, a) => {
+    if (st.aligned) {
+      if (sx >= st.cx0 && sx <= st.cx1 && sy >= st.cy0 && sy <= st.cy1) p.blendPx(sx, sy, c, a);
+      return;
+    }
+    const x = p.fromX(sx + 0.5, sy + 0.5);
+    const y = p.fromY(sx + 0.5, sy + 0.5);
+    if (x >= X_MIN && x <= X_MAX && y >= Y_MIN && y <= Y_MAX) p.blendPx(sx, sy, c, a);
+  };
+
+  brush.glow = (x, y, r, c, k = 0.5) => fastGlow(brush, x, y, r, c, k);
+  brush.glowLine = (x0, y0, x1, y1, r, c, k = 0.5) => fastGlowLine(brush, x0, y0, x1, y1, r, c, k);
+
+  marginPainters.set(p, brush);
+  return brush;
+}
+
+function fastPx(p, x, y, c) {
+  const st = p._st;
+  if (st.aligned && st.fade >= 1) {
+    const sx = Math.floor(st.tx + (Math.floor(x) + 0.5) * st.fx);
+    const sy = Math.floor(st.ty + Math.floor(y) + 0.5);
+    if (sx >= st.cx0 && sx <= st.cx1 && sy >= st.cy0 && sy <= st.cy1) {
+      st.C[(sy - st.oy) * st.w + (sx - st.ox)] = c;
+    }
+    return;
+  }
+  p.px(x, y, c);
+}
+
+function fastPxClamped(p, x, y, c) {
+  const cx = x < X_MIN ? X_MIN : x > X_MAX ? X_MAX : x;
+  const cy = y < Y_MIN ? Y_MIN : y > Y_MAX ? Y_MAX : y;
+  fastPx(p, cx, cy, c);
+}
+
+function fastGlow(p, x, y, r, c, k = 0.5) {
+  if (r < 1 || k <= 0.004) return;
+  const st = p._st;
+  if (!st.aligned) {
+    p.glow(x, y, r, c, k);
+    return;
+  }
+  const kEff = k * st.fadeLight;
+  if (kEff <= 0.004) return;
+  const cx = st.tx + x * st.fx;
+  const cy = st.ty + y;
+  const x0 = Math.max(st.lx0, Math.floor(cx - r));
+  const x1 = Math.min(st.lx1, Math.ceil(cx + r));
+  const y0 = Math.max(st.ly0, Math.floor(cy - r));
+  const y1 = Math.min(st.ly1, Math.ceil(cy + r));
+  if (x1 < x0 || y1 < y0) return;
+
+  const invR = 1 / r;
+  const cr = c & 255;
+  const cg = (c >>> 8) & 255;
+  const cb = (c >>> 16) & 255;
+  const L = st.L;
+  const w = st.w;
+  const ox = st.ox;
+  const oy = st.oy;
+  const bx0 = st.bx0;
+  const bx1 = st.bx1;
+  const by0 = st.by0;
+  const by1 = st.by1;
+  const safeX0 = st.lx0 + 10;
+  const safeX1 = st.lx1 - 10;
+
+  for (let sy = y0; sy <= y1; sy++) {
+    const dy = (sy + 0.5 - cy) * invR;
+    const dy2 = dy * dy;
+    const rowOff = (sy - oy) * w - ox;
+    const iy = Math.min(sy - by0, by1 - sy);
+    if (iy <= 0) continue;
+    const iySafe = iy >= 10;
+    for (let sx = x0; sx <= x1; sx++) {
+      const dx = (sx + 0.5 - cx) * invR;
+      const d2 = dx * dx + dy2;
+      if (d2 >= 1) continue;
+      let kk = GLOW_LUT[(d2 * 256) | 0] * kEff;
+      if (!iySafe || sx < safeX0 || sx > safeX1) {
+        const ix = Math.min(sx - bx0, bx1 - sx);
+        if (ix <= 0) continue;
+        const inset = ix < iy ? ix : iy;
+        if (inset < 10) kk *= ATTEN_LUT[(inset * 2 + 0.5) | 0];
+      }
+      if (kk <= 0.004) continue;
+      const idx = rowOff + sx;
+      const d = L[idx];
+      const lr = Math.min(255, (d & 255) + cr * kk) | 0;
+      const lg = Math.min(255, ((d >>> 8) & 255) + cg * kk) | 0;
+      const lb = Math.min(255, ((d >>> 16) & 255) + cb * kk) | 0;
+      L[idx] = -16777216 | (lb << 16) | (lg << 8) | lr;
+    }
+  }
+}
+
+function fastGlowLine(p, x0, y0, x1, y1, r, c, k = 0.5) {
+  if (r < 1 || k <= 0.004) return;
+  const st = p._st;
+  if (!st.aligned) {
+    p.glowLine(x0, y0, x1, y1, r, c, k);
+    return;
+  }
+  const kEff = k * st.fadeLight;
+  if (kEff <= 0.004) return;
+  const ax = st.tx + x0 * st.fx;
+  const ay = st.ty + y0;
+  const bx = st.tx + x1 * st.fx;
+  const by = st.ty + y1;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const L2 = dx * dx + dy * dy || 1e-9;
+  const invL2 = 1 / L2;
+  const r2 = r * r;
+  const invR2 = 1 / r2;
+  const X0 = Math.max(st.lx0, Math.floor((ax < bx ? ax : bx) - r));
+  const X1 = Math.min(st.lx1, Math.ceil((ax > bx ? ax : bx) + r));
+  const Y0 = Math.max(st.ly0, Math.floor((ay < by ? ay : by) - r));
+  const Y1 = Math.min(st.ly1, Math.ceil((ay > by ? ay : by) + r));
+  if (X1 < X0 || Y1 < Y0) return;
+
+  const cr = c & 255;
+  const cg = (c >>> 8) & 255;
+  const cb = (c >>> 16) & 255;
+  const L = st.L;
+  const w = st.w;
+  const ox = st.ox;
+  const oy = st.oy;
+  const bx0 = st.bx0;
+  const bx1 = st.bx1;
+  const by0 = st.by0;
+  const by1 = st.by1;
+  const safeX0 = st.lx0 + 10;
+  const safeX1 = st.lx1 - 10;
+
+  for (let sy = Y0; sy <= Y1; sy++) {
+    const py = sy + 0.5;
+    const pay = (py - ay) * dy;
+    const rowOff = (sy - oy) * w - ox;
+    const iy = Math.min(sy - by0, by1 - sy);
+    if (iy <= 0) continue;
+    const iySafe = iy >= 10;
+    for (let sx = X0; sx <= X1; sx++) {
+      const px = sx + 0.5;
+      let u = ((px - ax) * dx + pay) * invL2;
+      if (u < 0) u = 0;
+      else if (u > 1) u = 1;
+      const ex = ax + dx * u - px;
+      const ey = ay + dy * u - py;
+      const d2Norm = (ex * ex + ey * ey) * invR2;
+      if (d2Norm >= 1) continue;
+      let kk = GLOW_LUT[(d2Norm * 256) | 0] * kEff;
+      if (!iySafe || sx < safeX0 || sx > safeX1) {
+        const ix = Math.min(sx - bx0, bx1 - sx);
+        if (ix <= 0) continue;
+        const inset = ix < iy ? ix : iy;
+        if (inset < 10) kk *= ATTEN_LUT[(inset * 2 + 0.5) | 0];
+      }
+      if (kk <= 0.004) continue;
+      const idx = rowOff + sx;
+      const d = L[idx];
+      const lr = Math.min(255, (d & 255) + cr * kk) | 0;
+      const lg = Math.min(255, ((d >>> 8) & 255) + cg * kk) | 0;
+      const lb = Math.min(255, ((d >>> 16) & 255) + cb * kk) | 0;
+      L[idx] = -16777216 | (lb << 16) | (lg << 8) | lr;
+    }
+  }
+}
+
+function fastGlowRing(p, x, y, R, r, c, k = 0.5) {
+  if (r < 1 || k <= 0.004) return;
+  const st = p._st;
+  if (!st.aligned) {
+    p.glowRing(x, y, R, r, c, k);
+    return;
+  }
+  const kEff = k * st.fadeLight;
+  if (kEff <= 0.004) return;
+  const cx = st.tx + x * st.fx;
+  const cy = st.ty + y;
+  const E = R + r;
+  const rMin = Math.max(0, R - r);
+  const rMin2 = rMin * rMin;
+  const E2 = E * E;
+  const invR = 1 / r;
+  const x0 = Math.max(st.lx0, Math.floor(cx - E));
+  const x1 = Math.min(st.lx1, Math.ceil(cx + E));
+  const y0 = Math.max(st.ly0, Math.floor(cy - E));
+  const y1 = Math.min(st.ly1, Math.ceil(cy + E));
+  if (x1 < x0 || y1 < y0) return;
+
+  const cr = c & 255;
+  const cg = (c >>> 8) & 255;
+  const cb = (c >>> 16) & 255;
+  const L = st.L;
+  const w = st.w;
+  const ox = st.ox;
+  const oy = st.oy;
+  const bx0 = st.bx0;
+  const bx1 = st.bx1;
+  const by0 = st.by0;
+  const by1 = st.by1;
+
+  for (let sy = y0; sy <= y1; sy++) {
+    const dy = sy + 0.5 - cy;
+    const dy2 = dy * dy;
+    const rowOff = (sy - oy) * w - ox;
+    const iy = Math.min(sy - by0, by1 - sy);
+    if (iy <= 0) continue;
+    for (let sx = x0; sx <= x1; sx++) {
+      const dx = sx + 0.5 - cx;
+      const d2 = dx * dx + dy2;
+      if (d2 >= E2 || d2 <= rMin2) continue;
+      const dNorm = Math.abs(Math.sqrt(d2) - R) * invR;
+      if (dNorm >= 1) continue;
+      const ix = Math.min(sx - bx0, bx1 - sx);
+      if (ix <= 0) continue;
+      const inset = ix < iy ? ix : iy;
+      const m = inset >= 10 ? 1 : ATTEN_LUT[(inset * 2 + 0.5) | 0];
+      const f = 1 - dNorm;
+      const kk = f * f * kEff * m;
+      if (kk <= 0.004) continue;
+      const idx = rowOff + sx;
+      const d = L[idx];
+      const lr = Math.min(255, (d & 255) + cr * kk) | 0;
+      const lg = Math.min(255, ((d >>> 8) & 255) + cg * kk) | 0;
+      const lb = Math.min(255, ((d >>> 16) & 255) + cb * kk) | 0;
+      L[idx] = -16777216 | (lb << 16) | (lg << 8) | lr;
+    }
+  }
+}
+
+function makeArcSpec(tx, ty, R, sy, rot, aStart, aMid, aEnd) {
+  const c = Math.cos(rot), s = Math.sin(rot);
+  const lx = Math.cos(aMid) * R;
+  const ly = Math.sin(aMid) * R * sy;
+  const dx = lx * c - ly * s;
+  const dy = lx * s + ly * c;
+  return {
+    cx: tx - dx,
+    cy: ty - dy,
+    R, sy, rot, c, s,
+    aStart, aMid, aEnd,
+    aSpan: aEnd - aStart,
+    midFrac: (aMid - aStart) / (aEnd - aStart),
+  };
+}
+
+function evalArcPt(arc, frac, rOff = 0) {
+  const ang = arc.aStart + arc.aSpan * frac;
+  const r = arc.R + rOff;
+  const lx = fcos(ang) * r;
+  const ly = fsin(ang) * r * arc.sy;
+  return [
+    arc.cx + lx * arc.c - ly * arc.s,
+    arc.cy + lx * arc.s + ly * arc.c,
+  ];
+}
+
+// Beat 1: Steep 45° diagonal (/) upper-right (+38, -36) -> center (0, 0) -> lower-left (-40, +34)
+const CUT1_ARC = makeArcSpec(0, 0, 68, 0.52, -0.76, 0.55, 1.55, 2.55);
+// Beat 2: Perpendicular 45° counter-slash (\) lower-right (+42, +34) -> center (0, 0) -> upper-left (-42, -38) carving an iconic X!
+const CUT2_ARC = makeArcSpec(0, 0, 72, 0.52, 0.76, -0.55, -1.55, -2.55);
+const CUT2_ECHO = makeArcSpec(3, 4, 58, 0.50, 0.76, -0.62, -1.55, -2.46);
+
+// 1. 0.00 - 0.20s: Taut Blade-Draw Anticipation Glint & Swirling Wind Tension
+function drawWindUpTension(p, t, seed) {
+  if (t < 0 || t > 0.21) return;
+  const k = seg(t, 0.0, 0.205);
+  const env = fsin(k * Math.PI * 0.90 + 0.10);
+  const lead = ease.outQuad(clamp(k / 0.88));
+
+  // Twin taut steel-indigo wind tension arcs converging into the upper-right strike apex
+  for (let band = 0; band < 2; band++) {
+    const f1 = lerp(-0.18, 0.28, lead) - band * 0.08;
+    const f0 = f1 - 0.34 * (0.35 + 0.65 * k);
+    const rOff = band === 0 ? 0 : -6;
+    const steps = 12;
+    let px0 = 0, py0 = 0;
+    for (let i = 0; i <= steps; i++) {
+      const u = i / steps;
+      const [nx, ny] = evalArcPt(CUT1_ARC, lerp(f0, f1, u), rOff);
+      if (i > 0) {
+        const col = u > 0.76 ? C_ICY : u > 0.40 ? C_STEEL : C_INDIGO;
+        p.line(px0, py0, nx, ny, col, 1);
+      }
+      px0 = nx;
+      py0 = ny;
+    }
+  }
+
+  // Tight metallic anticipation glint sliding into position (no premature explosion)
+  const [gx, gy] = evalArcPt(CUT1_ARC, lerp(-0.14, 0.24, lead), 0);
+  const gl = Math.round(3 + 5.5 * fsin(k * Math.PI));
+  p.line(gx - gl, gy, gx + gl, gy, C_ICY, 1);
+  p.line(gx, gy - Math.round(gl * 0.75), gx, gy + Math.round(gl * 0.75), C_ICY, 1);
+  fastPxClamped(p, gx, gy, C_CORE);
+  fastGlow(p, gx, gy, 12 * env, C_STEEL, 0.42 * env);
+
+  // Subtle inward-swirling wind-shear motes
+  burst(10, seed + 61, (r) => {
+    const start = r.range(0.0, 0.08);
+    const life = r.range(0.09, 0.13);
+    const age = t - start;
+    if (age <= 0 || age >= life) return;
+    const mu = age / life;
+    const ang = r.range(-1.4, 0.6) + mu * 1.1;
+    const rad = lerp(r.range(38, 60), r.range(8, 22), mu * mu);
+    const mx = clamp(fcos(ang) * rad + 8, X_MIN + 2, X_MAX - 2);
+    const my = clamp(fsin(ang) * rad * 0.65 - 10, Y_MIN + 2, Y_MAX - 2);
+    fastPxClamped(p, mx, my, mu > 0.65 ? C_ICY : C_STEEL_MID);
+    fastGlow(p, mx, my, 3.2, C_STEEL, 0.24 * (1 - mu));
+  });
+}
+
+// 2. Generalized Crescent Cleave (works cleanly for both clockwise Beat 1 and counter-clockwise Beat 2!)
+function drawSteelCrescent(p, arc, t, t0, dur, maxW, gilded, isEcho, seed) {
+  const u = (t - t0) / dur;
+  if (u <= 0 || u >= 1) return;
+
+  const head = ease.outExpo(clamp(u / 0.24));
+  const tail = smooth(0.18, 1.0, u);
+  const arcLen = head - tail;
+  if (arcLen <= 0.025) return;
+
+  const w = maxW * (1 - smooth(0.32, 1.0, u) * 0.80);
+  if (w < 0.6) return;
+
+  const pad = arc.R + w + 6;
+  const rMin = Math.max(0, arc.R - w - 4);
+  const rMax = arc.R + 4;
+  const rMin2 = rMin * rMin;
+  const rMax2 = rMax * rMax;
+  const invSy = 1 / arc.sy;
+  const invSpan = 1 / arc.aSpan; // can be negative for counter-clockwise Beat 2!
+  const invArcLen = 1 / arcLen;
+  const a0 = arc.aStart;
+  const cRot = arc.c;
+  const sRot = arc.s;
+  const cx = arc.cx;
+  const cy = arc.cy;
+  const R = arc.R;
+  const midFrac = arc.midFrac;
+  const impactHot = t >= (gilded ? T_BEAT2 : T_BEAT1) && t <= (gilded ? T_BEAT2 + 0.075 : T_BEAT1 + 0.065);
+  const u22 = u * 22.0;
+
+  const cEdge = gilded ? C_GILD_CREAM : C_ICY;
+  const cBody = gilded ? C_GILD_GOLD : C_STEEL;
+  const cMid = gilded ? C_GILD_AMBER : C_STEEL_MID;
+  const cGlow = gilded ? C_GILD_AMBER : C_STEEL;
+
+  const st = p._st;
+  if (st.aligned && st.fade >= 1) {
+    const sx0 = Math.max(st.cx0, Math.floor(st.tx + (st.fx === 1 ? cx - pad : -cx - pad)));
+    const sx1 = Math.min(st.cx1, Math.ceil(st.tx + (st.fx === 1 ? cx + pad : -cx + pad)));
+    const sy0 = Math.max(st.cy0, Math.floor(st.ty + cy - pad));
+    const sy1 = Math.min(st.cy1, Math.ceil(st.ty + cy + pad));
+    const bufC = st.C, fw = st.w, ox = st.ox, oy = st.oy, tx = st.tx, ty = st.ty, fx = st.fx;
+    const fadeLight = st.fadeLight;
+    const lr = cGlow & 255, lg = (cGlow >>> 8) & 255, lb = (cGlow >>> 16) & 255;
+
+    for (let sy = sy0; sy <= sy1; sy++) {
+      const py = sy + 0.5 - ty - cy;
+      const rowOff = (sy - oy) * fw - ox;
+      for (let sx = sx0; sx <= sx1; sx++) {
+        const px = (sx + 0.5 - tx) * fx - cx;
+        const lx = px * cRot + py * sRot;
+        const ly = (-px * sRot + py * cRot) * invSy;
+        const d2 = lx * lx + ly * ly;
+        if (d2 < rMin2 || d2 > rMax2) continue;
+
+        let da = Math.atan2(ly, lx) - a0;
+        if (da > Math.PI) da -= TAU;
+        if (da < -Math.PI) da += TAU;
+        const f = da * invSpan;
+        if (f < tail || f > head) continue;
+
+        const d = Math.sqrt(d2);
+        const along = (f - tail) * invArcLen;
+        const env = Math.pow(along, 0.55) * Math.pow(fsin(along * Math.PI), 0.44);
+        const shearEdge = isEcho ? 1.0 : (0.88 + 0.16 * fsin(f * 24.0 - u22 + seed));
+        const localW = w * env * shearEdge;
+        if (localW < 0.35) continue;
+
+        const distIn = R - d;
+        if (distIn < -0.55 || distIn > localW + 1.1) continue;
+
+        if (distIn > localW) {
+          bufC[rowOff + sx] = C_INDIGO;
+          continue;
+        }
+        if (u > 0.52 && distIn > localW * 0.55 && fsin(f * 32.0 + u22 + seed) < -0.18) continue;
+
+        const q = distIn <= 0 ? 0 : distIn / localW;
+        let col, lk = 0;
+
+        if (impactHot && Math.abs(f - midFrac) < 0.14 && q < 0.52) {
+          col = q < 0.30 ? C_CORE : C_GILD_CREAM;
+          lk = 0.44 * (1 - u * 0.3);
+        } else if (isEcho) {
+          col = q < 0.24 && u < 0.55 ? C_ICY : q < 0.60 ? C_STEEL : C_INDIGO;
+          lk = q < 0.42 ? 0.16 * (1 - u) : 0;
+        } else if (distIn <= 0.65 && along > 0.24 && u < 0.65) {
+          col = C_CORE;
+          lk = 0.38 * (1 - u * 0.42);
+        } else if (q < 0.30 && u < 0.72) {
+          col = cEdge;
+          lk = 0.28 * (1 - u * 0.48);
+        } else if (q < 0.62) {
+          col = cBody;
+          lk = 0.18 * (1 - u * 0.58);
+        } else {
+          col = q < 0.80 ? cMid : C_INDIGO;
+        }
+
+        bufC[rowOff + sx] = col;
+        if (lk > 0.004) addScreenLight(st, sx, sy, lr, lg, lb, lk * fadeLight);
+      }
+    }
+  } else {
+    p.shade(cx - pad, cy - pad, cx + pad, cy + pad, (px, py, out) => {
+      const rx = px - cx, ry = py - cy;
+      const lx = rx * cRot + ry * sRot;
+      const ly = (-rx * sRot + ry * cRot) * invSy;
+      const d2 = lx * lx + ly * ly;
+      if (d2 < rMin2 || d2 > rMax2) return;
+      let da = Math.atan2(ly, lx) - a0;
+      if (da > Math.PI) da -= TAU;
+      if (da < -Math.PI) da += TAU;
+      const f = da * invSpan;
+      if (f < tail || f > head) return;
+      const d = Math.sqrt(d2);
+      const along = (f - tail) * invArcLen;
+      const env = Math.pow(along, 0.55) * Math.pow(fsin(along * Math.PI), 0.44);
+      const localW = w * env * (isEcho ? 1.0 : (0.88 + 0.16 * fsin(f * 24.0 - u22 + seed)));
+      if (localW < 0.35) return;
+      const distIn = R - d;
+      if (distIn < -0.55 || distIn > localW + 1.1) return;
+      if (u > 0.52 && distIn > localW * 0.55 && fsin(f * 32.0 + u22 + seed) < -0.18) return;
+      out.a = 1;
+      if (distIn > localW) { out.c = C_INDIGO; return; }
+      const q = distIn <= 0 ? 0 : distIn / localW;
+      if (impactHot && Math.abs(f - midFrac) < 0.14 && q < 0.52) {
+        out.c = q < 0.30 ? C_CORE : C_GILD_CREAM;
+        out.l = cGlow; out.k = 0.44 * (1 - u * 0.3);
+      } else if (isEcho) {
+        out.c = q < 0.24 && u < 0.55 ? C_ICY : q < 0.60 ? C_STEEL : C_INDIGO;
+        if (q < 0.42) { out.l = C_STEEL; out.k = 0.16 * (1 - u); }
+      } else if (distIn <= 0.65 && along > 0.24 && u < 0.65) {
+        out.c = C_CORE; out.l = cEdge; out.k = 0.38 * (1 - u * 0.42);
+      } else if (q < 0.30 && u < 0.72) {
+        out.c = cEdge; out.l = cGlow; out.k = 0.28 * (1 - u * 0.48);
+      } else if (q < 0.62) {
+        out.c = cBody; out.l = cGlow; out.k = 0.18 * (1 - u * 0.58);
+      } else {
+        out.c = q < 0.80 ? cMid : C_INDIGO;
+      }
+    });
+  }
+
+  const steps = 6;
+  const gk = (isEcho ? 0.14 : (gilded ? 0.28 : 0.22)) * (1 - u * 0.55);
+  const gw = Math.max(3.5, w * 0.9);
+  for (let i = 0; i < steps; i++) {
+    const f0 = lerp(tail, head, i / steps);
+    const f1 = lerp(tail, head, (i + 1) / steps);
+    const [x0, y0] = evalArcPt(arc, f0, -w * 0.25);
+    const [x1, y1] = evalArcPt(arc, f1, -w * 0.25);
+    fastGlowLine(p, x0, y0, x1, y1, gw, isEcho ? C_STEEL_MID : cGlow, gk);
+  }
+}
+
+// Persistent etched `/` slash scar from Beat 1 that re-ignites cleanly when Beat 2 crosses it to carve the X!
+function drawCut1EtchScar(p, t) {
+  if (t < 0.30 || t > 0.74) return;
+  const reflash = t >= T_BEAT2 && t <= 0.66 ? fsin(seg(t, T_BEAT2, 0.66) * Math.PI) : 0;
+  const fade = t < T_BEAT2 ? (1 - smooth(0.30, 0.56, t) * 0.35) : (1 - smooth(0.60, 0.74, t));
+  if (fade <= 0.04 && reflash <= 0.05) return;
+
+  const steps = 24;
+  let px0 = 0, py0 = 0;
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const f = lerp(0.12, 0.90, u);
+    const [nx, ny] = evalArcPt(CUT1_ARC, f, 0);
+    if (i > 0) {
+      const midEnv = fsin(u * Math.PI);
+      if (reflash > 0.12) {
+        const col = midEnv > 0.42 ? C_CORE : C_ICY;
+        p.line(px0, py0, nx, ny, col, 1);
+        if (midEnv > 0.35) {
+          p.line(px0 - 1, py0 - 1, nx - 1, ny - 1, C_STEEL, 1);
+          p.line(px0 + 1, py0 + 1, nx + 1, ny + 1, C_INDIGO, 1);
+        }
+      } else {
+        const col = midEnv > 0.55 && fade > 0.45 ? C_STEEL : C_INDIGO;
+        p.line(px0, py0, nx, ny, col, 1);
+      }
+    }
+    px0 = nx;
+    py0 = ny;
+  }
+  if (reflash > 0.1) {
+    fastGlowLine(p, 26, -24, -28, 26, 7, C_ICY, 0.42 * reflash);
+  }
+}
+
+// 3. 0.38 - 0.54s: Coiled Kinetic Steel-Gold Momentum Ribbon Reversing into Cross Angle
+function drawCounterTurnPrep(p, t) {
+  if (t < 0.37 || t > 0.555) return;
+  const k = seg(t, 0.37, 0.55);
+  const env = fsin(k * Math.PI);
+  const head = ease.outCubic(clamp(k / 0.85));
+  const tail = smooth(0.25, 1.0, k) * 0.65;
+
+  // Sweep from lower-left (-42, +32) arcing around bottom (+6, +44) to lower-right (+46, +26)
+  const steps = 18;
+  let px0 = 0, py0 = 0;
+  for (let i = 0; i <= steps; i++) {
+    const u = lerp(tail, head, i / steps);
+    const f = (i / steps);
+    const x = lerp(-42, 46, u) + fsin(u * Math.PI) * 8;
+    const y = lerp(30, 28, u) + fsin(u * Math.PI) * 18;
+    if (i > 0) {
+      const col = f > 0.80 ? C_CORE : f > 0.52 ? C_GILD_GOLD : f > 0.25 ? C_STEEL : C_INDIGO;
+      p.line(px0, py0, x, y, col, 1);
+      if (f > 0.45 && env > 0.35) {
+        p.line(px0, py0 + 1, x, y + 1, f > 0.72 ? C_GILD_AMBER : C_INDIGO, 1);
+      }
+    }
+    px0 = x;
+    py0 = y;
+  }
+
+  // Tip glint coiling into Beat 2 launch angle
+  const tx = lerp(-42, 46, head) + fsin(head * Math.PI) * 8;
+  const ty = lerp(30, 28, head) + fsin(head * Math.PI) * 18;
+  const gl = Math.round(3 + 6 * fsin(seg(t, 0.44, 0.55) * Math.PI));
+  if (gl >= 2) {
+    p.line(tx - gl, ty, tx + gl, ty, C_GILD_GOLD, 1);
+    p.line(tx, ty - Math.round(gl * 0.7), tx, ty + Math.round(gl * 0.7), C_GILD_GOLD, 1);
+    fastPxClamped(p, tx, ty, C_CORE);
+  }
+  fastGlow(p, tx, ty, 14 * env, C_GILD_AMBER, 0.48 * env);
+}
+
+// 4. Tapered Razor Lance & Cross-Intersection Flare
+function drawTaperedLance(p, x0, y0, x1, y1, maxW, u, gilded) {
+  if (u <= 0 || u >= 1) return;
+  const reach = ease.outExpo(clamp(u / 0.22));
+  const close = smooth(0.24, 1.0, u);
+  const w = maxW * (1 - close);
+  if (w < 0.45) return;
+
+  const dx = x1 - x0, dy = y1 - y0;
+  const L = Math.hypot(dx, dy) || 1;
+  const ux = dx / L, uy = dy / L;
+  const nx = -uy, ny = ux;
+  const curL = L * reach;
+  const invCurL = 1 / Math.max(1, curL);
+  const ex = x0 + ux * curL, ey = y0 + uy * curL;
+  const pad = w + 2.5;
+  const minX = Math.min(x0, ex) - pad, maxX = Math.max(x0, ex) + pad;
+  const minY = Math.min(y0, ey) - pad, maxY = Math.max(y0, ey) + pad;
+  const midCol = gilded ? C_GILD_GOLD : C_ICY;
+  const edgeCol = gilded ? C_GILD_AMBER : C_STEEL;
+  const lk = 0.52 * (1 - close);
+
+  const st = p._st;
+  if (st.aligned && st.fade >= 1) {
+    const sx0 = Math.max(st.cx0, Math.floor(st.tx + (st.fx === 1 ? minX : -maxX)));
+    const sx1 = Math.min(st.cx1, Math.ceil(st.tx + (st.fx === 1 ? maxX : -minX)));
+    const sy0 = Math.max(st.cy0, Math.floor(st.ty + minY));
+    const sy1 = Math.min(st.cy1, Math.ceil(st.ty + maxY));
+    const bufC = st.C, fw = st.w, ox = st.ox, oy = st.oy, tx = st.tx, ty = st.ty, fx = st.fx;
+    const lr = edgeCol & 255, lg = (edgeCol >>> 8) & 255, lb = (edgeCol >>> 16) & 255;
+    const fl = st.fadeLight * lk;
+    for (let sy = sy0; sy <= sy1; sy++) {
+      const ry = sy + 0.5 - ty - y0;
+      const rowOff = (sy - oy) * fw - ox;
+      for (let sx = sx0; sx <= sx1; sx++) {
+        const rx = (sx + 0.5 - tx) * fx - x0;
+        const along = rx * ux + ry * uy;
+        if (along < 0 || along > curL) continue;
+        const f = along * invCurL;
+        const half = w * 0.5 * Math.pow(fsin(f * Math.PI), 1.35);
+        const perp = Math.abs(rx * nx + ry * ny);
+        if (perp > half) continue;
+        const q = perp / (half > 0.25 ? half : 0.25);
+        bufC[rowOff + sx] = q < 0.45 ? C_CORE : q < 0.78 ? midCol : edgeCol;
+        addScreenLight(st, sx, sy, lr, lg, lb, fl);
+      }
+    }
+  } else {
+    p.shade(minX, minY, maxX, maxY, (px, py, out) => {
+      const rx = px - x0, ry = py - y0;
+      const along = rx * ux + ry * uy;
+      if (along < 0 || along > curL) return;
+      const f = along * invCurL;
+      const half = w * 0.5 * Math.pow(fsin(f * Math.PI), 1.35);
+      const perp = Math.abs(rx * nx + ry * ny);
+      if (perp > half) return;
+      out.a = 1;
+      const q = perp / Math.max(0.25, half);
+      out.c = q < 0.45 ? C_CORE : q < 0.78 ? midCol : edgeCol;
+      out.l = edgeCol;
+      out.k = lk;
+    });
+  }
+  fastGlowLine(p, x0, y0, ex, ey, Math.max(4, w * 1.6), edgeCol, 0.44 * (1 - close));
+}
+
+function drawBeat1SplitFlash(p, t) {
+  const dt = t - T_BEAT1;
+  if (dt < 0 || dt >= 0.065) return;
+  const u = dt / 0.065;
+  const env = fsin(u * Math.PI * 0.85 + 0.15);
+  if (dt < 0.032) {
+    const r = 4.8 - u * 2.5;
+    p.ellipse(0, 0, r * 1.15, r * 0.75, C_ICY, 1);
+    p.ellipse(0, 0, r * 0.65, r * 0.45, C_CORE, 1);
+  }
+  const ux = -0.66, uy = 0.75;
+  drawTaperedLance(p, -ux * 26, -uy * 26, ux * 26, uy * 26, 3.8, u, false);
+  drawTaperedLance(p, uy * 12, -ux * 12, -uy * 12, ux * 12, 2.2, u, false);
+  fastGlow(p, 0, 0, 24 * env, C_ICY, 0.52 * env);
+}
+
+// Iconic glowing X-cross intersection flare (0.56 - 0.64s)
+function drawXCrossIntersectionFlare(p, t) {
+  const dt = t - T_BEAT2;
+  if (dt < 0 || dt >= 0.085) return;
+  const u = dt / 0.085;
+  const env = fsin(u * Math.PI * 0.82 + 0.18);
+
+  if (dt < 0.042) {
+    const r = 7.2 - u * 3.8;
+    p.ellipse(0, 0, r * 1.25, r * 0.90, C_GILD_CREAM, 1);
+    p.ellipse(0, 0, r * 0.78, r * 0.58, C_CORE, 1);
+  }
+
+  // Two bold crossing X-arms along exact 45° / and \ cuts + tight horizontal anamorphic lens streak
+  drawTaperedLance(p, 30, -28, -30, 28, 4.0, u, false);
+  drawTaperedLance(p, 32, 28, -32, -28, 4.6, u, true);
+  drawTaperedLance(p, -24, 0, 24, 0, 2.4, u, true);
+  fastGlow(p, 0, 0, 28 * env, C_GILD_GOLD, 0.56 * env);
+  fastGlow(p, 0, 0, 44 * env, C_GILD_AMBER, 0.36 * env);
+}
+
+// 5. Broken tapered shock-crescents on Beat 2 X-cross finisher (0.56 - 0.78s)
+const SHOCK_SEGS = [
+  { a: 0.35, span: 0.92, dr: 0.14, wMul: 1.15 },
+  { a: 1.52, span: 0.78, dr: 0.28, wMul: 0.92 },
+  { a: 2.68, span: 1.05, dr: 0.08, wMul: 1.22 },
+  { a: 3.92, span: 0.84, dr: 0.24, wMul: 0.98 },
+  { a: 5.18, span: 0.95, dr: 0.18, wMul: 1.08 },
+];
+
+function drawBrokenShockCrescents(p, t) {
+  const dt = t - T_BEAT2;
+  if (dt <= 0 || dt >= 0.23) return;
+  const progress = dt / 0.23;
+  const r = 12 + 34 * ease.outCubic(progress);
+  const maxW = 5.4 * (1 - progress * 0.65);
+  if (maxW < 0.85) return;
+
+  const pad = Math.ceil(r + maxW + 5);
+  const rInner = Math.max(0, r - maxW * 0.85 - 2.5);
+  const rOuter = r + maxW * 0.85 + 3.5;
+  const rInner2 = rInner * rInner;
+  const rOuter2 = rOuter * rOuter;
+  const halfSpanMul = (1 - progress * 0.50) * 0.5;
+  const prog8 = progress * 8.0;
+  const prog16 = progress * 16.0;
+  const oneMinusP = 1 - progress;
+  const nSegs = SHOCK_SEGS.length;
+
+  const st = p._st;
+  if (st.aligned && st.fade >= 1) {
+    const sx0 = Math.max(st.cx0, Math.floor(st.tx - pad));
+    const sx1 = Math.min(st.cx1, Math.ceil(st.tx + pad));
+    const sy0 = Math.max(st.cy0, Math.floor(st.ty - pad));
+    const sy1 = Math.min(st.cy1, Math.ceil(st.ty + pad));
+    const bufC = st.C, fw = st.w, ox = st.ox, oy = st.oy, tx = st.tx, ty = st.ty, fx = st.fx;
+    const fadeLight = st.fadeLight;
+
+    for (let syPix = sy0; syPix <= sy1; syPix++) {
+      const dy = syPix + 0.5 - ty;
+      const dy2 = dy * dy;
+      const rowOff = (syPix - oy) * fw - ox;
+      for (let sxPix = sx0; sxPix <= sx1; sxPix++) {
+        const dx = (sxPix + 0.5 - tx) * fx;
+        const d2 = dx * dx + dy2;
+        if (d2 < rInner2 || d2 > rOuter2) continue;
+
+        const d = Math.sqrt(d2);
+        let ang = Math.atan2(dy, dx);
+        if (ang < 0) ang += TAU;
+
+        for (let si = 0; si < nSegs; si++) {
+          const s = SHOCK_SEGS[si];
+          let da = ang - s.a;
+          if (da > Math.PI) da -= TAU;
+          if (da < -Math.PI) da += TAU;
+          const halfSpan = s.span * halfSpanMul;
+          if (halfSpan <= 0.05 || da < -halfSpan || da > halfSpan) continue;
+          const u = (da < 0 ? -da : da) / halfSpan;
+          const taper = Math.pow(1 - u * u, 0.85);
+          const ripple = 1 + 0.18 * fsin(ang * 12.0 - prog16 + s.a);
+          const localHalfW = maxW * 0.5 * s.wMul * taper * ripple;
+          const rLocal = r + s.dr * prog8;
+          const dist = Math.abs(d - rLocal);
+          if (dist > localHalfW + 0.75) continue;
+
+          let cCol, lCol, lK;
+          if (dist > localHalfW) {
+            cCol = C_INDIGO; lCol = C_STEEL; lK = 0.18 * oneMinusP;
+          } else {
+            const q = dist / (localHalfW > 0.28 ? localHalfW : 0.28);
+            if (q < 0.34 && taper > 0.32 && progress < 0.48) {
+              cCol = C_CORE; lCol = C_GILD_GOLD; lK = 0.48 * oneMinusP;
+            } else if (q < 0.65) {
+              cCol = si % 2 === 0 ? C_GILD_GOLD : C_ICY;
+              lCol = si % 2 === 0 ? C_GILD_AMBER : C_STEEL;
+              lK = 0.32 * oneMinusP;
+            } else {
+              cCol = si % 2 === 0 ? C_GILD_AMBER : C_STEEL;
+              lCol = C_STEEL; lK = 0.16 * oneMinusP;
+            }
+          }
+          bufC[rowOff + sxPix] = cCol;
+          addScreenLight(st, sxPix, syPix, lCol & 255, (lCol >>> 8) & 255, (lCol >>> 16) & 255, lK * fadeLight);
+          break;
+        }
+      }
+    }
+  } else {
+    p.shade(-pad, -pad, pad, pad, (px, py, out) => {
+      const d2 = px * px + py * py;
+      if (d2 < rInner2 || d2 > rOuter2) return;
+      const d = Math.sqrt(d2);
+      let ang = Math.atan2(py, px);
+      if (ang < 0) ang += TAU;
+      for (let si = 0; si < nSegs; si++) {
+        const s = SHOCK_SEGS[si];
+        let da = ang - s.a;
+        if (da > Math.PI) da -= TAU;
+        if (da < -Math.PI) da += TAU;
+        const halfSpan = s.span * halfSpanMul;
+        if (halfSpan <= 0.05 || Math.abs(da) > halfSpan) continue;
+        const u = Math.abs(da) / halfSpan;
+        const taper = Math.pow(1 - u * u, 0.85);
+        const localHalfW = maxW * 0.5 * s.wMul * taper * (1 + 0.18 * fsin(ang * 12.0 - prog16 + s.a));
+        const dist = Math.abs(d - (r + s.dr * prog8));
+        if (dist > localHalfW + 0.75) continue;
+        out.a = 1;
+        if (dist > localHalfW) { out.c = C_INDIGO; return; }
+        const q = dist / Math.max(0.28, localHalfW);
+        if (q < 0.34 && taper > 0.32 && progress < 0.48) {
+          out.c = C_CORE; out.l = C_GILD_GOLD; out.k = 0.48 * oneMinusP;
+        } else if (q < 0.65) {
+          out.c = si % 2 === 0 ? C_GILD_GOLD : C_ICY;
+          out.l = si % 2 === 0 ? C_GILD_AMBER : C_STEEL; out.k = 0.32 * oneMinusP;
+        } else {
+          out.c = si % 2 === 0 ? C_GILD_AMBER : C_STEEL;
+        }
+        return;
+      }
+    });
+  }
+  fastGlowRing(p, 0, 0, r, Math.max(4, maxW * 1.4), C_GILD_AMBER, 0.32 * oneMinusP);
+}
+
+// 6. Sculpted dark indigo shear wisps for both beats
+function drawShearWispLobe(p, cx, cy, r, u, ph, dirX, dirY) {
+  if (r < 1.1 || u <= 0 || u >= 1) return;
+  const erode = smooth(0.54, 1.0, u);
+  const rBase = r * (1 - erode * 0.70);
+  const rMaxBound = rBase * 1.38;
+  const rMaxBound2 = rMaxBound * rMaxBound;
+  const pad = Math.ceil(r * 1.42 + 2);
+  const cosPh = fcos(ph), sinPh = fsin(ph);
+  const ph2 = ph * 1.6 - u * 5.2;
+  const cosPh2 = fcos(ph2), sinPh2 = fsin(ph2);
+  const hasErode = erode > 0.22;
+  const erodeThresh = erode * 1.28 - 0.62;
+  const lit = u < 0.52;
+
+  const st = p._st;
+  if (st.aligned && st.fade >= 1) {
+    const sx0 = Math.max(st.cx0, Math.floor(st.tx + (st.fx === 1 ? cx - pad : -cx - pad)));
+    const sx1 = Math.min(st.cx1, Math.ceil(st.tx + (st.fx === 1 ? cx + pad : -cx + pad)));
+    const sy0 = Math.max(st.cy0, Math.floor(st.ty + cy - pad));
+    const sy1 = Math.min(st.cy1, Math.ceil(st.ty + cy + pad));
+    if (sx1 < sx0 || sy1 < sy0) return;
+    const bufC = st.C, fw = st.w, ox = st.ox, oy = st.oy, tx = st.tx, ty = st.ty, fx = st.fx;
+    for (let sy = sy0; sy <= sy1; sy++) {
+      const py = sy + 0.5 - ty;
+      const dy = py - cy;
+      const dy2 = dy * dy;
+      if (dy2 > rMaxBound2) continue;
+      const rowOff = (sy - oy) * fw - ox;
+      const pyErode = py * 0.7 + ph;
+      for (let sx = sx0; sx <= sx1; sx++) {
+        const px = (sx + 0.5 - tx) * fx;
+        const dx = px - cx;
+        const d2 = dx * dx + dy2;
+        if (d2 > rMaxBound2) continue;
+        const d = Math.sqrt(d2);
+        const invD = d > 1e-4 ? 1 / d : 0;
+        const ca = dx * invD, sa = dy * invD;
+        const ch2 = ca * ca - sa * sa, sh2 = 2 * ca * sa;
+        const ch3 = ca * ch2 - sa * sh2, sh3 = sa * ch2 + ca * sh2;
+        const ch5 = ch2 * ch3 - sh2 * sh3, sh5 = sh2 * ch3 + ch2 * sh3;
+        const lobe = 1.0 + 0.24 * (sh3 * cosPh + ch3 * sinPh) + 0.14 * (ch5 * cosPh2 + sh5 * sinPh2);
+        const rMax = rBase * lobe;
+        if (d > rMax) continue;
+        if (hasErode && fsin(px * 0.85 + pyErode) < erodeThresh) continue;
+        const dotCut = (dx * dirX + dy * dirY) / (d > 0.5 ? d : 0.5);
+        bufC[rowOff + sx] = (lit && dotCut > 0.35 && d > rMax * 0.56) ? C_STEEL_MID
+          : d < rMax * 0.55 ? C_INDIGO : C_INDIGO_DEEP;
+      }
+    }
+    return;
+  }
+
+  p.shade(cx - pad, cy - pad, cx + pad, cy + pad, (px, py, out) => {
+    const dx = px - cx, dy = py - cy;
+    const d2 = dx * dx + dy * dy;
+    if (d2 > rMaxBound2) return;
+    const d = Math.sqrt(d2);
+    const invD = d > 1e-4 ? 1 / d : 0;
+    const ca = dx * invD, sa = dy * invD;
+    const ch2 = ca * ca - sa * sa, sh2 = 2 * ca * sa;
+    const ch3 = ca * ch2 - sa * sh2, sh3 = sa * ch2 + ca * sh2;
+    const ch5 = ch2 * ch3 - sh2 * sh3, sh5 = sh2 * ch3 + ch2 * sh3;
+    const lobe = 1.0 + 0.24 * (sh3 * cosPh + ch3 * sinPh) + 0.14 * (ch5 * cosPh2 + sh5 * sinPh2);
+    const rMax = rBase * lobe;
+    if (d > rMax) return;
+    if (hasErode && fsin(px * 0.85 + py * 0.7 + ph) < erodeThresh) return;
+    out.a = 1;
+    const dotCut = (dx * dirX + dy * dirY) / Math.max(0.5, d);
+    out.c = (lit && dotCut > 0.35 && d > rMax * 0.56) ? C_STEEL_MID
+      : d < rMax * 0.55 ? C_INDIGO : C_INDIGO_DEEP;
+  });
+}
+
+function drawComboShearSmoke(p, t, seed) {
+  if (t >= 0.22 && t <= 0.48) {
+    burst(5, seed + 211, (r, i) => {
+      const f = 0.25 + (i / 4) * 0.65;
+      const [sx0, sy0] = evalArcPt(CUT1_ARC, f, -6);
+      const age = t - (0.22 + f * 0.04);
+      const life = r.range(0.16, 0.24);
+      if (age <= 0 || age >= life) return;
+      const k = age / life;
+      const ang = 2.38 + r.range(-0.4, 0.4);
+      const sp = r.range(20, 44);
+      const wx = clamp(sx0 + fcos(ang) * sp * ease.outCubic(k), X_MIN + 6, X_MAX - 6);
+      const wy = clamp(sy0 + fsin(ang) * sp * ease.outCubic(k), Y_MIN + 6, Y_MAX - 6);
+      drawShearWispLobe(p, wx, wy, r.range(3.0, 4.8) * fsin(Math.min(1, k * 1.25) * Math.PI * 0.65), k, i * 1.8 + seed, -fcos(ang), -fsin(ang));
+    });
+  }
+
+  if (t >= 0.56 && t <= 0.88) {
+    burst(8, seed + 317, (r, i) => {
+      const f = 0.18 + (i / 7) * 0.74;
+      const [sx0, sy0] = evalArcPt(CUT2_ARC, f, -7);
+      const age = t - (0.56 + f * 0.045);
+      const life = r.range(0.20, 0.30);
+      if (age <= 0 || age >= life) return;
+      const k = age / life;
+      const ang = -2.35 + r.range(-0.55, 0.55);
+      const sp = r.range(24, 54);
+      const wx = clamp(sx0 + fcos(ang) * sp * ease.outCubic(k), X_MIN + 7, X_MAX - 7);
+      const wy = clamp(sy0 + fsin(ang) * sp * ease.outCubic(k) - k * 6, Y_MIN + 7, Y_MAX - 7);
+      drawShearWispLobe(p, wx, wy, r.range(3.4, 5.8) * fsin(Math.min(1, k * 1.25) * Math.PI * 0.65), k, i * 2.1 + seed, -fcos(ang), -fsin(ang));
+    });
+  }
+}
+
+// 7. Tangential spark bursts (Beat 1) + Dense shower + Cooling aftermath sparks (Beat 2)
+function drawSparkParticleSet(p, t, tStart, maxEnd, count, seed, arc, baseAng, isBeat2, lights) {
+  if (t < tStart || t >= maxEnd) return;
+  burst(count, seed, (r, i) => {
+    const delay = r.range(0.0, isBeat2 ? 0.055 : 0.035);
+    const maxLife = Math.min(r.range(isBeat2 ? 0.24 : 0.18, isBeat2 ? 0.37 : 0.30), maxEnd - (tStart + delay) - 0.004);
+    if (maxLife <= 0.04) return;
+    const age = t - (tStart + delay);
+    if (age <= 0 || age >= maxLife) return;
+
+    const u = age / maxLife;
+    const tw = 0.5 + 0.5 * fsin(t * r.range(26, 48) + i * 2.3);
+    if (u > 0.76 && tw < 0.32) return;
+
+    const alongArc = i < count * 0.65;
+    const arcF = alongArc ? r.range(0.22, 0.90) : r.range(0.38, 0.62);
+    const [ox, oy] = evalArcPt(arc, arcF, r.range(-4, 4));
+    const ang = alongArc ? (baseAng + r.range(-0.62, 0.62)) : r.range(0, TAU);
+    const sp = alongArc ? r.range(105, isBeat2 ? 235 : 195) : r.range(60, 155);
+    const vx0 = fcos(ang) * sp;
+    const vy0 = fsin(ang) * sp - r.range(8, 28);
+    const drag = r.range(2.1, 3.3);
+    const grav = r.range(48, 102);
+
+    const e = Math.exp(-drag * age);
+    const f = (1 - e) / drag;
+    const vt = grav / drag;
+    const px = ox + vx0 * f;
+    const py = oy + vt * age + (vy0 - vt) * f;
+    const vxNow = vx0 * e;
+    const vyNow = vt + (vy0 - vt) * e;
+    const speed = Math.hypot(vxNow, vyNow) || 1;
+    const ux = vxNow / speed;
+    const uy = vyNow / speed;
+
+    const isSteel = isBeat2 ? (i % 4 === 1) : (i % 2 === 0);
+    const cool = clamp(u * 0.88 - tw * 0.22, 0, 1);
+
+    if (u < 0.66 && i % 4 !== 3) {
+      const lenPx = Math.max(2, Math.round(lerp(r.range(3.0, 5.2), 1.8, u)));
+      const invL = 1 / lenPx;
+      for (let s = 0; s <= lenPx; s++) {
+        const localCool = clamp(cool + s * invL * 0.52, 0, 1);
+        const col = isSteel
+          ? (localCool < 0.34 ? C_CORE : localCool < 0.66 ? C_STEEL_WHITE : C_STEEL)
+          : (localCool < 0.24 ? C_GOLD_HOT : localCool < 0.58 ? C_AMBER : C_ORANGE);
+        fastPxClamped(p, px - ux * s, py - uy * s, col);
+      }
+    } else {
+      const col = isSteel
+        ? (cool < 0.40 ? C_STEEL_WHITE : C_STEEL)
+        : (cool < 0.34 ? C_GOLD_HOT : cool < 0.68 ? C_AMBER : C_ORANGE);
+      fastPxClamped(p, px, py, col);
+    }
+
+    if (tw > 0.42 && (u < 0.55 || i % 2 === 0)) {
+      const gCol = isSteel ? C_STEEL : C_AMBER;
+      fastGlow(p, px, py, tw > 0.72 ? 4.2 : 2.8, gCol, 0.28 * (1 - u * 0.75) * tw);
+      if (i % 5 === 0) lights.add(px, py, 5.5, gCol, 0.18 * (1 - u) * tw, 1);
+    }
+  });
+}
+
+// 0.68 - 0.92s: Lingering cooling aftermath sparks drifting cleanly to 0px
+function drawAftermathSparks(p, t, seed) {
+  if (t < 0.66 || t >= T_END_VIS) return;
+  burst(22, seed + 887, (r, i) => {
+    const start = r.range(0.66, 0.76);
+    const life = Math.min(r.range(0.14, 0.24), T_END_VIS - start - 0.005);
+    if (life <= 0.04) return;
+    const age = t - start;
+    if (age <= 0 || age >= life) return;
+    const u = age / life;
+    const tw = 0.5 + 0.5 * fsin(t * r.range(22, 42) + i * 2.5);
+    if (u > 0.62 && tw < 0.36) return;
+
+    const x0 = r.range(-48, 48);
+    const y0 = r.range(-44, 34);
+    const px = clamp(x0 + r.range(-18, 18) * age + fsin(t * 7 + i) * 3.5, X_MIN + 2, X_MAX - 2);
+    const py = clamp(y0 + r.range(-10, 22) * age + 18 * age * age, Y_MIN + 2, Y_MAX - 2);
+    const col = u < 0.35 && tw > 0.6 ? C_AMBER : u < 0.72 ? C_ORANGE : C_STEEL_MID;
+    fastPxClamped(p, px, py, col);
+    if (tw > 0.55) fastGlow(p, px, py, 3.2, C_AMBER, 0.22 * (1 - u) * tw);
+  });
+}
+function draw(painter, t, opts = {}) {
+  if (t >= T_END_VIS) return;
+  const p = doubleSlashMargin(painter);
+  const seed = opts.seed ?? 419;
+  const lights = new Lights();
+
+  if (t >= T_BEAT1 && t < 0.42) {
+    const lk1 = 1 - smooth(T_BEAT1, 0.42, t);
+    lights.add(0, 0, 36, C_STEEL, 0.34 * lk1, 1);
+  }
+  if (t >= T_BEAT2 && t < 0.86) {
+    const lk2 = 1 - smooth(T_BEAT2, 0.86, t);
+    lights.add(0, 0, 44, C_GILD_AMBER, 0.44 * lk2, 1);
+    if (t < 0.65) {
+      const wk = 1 - smooth(T_BEAT2, 0.65, t);
+      lights.add(0, 0, 22, C_GILD_CREAM, 0.54 * wk, 1);
+    }
+  }
+
+  drawWindUpTension(p, t, seed);
+  drawComboShearSmoke(p, t, seed);
+
+  // Beat 1 steep diagonal cleave + lingering X scar
+  drawSteelCrescent(p, CUT1_ARC, t, 0.205, 0.225, 11.8, false, false, seed);
+  drawCut1EtchScar(p, t);
+  drawBeat1SplitFlash(p, t);
+
+  // Counter-turn coil (0.38 - 0.54s)
+  drawCounterTurnPrep(p, t);
+
+  // Beat 2 heavy gilded-steel X-cross finisher + echo + cross flare + broken shock crescents
+  drawSteelCrescent(p, CUT2_ECHO, t, 0.562, 0.220, 5.6, false, true, seed + 31);
+  drawSteelCrescent(p, CUT2_ARC, t, 0.544, 0.285, 14.2, true, false, seed + 19);
+  drawXCrossIntersectionFlare(p, t);
+  drawBrokenShockCrescents(p, t);
+
+  // Sparks
+  drawSparkParticleSet(p, t, T_BEAT1, 0.54, 18, seed + 601, CUT1_ARC, 2.34, false, lights);
+  drawSparkParticleSet(p, t, T_BEAT2, T_END_VIS, 34, seed + 733, CUT2_ARC, -2.32, true, lights);
+  drawAftermathSparks(p, t, seed);
+
+  const list = lights.list;
+  for (let i = 0; i < list.length; i++) {
+    const l = list[i];
+    fastGlow(p, l.x, l.y, l.r, l.color, l.k);
+  }
+}
+
+    return { meta, draw };
+  })();
+
   const MOD_HIT_PILFER_1 = makePilferHitEffect(1);
   const MOD_HIT_PILFER_2 = makePilferHitEffect(2);
   const MOD_HIT_PILFER_3 = makePilferHitEffect(3);
@@ -5618,6 +7643,8 @@ const { meta, create } = makeFireHitEffect(3, {
     MOD_HIT_PILFER_1,
     MOD_HIT_PILFER_2,
     MOD_HIT_PILFER_3,
+    MOD_SWORD_SLASH,
+    MOD_DOUBLE_SLASH,
   };
 })();
 
@@ -5734,6 +7761,26 @@ export const LIVE_PIXELFX_META = {
     "splitBloom": true,
     "stateless": false
   },
+  "sword-slash": {
+    "w": 160,
+    "h": 144,
+    "pivot": [80, 76],
+    "durationMs": 620,
+    "layer": "front",
+    "baseName": "sword-slash",
+    "splitBloom": true,
+    "stateless": true
+  },
+  "double-slash": {
+    "w": 176,
+    "h": 160,
+    "pivot": [88, 84],
+    "durationMs": 960,
+    "layer": "front",
+    "baseName": "double-slash",
+    "splitBloom": true,
+    "stateless": true
+  },
   "pilfer-fx": {
     "w": 480,
     "h": 270,
@@ -5804,6 +7851,8 @@ const MOD_BY_BASE = {
   'hit-pilfer-1': PIXELFX.MOD_HIT_PILFER_1,
   'hit-pilfer-2': PIXELFX.MOD_HIT_PILFER_2,
   'hit-pilfer-3': PIXELFX.MOD_HIT_PILFER_3,
+  'sword-slash': PIXELFX.MOD_SWORD_SLASH,
+  'double-slash': PIXELFX.MOD_DOUBLE_SLASH,
 };
 
 const simCache = new Map();

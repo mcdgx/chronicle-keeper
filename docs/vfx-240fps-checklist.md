@@ -26,8 +26,8 @@
 - [x] `flame-pillar` — Custom dark-fantasy molten fissure telegraph → roaring spiraling fire column eruption → rising soot & ember aftermath (used by *Cinder Flame*, *Citadel Flame*, *Lantern Flash*, *Bramble Barrage*)
 
 ### 1B. Legacy Physical & Weapon Slashes (2)
-- [ ] `sword-slash` — Custom luminous sweeping steel/energy cleave with crisp impact star & spark follow-through (used by basic *Attack*, *Claw Swipe*, *Iron Cleave*, *Executioner Slam*, etc.)
-- [ ] `double-slash` — Custom 2-beat X-cross twin cleave synced to 2 distinct impact hits (used by *Armor Break*, *Power Break*, *Cross-Blade Reckoning*, *Iaijutsu Gale*, *Skybreaker Dive*, *Twin Halberd*, *Ashen Cleave*, etc.)
+- [x] `sword-slash` — Custom luminous sweeping steel/energy cleave with crisp impact star & spark follow-through (used by basic *Attack*, *Claw Swipe*, *Iron Cleave*, *Executioner Slam*, etc.)
+- [x] `double-slash` — Custom 2-beat X-cross twin cleave synced to 2 distinct impact hits (used by *Armor Break*, *Power Break*, *Cross-Blade Reckoning*, *Iaijutsu Gale*, *Skybreaker Dive*, *Twin Halberd*, *Ashen Cleave*, etc.)
 
 ### 1C. Legacy Elemental, Healing & Soul Break Spells (5)
 - [ ] `frost-nova` — Custom radial crystalline frost ring burst with faceted ice shards & shattering mist (used by *Blizzara*, *Frost Jump*, *Lantern Wisp*, *Dew Splash*, *Mire Spit*, etc.)

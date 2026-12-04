@@ -23,7 +23,7 @@ export let ABILITIES = {
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
   armor_break: {
     name: 'Armor Break', uses: 4, mp: 18, cast: .8, power: 1.35, status: 'armorBreak', duration: 15,
-    effect: 'double-slash', sound: 'slash', waveTimes: [0.24, 0.56], waveWeights: [0.46, 0.54],
+    effect: 'double-slash', sound: 'slash', waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55],
   },
   aegis_guard: {
     name: 'Aegis Guard', uses: 3, mp: 26, cast: .8, kind: 'buff', target: 'party', status: 'aegis',
@@ -43,7 +43,7 @@ export let ABILITIES = {
   },
   power_break: {
     name: 'Power Break', uses: 4, mp: 18, cast: .75, power: 1.4, status: 'powerBreak', duration: 15,
-    effect: 'double-slash', sound: 'slash', waveTimes: [0.24, 0.56], waveWeights: [0.46, 0.54],
+    effect: 'double-slash', sound: 'slash', waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55],
   },
   curaga: {
     name: 'Curaga', uses: 6, mp: 28, cast: .8, kind: 'heal', target: 'ally', heal: 1650,
@@ -1034,8 +1034,8 @@ export const VFX_IMPACT_TIMES = {
     hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
     shakes: [[0.38, 2.6], [0.64, 3.6]],
   },
-  'sword-slash': { hitDelay: 0.14 },
-  'double-slash': { waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55] },
+  'sword-slash': { hitDelay: 0.14, shakes: [[0.14, 1.8]] },
+  'double-slash': { waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55], shakes: [[0.22, 2.0], [0.56, 3.0]] },
   'frost-nova': { hitDelay: 0.34, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
   thunderclap: { hitDelay: 0.21, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'] },
   heal: { hitDelay: 0.65 },

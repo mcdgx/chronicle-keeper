@@ -68,6 +68,8 @@ const EFFECT_SPECS = [
   { id: 'hit-fire-1', file: 'skills/hit-fire-1.js', deps: { FIRE_HITS_LIB: ['makeFireHitEffect'] }, splitBloom: true },
   { id: 'hit-fire-2', file: 'skills/hit-fire-2.js', deps: { FIRE_HITS_LIB: ['makeFireHitEffect'] }, splitBloom: true },
   { id: 'hit-fire-3', file: 'skills/hit-fire-3.js', deps: { FIRE_HITS_LIB: ['makeFireHitEffect'] }, splitBloom: true },
+  { id: 'sword-slash', file: 'skills/sword-slash.js', splitBloom: true },
+  { id: 'double-slash', file: 'skills/double-slash.js', splitBloom: true },
 ];
 
 function stripModule(code) {

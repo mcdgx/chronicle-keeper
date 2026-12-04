@@ -1,5 +1,5 @@
 import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
-import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere } from './hd2d.js';
+import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
 import { getMobEmberStyle, paintMobAmbientFx } from './mob-ambient-fx.js';
@@ -40,7 +40,7 @@ const AOE_MOOD = {
 const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
 const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
 const ACCELERATION = {
-  'sword-slash': 1, 'double-slash': 1, 'frost-nova': 2.65, thunderclap: 1.55,
+  'sword-slash': 2, 'double-slash': 2, 'frost-nova': 2.65, thunderclap: 1.55,
   heal: 1.55, 'heal-aoe': 2.1, meteor: 3.25, 'flame-pillar': 2,
   // Offset the half-speed battle clock for these sheets.
   'ember-snap': 2, 'spark-jolt': 2, 'frost-shard': 2, 'gale-slice': 2, 'stone-jab': 2,
@@ -82,8 +82,8 @@ for (const name of AOE_SPELLS) {
   ACCELERATION[name + '-front'] = 2;
 }
 const FX_BLOOM = {
-  'sword-slash':   { rgb: [1.0, 0.86, 0.56], bloom: 0.54, floor: 0.26, radius: 0.16, peak: 0.25, flare: 0.28, yOff: -16 },
-  'double-slash':  { rgb: [1.0, 0.80, 0.44], bloom: 0.64, floor: 0.34, radius: 0.19, peak: 0.32, flare: 0.40, yOff: -16 },
+  'sword-slash':   { rgb: [0.68, 0.88, 1.0], bloom: 0.72, floor: 0.42, radius: 0.24, peak: 0.23, flare: 0.46, yOff: -24 },
+  'double-slash':  { rgb: [1.0, 0.82, 0.48], bloom: 0.80, floor: 0.48, radius: 0.27, peak: 0.58, flare: 0.54, yOff: -24 },
   'frost-nova':    { rgb: [0.42, 0.86, 1.0], bloom: 0.78, floor: 0.48, radius: 0.26, peak: 0.28, flare: 0.46, yOff: -14 },
   thunderclap:     { rgb: [0.46, 0.80, 1.0], bloom: 0.84, floor: 0.52, radius: 0.26, peak: 0.22, flare: 0.56, yOff: -18 },
   heal:            { rgb: [0.44, 0.96, 0.68], bloom: 0.70, floor: 0.38, radius: 0.20, peak: 0.38, flare: 0.28, yOff: -20 },
@@ -1215,8 +1215,27 @@ export class Renderer {
       }
     } else {
       const [target] = targets;
-      const [ax] = this.unitPos(actor, battle);
+      const [ax, ay] = this.unitPos(actor, battle);
       const [tx, ty] = this.unitPos(target, battle);
+      if (effect === 'sword-slash' || effect === 'double-slash') {
+        const flip = event.flip ?? (ax < tx);
+        const targetH = Math.max(36, ty - (this.spriteTops.get(target) ?? (ty - this.unitHeight(target))));
+        const midY = Math.round(targetH * 0.46);
+        this.effects.push({
+          name: effect,
+          x: tx + (event.ox ?? 0),
+          y: ty - midY + (event.oy ?? 0),
+          footY: ty,
+          actorX: ax,
+          actorY: ay,
+          flip,
+          start: now + delay,
+          waveTimes: event.waveTimes,
+          ...fxTint,
+        });
+        if (extra) push(extra, tx, ty - 13, .17);
+        return;
+      }
       const slash = effect.endsWith('slash');
       const shift = effect === 'double-slash' ? 57 : 45;
       const directed = slash || effect === 'spear-pierce' || effect === 'knife-slice';
@@ -2334,9 +2353,11 @@ export class Renderer {
             BUF_AX + dir * halfW, midY - height * 0.2,
             BUF_AX - dir * halfW, midY + height * 0.25,
           );
-          fg.addColorStop(0, `rgba(255, 168, 56, ${rimAlpha.toFixed(3)})`);
-          fg.addColorStop(0.65, `rgba(240, 88, 22, ${(rimAlpha * 0.45).toFixed(3)})`);
-          fg.addColorStop(1, 'rgba(220, 48, 12, 0)');
+          const [r1, g1, b1] = fl.rgb1 ?? [255, 168, 56];
+          const [r2, g2, b2] = fl.rgb2 ?? [240, 88, 22];
+          fg.addColorStop(0, `rgba(${r1}, ${g1}, ${b1}, ${rimAlpha.toFixed(3)})`);
+          fg.addColorStop(0.65, `rgba(${r2}, ${g2}, ${b2}, ${(rimAlpha * 0.45).toFixed(3)})`);
+          fg.addColorStop(1, `rgba(${r2}, ${g2}, ${b2}, 0)`);
           r.fillStyle = fg;
           r.fillRect(bx, topY, bw, bh);
         }
@@ -2882,7 +2903,8 @@ export class Renderer {
           aCtx.save();
           aCtx.setTransform(s, 0, 0, s, 0, 0);
           aCtx.globalCompositeOperation = 'source-atop';
-          aCtx.fillStyle = `rgba(255, 138, 42, ${rimAlpha.toFixed(3)})`;
+          const [r1, g1, b1] = fl.rgb1 ?? [255, 138, 42];
+          aCtx.fillStyle = `rgba(${r1}, ${g1}, ${b1}, ${rimAlpha.toFixed(3)})`;
           aCtx.fillRect(0, 0, BUF_W, BUF_H);
           aCtx.restore();
         }
@@ -3531,21 +3553,31 @@ export class Renderer {
   paintSpellStageAtmosphere(now, battle, hd, targetCtx = null) {
     const ctx = targetCtx ?? this.vfxBackCtx ?? this.ctx;
     const flameItems = [];
+    const slashItems = [];
     for (const effect of this.effects) {
-      if (effect.name !== 'flame-pillar') continue;
+      const isFlame = effect.name === 'flame-pillar';
+      const isSlash = effect.name === 'sword-slash' || effect.name === 'double-slash';
+      if (!isFlame && !isSlash) continue;
       const sheet = this.assets.effects[effect.name];
       if (!sheet) continue;
       const elapsedSec = ((now - effect.start) * (ACCELERATION[effect.name] ?? 1));
       const durSec = sheet.duration / 1000;
       if (elapsedSec < 0 || elapsedSec >= durSec) continue;
       const drawX = effect.x + ((!effect.mood || effect.unitAnchored) && hd && this.hd2d ? this.hd2d.spriteShift(effect.y) : 0);
-      flameItems.push({ x: drawX, y: effect.y, elapsed: elapsedSec, waveTimes: effect.waveTimes });
+      const item = { name: effect.name, x: drawX, y: effect.y, footY: effect.footY, elapsed: elapsedSec, waveTimes: effect.waveTimes };
+      if (isFlame) flameItems.push(item);
+      else slashItems.push(item);
     }
-    if (!flameItems.length) {
-      this._frameFireLight = null;
-      return;
-    }
-    this._frameFireLight = paintFlameStageAtmosphere(ctx, flameItems, performance.now() * 0.001, battle?.stage ?? 'citadel');
+    const stageId = battle?.stage ?? 'citadel';
+    const flameLight = flameItems.length
+      ? paintFlameStageAtmosphere(ctx, flameItems, performance.now() * 0.001, stageId)
+      : null;
+    const slashLight = slashItems.length
+      ? paintSlashStageAtmosphere(ctx, slashItems, stageId)
+      : null;
+    this._frameFireLight = flameLight && slashLight
+      ? (flameLight.heat >= slashLight.heat ? flameLight : slashLight)
+      : (flameLight ?? slashLight);
   }
 
   paintSovereignSwordsAndSparks(now, hd, targetCtx = null, bloomCtx = null) {
@@ -3816,6 +3848,9 @@ export class Renderer {
           flip: effect.flip,
           x: drawX,
           y: drawY,
+          footY: effect.footY,
+          actorX: effect.actorX != null ? effect.actorX + (hd && this.hd2d ? this.hd2d.spriteShift(effect.actorY ?? drawY) : 0) : null,
+          actorY: effect.actorY,
           elapsed: elapsed / 1000,
           duration: sheet.duration / 1000,
           waveTimes: effect.waveTimes,
@@ -3978,6 +4013,9 @@ export class Renderer {
       if (effect.name === 'flame-pillar') {
         const m = computeFlameAtmoMetrics(elapsed / 1000, performance.now() * 0.001, effect.waveTimes);
         env = Math.min(1.25, (m.fireHeat * 0.85 + m.skyFlash * 0.45) * m.fireFlicker);
+      } else if (effect.name === 'sword-slash' || effect.name === 'double-slash') {
+        const m = computeSlashAtmoMetrics(effect.name, elapsed / 1000, effect.waveTimes);
+        env = m.impactEnv * 1.15;
       } else {
         const progress = clamp(elapsed / sheet.duration, 0, 1);
         env = Math.max(0, 1 - Math.abs(progress - bloom.peak) * 2.1) * (1 - Math.max(0, (progress - 0.82) / 0.18));

@@ -783,6 +783,207 @@ function renderOctopathFireHitSparks(ctx, variant, localT, targetX, targetY, sta
   ctx.restore();
 }
 
+let _slashStamps = null;
+function getSlashStamps() {
+  if (_slashStamps) return _slashStamps;
+  _slashStamps = {
+    sparkSteelHot: makeSparkStamp(24, [
+      [0.00, 'rgba(255, 255, 255, 1.00)'],
+      [0.18, 'rgba(220, 244, 255, 0.90)'],
+      [0.44, 'rgba(111, 164, 219, 0.44)'],
+      [0.74, 'rgba(69, 111, 168, 0.14)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    sparkGoldHot: makeSparkStamp(24, [
+      [0.00, 'rgba(255, 254, 232, 1.00)'],
+      [0.16, 'rgba(255, 228, 152, 0.90)'],
+      [0.40, 'rgba(255, 216, 104, 0.46)'],
+      [0.72, 'rgba(255, 138, 40, 0.14)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    sparkAmberSoft: makeSparkStamp(28, [
+      [0.00, 'rgba(255, 228, 152, 0.92)'],
+      [0.24, 'rgba(255, 154, 46, 0.56)'],
+      [0.54, 'rgba(219, 72, 16, 0.22)'],
+      [0.82, 'rgba(150, 32, 8, 0.06)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    floorSteel: makeSparkStamp(256, [
+      [0.00, 'rgba(224, 246, 255, 0.95)'],
+      [0.34, 'rgba(111, 164, 219, 0.56)'],
+      [0.70, 'rgba(48, 92, 176, 0.20)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    floorGold: makeSparkStamp(256, [
+      [0.00, 'rgba(255, 246, 206, 0.96)'],
+      [0.36, 'rgba(255, 206, 98, 0.62)'],
+      [0.72, 'rgba(255, 128, 36, 0.24)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    rimSteel: makeSparkStamp(128, [
+      [0.00, 'rgba(216, 242, 255, 0.85)'],
+      [0.48, 'rgba(111, 164, 219, 0.36)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    rimGold: makeSparkStamp(128, [
+      [0.00, 'rgba(255, 240, 176, 0.90)'],
+      [0.48, 'rgba(255, 168, 56, 0.40)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    skyFlashSteel: makeLinearVStamp(4, 540, [
+      [0.00, 'rgba(216, 242, 255, 0.28)'],
+      [0.52, 'rgba(111, 164, 219, 0.14)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    skyFlashGold: makeLinearVStamp(4, 540, [
+      [0.00, 'rgba(255, 242, 188, 0.34)'],
+      [0.54, 'rgba(255, 164, 62, 0.16)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+  };
+  return _slashStamps;
+}
+
+const smoothStep = (e0, e1, x) => {
+  const u = clamp01((x - e0) / (e1 - e0));
+  return u * u * (3 - 2 * u);
+};
+
+export function computeSlashAtmoMetrics(skillId, t, waveTimes = null) {
+  const isDouble = skillId === 'double-slash';
+  const impacts = waveTimes?.length ? waveTimes : (isDouble ? [0.22, 0.56] : [0.14]);
+  let impactEnv = 0;
+  let isGoldBeat = false;
+  for (let i = 0; i < impacts.length; i++) {
+    const dt = t - impacts[i];
+    if (dt >= 0 && dt < 0.16) {
+      const u = 1 - dt / 0.16;
+      impactEnv = Math.max(impactEnv, u);
+      if (isDouble && i === 1) isGoldBeat = true;
+    }
+  }
+  const moodStrength = isDouble
+    ? smoothStep(0.08, 0.22, t) * (1 - smoothStep(0.66, 0.92, t))
+    : smoothStep(0.06, 0.14, t) * (1 - smoothStep(0.32, 0.56, t));
+  return { moodStrength, impactEnv, isGoldBeat };
+}
+
+export function paintSlashStageAtmosphere(sCtx, slashItems, stageId) {
+  if (!sCtx || !slashItems?.length) return null;
+  const isGlade = stageId === 'forest';
+  let strongest = null;
+  for (const item of slashItems) {
+    const m = computeSlashAtmoMetrics(item.name, item.elapsed, item.waveTimes);
+    if (!strongest || m.impactEnv > strongest.heat) {
+      strongest = {
+        x: item.x,
+        y: item.footY ?? item.y,
+        heat: m.impactEnv,
+        flicker: 1.0,
+        flash: m.impactEnv,
+        rgb1: m.isGoldBeat ? [255, 224, 130] : [216, 242, 255],
+        rgb2: m.isGoldBeat ? [255, 164, 62] : [111, 164, 219],
+      };
+    }
+    if (m.moodStrength <= 0.01) continue;
+    sCtx.save();
+    sCtx.globalAlpha = m.moodStrength * (isGlade ? 0.22 : 0.18);
+    sCtx.fillStyle = '#070a14';
+    sCtx.fillRect(-16, -16, 512, 302);
+    sCtx.restore();
+  }
+  return strongest;
+}
+
+function renderOctopathSlashParticles(ctx, skillId, t, cx480, cy480, flip = false) {
+  const stamps = getSlashStamps();
+  const cx = cx480 * 2;
+  const cy = cy480 * 2;
+  const dirSign = flip ? -1 : 1;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+
+  const emitBurst = (tStart, tEnd, count, seed, baseAng, spread, isGoldHot) => {
+    if (t < tStart || t >= tEnd) return;
+    for (let i = 0; i < count; i++) {
+      const delay = hash01(i, seed + 1.1) * 0.04;
+      const age = t - (tStart + delay);
+      if (age <= 0) continue;
+      const maxLife = Math.min(0.24 + hash01(i, seed + 2.3) * 0.18, tEnd - (tStart + delay) - 0.005);
+      if (maxLife <= 0.04 || age >= maxLife) continue;
+
+      const u = age / maxLife;
+      const tw = 0.46 + 0.54 * Math.sin(t * (28 + hash01(i, seed + 3.7) * 24) + i * 2.1);
+      const tangential = i < count * 0.68;
+      const ang = tangential
+        ? baseAng + (hash01(i, seed + 4.9) - 0.5) * spread
+        : (hash01(i, seed + 5.3) * Math.PI * 2);
+      const sp = (tangential ? 210 : 120) + hash01(i, seed + 6.1) * (isGoldHot ? 260 : 210);
+      const drag = 2.1 + hash01(i, seed + 7.2) * 1.1;
+      const grav = 110 + hash01(i, seed + 8.4) * 100;
+      const e = Math.exp(-drag * age);
+      const f = (1 - e) / drag;
+      const vt = grav / drag;
+      const ox = (hash01(i, seed + 9.1) - 0.5) * 32 * dirSign;
+      const oy = (hash01(i, seed + 9.7) - 0.5) * 36;
+      const vx0 = Math.cos(ang) * sp * dirSign;
+      const vy0 = Math.sin(ang) * sp - 28;
+      const px = cx + ox + vx0 * f;
+      const py = cy + oy + vt * age + (vy0 - vt) * f;
+      const vxNow = vx0 * e;
+      const vyNow = vt + (vy0 - vt) * e;
+      const vLen = Math.hypot(vxNow, vyNow) || 1;
+      const ux = vxNow / vLen;
+      const uy = vyNow / vLen;
+
+      const isSteel = isGoldHot ? (i % 3 === 1) : (i % 2 === 0);
+      const stamp = isSteel ? stamps.sparkSteelHot : (tw > 0.60 && u < 0.55 ? stamps.sparkGoldHot : stamps.sparkAmberSoft);
+      const haloSize = (9 + hash01(i, seed + 10.5) * 8) * (0.7 + 0.45 * tw) * (1 - u * 0.35);
+      const haloAlpha = (0.46 - u * 0.28) * (0.55 + 0.45 * tw);
+      if (haloAlpha > 0.02) {
+        ctx.globalAlpha = clamp01(haloAlpha);
+        ctx.drawImage(stamp, px - haloSize * 0.5, py - haloSize * 0.5, haloSize, haloSize);
+      }
+
+      const coreAlpha = (1 - u * u) * (0.55 + 0.45 * tw);
+      if (u < 0.68 && coreAlpha > 0.05) {
+        const filLen = (5 + hash01(i, seed + 11.3) * 6) * (1 - u * 0.45);
+        ctx.globalAlpha = clamp01(coreAlpha * 0.85);
+        ctx.strokeStyle = isSteel ? '#6fa4db' : '#ff8a28';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(px - ux * filLen, py - uy * filLen);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        ctx.globalAlpha = clamp01(coreAlpha);
+        ctx.strokeStyle = isSteel ? '#dcf4ff' : '#ffd868';
+        ctx.lineWidth = 1.0;
+        ctx.beginPath();
+        ctx.moveTo(px - ux * filLen * 0.45, py - uy * filLen * 0.45);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fffef0';
+        ctx.fillRect(px - 1, py - 1, 2, 2);
+      } else if (coreAlpha > 0.05) {
+        ctx.globalAlpha = clamp01(coreAlpha);
+        ctx.fillStyle = isSteel ? '#dcf4ff' : '#ffd868';
+        ctx.fillRect(px - 1, py - 1, 2, 2);
+      }
+    }
+  };
+
+  if (skillId === 'sword-slash') {
+    emitBurst(0.14, 0.59, 34, 101, 2.34, 1.10, false);
+  } else {
+    emitBurst(0.22, 0.54, 18, 203, 2.34, 1.05, false);
+    emitBurst(0.56, 0.93, 38, 307, -2.32, 1.25, true);
+  }
+  ctx.restore();
+}
+
 export class Hd2dStage {
   constructor(bgCanvas, fgCanvas, stages, frameCanvas = null, stageFx = null) {
     this.bgCanvas = bgCanvas;
@@ -1500,57 +1701,97 @@ export class Hd2dStage {
       pyr.wide.ctx.drawImage(pyr.wideS.c, 0, 0, pyr.wide.w, pyr.wide.h);
 
       const stamps = getFireStamps();
+      const slashStamps = getSlashStamps();
       const wallClock = performance.now() * 0.001;
       let maxSkyFlash = 0;
       let maxFlicker = 1.0;
+      let maxSlashPulse = 0;
+      let hasFlame = false;
 
       fctx.save();
       this.applyCamTransform(fctx, fw, fh, cam);
       fctx.globalCompositeOperation = 'lighter';
 
       for (const fx of splitFx) {
-        if (fx.name !== 'flame-pillar') continue;
-        const m = computeFlameAtmoMetrics(fx.elapsed, wallClock, fx.waveTimes);
-        maxSkyFlash = Math.max(maxSkyFlash, m.skyFlash);
-        maxFlicker = m.fireFlicker;
+        if (fx.name === 'flame-pillar') {
+          hasFlame = true;
+          const m = computeFlameAtmoMetrics(fx.elapsed, wallClock, fx.waveTimes);
+          maxSkyFlash = Math.max(maxSkyFlash, m.skyFlash);
+          maxFlicker = m.fireFlicker;
 
-        const pxCenter = fx.x * scaleX;
-        const pyFloor = fx.y * scaleY;
-        const pyMid = (fx.y - 78) * scaleY;
+          const pxCenter = fx.x * scaleX;
+          const pyFloor = fx.y * scaleY;
+          const pyMid = (fx.y - 78) * scaleY;
 
-        if (m.fireHeat > 0.02) {
-          const auraR = (148 + m.skyFlash * 40) * (0.94 + 0.06 * m.fireFlicker);
-          const aPeak = (0.27 * m.fireHeat + m.skyFlash * 0.16) * m.fireFlicker;
-          fctx.globalAlpha = clamp01(aPeak);
-          fctx.drawImage(stamps.spellColumnAuraStamp, pxCenter - auraR * 0.68, pyMid - auraR * 1.38, auraR * 1.36, auraR * 2.76);
+          if (m.fireHeat > 0.02) {
+            const auraR = (148 + m.skyFlash * 40) * (0.94 + 0.06 * m.fireFlicker);
+            const aPeak = (0.27 * m.fireHeat + m.skyFlash * 0.16) * m.fireFlicker;
+            fctx.globalAlpha = clamp01(aPeak);
+            fctx.drawImage(stamps.spellColumnAuraStamp, pxCenter - auraR * 0.68, pyMid - auraR * 1.38, auraR * 1.36, auraR * 2.76);
 
-          const baseR = (124 + m.skyFlash * 32) * m.fireFlicker;
-          fctx.globalAlpha = clamp01(0.30 * m.fireHeat * m.fireFlicker);
-          fctx.drawImage(stamps.spellBaseMagmaStamp, pxCenter - baseR * 1.45, pyFloor - 6 - baseR * 0.56, baseR * 2.90, baseR * 1.12);
-        }
+            const baseR = (124 + m.skyFlash * 32) * m.fireFlicker;
+            fctx.globalAlpha = clamp01(0.30 * m.fireHeat * m.fireFlicker);
+            fctx.drawImage(stamps.spellBaseMagmaStamp, pxCenter - baseR * 1.45, pyFloor - 6 - baseR * 0.56, baseR * 2.90, baseR * 1.12);
+          }
 
-        const washAlpha = (m.moodStrength * 0.25 + m.skyFlash * 0.22) * (0.94 + 0.06 * m.fireFlicker);
-        const wr = 390;
-        const hotBlend = m.skyFlash * 0.55;
-        fctx.globalAlpha = clamp01(washAlpha * (1 - hotBlend * 0.45));
-        fctx.drawImage(stamps.spellWideWashWarmStamp, pxCenter - wr, pyMid + 20 - wr, wr * 2, wr * 2);
-        if (hotBlend > 0.02) {
-          fctx.globalAlpha = clamp01(washAlpha * hotBlend);
-          fctx.drawImage(stamps.spellWideWashHotStamp, pxCenter - wr, pyMid + 20 - wr, wr * 2, wr * 2);
-        }
-        if (m.skyFlash > 0.02) {
-          fctx.globalAlpha = clamp01(m.skyFlash);
-          fctx.drawImage(stamps.spellSkyFlashStamp, -40, 0, fw + 80, 440);
+          const washAlpha = (m.moodStrength * 0.25 + m.skyFlash * 0.22) * (0.94 + 0.06 * m.fireFlicker);
+          const wr = 390;
+          const hotBlend = m.skyFlash * 0.55;
+          fctx.globalAlpha = clamp01(washAlpha * (1 - hotBlend * 0.45));
+          fctx.drawImage(stamps.spellWideWashWarmStamp, pxCenter - wr, pyMid + 20 - wr, wr * 2, wr * 2);
+          if (hotBlend > 0.02) {
+            fctx.globalAlpha = clamp01(washAlpha * hotBlend);
+            fctx.drawImage(stamps.spellWideWashHotStamp, pxCenter - wr, pyMid + 20 - wr, wr * 2, wr * 2);
+          }
+          if (m.skyFlash > 0.02) {
+            fctx.globalAlpha = clamp01(m.skyFlash);
+            fctx.drawImage(stamps.spellSkyFlashStamp, -40, 0, fw + 80, 440);
+          }
+        } else if (fx.name === 'sword-slash' || fx.name === 'double-slash') {
+          const m = computeSlashAtmoMetrics(fx.name, fx.elapsed, fx.waveTimes);
+          maxSlashPulse = Math.max(maxSlashPulse, m.impactEnv);
+          if (m.impactEnv > 0.02) {
+            const fx2 = fx.x * scaleX;
+            const fy2 = (fx.footY ?? fx.y + 24) * scaleY;
+            const dirSign = fx.flip ? -1 : 1;
+            const floorStamp = m.isGoldBeat ? slashStamps.floorGold : slashStamps.floorSteel;
+            const rimStamp = m.isGoldBeat ? slashStamps.rimGold : slashStamps.rimSteel;
+            const skyStamp = m.isGoldBeat ? slashStamps.skyFlashGold : slashStamps.skyFlashSteel;
+            const rFloor = 115 + m.impactEnv * 45;
+
+            fctx.globalAlpha = Math.min(0.72, clamp01(0.42 * m.impactEnv));
+            fctx.drawImage(floorStamp, fx2 - rFloor, fy2 - rFloor * 0.36, rFloor * 2, rFloor * 0.72);
+
+            fctx.globalAlpha = Math.min(0.65, clamp01(0.32 * m.impactEnv));
+            fctx.drawImage(rimStamp, (fx.x + 10 * dirSign) * scaleX - 48, (fx.y - 4) * scaleY - 58, 96, 116);
+            if (fx.actorX != null && fx.actorY != null) {
+              fctx.globalAlpha = Math.min(0.50, clamp01(0.22 * m.impactEnv));
+              fctx.drawImage(rimStamp, (fx.actorX - 10 * dirSign) * scaleX - 36, (fx.actorY - 24) * scaleY - 44, 72, 88);
+            }
+
+            fctx.globalAlpha = clamp01(m.impactEnv * (m.isGoldBeat ? 0.82 : 0.62));
+            fctx.drawImage(skyStamp, -20, 0, fw + 40, fh);
+          }
         }
       }
 
-      const pulse = (1.0 + maxSkyFlash * 0.26) * (0.95 + 0.05 * maxFlicker);
-      fctx.globalAlpha = clamp01(0.48 * pulse);
-      fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
-      fctx.globalAlpha = clamp01(0.68 * pulse);
-      fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
-      fctx.globalAlpha = clamp01(0.68 * pulse);
-      fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
+      if (hasFlame) {
+        const pulse = (1.0 + maxSkyFlash * 0.26) * (0.95 + 0.05 * maxFlicker);
+        fctx.globalAlpha = clamp01(0.48 * pulse);
+        fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
+        fctx.globalAlpha = clamp01(0.68 * pulse);
+        fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
+        fctx.globalAlpha = clamp01(0.68 * pulse);
+        fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
+      } else {
+        const pulse = 1.0 + maxSlashPulse * 0.22;
+        fctx.globalAlpha = clamp01(0.42 * pulse);
+        fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
+        fctx.globalAlpha = clamp01(0.56 * pulse);
+        fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
+        fctx.globalAlpha = clamp01(0.56 * pulse);
+        fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
+      }
 
       if (!reduceMotion) {
         for (const fx of splitFx) {
@@ -1559,6 +1800,8 @@ export class Hd2dStage {
           } else if (fx.name.startsWith('hit-fire-')) {
             const v = parseInt(fx.name.slice(-1), 10) || 1;
             renderOctopathFireHitSparks(fctx, v, fx.elapsed, fx.x, fx.y, fx.stage, fx.flip, fx.seed ?? 1);
+          } else if (fx.name === 'sword-slash' || fx.name === 'double-slash') {
+            renderOctopathSlashParticles(fctx, fx.name, fx.elapsed, fx.x, fx.y, Boolean(fx.flip));
           }
         }
       }
