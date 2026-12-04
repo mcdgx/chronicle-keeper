@@ -1089,13 +1089,15 @@ export class Renderer {
     if (AOE_SPELLS.has(effect)) {
       const mood = AOE_MOOD[effect];
       const unitAnchored = !group && targets.length === 1;
-      const [x, y] = unitAnchored ? this.unitPos(targets[0], battle) : AOE_ANCHORS[mood.side];
+      const enemyOffensive = Boolean(actor && !actor.commands && mood.side === 'enemy');
+      const anchorSide = enemyOffensive ? 'ally' : mood.side;
+      const [x, y] = unitAnchored ? this.unitPos(targets[0], battle) : AOE_ANCHORS[anchorSide];
       const sheets = this.assets.effects;
       const [first, front] = this.effectSheets(effect);
       const primary = front && sheets[front].duration >= sheets[first].duration ? front : first;
       const seed = (this._fxSeed = (this._fxSeed ?? 0) + 1);
       const pushLayer = (name, layer) => this.effects.push({
-        name, baseName: effect, layer, seed, x, y, flip: false, start: now + delay,
+        name, baseName: effect, layer, seed, x, y, flip: enemyOffensive, start: now + delay,
         waveTimes: event.waveTimes, mood, unitAnchored, primary: name === primary, ...fxTint,
       });
       if (front) {
@@ -2336,10 +2338,31 @@ export class Renderer {
     const skillLoc = skillRealT >= 0 ? this.sampleHeroSkillLocomotion(unit, battle, ux, uy, skillRealT) : null;
     // Crisp anticipation pull-back -> explosive snap lunge -> firm follow-through (skipped during full custom skill choreography)
     let attack = 0;
+    let attackJumpY = 0;
     if (!skillLoc && motion && sinceAct >= 0) {
       const lungeProfile = !hero ? unit.actLunge : null;
       if (lungeProfile === 'none') {
         attack = 0;
+      } else if (lungeProfile === 'pyre_cleave') {
+        const realT = sinceAct / GAME_TIME_SCALE;
+        const sm = (a, b, v) => {
+          const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
+          return t * t * (3 - 2 * t);
+        };
+        if (realT < 0.50) {
+          attack = 16 * sm(0, 0.50, realT);
+        } else if (realT < 1.25) {
+          attack = 16;
+        } else if (realT < 1.38) {
+          const k = 1 - Math.pow(1 - sm(1.25, 1.38, realT), 2.4);
+          attack = 16 + 18 * k;
+        } else if (realT < 2.10) {
+          attack = 34;
+        } else if (realT < 2.52) {
+          const rt = Math.max(0, Math.min(1, (realT - 2.10) / 0.42));
+          attack = 34 * (1 - sm(0, 1, rt));
+          attackJumpY = -Math.sin(rt * Math.PI) * 5.5;
+        }
       } else if (lungeProfile === 'heavy') {
         const dur = .56;
         if (sinceAct < dur) {
@@ -2398,7 +2421,7 @@ export class Renderer {
     const groundY = skillLoc ? skillLoc.y : uy;
     const depthShift = hd && this.hd2d ? this.hd2d.spriteShift(groundY) : 0;
     const x = skillLoc ? Math.round(skillLoc.x + depthShift) : Math.round(ux + depthShift + step + recoil + attack);
-    const y = skillLoc ? Math.round(skillLoc.y + skillLoc.jumpY) : (uy + bob - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0));
+    const y = skillLoc ? Math.round(skillLoc.y + skillLoc.jumpY) : (uy + bob + Math.round(attackJumpY) - (jumping && motion ? Math.round(Math.sin(progress * Math.PI * .88) * 33) : 0));
     if (skillLoc?.ghost && useHeroRig) {
       this.drawHeroAfterimages(unit, battle, ux, uy, skillRealT, depthShift, skillLoc.ghostOffsets);
     }

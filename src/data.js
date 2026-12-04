@@ -502,7 +502,7 @@ const sentinel = {
 const boss = {
   name: 'Ignis Rex, the Ashen Overlord', sprite: 'boss_ignis_wyrm', hp: 14500,
   def: .24, res: .18, rate: .91, weak: ['Ice'], resist: ['Fire'], loot: 5, boss: true,
-  ultimate: 'Inferno Breath',
+  ultimate: 'Pyre Cleave',
   ai: ['Ashen Cleave', 'Citadel Flame', 'Ashen Cleave'],
 };
 
@@ -814,9 +814,24 @@ export let ENEMY_MOVES = {
     waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55],
     effect: 'double-slash', sound: 'slash',
   },
-  'Ashen Cleave': { power: 1020, effect: 'double-slash', sound: 'slash' },
-  'Citadel Flame': { power: 1110, magic: true, effect: 'flame-pillar', sound: 'thunder' },
+  'Ashen Cleave': {
+    power: 1020, cast: 0.90, clip: 'ashen_cleave', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.28, 0.66], waveWeights: [0.44, 0.56],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Citadel Flame': {
+    power: 1110, magic: true, cast: 1.15, clip: 'citadel_flame', lunge: 'none',
+    effect: 'flame-pillar', sound: 'thunder',
+  },
   'Inferno Breath': { power: 1420, magic: true, party: true, effect: 'meteor', sound: 'thunder' },
+  'Pyre Cleave': {
+    power: 1420, magic: true, party: true, cast: 1.25, clip: 'pyre_cleave', clipSpeed: 2, lunge: 'pyre_cleave',
+    effect: 'pyre-cleave-fx', effectDelay: 0.625,
+    waveTimes: [1.42, 1.85, 2.38], waveWeights: [0.26, 0.30, 0.44],
+    hitFx: ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
+    shakes: [[1.25, 2.4], [1.42, 3.2], [1.85, 2.8], [2.38, 4.6]],
+    sound: 'slash',
+  },
   'Leaf Tackle': { power: 240, effect: 'sword-slash', sound: 'slash' },
   'Dew Splash': { power: 280, magic: true, effect: 'frost-nova', sound: 'ice' },
   'Shell Ram': { power: 320, effect: 'sword-slash', sound: 'slash' },
@@ -904,8 +919,15 @@ export let ENEMY_MOVES = {
     power: 1400, magic: true, cast: 1.08, clip: 'prism_aegis', lunge: 'none',
     effect: 'radiant-lance', sound: 'thunder',
   },
-  'Astral Beam': { power: 1450, magic: true, effect: 'glimmer-ray', sound: 'thunder' },
-  'Runic Convergence': { power: 1490, magic: true, effect: 'volt-surge', sound: 'thunder' },
+  'Astral Beam': {
+    power: 1450, magic: true, cast: 0.95, clip: 'astral_beam', lunge: 'none',
+    effect: 'glimmer-ray', sound: 'thunder',
+  },
+  'Runic Convergence': {
+    power: 1490, magic: true, cast: 1.05, clip: 'runic_convergence', clipSpeed: 2, lunge: 'none',
+    waveTimes: [0.36, 0.78], waveWeights: [0.42, 0.58],
+    effect: 'volt-surge', sound: 'thunder',
+  },
 };
 
 export const LAYERED_VFX = [
@@ -1324,7 +1346,7 @@ function checkMove(key, move, enemy) {
     optional(move.shakes, (v) => Array.isArray(v) && v.length <= 20 && v.every((s) => Array.isArray(s) && s.length === 2 && inRange(s[0], 0, 15) && inRange(s[1], 0, 12))) &&
     optional(move.sound, (v) => SOUND_CUES.includes(v)) && optional(move.icon, (v) => ICONS.includes(v)) &&
     optional(move.clip, (v) => words(v, 48)) && optional(move.clipSpeed, (v) => inRange(v, .1, 10)) &&
-    optional(move.lunge, (v) => ['none', 'heavy', 'double'].includes(v)) &&
+    optional(move.lunge, (v) => ['none', 'heavy', 'double', 'pyre_cleave'].includes(v)) &&
     optional(move.effectDelay, (v) => inRange(v, 0, 5)) &&
     optional(move.jump, (v) => typeof v === 'boolean') && optional(move.magic, (v) => typeof v === 'boolean') &&
     optional(move.party, (v) => typeof v === 'boolean') && optional(move.folder, (v) => words(v, 48)) &&
