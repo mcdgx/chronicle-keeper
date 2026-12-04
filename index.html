@@ -131,10 +131,16 @@
               <div id="w-drawer-list" class="drawer-list"></div>
             </div>
 
-            <div class="cmd-panel">
+            <div id="w-cmd-panel" class="cmd-panel">
               <div class="cmd-head">
-                <span id="w-cmd-hero" class="cmd-hero" aria-live="polite"></span>
-                <span id="w-cmd-dot" class="cmd-dot" aria-hidden="true"></span>
+                <div class="cmd-hero-wrap">
+                  <canvas id="w-cmd-portrait" class="cmd-port" width="22" height="22" aria-hidden="true"></canvas>
+                  <span id="w-cmd-hero" class="cmd-hero" aria-live="polite"></span>
+                </div>
+                <div class="cmd-head-right">
+                  <button id="w-cmd-switch" class="cmd-switch" type="button" hidden aria-label="Switch ready hero (Tab)" title="Switch ready hero (Tab)"></button>
+                  <span id="w-cmd-dot" class="cmd-dot" aria-hidden="true"></span>
+                </div>
               </div>
               <div id="w-cats" class="cmd-cats" role="group" aria-label="Battle actions">
                 <button type="button" class="cmd-btn selected" data-action="attack">

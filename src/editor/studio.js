@@ -1,6 +1,6 @@
 import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES, MONSTER_CLASSIFICATIONS,
   SKILL_CLASSIFICATIONS, SOUND_CUES, STATUS_NAMES, VFX, applyMobEdits, classificationColor,
-  exportGameData, inferMonsterClassification, inferSkillClassification, mergeGameUpdate,
+  exportGameData, inferMonsterClassification, inferSkillClassification, isArtAbility, mergeGameUpdate,
   mergeMobUpdate, moveKind, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
   readStudioDraft } from '../assets.js?v=11';
@@ -1325,11 +1325,15 @@ function skillRail(top) {
     getSearch: ({ key, move }) => [key, move.name, move.label, move.folder, inferSkillClassification(move), ...(move.elements ?? [])].filter(Boolean).join(' '),
     extraFilter: {
       label: 'Filter skills by classification',
-      choices: [['all', 'All skills'], ['skill', 'Hero skills'], ['soul', 'Soul Breaks'],
+      choices: [['all', 'All skills'], ['arts', 'Arts (All)'], ['magic', 'Magic'], ['skill', 'Hero skills'], ['soul', 'Soul Breaks'],
         ...Object.keys(SKILL_CLASSIFICATIONS).map((c) => ['cls:' + c, c])],
-      match: ({ move }, value) => value.startsWith('cls:')
-        ? inferSkillClassification(move) === value.slice(4)
-        : Boolean(move.cost) === (value === 'soul'),
+      match: ({ key, move }, value) => value === 'arts'
+        ? isArtAbility(key, move)
+        : value === 'magic'
+          ? !['attack', 'defend'].includes(key) && !isArtAbility(key, move)
+          : value.startsWith('cls:')
+            ? inferSkillClassification(move) === value.slice(4)
+            : Boolean(move.cost) === (value === 'soul'),
     },
     sortChoices: [['manual', 'Default order'], ['name', 'Name'], ['cast', 'Cast time']],
     compare: (mode, a, b) => mode === 'cast' ? a.move.cast - b.move.cast : byText(a.move.name, b.move.name),

@@ -820,6 +820,7 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   width: 100%;
   min-height: 28px;
   border: 0;
+  border-radius: 5px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -828,9 +829,9 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   grid-template-columns: 22px 1fr;
   align-items: center;
   gap: 5px;
-  padding: 1px 2px 2px 5px;
+  padding: 2px 4px 2px 6px;
   cursor: pointer;
-  transition: transform 140ms var(--ease), opacity 160ms var(--ease);
+  transition: transform 140ms var(--ease), opacity 160ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease);
 }
 .hero-strip:hover {
   transform: translateX(-2px);
@@ -853,11 +854,22 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   transition: box-shadow 140ms var(--ease), opacity 140ms var(--ease);
 }
 .hero-strip.ready::before {
-  background: linear-gradient(180deg, #fff1b8 0%, #e4c98e 50%, #b58c3c 100%);
-  box-shadow: 0 0 8px rgba(247, 217, 134, 0.85);
+  background: linear-gradient(180deg, #b8e8c8 0%, #68b88a 55%, #3d8460 100%);
+  box-shadow: 0 0 5px rgba(104, 198, 146, 0.55);
 }
 .hero-strip.active {
-  transform: translateX(-3px);
+  transform: translateX(-4px);
+  background: linear-gradient(90deg, rgba(248, 214, 120, 0.22) 0%, rgba(248, 214, 120, 0.06) 72%, transparent 100%);
+  box-shadow: inset 0 0 0 1px rgba(248, 216, 130, 0.68), 0 0 10px rgba(246, 206, 108, 0.32);
+}
+.hero-strip.active::before {
+  width: 3px;
+  background: linear-gradient(180deg, #fff6cb 0%, #f6c958 50%, #c88a28 100%);
+  box-shadow: 0 0 10px rgba(255, 224, 128, 0.95);
+}
+.hero-strip.switchable:hover {
+  background: rgba(247, 214, 126, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(248, 216, 130, 0.52);
 }
 .hero-strip.ready::after {
   content: "";
@@ -955,14 +967,31 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   color: #f9e4a8;
 }
 .h-ready-tag {
-  font: 700 7px/1 var(--mono);
-  letter-spacing: 0.04em;
+  font: 700 6.5px/1 var(--mono);
+  letter-spacing: 0.05em;
   color: #ffe394;
   text-shadow: var(--ink-outline);
   opacity: 0;
   transition: opacity 140ms var(--ease);
 }
-.hero-strip.ready .h-ready-tag { opacity: 1; }
+.hero-strip.ready:not(.active) .h-ready-tag {
+  opacity: 0.96;
+  padding: 1px 3.5px;
+  border-radius: 3px;
+  background: rgba(16, 28, 22, 0.9);
+  border: 1px solid rgba(132, 224, 174, 0.48);
+  color: #9bf0c0;
+  text-shadow: none;
+}
+.hero-strip.active .h-ready-tag {
+  opacity: 1;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff0b3 0%, #e0b248 100%);
+  color: #181004;
+  text-shadow: none;
+  box-shadow: 0 0 6px rgba(255, 224, 130, 0.65);
+}
 .hero-strip.ko .h-ready-tag { opacity: 0.9; color: #ff8e99; }
 
 .h-bar-stack {
@@ -1148,6 +1177,14 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 .field-atb-wrap.parrying .field-atb-fill {
   animation-play-state: paused;
 }
+.field-atb-wrap.is-ready {
+  background: linear-gradient(180deg, #b89f64 0%, #2a2418 60%, #8c7036 100%);
+  filter: drop-shadow(0 0 2px rgba(228, 201, 142, 0.45)) drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.92));
+}
+.field-atb-wrap.is-active {
+  background: linear-gradient(180deg, #fff4c4 0%, #e8c468 55%, #b58c3c 100%);
+  filter: drop-shadow(0 0 4px rgba(255, 224, 128, 0.95)) drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.92));
+}
 
 /* ==========================================================================
    5. ACTION MENU — Shortened Space, NO Numbers, Pulled Right
@@ -1164,29 +1201,76 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .cmd-panel {
   pointer-events: auto;
-  width: 96px;
+  width: 114px;
   padding: 4px;
   border-radius: 7px;
   background: var(--obs);
-  border: 1px solid rgba(228, 201, 142, 0.28);
+  border: 1px solid rgba(140, 147, 163, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 244, 214, 0.16),
+    inset 0 1px 0 rgba(255, 244, 214, 0.10),
     0 6px 18px rgba(2, 4, 10, 0.68);
+  opacity: 0.80;
   display: flex;
   flex-direction: column;
   gap: 1.5px;
-  transition: border-color 140ms var(--ease);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease), opacity 140ms var(--ease);
+}
+.cmd-panel.is-ready {
+  opacity: 1;
+  border-color: rgba(246, 214, 134, 0.65);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 226, 146, 0.78),
+    0 6px 18px rgba(2, 4, 10, 0.72),
+    0 0 12px rgba(246, 214, 134, 0.16);
 }
 .cmd-panel:hover {
-  border-color: rgba(228, 201, 142, 0.52);
+  border-color: rgba(228, 201, 142, 0.58);
 }
 .cmd-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1px 4px 3px;
+  gap: 4px;
+  padding: 1px 3px 3px;
   margin-bottom: 1px;
   border-bottom: 1px solid rgba(228, 201, 142, 0.22);
+}
+.cmd-hero-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.cmd-port {
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: #080a10;
+  border: 1px solid rgba(228, 201, 142, 0.45);
+  image-rendering: pixelated;
+  flex: none;
+  display: block;
+}
+.cmd-head-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.cmd-switch {
+  padding: 1.5px 4px;
+  border-radius: 3px;
+  border: 1px solid rgba(246, 214, 134, 0.58);
+  background: rgba(246, 214, 134, 0.16);
+  color: #ffe9a8;
+  font: 700 7.5px/1 var(--mono);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+.cmd-switch:hover {
+  background: rgba(246, 214, 134, 0.28);
+  border-color: rgba(255, 232, 166, 0.85);
 }
 .cmd-hero {
   font: 600 10px/1 var(--serif);
@@ -2470,10 +2554,16 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
               <div id="w-drawer-list" class="drawer-list"></div>
             </div>
 
-            <div class="cmd-panel">
+            <div id="w-cmd-panel" class="cmd-panel">
               <div class="cmd-head">
-                <span id="w-cmd-hero" class="cmd-hero" aria-live="polite"></span>
-                <span id="w-cmd-dot" class="cmd-dot" aria-hidden="true"></span>
+                <div class="cmd-hero-wrap">
+                  <canvas id="w-cmd-portrait" class="cmd-port" width="22" height="22" aria-hidden="true"></canvas>
+                  <span id="w-cmd-hero" class="cmd-hero" aria-live="polite"></span>
+                </div>
+                <div class="cmd-head-right">
+                  <button id="w-cmd-switch" class="cmd-switch" type="button" hidden aria-label="Switch ready hero (Tab)" title="Switch ready hero (Tab)"></button>
+                  <span id="w-cmd-dot" class="cmd-dot" aria-hidden="true"></span>
+                </div>
               </div>
               <div id="w-cats" class="cmd-cats" role="group" aria-label="Battle actions">
                 <button type="button" class="cmd-btn selected" data-action="attack">
@@ -3523,6 +3613,14 @@ function abilityMpCost(key, move = ABILITIES[key]) {
   if (move.folder === 'Low-Level') return 12;
   if (move.folder === 'Weapon') return 10;
   return 20;
+}
+
+function isArtAbility(key, move = ABILITIES[key]) {
+  if (!move || key === 'attack' || key === 'defend') return false;
+  if ((move.cost ?? 0) > 0 || move.folder === 'Soul Breaks') return true;
+  if (move.folder === 'Soul Arts' || move.folder === 'Weapon') return true;
+  if (key === 'haste' || move.kind === 'heal' || move.magic) return false;
+  return true;
 }
 
 const SKILL_CLASSIFICATIONS = {
@@ -5010,6 +5108,15 @@ class Battle {
     const previous = this.activeId;
     this.selectReady(previous);
     return previous !== this.activeId;
+  }
+
+  selectHero(heroId) {
+    if (!this.interactive || this.auto) return false;
+    const hero = this.heroes.find((unit) => unit.id === heroId);
+    if (!ready(hero)) return false;
+    this.activeId = hero.id;
+    this.displayId = hero.id;
+    return true;
   }
 
   get interactive() {
@@ -14351,6 +14458,78 @@ class Renderer {
     outCtx.restore();
   }
 
+  activeTurnHero(battle, hd) {
+    if (!battle?.interactive || battle.auto || !battle.activeId) return null;
+    if (!['battle', 'wave'].includes(battle.mode) || this.frameCurtainAlpha > 0.35) return null;
+    const hero = battle.activeHero;
+    if (!hero || hero.hp <= 0 || hero.cast || hero.atb < 1) return null;
+    const [hx, hy] = this.unitPos(hero, battle);
+    const depthShift = hd && this.hd2d ? this.hd2d.spriteShift(hy) : 0;
+    return {
+      x: Math.round(hx + depthShift),
+      y: Math.round(hy),
+      topY: Math.round(hy - this.unitHeight(hero)),
+    };
+  }
+
+  paintActiveHeroRing(battle, hd) {
+    const active = this.activeTurnHero(battle, hd);
+    if (!active) return;
+    const { ctx } = this;
+    const nowSec = performance.now() * 0.001;
+    const motion = !this.reduceMotion.matches;
+    const pulse = motion ? 0.76 + 0.24 * Math.sin(nowSec * 5.0) : 0.88;
+    const cx = active.x;
+    const cy = active.y + 1;
+    const rx = 15;
+    const ry = 5;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    for (let dy = -ry; dy <= ry; dy++) {
+      const t = dy / (ry + 0.35);
+      const span = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
+      const nextT = (Math.abs(dy) + 1) / (ry + 0.35);
+      const innerSpan = Math.abs(dy) >= ry - 1 ? 0 : Math.round((rx - 2) * Math.sqrt(Math.max(0, 1 - nextT * nextT)));
+      const segW = Math.max(1, span - innerSpan);
+      ctx.fillStyle = `rgba(12, 8, 20, ${(0.45 * pulse).toFixed(3)})`;
+      ctx.fillRect(cx - span - 1, cy + dy + 1, segW + 1, 1);
+      ctx.fillRect(cx + innerSpan, cy + dy + 1, segW + 1, 1);
+      ctx.fillStyle = dy > 0
+        ? `rgba(255, 224, 128, ${(0.84 * pulse).toFixed(3)})`
+        : `rgba(246, 198, 86, ${(0.64 * pulse).toFixed(3)})`;
+      ctx.fillRect(cx - span, cy + dy, segW, 1);
+      ctx.fillRect(cx + innerSpan, cy + dy, segW, 1);
+    }
+    ctx.restore();
+  }
+
+  paintActiveHeroChevron(battle, hd) {
+    const active = this.activeTurnHero(battle, hd);
+    if (!active) return;
+    const outCtx = this.vfxFrontCtx ?? this.ctx;
+    const nowSec = performance.now() * 0.001;
+    const motion = !this.reduceMotion.matches;
+    const bob = motion ? Math.sin(nowSec * 6.0) * 1.4 : 0;
+    const x = active.x;
+    const topY = Math.round(clamp(active.topY - 9 + bob, 6, this.viewH - 16));
+    const ptrRect = (rx, ry, rw, rh, col) => {
+      outCtx.fillStyle = col;
+      outCtx.fillRect(Math.round(rx), Math.round(ry), rw, rh);
+    };
+    outCtx.save();
+    outCtx.imageSmoothingEnabled = false;
+    ptrRect(x - 4, topY - 1, 9, 2, '#0c0814');
+    ptrRect(x - 3, topY + 1, 7, 1, '#0c0814');
+    ptrRect(x - 2, topY + 2, 5, 1, '#0c0814');
+    ptrRect(x - 1, topY + 3, 3, 1, '#0c0814');
+    ptrRect(x, topY + 4, 1, 1, '#0c0814');
+    ptrRect(x - 3, topY, 7, 1, '#fff8d6');
+    ptrRect(x - 2, topY + 1, 5, 1, '#ffd966');
+    ptrRect(x - 1, topY + 2, 3, 1, '#f6b83b');
+    ptrRect(x, topY + 3, 1, 1, '#d98a1e');
+    outCtx.restore();
+  }
+
   worldToScreen(wx, wy) {
     const cam = this.frameCam;
     if (!cam || (cam.zoom === 1 && cam.panX === 0 && cam.panY === 0)) return [wx, wy];
@@ -16247,6 +16426,8 @@ class Renderer {
           atbRatio: clamp(unit.cast ? progress : unit.atb, 0, 1),
           phase: unit.atbPhase ?? (unit.cast ? 'cast' : 'attack'),
           parrying: (unit.parryUntil ?? -10) > now,
+          active: battle.activeId === unit.id && battle.interactive && !battle.auto,
+          ready: !unit.cast && unit.atb >= 1 && unit.hp > 0,
         });
       }
     } else if (this.frameCurtainAlpha <= 0.35) {
@@ -16843,6 +17024,7 @@ class Renderer {
     this.updateTargetAnim(battle, hd);
     const backFx = this.paintEffects(battle.now, hd, 'back');
     this.paintTargetGroundRing(battle);
+    this.paintActiveHeroRing(battle, hd);
     for (const actor of actors) this.actor(actor, battle);
     this.paintProjectiles(battle.now, battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
@@ -16855,6 +17037,7 @@ class Renderer {
       this.lootSystem.render(lootCtx);
     }
     this.paintTargetChevron(battle);
+    this.paintActiveHeroChevron(battle, hd);
     if (this.vfxBackCtx) this.vfxBackCtx.restore();
     if (this.heroCtx) this.heroCtx.restore();
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();
@@ -18372,6 +18555,8 @@ function syncWideHeroAtbBars() {
     node.fill.classList.toggle('cast', bar.phase === 'cast');
     node.fill.classList.toggle('ult', bar.phase === 'ult');
     node.root.classList.toggle('parrying', Boolean(bar.parrying));
+    node.root.classList.toggle('is-active', Boolean(bar.active));
+    node.root.classList.toggle('is-ready', Boolean(bar.ready && !bar.active));
   }
   for (const [id, node] of wideHeroAtbNodes) {
     if (!activeIds.has(id)) {
@@ -18455,9 +18640,23 @@ const wideDrawerEl = byId('w-drawer');
 const wideDrawerTitle = byId('w-drawer-title');
 const wideDrawerSub = byId('w-drawer-sub');
 const wideDrawerList = byId('w-drawer-list');
+const wideCmdPanel = byId('w-cmd-panel');
+const wideCmdPortrait = byId('w-cmd-portrait');
+const wideCmdSwitch = byId('w-cmd-switch');
 const wideCmdDot = byId('w-cmd-dot');
 const wideCatBtns = [...document.querySelectorAll('#w-cats .cmd-btn')];
 const widePartyNodes = new Map();
+let cmdPortraitKey = '';
+
+if (wideCmdSwitch) {
+  wideCmdSwitch.addEventListener('click', () => {
+    if (!battle?.skip()) return;
+    openDrawerCat = null;
+    if (wideDrawerList) wideDrawerList.dataset.sig = '';
+    gameAudio.play('select');
+    updateHud();
+  });
+}
 
 function syncHeroPortrait(node, unit) {
   const parts = renderer?.assets?.heroRig?.parts;
@@ -18511,6 +18710,17 @@ function ensureWideParty() {
         btn._parryHandled = false;
         return;
       }
+      if (battle.interactive && !battle.auto &&
+          hero.id !== battle.activeId && !hero.cast && hero.atb >= 1 && hero.hp > 0 &&
+          openDrawerCat !== 'skills' && openDrawerCat !== 'items') {
+        if (battle.selectHero(hero.id)) {
+          openDrawerCat = null;
+          if (wideDrawerList) wideDrawerList.dataset.sig = '';
+          gameAudio.play('select');
+          updateHud();
+          return;
+        }
+      }
       if (battle.target(hero.id)) gameAudio.play('select');
     });
     widePartyEl.append(btn);
@@ -18539,11 +18749,20 @@ function ensureWideParty() {
   });
 }
 
+function artSortRank(key) {
+  const move = ABILITIES[key];
+  if (!move) return 9;
+  if ((move.cost ?? 0) > 0 || move.folder === 'Soul Breaks') return 0;
+  if (move.folder === 'Soul Arts') return 1;
+  if (move.folder !== 'Weapon') return 2;
+  return 3;
+}
+
 function categoryKeys(hero, cat) {
   if (!hero) return [];
   if (cat === 'main') return ['attack', 'defend'];
-  if (cat === 'skills') return hero.commands.filter((k) => k !== 'attack' && k !== 'defend' && !ABILITIES[k]?.cost);
-  if (cat === 'sb') return hero.commands.filter((k) => Boolean(ABILITIES[k]?.cost));
+  if (cat === 'skills') return hero.commands.filter((k) => k !== 'attack' && k !== 'defend' && !isArtAbility(k));
+  if (cat === 'sb') return hero.commands.filter((k) => isArtAbility(k)).sort((a, b) => artSortRank(a) - artSortRank(b));
   if (cat === 'items') return Object.keys(ITEMS).filter((key) => ITEMS[key].kind !== 'material');
   return [];
 }
@@ -18561,7 +18780,7 @@ function renderWideDrawer(hero) {
   const usable = (key) => isItem ? battle.canUseItem(hero, key) : battle.canUse(hero, key);
   put(wideDrawerTitle, labels[openDrawerCat] ?? openDrawerCat);
   put(wideDrawerSub, openDrawerCat === 'sb'
-    ? Math.floor((hero.arts ?? 0) * 10) / 10 + ' / 10 Arts'
+    ? Math.floor((hero.arts ?? 0) * 10) / 10 + ' / 10 Arts \u00b7 ' + hero.mp + ' MP'
     : openDrawerCat === 'items'
       ? 'Pouch'
       : hero.mp + ' / ' + hero.maxMp + ' MP');
@@ -18691,6 +18910,8 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     }
   }
 
+  const readyHeroes = battle.heroes.filter((unit) => !unit.cast && unit.atb >= 1 && unit.hp > 0);
+  const readyCount = readyHeroes.length;
   for (const unit of battle.heroes) {
     const node = widePartyNodes.get(unit.id);
     if (!node) continue;
@@ -18717,17 +18938,20 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     });
 
     const isReady = !unit.cast && unit.atb >= 1 && unit.hp > 0;
-    const isActing = battle.activeId === unit.id && unit.hp > 0;
+    const isActing = battle.activeId === unit.id && unit.hp > 0 && !battle.auto;
+    const isSwitchable = isReady && !isActing && readyCount > 1 && battle.interactive && !battle.auto;
     const isParrying = unit.hp > 0 && (unit.parryUntil ?? -10) > battle.now;
     const sinceWarn = battle.now - (unit.parryWarnAt ?? -10);
     const isParryWarn = unit.hp > 0 && sinceWarn >= 0 && sinceWarn < (0.20 * GAME_TIME_SCALE);
-    put(node.readyTag, unit.hp <= 0 ? 'KO' : isParrying ? 'PARRY' : isReady ? 'READY' : '');
+    put(node.readyTag, unit.hp <= 0 ? 'KO' : isParrying ? 'PARRY' : isActing ? 'TURN' : isReady ? 'READY' : '');
     node.btn.classList.toggle('ready', isReady);
     node.btn.classList.toggle('active', isActing);
+    node.btn.classList.toggle('switchable', isSwitchable);
     node.btn.classList.toggle('ko', unit.hp <= 0);
     node.btn.classList.toggle('parrying', isParrying);
     node.btn.classList.toggle('parry-warn', isParryWarn);
     node.btn.classList.toggle('parry-locked', unit.hp > 0 && Boolean(unit.parryLocked));
+    node.btn.title = isSwitchable ? 'Click to switch turn to ' + unit.name : '';
   }
 
   if (drawerHeroId !== hero?.id) {
@@ -18735,6 +18959,22 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     openDrawerCat = null;
   }
   const canAct = battle.interactive && !battle.auto && Boolean(battle.activeHero);
+  wideCmdPanel?.classList.toggle('is-ready', canAct);
+  if (wideCmdPortrait && hero) {
+    const parts = renderer?.assets?.heroRig?.parts;
+    const nextPortKey = hero.id + ':' + resolveHeroRigLoadout(hero).head;
+    if (parts && cmdPortraitKey !== nextPortKey) {
+      if (drawHeroPortrait(wideCmdPortrait, parts, hero)) cmdPortraitKey = nextPortKey;
+    }
+  }
+  const canSwitch = Boolean(canAct && canSkip && readyCount > 1);
+  if (wideCmdSwitch) {
+    wideCmdSwitch.hidden = !canSwitch;
+    if (canSwitch) {
+      const idx = Math.max(0, readyHeroes.findIndex((u) => u.id === battle.activeId));
+      put(wideCmdSwitch, '\u21c4 ' + (idx + 1) + '/' + readyCount);
+    }
+  }
   const cmdHeroEl = byId('w-cmd-hero');
   if (cmdHeroEl) {
     put(cmdHeroEl, hero ? hero.name : '');
@@ -19729,12 +19969,25 @@ canvas.addEventListener('pointerup', (event) => {
     parryHandledDown = false;
     return;
   }
+  const hadDrawer = Boolean(openDrawerCat);
   if (openDrawerCat) {
     openDrawerCat = null;
     updateHud();
   }
   const picked = renderer?.pick(event.clientX, event.clientY);
-  if (picked && battle.target(picked)) gameAudio.play('select');
+  if (picked) {
+    const pickedHero = battle.heroes.find((unit) => unit.id === picked);
+    if (pickedHero && !hadDrawer && battle.interactive && !battle.auto &&
+        pickedHero.id !== battle.activeId && !pickedHero.cast && pickedHero.atb >= 1 && pickedHero.hp > 0) {
+      if (battle.selectHero(picked)) {
+        if (wideDrawerList) wideDrawerList.dataset.sig = '';
+        gameAudio.play('select');
+        updateHud();
+        return;
+      }
+    }
+    if (battle.target(picked)) gameAudio.play('select');
+  }
 });
 
 window.addEventListener('keydown', (event) => {
@@ -19781,9 +20034,17 @@ window.addEventListener('keydown', (event) => {
   } else if (key === 'a') {
     event.preventDefault();
     toggleAuto();
-  } else if (key === 's') {
+  } else if (key === 's' || key === 'tab') {
+    const hasOtherReady = battle.interactive && !battle.auto && battle.heroes.some((unit) =>
+      unit.id !== battle.activeId && unit.hp > 0 && unit.atb >= 1 && !unit.cast);
+    if (key === 'tab' && !hasOtherReady) return;
     event.preventDefault();
-    battle.skip();
+    if (battle.skip()) {
+      openDrawerCat = null;
+      if (wideDrawerList) wideDrawerList.dataset.sig = '';
+      gameAudio.play('select');
+      updateHud();
+    }
   } else if (/^[1-5]$/.test(key)) {
     event.preventDefault();
     triggerActionSlot(Number(key) - 1);

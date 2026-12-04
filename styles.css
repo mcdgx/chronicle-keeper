@@ -807,6 +807,7 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   width: 100%;
   min-height: 28px;
   border: 0;
+  border-radius: 5px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -815,9 +816,9 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   grid-template-columns: 22px 1fr;
   align-items: center;
   gap: 5px;
-  padding: 1px 2px 2px 5px;
+  padding: 2px 4px 2px 6px;
   cursor: pointer;
-  transition: transform 140ms var(--ease), opacity 160ms var(--ease);
+  transition: transform 140ms var(--ease), opacity 160ms var(--ease), background-color 140ms var(--ease), box-shadow 140ms var(--ease);
 }
 .hero-strip:hover {
   transform: translateX(-2px);
@@ -840,11 +841,22 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   transition: box-shadow 140ms var(--ease), opacity 140ms var(--ease);
 }
 .hero-strip.ready::before {
-  background: linear-gradient(180deg, #fff1b8 0%, #e4c98e 50%, #b58c3c 100%);
-  box-shadow: 0 0 8px rgba(247, 217, 134, 0.85);
+  background: linear-gradient(180deg, #b8e8c8 0%, #68b88a 55%, #3d8460 100%);
+  box-shadow: 0 0 5px rgba(104, 198, 146, 0.55);
 }
 .hero-strip.active {
-  transform: translateX(-3px);
+  transform: translateX(-4px);
+  background: linear-gradient(90deg, rgba(248, 214, 120, 0.22) 0%, rgba(248, 214, 120, 0.06) 72%, transparent 100%);
+  box-shadow: inset 0 0 0 1px rgba(248, 216, 130, 0.68), 0 0 10px rgba(246, 206, 108, 0.32);
+}
+.hero-strip.active::before {
+  width: 3px;
+  background: linear-gradient(180deg, #fff6cb 0%, #f6c958 50%, #c88a28 100%);
+  box-shadow: 0 0 10px rgba(255, 224, 128, 0.95);
+}
+.hero-strip.switchable:hover {
+  background: rgba(247, 214, 126, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(248, 216, 130, 0.52);
 }
 .hero-strip.ready::after {
   content: "";
@@ -942,14 +954,31 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   color: #f9e4a8;
 }
 .h-ready-tag {
-  font: 700 7px/1 var(--mono);
-  letter-spacing: 0.04em;
+  font: 700 6.5px/1 var(--mono);
+  letter-spacing: 0.05em;
   color: #ffe394;
   text-shadow: var(--ink-outline);
   opacity: 0;
   transition: opacity 140ms var(--ease);
 }
-.hero-strip.ready .h-ready-tag { opacity: 1; }
+.hero-strip.ready:not(.active) .h-ready-tag {
+  opacity: 0.96;
+  padding: 1px 3.5px;
+  border-radius: 3px;
+  background: rgba(16, 28, 22, 0.9);
+  border: 1px solid rgba(132, 224, 174, 0.48);
+  color: #9bf0c0;
+  text-shadow: none;
+}
+.hero-strip.active .h-ready-tag {
+  opacity: 1;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff0b3 0%, #e0b248 100%);
+  color: #181004;
+  text-shadow: none;
+  box-shadow: 0 0 6px rgba(255, 224, 130, 0.65);
+}
 .hero-strip.ko .h-ready-tag { opacity: 0.9; color: #ff8e99; }
 
 .h-bar-stack {
@@ -1135,6 +1164,14 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 .field-atb-wrap.parrying .field-atb-fill {
   animation-play-state: paused;
 }
+.field-atb-wrap.is-ready {
+  background: linear-gradient(180deg, #b89f64 0%, #2a2418 60%, #8c7036 100%);
+  filter: drop-shadow(0 0 2px rgba(228, 201, 142, 0.45)) drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.92));
+}
+.field-atb-wrap.is-active {
+  background: linear-gradient(180deg, #fff4c4 0%, #e8c468 55%, #b58c3c 100%);
+  filter: drop-shadow(0 0 4px rgba(255, 224, 128, 0.95)) drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.92));
+}
 
 /* ==========================================================================
    5. ACTION MENU — Shortened Space, NO Numbers, Pulled Right
@@ -1151,29 +1188,76 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .cmd-panel {
   pointer-events: auto;
-  width: 96px;
+  width: 114px;
   padding: 4px;
   border-radius: 7px;
   background: var(--obs);
-  border: 1px solid rgba(228, 201, 142, 0.28);
+  border: 1px solid rgba(140, 147, 163, 0.28);
   box-shadow:
-    inset 0 1px 0 rgba(255, 244, 214, 0.16),
+    inset 0 1px 0 rgba(255, 244, 214, 0.10),
     0 6px 18px rgba(2, 4, 10, 0.68);
+  opacity: 0.80;
   display: flex;
   flex-direction: column;
   gap: 1.5px;
-  transition: border-color 140ms var(--ease);
+  transition: border-color 140ms var(--ease), box-shadow 140ms var(--ease), opacity 140ms var(--ease);
+}
+.cmd-panel.is-ready {
+  opacity: 1;
+  border-color: rgba(246, 214, 134, 0.65);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 226, 146, 0.78),
+    0 6px 18px rgba(2, 4, 10, 0.72),
+    0 0 12px rgba(246, 214, 134, 0.16);
 }
 .cmd-panel:hover {
-  border-color: rgba(228, 201, 142, 0.52);
+  border-color: rgba(228, 201, 142, 0.58);
 }
 .cmd-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 1px 4px 3px;
+  gap: 4px;
+  padding: 1px 3px 3px;
   margin-bottom: 1px;
   border-bottom: 1px solid rgba(228, 201, 142, 0.22);
+}
+.cmd-hero-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.cmd-port {
+  width: 16px;
+  height: 16px;
+  border-radius: 2px;
+  background: #080a10;
+  border: 1px solid rgba(228, 201, 142, 0.45);
+  image-rendering: pixelated;
+  flex: none;
+  display: block;
+}
+.cmd-head-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+.cmd-switch {
+  padding: 1.5px 4px;
+  border-radius: 3px;
+  border: 1px solid rgba(246, 214, 134, 0.58);
+  background: rgba(246, 214, 134, 0.16);
+  color: #ffe9a8;
+  font: 700 7.5px/1 var(--mono);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+}
+.cmd-switch:hover {
+  background: rgba(246, 214, 134, 0.28);
+  border-color: rgba(255, 232, 166, 0.85);
 }
 .cmd-hero {
   font: 600 10px/1 var(--serif);

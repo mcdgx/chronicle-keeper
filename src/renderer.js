@@ -795,6 +795,78 @@ export class Renderer {
     outCtx.restore();
   }
 
+  activeTurnHero(battle, hd) {
+    if (!battle?.interactive || battle.auto || !battle.activeId) return null;
+    if (!['battle', 'wave'].includes(battle.mode) || this.frameCurtainAlpha > 0.35) return null;
+    const hero = battle.activeHero;
+    if (!hero || hero.hp <= 0 || hero.cast || hero.atb < 1) return null;
+    const [hx, hy] = this.unitPos(hero, battle);
+    const depthShift = hd && this.hd2d ? this.hd2d.spriteShift(hy) : 0;
+    return {
+      x: Math.round(hx + depthShift),
+      y: Math.round(hy),
+      topY: Math.round(hy - this.unitHeight(hero)),
+    };
+  }
+
+  paintActiveHeroRing(battle, hd) {
+    const active = this.activeTurnHero(battle, hd);
+    if (!active) return;
+    const { ctx } = this;
+    const nowSec = performance.now() * 0.001;
+    const motion = !this.reduceMotion.matches;
+    const pulse = motion ? 0.76 + 0.24 * Math.sin(nowSec * 5.0) : 0.88;
+    const cx = active.x;
+    const cy = active.y + 1;
+    const rx = 15;
+    const ry = 5;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    for (let dy = -ry; dy <= ry; dy++) {
+      const t = dy / (ry + 0.35);
+      const span = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
+      const nextT = (Math.abs(dy) + 1) / (ry + 0.35);
+      const innerSpan = Math.abs(dy) >= ry - 1 ? 0 : Math.round((rx - 2) * Math.sqrt(Math.max(0, 1 - nextT * nextT)));
+      const segW = Math.max(1, span - innerSpan);
+      ctx.fillStyle = `rgba(12, 8, 20, ${(0.45 * pulse).toFixed(3)})`;
+      ctx.fillRect(cx - span - 1, cy + dy + 1, segW + 1, 1);
+      ctx.fillRect(cx + innerSpan, cy + dy + 1, segW + 1, 1);
+      ctx.fillStyle = dy > 0
+        ? `rgba(255, 224, 128, ${(0.84 * pulse).toFixed(3)})`
+        : `rgba(246, 198, 86, ${(0.64 * pulse).toFixed(3)})`;
+      ctx.fillRect(cx - span, cy + dy, segW, 1);
+      ctx.fillRect(cx + innerSpan, cy + dy, segW, 1);
+    }
+    ctx.restore();
+  }
+
+  paintActiveHeroChevron(battle, hd) {
+    const active = this.activeTurnHero(battle, hd);
+    if (!active) return;
+    const outCtx = this.vfxFrontCtx ?? this.ctx;
+    const nowSec = performance.now() * 0.001;
+    const motion = !this.reduceMotion.matches;
+    const bob = motion ? Math.sin(nowSec * 6.0) * 1.4 : 0;
+    const x = active.x;
+    const topY = Math.round(clamp(active.topY - 9 + bob, 6, this.viewH - 16));
+    const ptrRect = (rx, ry, rw, rh, col) => {
+      outCtx.fillStyle = col;
+      outCtx.fillRect(Math.round(rx), Math.round(ry), rw, rh);
+    };
+    outCtx.save();
+    outCtx.imageSmoothingEnabled = false;
+    ptrRect(x - 4, topY - 1, 9, 2, '#0c0814');
+    ptrRect(x - 3, topY + 1, 7, 1, '#0c0814');
+    ptrRect(x - 2, topY + 2, 5, 1, '#0c0814');
+    ptrRect(x - 1, topY + 3, 3, 1, '#0c0814');
+    ptrRect(x, topY + 4, 1, 1, '#0c0814');
+    ptrRect(x - 3, topY, 7, 1, '#fff8d6');
+    ptrRect(x - 2, topY + 1, 5, 1, '#ffd966');
+    ptrRect(x - 1, topY + 2, 3, 1, '#f6b83b');
+    ptrRect(x, topY + 3, 1, 1, '#d98a1e');
+    outCtx.restore();
+  }
+
   worldToScreen(wx, wy) {
     const cam = this.frameCam;
     if (!cam || (cam.zoom === 1 && cam.panX === 0 && cam.panY === 0)) return [wx, wy];
@@ -2691,6 +2763,8 @@ export class Renderer {
           atbRatio: clamp(unit.cast ? progress : unit.atb, 0, 1),
           phase: unit.atbPhase ?? (unit.cast ? 'cast' : 'attack'),
           parrying: (unit.parryUntil ?? -10) > now,
+          active: battle.activeId === unit.id && battle.interactive && !battle.auto,
+          ready: !unit.cast && unit.atb >= 1 && unit.hp > 0,
         });
       }
     } else if (this.frameCurtainAlpha <= 0.35) {
@@ -3287,6 +3361,7 @@ export class Renderer {
     this.updateTargetAnim(battle, hd);
     const backFx = this.paintEffects(battle.now, hd, 'back');
     this.paintTargetGroundRing(battle);
+    this.paintActiveHeroRing(battle, hd);
     for (const actor of actors) this.actor(actor, battle);
     this.paintProjectiles(battle.now, battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
@@ -3299,6 +3374,7 @@ export class Renderer {
       this.lootSystem.render(lootCtx);
     }
     this.paintTargetChevron(battle);
+    this.paintActiveHeroChevron(battle, hd);
     if (this.vfxBackCtx) this.vfxBackCtx.restore();
     if (this.heroCtx) this.heroCtx.restore();
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();

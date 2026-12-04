@@ -867,6 +867,14 @@ export function abilityMpCost(key, move = ABILITIES[key]) {
   return 20;
 }
 
+export function isArtAbility(key, move = ABILITIES[key]) {
+  if (!move || key === 'attack' || key === 'defend') return false;
+  if ((move.cost ?? 0) > 0 || move.folder === 'Soul Breaks') return true;
+  if (move.folder === 'Soul Arts' || move.folder === 'Weapon') return true;
+  if (key === 'haste' || move.kind === 'heal' || move.magic) return false;
+  return true;
+}
+
 export const SKILL_CLASSIFICATIONS = {
   Fire: '#f06a38',
   Ice: '#4fc3f7',

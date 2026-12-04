@@ -339,6 +339,15 @@ export class Battle {
     return previous !== this.activeId;
   }
 
+  selectHero(heroId) {
+    if (!this.interactive || this.auto) return false;
+    const hero = this.heroes.find((unit) => unit.id === heroId);
+    if (!ready(hero)) return false;
+    this.activeId = hero.id;
+    this.displayId = hero.id;
+    return true;
+  }
+
   get interactive() {
     return this.mode === 'battle' && !this.paused && !this.cutIn && !this.spellFreeze;
   }

@@ -2,7 +2,7 @@ import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioD
 import { BattleAudio } from './audio.js';
 import {
   ABILITIES, DOLL_CATALOG, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES,
-  abilityMpCost, activeZoneId, applyGameData, applyVictoryProgression, loadProgression, rateMedals, selectZone,
+  abilityMpCost, activeZoneId, applyGameData, applyVictoryProgression, isArtAbility, loadProgression, rateMedals, selectZone,
 } from './data.js';
 import { Battle } from './engine.js';
 import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=11';
@@ -284,6 +284,8 @@ function syncWideHeroAtbBars() {
     node.fill.classList.toggle('cast', bar.phase === 'cast');
     node.fill.classList.toggle('ult', bar.phase === 'ult');
     node.root.classList.toggle('parrying', Boolean(bar.parrying));
+    node.root.classList.toggle('is-active', Boolean(bar.active));
+    node.root.classList.toggle('is-ready', Boolean(bar.ready && !bar.active));
   }
   for (const [id, node] of wideHeroAtbNodes) {
     if (!activeIds.has(id)) {
@@ -367,9 +369,23 @@ const wideDrawerEl = byId('w-drawer');
 const wideDrawerTitle = byId('w-drawer-title');
 const wideDrawerSub = byId('w-drawer-sub');
 const wideDrawerList = byId('w-drawer-list');
+const wideCmdPanel = byId('w-cmd-panel');
+const wideCmdPortrait = byId('w-cmd-portrait');
+const wideCmdSwitch = byId('w-cmd-switch');
 const wideCmdDot = byId('w-cmd-dot');
 const wideCatBtns = [...document.querySelectorAll('#w-cats .cmd-btn')];
 const widePartyNodes = new Map();
+let cmdPortraitKey = '';
+
+if (wideCmdSwitch) {
+  wideCmdSwitch.addEventListener('click', () => {
+    if (!battle?.skip()) return;
+    openDrawerCat = null;
+    if (wideDrawerList) wideDrawerList.dataset.sig = '';
+    gameAudio.play('select');
+    updateHud();
+  });
+}
 
 function syncHeroPortrait(node, unit) {
   const parts = renderer?.assets?.heroRig?.parts;
@@ -423,6 +439,17 @@ function ensureWideParty() {
         btn._parryHandled = false;
         return;
       }
+      if (battle.interactive && !battle.auto &&
+          hero.id !== battle.activeId && !hero.cast && hero.atb >= 1 && hero.hp > 0 &&
+          openDrawerCat !== 'skills' && openDrawerCat !== 'items') {
+        if (battle.selectHero(hero.id)) {
+          openDrawerCat = null;
+          if (wideDrawerList) wideDrawerList.dataset.sig = '';
+          gameAudio.play('select');
+          updateHud();
+          return;
+        }
+      }
       if (battle.target(hero.id)) gameAudio.play('select');
     });
     widePartyEl.append(btn);
@@ -451,11 +478,20 @@ function ensureWideParty() {
   });
 }
 
+function artSortRank(key) {
+  const move = ABILITIES[key];
+  if (!move) return 9;
+  if ((move.cost ?? 0) > 0 || move.folder === 'Soul Breaks') return 0;
+  if (move.folder === 'Soul Arts') return 1;
+  if (move.folder !== 'Weapon') return 2;
+  return 3;
+}
+
 function categoryKeys(hero, cat) {
   if (!hero) return [];
   if (cat === 'main') return ['attack', 'defend'];
-  if (cat === 'skills') return hero.commands.filter((k) => k !== 'attack' && k !== 'defend' && !ABILITIES[k]?.cost);
-  if (cat === 'sb') return hero.commands.filter((k) => Boolean(ABILITIES[k]?.cost));
+  if (cat === 'skills') return hero.commands.filter((k) => k !== 'attack' && k !== 'defend' && !isArtAbility(k));
+  if (cat === 'sb') return hero.commands.filter((k) => isArtAbility(k)).sort((a, b) => artSortRank(a) - artSortRank(b));
   if (cat === 'items') return Object.keys(ITEMS).filter((key) => ITEMS[key].kind !== 'material');
   return [];
 }
@@ -473,7 +509,7 @@ function renderWideDrawer(hero) {
   const usable = (key) => isItem ? battle.canUseItem(hero, key) : battle.canUse(hero, key);
   put(wideDrawerTitle, labels[openDrawerCat] ?? openDrawerCat);
   put(wideDrawerSub, openDrawerCat === 'sb'
-    ? Math.floor((hero.arts ?? 0) * 10) / 10 + ' / 10 Arts'
+    ? Math.floor((hero.arts ?? 0) * 10) / 10 + ' / 10 Arts \u00b7 ' + hero.mp + ' MP'
     : openDrawerCat === 'items'
       ? 'Pouch'
       : hero.mp + ' / ' + hero.maxMp + ' MP');
@@ -603,6 +639,8 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     }
   }
 
+  const readyHeroes = battle.heroes.filter((unit) => !unit.cast && unit.atb >= 1 && unit.hp > 0);
+  const readyCount = readyHeroes.length;
   for (const unit of battle.heroes) {
     const node = widePartyNodes.get(unit.id);
     if (!node) continue;
@@ -629,17 +667,20 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     });
 
     const isReady = !unit.cast && unit.atb >= 1 && unit.hp > 0;
-    const isActing = battle.activeId === unit.id && unit.hp > 0;
+    const isActing = battle.activeId === unit.id && unit.hp > 0 && !battle.auto;
+    const isSwitchable = isReady && !isActing && readyCount > 1 && battle.interactive && !battle.auto;
     const isParrying = unit.hp > 0 && (unit.parryUntil ?? -10) > battle.now;
     const sinceWarn = battle.now - (unit.parryWarnAt ?? -10);
     const isParryWarn = unit.hp > 0 && sinceWarn >= 0 && sinceWarn < (0.20 * GAME_TIME_SCALE);
-    put(node.readyTag, unit.hp <= 0 ? 'KO' : isParrying ? 'PARRY' : isReady ? 'READY' : '');
+    put(node.readyTag, unit.hp <= 0 ? 'KO' : isParrying ? 'PARRY' : isActing ? 'TURN' : isReady ? 'READY' : '');
     node.btn.classList.toggle('ready', isReady);
     node.btn.classList.toggle('active', isActing);
+    node.btn.classList.toggle('switchable', isSwitchable);
     node.btn.classList.toggle('ko', unit.hp <= 0);
     node.btn.classList.toggle('parrying', isParrying);
     node.btn.classList.toggle('parry-warn', isParryWarn);
     node.btn.classList.toggle('parry-locked', unit.hp > 0 && Boolean(unit.parryLocked));
+    node.btn.title = isSwitchable ? 'Click to switch turn to ' + unit.name : '';
   }
 
   if (drawerHeroId !== hero?.id) {
@@ -647,6 +688,22 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     openDrawerCat = null;
   }
   const canAct = battle.interactive && !battle.auto && Boolean(battle.activeHero);
+  wideCmdPanel?.classList.toggle('is-ready', canAct);
+  if (wideCmdPortrait && hero) {
+    const parts = renderer?.assets?.heroRig?.parts;
+    const nextPortKey = hero.id + ':' + resolveHeroRigLoadout(hero).head;
+    if (parts && cmdPortraitKey !== nextPortKey) {
+      if (drawHeroPortrait(wideCmdPortrait, parts, hero)) cmdPortraitKey = nextPortKey;
+    }
+  }
+  const canSwitch = Boolean(canAct && canSkip && readyCount > 1);
+  if (wideCmdSwitch) {
+    wideCmdSwitch.hidden = !canSwitch;
+    if (canSwitch) {
+      const idx = Math.max(0, readyHeroes.findIndex((u) => u.id === battle.activeId));
+      put(wideCmdSwitch, '\u21c4 ' + (idx + 1) + '/' + readyCount);
+    }
+  }
   const cmdHeroEl = byId('w-cmd-hero');
   if (cmdHeroEl) {
     put(cmdHeroEl, hero ? hero.name : '');
@@ -1641,12 +1698,25 @@ canvas.addEventListener('pointerup', (event) => {
     parryHandledDown = false;
     return;
   }
+  const hadDrawer = Boolean(openDrawerCat);
   if (openDrawerCat) {
     openDrawerCat = null;
     updateHud();
   }
   const picked = renderer?.pick(event.clientX, event.clientY);
-  if (picked && battle.target(picked)) gameAudio.play('select');
+  if (picked) {
+    const pickedHero = battle.heroes.find((unit) => unit.id === picked);
+    if (pickedHero && !hadDrawer && battle.interactive && !battle.auto &&
+        pickedHero.id !== battle.activeId && !pickedHero.cast && pickedHero.atb >= 1 && pickedHero.hp > 0) {
+      if (battle.selectHero(picked)) {
+        if (wideDrawerList) wideDrawerList.dataset.sig = '';
+        gameAudio.play('select');
+        updateHud();
+        return;
+      }
+    }
+    if (battle.target(picked)) gameAudio.play('select');
+  }
 });
 
 window.addEventListener('keydown', (event) => {
@@ -1693,9 +1763,17 @@ window.addEventListener('keydown', (event) => {
   } else if (key === 'a') {
     event.preventDefault();
     toggleAuto();
-  } else if (key === 's') {
+  } else if (key === 's' || key === 'tab') {
+    const hasOtherReady = battle.interactive && !battle.auto && battle.heroes.some((unit) =>
+      unit.id !== battle.activeId && unit.hp > 0 && unit.atb >= 1 && !unit.cast);
+    if (key === 'tab' && !hasOtherReady) return;
     event.preventDefault();
-    battle.skip();
+    if (battle.skip()) {
+      openDrawerCat = null;
+      if (wideDrawerList) wideDrawerList.dataset.sig = '';
+      gameAudio.play('select');
+      updateHud();
+    }
   } else if (/^[1-5]$/.test(key)) {
     event.preventDefault();
     triggerActionSlot(Number(key) - 1);
