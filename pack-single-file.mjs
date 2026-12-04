@@ -3,12 +3,39 @@
  *   E:\t3\.t3\projects\gamedev\chronicle-keeper.html
  * Works directly via file:// tap/double-click with zero server, zero npm, and zero external files.
  */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HERO_ART, MOB_ART } from './src/data.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
+
+function collectLosslessWebpDir(relDir) {
+  const dir = join(root, relDir);
+  const py = [
+    'import base64, io, json, os, sys',
+    'from PIL import Image',
+    'd = sys.argv[1]',
+    'out = {}',
+    'for f in sorted(os.listdir(d)):',
+    '  if not f.endswith(".png"): continue',
+    '  p = os.path.join(d, f)',
+    '  raw = open(p, "rb").read()',
+    '  im = Image.open(io.BytesIO(raw))',
+    '  buf = io.BytesIO()',
+    '  im.save(buf, format="WEBP", lossless=True, quality=100, method=4)',
+    '  wb = buf.getvalue()',
+    '  if len(wb) < len(raw):',
+    '    out[f[:-4]] = "data:image/webp;base64," + base64.b64encode(wb).decode("ascii")',
+    '  else:',
+    '    out[f[:-4]] = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")',
+    'sys.stdout.write(json.dumps(out))',
+  ].join('\n');
+  const res = spawnSync('python', ['-c', py, dir], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
+  if (res.status === 0 && res.stdout) return JSON.parse(res.stdout);
+  return collectDir(relDir, '.png');
+}
 
 function toDataUri(filePath) {
   const ext = extname(filePath).toLowerCase();
@@ -22,6 +49,7 @@ function toDataUri(filePath) {
 function collectDir(relDir, ext) {
   const dir = join(root, relDir);
   const out = {};
+  if (!existsSync(dir)) return out;
   for (const file of readdirSync(dir)) {
     if (!file.endsWith(ext)) continue;
     const key = file.slice(0, -ext.length);
@@ -76,7 +104,7 @@ const embedded = {
   sprites: embeddedSprites,
   icons: collectDir('assets/icons', '.png'),
   atlas: collectDir('assets/atlas', '.png'),
-  vfxPng: collectDir('assets/vfx', '.png'),
+  vfxPng: collectLosslessWebpDir('assets/vfx'),
   vfxJson: collectDir('assets/vfx', '.json'),
   doll: {
     manifest: JSON.parse(readFileSync(join(root, 'assets/doll/manifest.json'), 'utf8')),
