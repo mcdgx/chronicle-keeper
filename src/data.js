@@ -256,6 +256,14 @@ export let ABILITIES = {
     waveWeights: [.28, .32, .40],
     hitFx: ['hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3'],
   },
+  shield_of_hope: {
+    name: 'Shield of Hope', folder: 'AoE', uses: 3, mp: 34, cast: 1.0, kind: 'buff',
+    target: 'party', elements: ['Light'], status: 'aegis', duration: 24,
+    effect: 'shield-of-hope', sound: 'heal',
+    waveTimes: [1.75, 2.15],
+    hitFx: ['hit-hope-1', 'hit-hope-2', 'hit-hope-3'],
+    shakes: [[1.42, 3.2]],
+  },
   // Reusable Soul Arts (hero-agnostic & gear-agnostic motion + synced slash FX)
   triple_slash: {
     name: 'Triple Slash', label: 'Triple Slash', folder: 'Soul Arts',
@@ -844,7 +852,7 @@ export let ENEMY_MOVES = {
 
 export const LAYERED_VFX = [
   'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
-  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'holy-revival', 'ice-fang-fx', 'blossom-canopy', 'moonlit-rain',
+  'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'holy-revival', 'ice-fang-fx', 'blossom-canopy', 'moonlit-rain', 'shield-of-hope',
 ];
 
 export const VFX = [
@@ -873,6 +881,7 @@ export const VFX = [
   'hit-light-1', 'hit-light-2', 'hit-light-3',
   'hit-soulblade-1', 'hit-soulblade-2', 'hit-soulblade-3',
   'hit-revival-1', 'hit-revival-2', 'hit-revival-3',
+  'hit-hope-1', 'hit-hope-2', 'hit-hope-3',
   'hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3',
   'hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3',
   'hit-comet-1', 'hit-comet-2', 'hit-comet-3',
