@@ -10,8 +10,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600;700&amp;display=swap">
-  <link rel="stylesheet" href="./styles.css?v=10">
-  <script type="module" src="./src/main.js?v=10"></script>
+  <link rel="stylesheet" href="./styles.css?v=11">
+  <script type="module" src="./src/main.js?v=11"></script>
 </head>
 <body>
   <main class="shell" data-layout="wide" aria-label="Chronicle Keeper">
@@ -81,15 +81,14 @@
             <span id="w-round" class="pill-round"></span>
             <span id="w-loc" class="pill-zone"></span>
             <span class="pill-sep" aria-hidden="true"></span>
-            <button id="w-skip" class="pill-btn" type="button" aria-label="Skip to the next ready hero">Skip</button>
-            <button id="w-auto" class="pill-btn" type="button" aria-pressed="false">Auto</button>
-            <button id="w-pause" class="pill-btn" type="button" aria-label="Pause battle">Pause</button>
-          </div>
-          <div id="w-loot-pill" class="loot-pill" aria-label="Recovered gold and loot">
-            <span class="loot-coin" aria-hidden="true"></span>
-            <span id="w-gold" class="loot-gold">0 G</span>
+            <span id="w-loot-pill" class="pill-loot" aria-label="Recovered gold and loot">
+              <span class="loot-coin" aria-hidden="true"></span>
+              <span id="w-gold" class="loot-gold">0 G</span>
+              <span class="pill-sep" aria-hidden="true"></span>
+              <span id="w-loot-drops" class="loot-count" title="Recovered chests and pouches">0</span>
+            </span>
             <span class="pill-sep" aria-hidden="true"></span>
-            <span id="w-loot-drops" class="loot-count" title="Recovered chests and pouches">0</span>
+            <button id="w-pause" class="pill-btn" type="button" aria-label="Pause battle">Pause</button>
           </div>
           <span id="w-alert" class="wide-alert" aria-hidden="true"></span>
 

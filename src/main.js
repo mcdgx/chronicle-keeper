@@ -1,8 +1,8 @@
-import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=10';
+import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=11';
 import { BattleAudio } from './audio.js';
 import { ABILITIES, DOLL_CATALOG, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES, abilityMpCost, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
 import { Battle } from './engine.js';
-import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=10';
+import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=11';
 import {
   NODE_TYPE_META,
   OverworldMapRenderer,
@@ -24,7 +24,7 @@ import {
   switchArea,
   travelToNode,
 } from './overworld.js';
-import { Renderer } from './renderer.js?v=10';
+import { Renderer } from './renderer.js?v=11';
 
 const byId = (id) => document.getElementById(id);
 const put = (node, value) => {
@@ -333,6 +333,7 @@ const ABILITY_DESC = {
   seraph_radiance: 'Wide-Area Light — pure light wings, sacred rune & judgment beams (4 hits)',
   soulblade_judgment: 'Medium Light — three angelic light-swords crashing into golden cracked earth',
   holy_revival: 'Revive a fallen ally at 70% HP + regen (or restore a living ally)',
+  comet_shower: 'Non-Elemental Soul Art — celestial rift raining 5–6 starlight comets onto random foes',
   blossom_canopy: 'Wide-Area Healing — golden sunbeams & swirling petal shower (3 waves)',
   moonlit_rain: 'Wide-Area Water — aurora rain & lotuses restoring party + regen (3 waves)',
   windbreaker: 'Soul Art — leaping twin wind arrows & charged hurricane finisher (3 hits)',
@@ -531,8 +532,6 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
 
   const boss = battle.enemies.find((enemy) => enemy.boss);
   const isBossRound = Boolean(boss);
-  wideTopPill?.classList.toggle('boss-pos', isBossRound);
-  wideLootPill?.classList.toggle('boss-pos', isBossRound);
   if (wideGoldTxt) put(wideGoldTxt, displayedGold.toLocaleString('en-US') + ' G');
   if (wideLootDropsTxt) {
     const d = battle.lootDrops ?? {};
@@ -548,7 +547,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
         const ty = ((pr.top + pr.height * 0.5 - cr.top) / cr.height) * 270;
         renderer.setLootTarget(tx, ty);
       } else {
-        renderer.setLootTarget(isBossRound ? 14 : 158, isBossRound ? 34 : 11);
+        renderer.setLootTarget(240, 11);
       }
     }
   }
@@ -556,7 +555,6 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   put(byId('w-loc'), isBossRound ? (ZONES[activeZoneId]?.bossName ?? name) : (ZONES[activeZoneId]?.title ?? name));
 
   const alertEl = byId('w-alert');
-  alertEl?.classList.toggle('boss-pos', isBossRound);
   const ultName = boss?.cast?.key ?? boss?.ultimate ?? 'Inferno Breath';
   const dupRound = battle.banner.style === 'round';
   const alertText = charging ? 'Charging ' + ultName : enraging ? boss.name + ' enrages' : (showAction && !dupRound) ? battle.banner.name : '';
@@ -565,8 +563,6 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     put(alertEl, alertText);
     attribute(alertEl, 'data-style', charging || enraging ? 'danger' : '');
   }
-  attribute(byId('w-auto'), 'aria-pressed', battle.auto);
-  attribute(byId('w-skip'), 'aria-disabled', !canSkip);
 
   if (wideBossHud) {
     wideBossHud.classList.toggle('hidden', !isBossRound);
@@ -1257,8 +1253,6 @@ byId('stage-toggle')?.addEventListener('click', () => {
   renderer.draw(battle);
 });
 byId('w-pause')?.addEventListener('click', () => setPaused(true));
-byId('w-auto')?.addEventListener('click', toggleAuto);
-byId('w-skip')?.addEventListener('click', () => { openDrawerCat = null; battle.skip(); });
 function triggerActionSlot(index) {
   if (!battle.interactive || battle.auto || !battle.activeHero) return;
   const btn = wideCatBtns[index];
