@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=11';
+import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=12';
 import { createLootSystem } from './loot-pixelfx.js';
 import { paintHd2dVfxBack, paintHd2dVfxFront, getHd2dVfxLighting, getHd2dVfxDuration } from './hd2d-vfx.js';
 
@@ -288,6 +288,7 @@ const WIDE_HERO_POS = {
   lyra: [382, 246],
   ronin: [316, 176],
   rowan: [368, 194],
+  vex: [334, 224],
 };
 const BUF_W = 236;
 const BUF_H = 220;

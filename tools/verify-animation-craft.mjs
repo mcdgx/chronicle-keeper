@@ -290,6 +290,14 @@ const GOLDEN_HEROES = [
     wpn: ['weapon_hunting_bow', -16.0, -10.5, 10, 23],
     post: ['rowan_arm_near_idle'],
   },
+  {
+    id: 'vex', ref: 'shadowblade_vex_48.png', ox: 2, oy: 6, cw: 54,
+    pre: ['vex_cloak', 'vex_shin_b', 'vex_thigh_b', 'vex_cloak_inner', 'vex_shin_f', 'vex_thigh_f', 'vex_torso'],
+    farWpn: ['weapon_shadow_daggers_front', -15.0, -9.0, 16, 14],
+    midPost: ['vex_arm_far_idle', 'vex_head'],
+    wpn: ['weapon_shadow_daggers_rear', 13.0, -1.0, 8, 8],
+    post: ['vex_arm_near_idle'],
+  },
 ];
 if (fs.existsSync(CANONICAL_REF_DIR)) {
   const PH = 52;
@@ -323,9 +331,23 @@ if (fs.existsSync(CANONICAL_REF_DIR)) {
       if (fs.existsSync(pPath)) blitLayer(comp, h.cw, decodePng(pPath), 0, 0);
       else fail(`Hero ${h.id}: missing idle part ${pName}.png`);
     }
+    if (h.farWpn) {
+      const [fwName, ftx, fty, fpx, fpy] = h.farWpn;
+      const fwPath = path.join(heroDir, 'parts', `${fwName}.png`);
+      if (fs.existsSync(fwPath)) blitLayer(comp, h.cw, decodePng(fwPath), Math.round(28 + ftx - fpx), Math.round(33 + fty - fpy));
+      else fail(`Hero ${h.id}: missing far weapon part ${fwName}.png`);
+    }
+    if (h.midPost) {
+      for (const pName of h.midPost) {
+        const pPath = path.join(heroDir, 'parts', `${pName}.png`);
+        if (fs.existsSync(pPath)) blitLayer(comp, h.cw, decodePng(pPath), 0, 0);
+        else fail(`Hero ${h.id}: missing idle part ${pName}.png`);
+      }
+    }
     const [wName, tx, ty, px, py] = h.wpn;
     const wPath = path.join(heroDir, 'parts', `${wName}.png`);
     if (fs.existsSync(wPath)) blitLayer(comp, h.cw, decodePng(wPath), Math.round(28 + tx - px), Math.round(33 + ty - py));
+    else fail(`Hero ${h.id}: missing weapon part ${wName}.png`);
     for (const pName of h.post) {
       const pPath = path.join(heroDir, 'parts', `${pName}.png`);
       if (fs.existsSync(pPath)) blitLayer(comp, h.cw, decodePng(pPath), 0, 0);

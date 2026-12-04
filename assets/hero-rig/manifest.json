@@ -14,7 +14,8 @@
     "kael": 51,
     "lyra": 49,
     "ronin": 50,
-    "rowan": 49
+    "rowan": 49,
+    "vex": 45
   },
   "parts": [
     "alden_arm_far_idle",
@@ -94,6 +95,16 @@
     "sera_thigh_f",
     "sera_torso",
     "torso_bare",
+    "vex_arm_far_idle",
+    "vex_arm_near_idle",
+    "vex_cloak",
+    "vex_cloak_inner",
+    "vex_head",
+    "vex_shin_b",
+    "vex_shin_f",
+    "vex_thigh_b",
+    "vex_thigh_f",
+    "vex_torso",
     "weapon_astral_staff",
     "weapon_cobalt_sword",
     "weapon_dragoon_halberd",
@@ -103,6 +114,8 @@
     "weapon_hunting_bow",
     "weapon_lunar_staff",
     "weapon_ronin_katana",
-    "weapon_sapphire_staff"
+    "weapon_sapphire_staff",
+    "weapon_shadow_daggers_front",
+    "weapon_shadow_daggers_rear"
   ]
 }

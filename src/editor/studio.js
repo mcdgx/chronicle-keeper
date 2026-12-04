@@ -3,11 +3,11 @@ import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES
   exportGameData, inferMonsterClassification, inferSkillClassification, isArtAbility, mergeGameUpdate,
   mergeMobUpdate, moveKind, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
-  readStudioDraft } from '../assets.js?v=11';
+  readStudioDraft } from '../assets.js?v=12';
 import { Hd2dStage } from '../hd2d.js';
 import { HD2D_VFX_IDS, getHd2dVfxDuration, getHd2dVfxLighting, paintHd2dVfxBack, paintHd2dVfxFront } from '../hd2d-vfx.js';
-import { Renderer } from '../renderer.js?v=11';
-import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=11';
+import { Renderer } from '../renderer.js?v=12';
+import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=12';
 import { BattleAudio } from '../audio.js';
 import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js';
 import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';
@@ -1118,7 +1118,7 @@ function heroesTab() {
   const dock = el('section', 'dock', el('header', 'dock-head', el('h2', '', 'Hero Skills & FX'), picker),
     el('div', 'dock-rows', ...cards));
   const removeHero = destructive('Remove Hero', 'Remove Hero?', 'Remove ' + hero.name + ' from the party?', () => {
-    if (hero.id === 'ronin' || hero.id === 'rowan') markRemoved('HEROES', hero.id);
+    if (hero.id === 'ronin' || hero.id === 'rowan' || hero.id === 'vex') markRemoved('HEROES', hero.id);
     heroes.splice(heroIndex, 1);
     heroIndex = Math.min(heroIndex, heroes.length - 1);
     commit();

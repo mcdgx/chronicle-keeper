@@ -1,11 +1,11 @@
-import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=11';
+import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=12';
 import { BattleAudio } from './audio.js';
 import {
   ABILITIES, DOLL_CATALOG, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES,
   abilityMpCost, activeZoneId, applyGameData, applyVictoryProgression, isArtAbility, loadProgression, rateMedals, selectZone,
 } from './data.js';
 import { Battle } from './engine.js';
-import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=11';
+import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=12';
 import { getLootSprites } from './loot-pixelfx.js';
 import {
   NODE_TYPE_META,
@@ -28,7 +28,7 @@ import {
   switchArea,
   travelToNode,
 } from './overworld.js';
-import { Renderer } from './renderer.js?v=11';
+import { Renderer } from './renderer.js?v=12';
 import { createCampMenu } from './camp-menu.js';
 
 const byId = (id) => document.getElementById(id);
@@ -361,6 +361,7 @@ const ABILITY_DESC = {
   sb_kael: '3-hit Ice & Wind aerial dive',
   sb_lyra: 'Full-party heal + steady regen',
   sb_ronin: 'Four Wind-infused katana strikes on one foe',
+  sb_vex: 'Five Dark & Wind twin-dagger strikes on one foe',
   ember_snap: 'Quick Fire burst with leaping embers',
   spark_jolt: 'Snappy Lightning bolt with jinking sparks',
   frost_shard: 'Sharp Frost icicle that shatters into snow',

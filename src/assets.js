@@ -4,7 +4,7 @@ const embedded = typeof packedAssets === 'undefined' ? null : packedAssets;
 const sprites = ['battle_bg_vertical', ...HERO_ART, ...MOB_ART];
 export const spritePath = (name) => embedded?.sprites[name] ?? './assets/sprites/' + name + '.png';
 export const iconPath = (name) => embedded?.icons[name] ?? './assets/icons/' + name + '.png';
-export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin' ? 'sb_kael' : ICONS.includes(key) ? key :
+export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin' ? 'sb_kael' : key === 'sb_vex' ? 'armor_break' : ICONS.includes(key) ? key :
   ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara', 'glacial-hailstorm': 'blizzara',
     thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara',
     meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'pyre-cleave-fx': 'sb_sera', 'comet-shower-cast': 'sb_sera',
@@ -125,7 +125,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
   };
   const [mobManifest, heroRigManifest, ...stageRigs] = await Promise.all([
     embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json'),
-    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=10'),
+    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=12'),
     ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
   ]);
   results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
@@ -162,7 +162,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
       items.filter(({ rigOnly }) => !rigOnly).map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
     ...(heroRigManifest?.parts ?? []).map((part) => [
       results.heroRig.parts, part,
-      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=10'),
+      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=12'),
     ]),
     ...Object.entries(mobManifest).flatMap(([mobId, cfg]) =>
       cfg.layers.map((part) => [results.mobs.parts[mobId], part, () => image(mobPath(mobId, part))])),

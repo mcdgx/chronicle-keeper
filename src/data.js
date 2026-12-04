@@ -7,6 +7,13 @@ export let ABILITIES = {
     hits: 4, elements: ['Wind'], effect: 'double-slash', extra: 'gale-slice', sound: 'slash' },
   sb_rowan: { name: 'Verdant Volley', folder: 'Soul Breaks', label: 'Volley', cost: 100, cast: .9, power: 5.4,
     hits: 4, elements: ['Wind'], effect: 'razor-gale', sound: 'slash' },
+  sb_vex: {
+    name: 'Phantom Twin-Fang', label: 'Twin-Fang', folder: 'Soul Breaks', cost: 100, cast: 0.75, power: 6.2,
+    hits: 5, elements: ['Dark', 'Wind'], clip: 'triple_slash', effect: 'umbral-rend',
+    waveTimes: [0.32, 0.56, 0.80, 1.06, 1.48], waveWeights: [0.15, 0.16, 0.17, 0.18, 0.34],
+    hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
+    shakes: [[0.32, 1.6], [0.56, 1.8], [0.80, 2.2], [1.06, 2.6], [1.48, 4.2]], sound: 'slash',
+  },
   attack: { name: 'Attack', cast: .6, power: 1, effect: 'sword-slash', sound: 'slash' },
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
   armor_break: {
@@ -322,6 +329,7 @@ export const DOLL_CATALOG = {
   weapon: [
     { id: 'ronin_katana', label: 'Ronin Katana', rigOnly: true },
     { id: 'bow_hunting_longbow', label: 'Hunting Bow', rigOnly: true },
+    { id: 'daggers_shadow_twin', label: 'Shadow Twin Daggers', rigOnly: true },
     { id: 'sword_knight_steel', label: 'Steel Sword' },
     { id: 'sword_flame_brand', label: 'Flame Brand' },
     { id: 'sword_holy_blade', label: 'Holy Blade', rigOnly: true },
@@ -334,6 +342,7 @@ export const DOLL_CATALOG = {
   outfit: [
     { id: 'ronin_haori', label: 'Ronin Haori', rigOnly: true },
     { id: 'ranger_woodland', label: 'Woodland Ranger', rigOnly: true },
+    { id: 'shadowblade_obsidian', label: 'Obsidian Shadowblade', rigOnly: true },
     { id: 'knight_cobalt', label: 'Cobalt Knight' },
     { id: 'archmage_indigo', label: 'Indigo Mage' },
     { id: 'dragoon_emerald', label: 'Emerald Dragoon' },
@@ -351,6 +360,7 @@ export const DOLL_CATALOG = {
     { id: 'none', label: 'No Cape' },
     { id: 'ronin_cape', label: 'Ronin Cloak', rigOnly: true },
     { id: 'cape_ranger_amber', label: 'Amber Cloak', rigOnly: true },
+    { id: 'cape_shadowblade_plum', label: 'Shadowblade Half-Cape', rigOnly: true },
     { id: 'cobalt_cape', label: 'Cobalt Cloak', rigOnly: true },
     { id: 'cape_crimson', label: 'Crimson Cape' },
     { id: 'scarf_emerald', label: 'Emerald Scarf' },
@@ -359,6 +369,7 @@ export const DOLL_CATALOG = {
   hair: [
     { id: 'ronin_hair', label: 'Ronin Ponytail', rigOnly: true },
     { id: 'rowan_messy', label: 'Rowan Tousled', rigOnly: true },
+    { id: 'vex_silver_mask', label: 'Vex Silver & Mask', rigOnly: true },
     { id: 'alden_spiky', label: 'Spiky Brown' },
     { id: 'sera_auburn', label: 'Auburn' },
     { id: 'kael_dark', label: 'Dark Slate' },
@@ -396,6 +407,10 @@ export let HEROES = [
     magic: 240, def: .15, res: .18, rate: 1.18, x: 234, y: 242, wideX: 368, wideY: 194, skills: ['armor_break', 'power_break'],
     sprite: 'hero_alden', portrait: 'portrait_alden',
     loadout: { cape: 'cape_ranger_amber', outfit: 'ranger_woodland', hair: 'rowan_messy', headgear: 'none', weapon: 'bow_hunting_longbow' } },
+  { id: 'vex', name: 'Vex', job: 'Shadowblade', row: 'Front', hp: 2850, mp: 185, attack: 485,
+    magic: 260, def: .14, res: .18, rate: 1.26, x: 204, y: 278, wideX: 334, wideY: 224, skills: ['armor_break', 'power_break'],
+    sprite: 'hero_alden', portrait: 'portrait_alden',
+    loadout: { cape: 'cape_shadowblade_plum', outfit: 'shadowblade_obsidian', hair: 'vex_silver_mask', headgear: 'none', weapon: 'daggers_shadow_twin' } },
 ].map((hero) => {
   const skills = [...new Set([...hero.skills, ...sharedNewSkills])];
   return {
@@ -1272,9 +1287,9 @@ export function validateGameData(overrides = {}) {
   const data = structuredClone({ ...defaults, ...overrides });
   const removed = data.STUDIO_REMOVED;
   requireData(isRecord(removed) && Object.entries(removed).every(([key, value]) => value === true &&
-    (key === 'HEROES:ronin' || key === 'HEROES:rowan' || /^(ABILITIES|ENEMY_MOVES|ITEMS):.{1,100}$/.test(key))),
+    (key === 'HEROES:ronin' || key === 'HEROES:rowan' || key === 'HEROES:vex' || /^(ABILITIES|ENEMY_MOVES|ITEMS):.{1,100}$/.test(key))),
   'Invalid removed Studio entries.');
-  for (const autoHeroId of ['ronin', 'rowan']) {
+  for (const autoHeroId of ['ronin', 'rowan', 'vex']) {
     if (Array.isArray(data.HEROES) && data.HEROES.length > 0 && data.HEROES.length < 12 &&
         !data.HEROES.some((hero) => hero?.id === autoHeroId) && !removed['HEROES:' + autoHeroId]) {
       data.HEROES.push(structuredClone(defaults.HEROES.find((hero) => hero.id === autoHeroId)));
