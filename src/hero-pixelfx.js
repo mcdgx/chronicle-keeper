@@ -22,6 +22,7 @@ export const HERO_CLIP_DURATIONS = {
   windbreaker: 2.70,
   comet_shower: 2.55,
   ancient_magic: 3.20,
+  grand_trinity: 3.80,
   cast: 1.25,
   defend: 0.90,
   hurt: 0.44,
@@ -3436,9 +3437,11 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     return withDaggerOffhand(out, BASE, isDaggers);
   }
 
-  if (clip === 'ancient_magic') {
+  if (clip === 'ancient_magic' || clip === 'grand_trinity') {
     const CS = POSE_TEMPLATES.cometShower;
-    const realT = clamp(u * 3.20, 0, 3.20);
+    const isTrinity = clip === 'grand_trinity';
+    const totalDur = isTrinity ? 3.80 : 3.20;
+    const realT = clamp(u * totalDur, 0, totalDur);
     let p;
     let gust = 0;
     let star = 0;
@@ -3449,7 +3452,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     let shakeY = 0;
 
     if (realT < 0.50) {
-      // 0.00–0.50s: Plant stance & raise weapon/staff skyward as the celestial seal unfurls
+      // 0.00–0.50s: Plant stance & raise weapon/staff skyward as the seal unfurls
       const t = seg(realT, 0.00, 0.50);
       p = t < 0.40
         ? blendPose(BASE, CS.plant, smoothstep(0, 0.40, t))
@@ -3459,7 +3462,31 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       castMotes = t > 0.30;
       glintPhase = (realT * 1.4) % 1;
       glintBoost = lerp(0.5, 1.45, t);
-    } else if (realT < 2.25) {
+    } else if (isTrinity && realT < 3.45) {
+      // 0.50–3.45s: Channeling across Sky Seal, Fire (1.05s), Ice (2.25s), and Tempest Lightning (3.20s)
+      const t = seg(realT, 0.50, 3.45);
+      const hover = Math.sin(t * TAU * 3.0);
+      const wavePulse =
+        Math.exp(-Math.pow((realT - 1.05) / 0.16, 2)) * 0.65 +
+        Math.exp(-Math.pow((realT - 2.25) / 0.16, 2)) * 0.80 +
+        Math.exp(-Math.pow((realT - 3.20) / 0.20, 2)) * 1.00;
+      p = blendPose(CS.channel, CS.pulse, clamp(wavePulse, 0, 1));
+      p = {
+        ...p,
+        hipDy: p.hipDy - 0.8 - hover * 0.45,
+        torsoRot: p.torsoRot + hover * 1.1,
+        cloakRot: p.cloakRot - 4.0 - hover * 3.5 - wavePulse * 4.5,
+        ribRot: p.ribRot - 5.5 - hover * 4.5 - wavePulse * 5.5,
+        tsubaY: p.tsubaY - 0.8 - hover * 0.7,
+      };
+      gust = 1.45 + 0.35 * hover + wavePulse * 0.85;
+      star = 0.85 + 0.22 * hover + wavePulse * 0.55;
+      castMotes = true;
+      glintPhase = (realT * (2.2 + wavePulse)) % 1;
+      glintBoost = 1.55 + wavePulse * 0.65;
+      shakeX = Math.sin(u * 620) * (0.25 + wavePulse * 0.48);
+      shakeY = Math.cos(u * 560) * (0.18 + wavePulse * 0.32);
+    } else if (!isTrinity && realT < 2.25) {
       // 0.50–2.25s: Deep levitation/channeling cadence as the 8 orbs spin & blend
       const t = seg(realT, 0.50, 2.25);
       const hover = Math.sin(t * TAU * 2.5);
@@ -3479,7 +3506,7 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       glintBoost = 1.55 + surge * 0.45;
       shakeX = Math.sin(u * 540) * (0.28 + surge * 0.35);
       shakeY = Math.cos(u * 490) * (0.20 + surge * 0.25);
-    } else if (realT < 2.85) {
+    } else if (!isTrinity && realT < 2.85) {
       // 2.25–2.85s: Dramatic release thrust & recoil pulse synced to orb burst (2.48s) & pillar zenith (2.82s)
       const t = seg(realT, 2.25, 2.85);
       const pulseOsc = 0.5 - 0.5 * Math.cos(t * TAU * 2.5);
@@ -3492,8 +3519,9 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       shakeX = Math.sin(u * 680) * (0.45 + 0.35 * pulseOsc);
       shakeY = Math.cos(u * 620) * (0.30 + 0.25 * pulseOsc);
     } else {
-      // 2.85–3.20s: Smooth recovery back to guard/ready stance
-      const t = seg(realT, 2.85, 3.20);
+      // Recovery back to guard/ready stance
+      const recStart = isTrinity ? 3.45 : 2.85;
+      const t = seg(realT, recStart, totalDur);
       const ease = smoothstep(0, 1, t);
       p = blendPose(CS.pulse, BASE, ease);
       gust = 1.25 * (1 - ease);

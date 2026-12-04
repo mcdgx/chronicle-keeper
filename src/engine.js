@@ -29,6 +29,7 @@ const FALLBACK_EFFECT_DURATION = {
   'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95, 'sovereign-blade-strike': 1.80,
   'comet-shower-cast': 1.50,
   'ancient-magic': 2.10,
+  'grand-trinity': 2.20,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'shield-of-hope': 1.75, 'earthsplitter': 2.45,
   meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
 };
@@ -804,8 +805,10 @@ export class Battle {
             if (restored > 0) {
               this.emit({ type: 'popup', target, value: '+' + restored, heal: true, offset: (wi % 3) * 10, life: .52 });
             }
-            const wavePool = move.hitFx?.length ? move.hitFx : null;
-            const fx = move.sequentialHitFx && wavePool?.length
+            const wavePool = move.waveHitFx?.[wi]?.length
+              ? move.waveHitFx[wi]
+              : (move.hitFx?.length ? move.hitFx : null);
+            const fx = move.sequentialHitFx && !move.waveHitFx?.[wi]?.length && wavePool?.length
               ? wavePool[Math.min(wi, wavePool.length - 1)]
               : this.pickRandomHitFx(wavePool, st.lastFx);
             if (fx) {
@@ -948,8 +951,10 @@ export class Battle {
               offset: (wi % 3) * 11, life: .50,
             });
 
-            const wavePool = move.hitFx?.length ? move.hitFx : null;
-            const fx = move.sequentialHitFx && wavePool?.length
+            const wavePool = move.waveHitFx?.[wi]?.length
+              ? move.waveHitFx[wi]
+              : (move.hitFx?.length ? move.hitFx : null);
+            const fx = move.sequentialHitFx && !move.waveHitFx?.[wi]?.length && wavePool?.length
               ? wavePool[Math.min(wi, wavePool.length - 1)]
               : this.pickRandomHitFx(wavePool, st.lastFx);
             if (fx) {
@@ -1461,8 +1466,10 @@ export class Battle {
               type: 'popup', target: hero, value: damage, tag: popupTag,
               offset: (wi % 3) * 11, life: .50,
             });
-            const wavePool = move.hitFx?.length ? move.hitFx : null;
-            const fx = move.sequentialHitFx && wavePool?.length
+            const wavePool = move.waveHitFx?.[wi]?.length
+              ? move.waveHitFx[wi]
+              : (move.hitFx?.length ? move.hitFx : null);
+            const fx = move.sequentialHitFx && !move.waveHitFx?.[wi]?.length && wavePool?.length
               ? wavePool[Math.min(wi, wavePool.length - 1)]
               : this.pickRandomHitFx(wavePool, st.lastFx);
             if (fx) {

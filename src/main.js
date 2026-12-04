@@ -49,7 +49,9 @@ const canvas = byId('arena');
 const bgCanvas = byId('hd2d-bg');
 const shadowCanvas = byId('hd2d-shadow');
 const vfxBackCanvas = byId('vfx-back');
+const webglBackCanvas = byId('webgl-vfx-back');
 const heroCanvas = byId('heroes');
+const webglFrontCanvas = byId('webgl-vfx-front');
 const vfxFrontCanvas = byId('vfx-front');
 const frameCanvas = byId('hd2d-frame');
 const fgCanvas = byId('hd2d-fg');
@@ -396,6 +398,7 @@ const ABILITY_DESC = {
   ancient_magic: 'Non-Elemental Soul Art — celestial seal & spinning arcane orbs fusing into a sky-piercing pillar of ancient light',
   blossom_canopy: 'Wide-Area Healing — golden sunbeams & swirling petal shower (3 waves)',
   moonlit_rain: 'Wide-Area Water — aurora rain & lotuses restoring party + regen (3 waves)',
+  grand_trinity: 'Wide-Area Tri-Elemental — 3D Gothic Sky Seal unleashing Volcanic Inferno, Glacial Spires & Tempest Plasma (3 hits)',
   windbreaker: 'Soul Art — leaping twin wind arrows & charged hurricane finisher (3 hits)',
   sovereign_blade: 'Light Soul Art — sapphire halo charge & colossal summoned greatsword cleave (2 hits)',
 };
@@ -1888,7 +1891,7 @@ async function load() {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
     }, mobEdits);
     overworldRenderer?.setAtlasImages(assets.atlas);
-    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
+    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas, webglBackCanvas, webglFrontCanvas });
     renderer.setLootCallbacks({
       onSound: (name) => gameAudio.play(name),
       onGoldCollect: (val) => {

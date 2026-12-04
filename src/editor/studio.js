@@ -26,6 +26,7 @@ const heroPoseNames = {
   windbreaker: 'Windbreaker',
   comet_shower: 'Comet Shower',
   ancient_magic: 'Ancient Magic',
+  grand_trinity: 'Grand Trinity',
   cast: 'Before Attack / Cast',
   defend: 'Guard / Parry',
   hurt: 'Hit Flinch',
@@ -776,6 +777,20 @@ function paintBackdrop(painter, stage, targetCtx = null) {
   return backdrop?.fg_frame;
 }
 
+const duelWebglSlots = {};
+function getDuelWebglCanvas(slot) {
+  let c = duelWebglSlots[slot];
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = 960;
+    c.height = 540;
+    c.setAttribute('aria-hidden', 'true');
+    c.hidden = true;
+    duelWebglSlots[slot] = c;
+  }
+  return c;
+}
+
 function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rigOptions) {
   const enemy = sectionKey === 'Monsters';
   const bg = canvas(960, 540, 'Stage backdrop');
@@ -785,18 +800,20 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
   const vfxBack = canvas(480, 270, 'Back Skill VFX');
   vfxBack.className = 'pix-vfx';
   vfxBack.setAttribute('aria-hidden', 'true');
+  const webglBack = getDuelWebglCanvas('back');
   const art = canvas(1920, 1080, unit.name + ' combat preview');
   const heroes = canvas(480, 270, 'Heroes layer');
   heroes.className = 'pix-vfx';
   heroes.setAttribute('aria-hidden', 'true');
+  const webglFront = getDuelWebglCanvas('front');
   const vfxFront = canvas(480, 270, 'Front Skill VFX');
   vfxFront.className = 'pix-vfx';
   vfxFront.setAttribute('aria-hidden', 'true');
   const glow = canvas(960, 540, 'Effect bloom');
   glow.setAttribute('aria-hidden', 'true');
-  const stage = el('div', 'duel-stage', bg, vfxBack, art, heroes, vfxFront, glow);
+  const stage = el('div', 'duel-stage', bg, vfxBack, webglBack, art, heroes, webglFront, vfxFront, glow);
   const zoom = setupZoom(sectionKey, stage);
-  const painter = new Renderer(art, assets, { heroCanvas: heroes, vfxBackCanvas: vfxBack, vfxFrontCanvas: vfxFront });
+  const painter = new Renderer(art, assets, { heroCanvas: heroes, vfxBackCanvas: vfxBack, vfxFrontCanvas: vfxFront, webglBackCanvas: webglBack, webglFrontCanvas: webglFront });
   const lighting = new Hd2dStage(null, glow, assets.stages);
   painter.reduceMotion = { get matches() { return reducedMotion.matches && !playing; } };
   const actor = { ...unit, id: unit.id ?? 'preview-monster', x: unit.x ?? (enemy ? 138 : 360), y: unit.y ?? 206, maxHp: unit.hp, atb: 0, status: {}, actAt: -Infinity, hitAt: -Infinity };
@@ -919,9 +936,20 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
       const hit = active.nextImpact++;
       const moveColor = classificationColor('skill', inferSkillClassification(move), move.color);
       if (!active.supportive) target.hitAt = active.release + active.impacts[hit];
-      if (move.hitFx?.length) painter.handle({ type: 'hitEffect', target,
-        effect: move.hitFx[hit % move.hitFx.length],
-        color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0 }, now, battle);
+      const wavePool = move.waveHitFx?.[hit]?.length ? move.waveHitFx[hit] : (move.hitFx?.length ? move.hitFx : null);
+      if (wavePool?.length) {
+        const fx = move.waveHitFx?.[hit]?.length
+          ? wavePool[Math.floor(Math.random() * wavePool.length)]
+          : wavePool[hit % wavePool.length];
+        painter.handle({
+          type: 'hitEffect', target,
+          effect: fx,
+          ox: Math.round((Math.random() - 0.5) * 14),
+          oy: Math.round((Math.random() - 0.5) * 10),
+          flip: Math.random() < 0.5,
+          color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0,
+        }, now, battle);
+      }
       if (hit && move.sound) sound.play(move.sound);
     }
     if (now >= active.end) {
@@ -940,6 +968,14 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     painter._currentBattle = battle;
     advanceMove(time);
     const foreground = paintBackdrop(painter, enemy ? 'bridge' : 'forest', bgCtx);
+    const mood = painter.activeAoEMood(time);
+    if (mood && mood.strength > 0.01) {
+      bgCtx.save();
+      bgCtx.setTransform(1, 0, 0, 1, 0, 0);
+      bgCtx.fillStyle = `rgba(8, 10, 24, ${(mood.strength * 0.62).toFixed(3)})`;
+      bgCtx.fillRect(0, 0, bg.width, bg.height);
+      bgCtx.restore();
+    }
     const s = painter.arenaScale ?? 1;
     painter.ctx.setTransform(s, 0, 0, s, 0, 0);
     painter.ctx.imageSmoothingEnabled = false;
@@ -972,10 +1008,12 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     painter.paintProjectiles(time, battle, false);
     painter.paintSovereignSwordsAndSparks(time, false, painter.vfxFrontCtx ?? painter.ctx, lighting.fctx);
     const front = painter.paintEffects(time, false, 'front');
+    painter.paintWebglEffects(battle);
     if (foreground) {
       const fgCtx = painter.vfxFrontCtx ?? painter.ctx;
       fgCtx.drawImage(foreground, 0, 0, 480, 270);
     }
+    if (mood) lighting.paintAoEMood(mood, null);
     lighting.paintEffectBloom([...back, ...front], null, reducedMotion.matches);
   }, () => sequence ? 1 : speedFactor());
 

@@ -255,6 +255,28 @@ export let ABILITIES = {
     hitFx: ['hit-hope-1', 'hit-hope-2', 'hit-hope-3'],
     shakes: [[1.42, 3.2]],
   },
+  grand_trinity: {
+    name: 'Grand Trinity', label: 'Grand Trinity', folder: 'AoE',
+    uses: 4, mp: 40, cast: 0.75, power: 3.35, magic: true,
+    target: 'allEnemies',
+    elements: ['Fire', 'Ice', 'Lightning'],
+    effect: 'grand-trinity',
+    clip: 'grand_trinity',
+    sound: 'thunder',
+    waveTimes: [1.05, 2.25, 3.20],
+    waveWeights: [0.28, 0.32, 0.40],
+    waveHitFx: [
+      ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+      ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
+      ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    ],
+    hitFx: [
+      'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
+      'hit-frost-1', 'hit-frost-2', 'hit-frost-3',
+      'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3',
+    ],
+    shakes: [[1.05, 3.0], [2.25, 3.8], [3.20, 5.4]],
+  },
   // Reusable Soul Arts (hero-agnostic & gear-agnostic motion + synced slash FX)
   triple_slash: {
     name: 'Triple Slash', label: 'Triple Slash', folder: 'Soul Arts',
@@ -892,7 +914,10 @@ export const LAYERED_VFX = [
   'ancient-magic', 'sovereign-blade-strike',
 ];
 
+export const WEBGL_VFX = ['grand-trinity'];
+
 export const VFX = [
+  ...WEBGL_VFX,
   'sword-slash', 'double-slash', 'frost-nova', 'thunderclap',
   'heal', 'heal-aoe', 'meteor', 'flame-pillar',
   'ember-snap', 'spark-jolt', 'frost-shard', 'gale-slice',
@@ -1290,6 +1315,7 @@ function checkMove(key, move, enemy) {
     optional(move.effect, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) && optional(move.extra, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) &&
     optional(move.chargeEffect, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) &&
     optional(move.hitFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
+    optional(move.waveHitFx, (v) => Array.isArray(v) && v.length <= 20 && v.every((pool) => Array.isArray(pool) && pool.length <= 12 && pool.every((id) => VFX.includes(id)))) &&
     optional(move.meteorFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
     optional(move.randomMeteors, (v) => Array.isArray(v) && v.length === 2 && whole(v[0], 1, 20) && whole(v[1], v[0], 20)) &&
     optional(move.hitDelay, (v) => inRange(v, 0, 5)) &&
@@ -1336,6 +1362,9 @@ export function validateGameData(overrides = {}) {
       }
       const saved = data.ABILITIES[key];
       if (isRecord(saved) && saved.mp === undefined && move.mp !== undefined) saved.mp = move.mp;
+      if (isRecord(saved) && saved.effect === move.effect && saved.waveHitFx === undefined && move.waveHitFx) {
+        saved.waveHitFx = structuredClone(move.waveHitFx);
+      }
       // Older Studio saves store whole moves without the new single-target timing fields.
       if (!isRecord(saved) || saved.effect !== move.effect ||
           saved.hitDelay !== undefined || saved.waveTimes !== undefined) continue;

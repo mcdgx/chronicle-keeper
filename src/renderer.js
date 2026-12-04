@@ -5,6 +5,7 @@ import { renderMobPixelFx } from './mob-pixelfx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=13';
 import { createLootSystem } from './loot-pixelfx.js';
 import { renderLivePixelfxCanvas } from './pixelfx-live.js';
+import { createWebglVfxLayer, getWebglVfxDuration, getWebglVfxLighting, isWebglVfx } from './webgl-vfx.js';
 
 const SOVEREIGN_EMBER_SPARKS = Array.from({ length: 28 }, (_, i) => ({
   x0: ((i * 37) % 110) - 55,
@@ -69,6 +70,7 @@ const ACCELERATION = {
   'hit-moonlit-1': 2, 'hit-moonlit-2': 2, 'hit-moonlit-3': 2,
   'hit-comet-1': 2, 'hit-comet-2': 2, 'hit-comet-3': 2,
   'hit-ancient-1': 2, 'hit-ancient-2': 2, 'hit-ancient-3': 2,
+  'grand-trinity': 2,
 };
 for (const name of AOE_SPELLS) {
   ACCELERATION[name] = 2;
@@ -184,6 +186,7 @@ const FX_BLOOM = {
   'hit-ancient-1':   { rgb: [0.86, 0.78, 1.00], bloom: 0.90, floor: 0.40, radius: 0.22, peak: 0.16, flare: 0.52, yOff: 0 },
   'hit-ancient-2':   { rgb: [0.86, 0.78, 1.00], bloom: 0.90, floor: 0.40, radius: 0.22, peak: 0.16, flare: 0.52, yOff: 0 },
   'hit-ancient-3':   { rgb: [0.86, 0.78, 1.00], bloom: 0.92, floor: 0.42, radius: 0.24, peak: 0.16, flare: 0.56, yOff: 0 },
+  'grand-trinity':   { rgb: [0.78, 0.52, 1.00], bloom: 1.00, floor: 0.85, radius: 0.44, peak: 0.72, flare: 0.84, yOff: -34 },
 };
 const DEFAULT_BLOOM = { rgb: [1.0, 0.92, 0.72], bloom: 0.68, floor: 0.35, radius: 0.2, peak: 0.28, flare: 0.32, yOff: -18 };
 export const getEffectAcceleration = (name) => ACCELERATION[name] ?? 1;
@@ -509,7 +512,7 @@ const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.c
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
 export class Renderer {
-  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, heroCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null, onSound = null, onGoldCollect = null } = {}) {
+  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, heroCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null, webglBackCanvas = null, webglFrontCanvas = null, onSound = null, onGoldCollect = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
@@ -556,6 +559,14 @@ export class Renderer {
     };
     this.lootSystem = createLootSystem({ floorY: 218, targetX: 158, targetY: 10 });
     this._lastLootMs = null;
+    this.webglVfx = (webglBackCanvas || webglFrontCanvas)
+      ? createWebglVfxLayer({
+        backCanvas: webglBackCanvas,
+        frontCanvas: webglFrontCanvas,
+        noiseImg: assets.webglTextures?.['webgl-noise-rgba'] ?? null,
+        circleImg: assets.webglTextures?.['webgl-magic-circle'] ?? null,
+      })
+      : null;
     this.reset();
   }
 
@@ -629,6 +640,7 @@ export class Renderer {
     this.targetAnim = { id: null, x: 0, y: 0, topY: 0, ringRx: 18, lastMs: null, switchAt: -10 };
     this.bgDim = 0;
     this._lastDimNow = null;
+    this.webglVfx?.clear();
   }
 
   setLootCallbacks({ onSound, onGoldCollect } = {}) {
@@ -953,6 +965,7 @@ export class Renderer {
   effectDuration(action) {
     if (!action) return 0;
     const durOf = (name) => {
+      if (isWebglVfx(name)) return getWebglVfxDuration(name) * GAME_TIME_SCALE;
       const sheet = name ? this.assets.effects?.[name] : null;
       return sheet ? sheet.duration / (1000 * (ACCELERATION[name] ?? 1)) : 0;
     };
@@ -1045,6 +1058,34 @@ export class Renderer {
 
     const { actor, targets, effect, extra, group, delay = 0, color, tintStrength = 0, hueShift = 0 } = event;
     const fxTint = { color, tintStrength, hueShift };
+    if (isWebglVfx(effect)) {
+      const hd = battle ? this.usesHd2d(battle) : this.hd2dEnabled;
+      const pts = (targets?.length ? targets : battle?.enemies ?? []).map((t) => {
+        const [tx, ty] = this.unitPos(t, battle);
+        const shift = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
+        return {
+          x: tx + shift,
+          y: ty,
+          midY: t.boss ? 40 : (t.commands ? 20 : 24),
+        };
+      });
+      const fallback = AOE_ANCHORS.enemy;
+      const anchors = pts.length ? pts : [{ x: fallback[0], y: fallback[1], midY: 24 }];
+      this.effects.push({
+        name: effect,
+        baseName: effect,
+        webglVfx: true,
+        seed: (this._fxSeed = (this._fxSeed ?? 0) + 1),
+        x: anchors.reduce((s, p) => s + p.x, 0) / anchors.length,
+        y: anchors.reduce((s, p) => s + p.y, 0) / anchors.length,
+        anchors,
+        start: now + delay,
+        waveTimes: event.waveTimes,
+        primary: true,
+        ...fxTint,
+      });
+      return;
+    }
     if (AOE_SPELLS.has(effect)) {
       const mood = AOE_MOOD[effect];
       const unitAnchored = !group && targets.length === 1;
@@ -3219,6 +3260,11 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     const active = [];
     this.effects = this.effects.filter((effect) => {
+      if (effect.webglVfx) {
+        if (layer !== 'front') return true;
+        const realT = (now - effect.start) / GAME_TIME_SCALE;
+        return realT < getWebglVfxDuration(effect.name);
+      }
       if ((effect.layer ?? 'front') !== layer) return true;
       const sheet = this.assets.effects[effect.name];
       if (!sheet) return false;
@@ -3364,9 +3410,22 @@ export class Renderer {
     ctx.restore();
   }
 
+  paintWebglEffects(battle, cam = null) {
+    if (!this.webglVfx) return false;
+    return this.webglVfx.render(this.effects, battle.now, cam);
+  }
+
   activeAoEMood(now) {
     let strongest = null;
     for (const effect of this.effects) {
+      if (effect.webglVfx) {
+        const realT = (now - effect.start) / GAME_TIME_SCALE;
+        const info = getWebglVfxLighting(effect, realT);
+        if (info?.mood && (!strongest || info.mood.strength > strongest.strength)) {
+          strongest = info.mood;
+        }
+        continue;
+      }
       if (!effect.mood || !effect.primary) continue;
       const elapsed = (now - effect.start) * (ACCELERATION[effect.name] ?? 1);
       const duration = this.assets.effects[effect.name].duration / 1000;
@@ -3385,6 +3444,17 @@ export class Renderer {
     const pulse = 0.88 + 0.12 * Math.sin(now * 8.4);
     for (const effect of this.effects) {
       if (lights.length >= 3) break;
+      if (effect.webglVfx) {
+        const realT = (now - effect.start) / GAME_TIME_SCALE;
+        const info = getWebglVfxLighting(effect, realT);
+        if (info?.floorLights?.length) {
+          for (const fl of info.floorLights) {
+            if (lights.length >= 3) break;
+            lights.push(fl);
+          }
+        }
+        continue;
+      }
       if (effect.primary === false) continue;
       const sheet = this.assets.effects[effect.name];
       if (!sheet) continue;
@@ -3815,6 +3885,7 @@ export class Renderer {
     this.paintProjectiles(battle.now, battle, hd);
     this.paintSovereignSwordsAndSparks(battle.now, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
+    this.paintWebglEffects(battle, cam);
     if (this.lootSystem) {
       const nowMs = performance.now() * 0.001;
       const lootDt = this._lastLootMs === null ? 0.008 : clamp(nowMs - this._lastLootMs, 0.001, 0.05);

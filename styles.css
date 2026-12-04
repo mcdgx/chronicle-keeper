@@ -78,7 +78,7 @@ img, canvas { image-rendering: pixelated; }
   box-shadow: 0 0 0 1px rgba(218, 190, 134, 0.22), 0 16px 48px rgba(2, 5, 13, 0.58);
 }
 
-#hd2d-bg, #hd2d-shadow, #vfx-back, #arena, #heroes, #vfx-front, #hd2d-frame, #hd2d-fg, .overlay {
+#hd2d-bg, #hd2d-shadow, #vfx-back, #webgl-vfx-back, #arena, #heroes, #webgl-vfx-front, #vfx-front, #hd2d-frame, #hd2d-fg, .overlay {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -88,6 +88,11 @@ img, canvas { image-rendering: pixelated; }
   display: block;
   pointer-events: none;
   image-rendering: pixelated;
+}
+#webgl-vfx-back, #webgl-vfx-front {
+  display: block;
+  pointer-events: none;
+  image-rendering: auto;
 }
 
 #hd2d-bg, #hd2d-frame {
@@ -4546,7 +4551,7 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
     background: var(--room);
     box-shadow: none;
   }
-  #hd2d-bg, #hd2d-shadow, #vfx-back, #arena, #heroes, #vfx-front, #hd2d-frame, #hd2d-fg, #overworld-canvas {
+  #hd2d-bg, #hd2d-shadow, #vfx-back, #webgl-vfx-back, #arena, #heroes, #webgl-vfx-front, #vfx-front, #hd2d-frame, #hd2d-fg, #overworld-canvas {
     left: 50%;
     top: 0;
     width: calc(100dvh * 16 / 9);

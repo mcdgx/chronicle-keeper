@@ -1,5 +1,6 @@
 import { DOLL_CATALOG, HERO_ART, ICONS, MOB_ART, VFX, applyMobEdits } from './data.js';
 import { LIVE_PIXELFX_META, isLivePixelfx } from './pixelfx-live.js';
+import { getWebglVfxDuration, isWebglVfx } from './webgl-vfx.js';
 
 const embedded = typeof packedAssets === 'undefined' ? null : packedAssets;
 const sprites = ['battle_bg_vertical', ...HERO_ART, ...MOB_ART];
@@ -8,7 +9,7 @@ export const iconPath = (name) => embedded?.icons[name] ?? './assets/icons/' + n
 export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin' ? 'sb_kael' : key === 'sb_vex' ? 'armor_break' : ICONS.includes(key) ? key :
   ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara', 'glacial-hailstorm': 'blizzara',
     thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara',
-    meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'pyre-cleave-fx': 'sb_sera', 'comet-shower-cast': 'sb_sera', 'ancient-magic': 'sb_sera',
+    meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'pyre-cleave-fx': 'sb_sera', 'comet-shower-cast': 'sb_sera', 'ancient-magic': 'sb_sera', 'grand-trinity': 'sb_sera',
     'double-slash': 'armor_break', 'triple-slash-fx': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael', 'razor-gale': 'sb_kael', 'windbreaker-charge': 'sb_kael',
     'stone-jab': 'power_break', 'quake-pillar': 'power_break', 'titan-avalanche': 'power_break', earthsplitter: 'power_break',
     'glimmer-ray': 'aegis_guard', 'radiant-lance': 'aegis_guard', 'seraph-radiance': 'aegis_guard', 'soulblade-judgment': 'aegis_guard', 'holy-smite-fx': 'aegis_guard', 'sovereign-blade-strike': 'aegis_guard', 'holy-revival': 'sb_lyra',
@@ -75,6 +76,14 @@ async function json(path) {
 }
 
 async function sheet(name) {
+  if (isWebglVfx(name)) {
+    return {
+      webglVfx: true,
+      name,
+      duration: getWebglVfxDuration(name) * 1000,
+      pivot: [0, 0],
+    };
+  }
   if (isLivePixelfx(name)) {
     const meta = LIVE_PIXELFX_META[name];
     return {
@@ -129,6 +138,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
     icons: {},
     effects: {},
     vfxImages: {},
+    webglTextures: {},
     stageFx: {},
     atlas: {},
     doll: { manifest: null, body: {}, capes: {}, outfits: {}, hair: {}, headgear: {}, weapons: {} },
@@ -163,6 +173,11 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
     ...['sovereign-giant-sword-xl', 'sovereign-giant-sword-diag'].map((name) => [
       results.vfxImages, name,
       () => image(embedded?.vfxPng[name] ?? './assets/vfx/' + name + '.png'),
+    ]),
+    ...['webgl-noise-rgba', 'webgl-magic-circle'].map((name) => [
+      results.webglTextures,
+      name,
+      () => image(embedded?.vfxPng?.[name] ?? './assets/vfx/' + name + '.png'),
     ]),
     ...STAGE_FX.map((name) => [results.stageFx, name, () => stageSheet(name)]),
     ...STAGE_IDS.flatMap((id) => [
