@@ -11,7 +11,7 @@ const weakest = (units) => live(units).reduce((lowest, unit) =>
   !lowest || health(unit) < health(lowest) ? unit : lowest, null);
 const active = (unit, status, time) => (unit.status[status] ?? 0) > time;
 const isAreaOrSoulMove = (move) => Boolean(
-  move && (move.cost > 0 || move.folder === 'AoE' || move.target === 'allEnemies' || move.target === 'party'
+  move && (move.cost > 0 || move.hd2dVfx || move.folder === 'AoE' || move.target === 'allEnemies' || move.target === 'party'
     || (move.waveTimes?.length && move.waveTimes[move.waveTimes.length - 1] >= 1.8))
 );
 const isEnemyAreaMove = (move) => Boolean(
@@ -33,6 +33,9 @@ const FALLBACK_EFFECT_DURATION = {
 };
 
 function fallbackFreezeDuration(action, move) {
+  const hdId = action?.hd2dVfx ?? move?.hd2dVfx;
+  if (hdId === 'grand_trinity') return 4.15 * GAME_TIME_SCALE;
+  if (hdId === 'lotus_reckoning') return 3.10 * GAME_TIME_SCALE;
   const main = FALLBACK_EFFECT_DURATION[action?.effect] ?? 0;
   const extra = action?.extra ? .17 + (FALLBACK_EFFECT_DURATION[action.extra] ?? 1.1) : 0;
   const fromEffect = Math.max(main, extra);
@@ -374,7 +377,14 @@ export class Battle {
     const duration = Math.min(5, Math.max(.4, base, waveTail));
     const until = this.now + duration;
     if (!this.spellFreeze || until > this.spellFreeze.until) {
-      this.spellFreeze = { start: this.now, until, duration, label: move?.name ?? '' };
+      this.spellFreeze = {
+        start: this.now,
+        until,
+        duration,
+        label: move?.name ?? '',
+        hd2dVfx: action?.hd2dVfx ?? move?.hd2dVfx ?? null,
+        cinemaBanner: action?.cinemaBanner ?? move?.cinemaBanner ?? move?.name ?? '',
+      };
     }
   }
 
@@ -614,8 +624,11 @@ export class Battle {
   }
 
   showEffect(actor, targets, action) {
-    if (action.effect) this.emit({
+    if (action.effect || action.hd2dVfx) this.emit({
       type: 'effect', actor, targets, effect: action.effect, extra: action.extra,
+      hd2dVfx: action.hd2dVfx,
+      cinemaBanner: action.cinemaBanner ?? action.name,
+      isSingleTarget: action.target !== 'allEnemies' && action.target !== 'party' && targets.length <= 1,
       waveTimes: action.waveTimes,
       delay: action.effectDelay ?? action.delay ?? 0,
       group: action.party || action.target === 'party' || action.target === 'allEnemies',
@@ -792,9 +805,19 @@ export class Battle {
             if (restored > 0) {
               this.emit({ type: 'popup', target, value: '+' + restored, heal: true, offset: (wi % 3) * 10, life: .52 });
             }
-            const fx = move.sequentialHitFx && move.hitFx?.length
-              ? move.hitFx[Math.min(wi, move.hitFx.length - 1)]
-              : this.pickRandomHitFx(move.hitFx, st.lastFx);
+            const trinityPools = [
+              ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+              ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
+              ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+            ];
+            const wavePool = move.hitFx?.length
+              ? move.hitFx
+              : move.hd2dVfx === 'grand_trinity'
+                ? trinityPools[Math.min(wi, trinityPools.length - 1)]
+                : null;
+            const fx = move.sequentialHitFx && wavePool?.length
+              ? wavePool[Math.min(wi, wavePool.length - 1)]
+              : this.pickRandomHitFx(wavePool, st.lastFx);
             if (fx) {
               st.lastFx = fx;
               this.emit({
@@ -890,9 +913,19 @@ export class Battle {
               offset: (wi % 3) * 11, life: .50,
             });
 
-            const fx = move.sequentialHitFx && move.hitFx?.length
-              ? move.hitFx[Math.min(wi, move.hitFx.length - 1)]
-              : this.pickRandomHitFx(move.hitFx, st.lastFx);
+            const trinityPools = [
+              ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+              ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
+              ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+            ];
+            const wavePool = move.hitFx?.length
+              ? move.hitFx
+              : move.hd2dVfx === 'grand_trinity'
+                ? trinityPools[Math.min(wi, trinityPools.length - 1)]
+                : null;
+            const fx = move.sequentialHitFx && wavePool?.length
+              ? wavePool[Math.min(wi, wavePool.length - 1)]
+              : this.pickRandomHitFx(wavePool, st.lastFx);
             if (fx) {
               st.lastFx = fx;
               this.emit({
@@ -1135,7 +1168,8 @@ export class Battle {
     hero.parryLocked = false;
     this.stats.actions++;
     this.heroActions[hero.id] = (this.heroActions[hero.id] ?? 0) + 1;
-    this.setBanner(move.name);
+    if (move.hd2dVfx) this.banner = { name: '', style: '', until: -10 };
+    else this.setBanner(move.name);
     let resolvedAction = move;
     let targets = [];
     let impact;
@@ -1400,9 +1434,19 @@ export class Battle {
               type: 'popup', target: hero, value: damage, tag: popupTag,
               offset: (wi % 3) * 11, life: .50,
             });
-            const fx = move.sequentialHitFx && move.hitFx?.length
-              ? move.hitFx[Math.min(wi, move.hitFx.length - 1)]
-              : this.pickRandomHitFx(move.hitFx, st.lastFx);
+            const trinityPools = [
+              ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+              ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
+              ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+            ];
+            const wavePool = move.hitFx?.length
+              ? move.hitFx
+              : move.hd2dVfx === 'grand_trinity'
+                ? trinityPools[Math.min(wi, trinityPools.length - 1)]
+                : null;
+            const fx = move.sequentialHitFx && wavePool?.length
+              ? wavePool[Math.min(wi, wavePool.length - 1)]
+              : this.pickRandomHitFx(wavePool, st.lastFx);
             if (fx) {
               st.lastFx = fx;
               this.emit({
@@ -1794,7 +1838,7 @@ export class Battle {
     });
 
     return {
-      zoneName: this.battleContext?.zoneTitle ?? 'Sunlit Glade',
+      zoneName: this.battleContext?.zoneTitle ?? null,
       bossName,
       wavesCleared,
       medals,

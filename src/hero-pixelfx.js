@@ -906,6 +906,18 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
     const ly1 = Math.min(y1, Math.min(maxClipY, ch - 1) - oy);
     const lx0 = Math.max(x0, -ox);
     const lx1 = Math.min(x1, cw - 1 - ox);
+    const hasPerPixelFx = emissiveFire || emissiveFrost || Boolean(emissiveOrb) || Boolean(glint) || flash > 0.01;
+    if (!hasPerPixelFx) {
+      for (let ly = ly0; ly <= ly1; ly++) {
+        const sRow = ly * sw;
+        const dRow = (ly + oy) * cw + ox;
+        for (let lx = lx0; lx <= lx1; lx++) {
+          const col = raw[sRow + lx];
+          if ((col >>> 24) >= 128) color[dRow + lx] = col | 0xff000000;
+        }
+      }
+      return;
+    }
     for (let ly = ly0; ly <= ly1; ly++) {
       const sRow = ly * sw;
       const dRow = (ly + oy) * cw + ox;
@@ -3006,6 +3018,51 @@ export function renderHeroPixelFx({
 
   const hipX = OX + 28 + sp.hipDx + (sp.shakeX || 0);
   const hipY = OY + 33 + sp.hipDy + (sp.shakeY || 0);
+
+  const canCachePose = Boolean(unit?.id)
+    && !sp.castMotes
+    && !(sp.wardArc > 0.05)
+    && !(sp.star > 0.08)
+    && !sp.victoryFx
+    && !sp.smear?.intensity
+    && !sp.thrustFx?.intensity
+    && !sp.boltFx?.intensity
+    && !sp.lunarFx?.intensity
+    && !sp.arrowFx?.intensity
+    && !(sp.fireCharge?.intensity > 0.05)
+    && !(sp.glintBoost > 0.01)
+    && !wMeta.emissiveFire
+    && !wMeta.emissiveFrost
+    && !wMeta.emissiveOrb;
+
+  let heroCacheEntry = null;
+  let heroCacheKey = null;
+  if (canCachePose) {
+    if (!renderer._heroFrameCache) renderer._heroFrameCache = new Map();
+    heroCacheEntry = renderer._heroFrameCache.get(unit.id);
+    heroCacheKey = [
+      loadout.weapon, loadout.armor, loadout.head, loadout.cape, loadout.hair,
+      clipName, fxOn ? 1 : 0, sp.isKo ? 1 : 0,
+      Math.round(hipX * 2), Math.round(hipY * 2),
+      Math.round((sp.torsoRot || 0) * 10), Math.round((sp.headRot || 0) * 10),
+      Math.round((sp.cloakRot || 0) * 10), Math.round((sp.ribRot || 0) * 10),
+      Math.round((sp.bfX || 0) * 4), Math.round((sp.ffX || 0) * 4),
+      Math.round((sp.flash || 0) * 20), Math.round((sp.bladeDeg || 0) * 10),
+      Math.round((sp.cloakWave || 0) * 20), Math.round((sp.headWave || 0) * 20),
+      Math.round((sp.skirtWave || 0) * 20),
+    ].join('|');
+    if (heroCacheEntry && heroCacheEntry.key === heroCacheKey) {
+      return {
+        colorCanvas: heroCacheEntry.wc,
+        lightCanvas: heroCacheEntry.lc,
+        width: FW,
+        height: FH,
+        pivotX: HERO_RIG_FRAME.pivotX,
+        footY: FOOT_Y,
+        bloom: heroCacheEntry.bloom,
+      };
+    }
+  }
   const tr = sp.torsoRot * Math.PI / 180;
   const cosT = Math.cos(tr), sinT = Math.sin(tr);
   const torsoPt = (lx, ly) => {
@@ -3325,6 +3382,30 @@ export function renderHeroPixelFx({
       const pulse = 0.8 + 0.2 * Math.sin(wallTime * 5.2);
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 18, rgb: wMeta.glowRGB, alpha: 0.10 * pulse };
     }
+  }
+
+  if (canCachePose && heroCacheKey) {
+    if (!heroCacheEntry) {
+      const wc = document.createElement('canvas');
+      wc.width = FW; wc.height = FH;
+      const lc = document.createElement('canvas');
+      lc.width = FW; lc.height = FH;
+      heroCacheEntry = {
+        key: null,
+        wc, wg: wc.getContext('2d'),
+        lc, lg: lc.getContext('2d'),
+        bloom: null,
+      };
+      heroCacheEntry.wg.imageSmoothingEnabled = false;
+      heroCacheEntry.lg.imageSmoothingEnabled = false;
+      renderer._heroFrameCache.set(unit.id, heroCacheEntry);
+    }
+    heroCacheEntry.wg.clearRect(0, 0, FW, FH);
+    heroCacheEntry.wg.drawImage(buf.wc, 0, 0);
+    heroCacheEntry.lg.clearRect(0, 0, FW, FH);
+    heroCacheEntry.lg.drawImage(buf.lc, 0, 0);
+    heroCacheEntry.key = heroCacheKey;
+    heroCacheEntry.bloom = bloom;
   }
 
   return {

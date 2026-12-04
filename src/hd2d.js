@@ -623,8 +623,12 @@ export class Hd2dStage {
     const enraged = battle.enemies?.some((e) => e.enraged && e.hp > 0);
     const targetVolc = isForest ? 0.0 : isSanctum ? (enraged ? 1.15 : L.volcanicBase) : round === 2 ? 0.18 : L.volcanicBase;
     const targetTorch = isForest ? 0.0 : isSanctum ? (enraged ? 1.35 : Math.min(1.18, L.torchBase)) : round === 2 ? 1.12 : L.torchBase;
-    this.volcanic += (targetVolc - this.volcanic) * 0.08;
-    this.torch += (targetTorch - this.torch) * 0.08;
+    const nowPerf = performance.now() * 0.001;
+    const lightDt = this._lastDrawPerf === undefined ? (1 / 60) : Math.min(0.05, Math.max(0.0005, nowPerf - this._lastDrawPerf));
+    this._lastDrawPerf = nowPerf;
+    const lightAlpha = 1 - Math.exp(-lightDt * 5.0);
+    this.volcanic += (targetVolc - this.volcanic) * lightAlpha;
+    this.torch += (targetTorch - this.torch) * lightAlpha;
     const camZoom = cam?.zoom ?? 1;
     const camPanX = cam?.panX ?? 0;
     const camPanY = cam?.panY ?? 0;
@@ -636,44 +640,68 @@ export class Hd2dStage {
     const bloomQueue = [];
 
     // 0. Render 120fps Mob-Style Midground Rig + behind_mid & mid PixelFX onto 960x540 crisp midCanvas
-    const mctx = this.mctx;
-    mctx.setTransform(1, 0, 0, 1, 0, 0);
-    mctx.clearRect(0, 0, 960, 540);
-
-    if (this.layers.effects && rig?.pixelfx) {
-      for (const em of rig.pixelfx) {
-        if (em.layer !== 'behind_mid') continue;
-        const sh = this.stageFx[em.effect];
-        if (!sh) continue;
-        const fr = drawPixelFx(mctx, sh, realNow, em, 2);
-        if (em.bloom) bloomQueue.push({ sheet: sh, frame: fr, em, depth: 0.45 });
-      }
-    }
-    if (this.layers.mid) {
-      if (rig?.midRig && st.parts) {
-        const mats = evalStageRig(rig.midRig, realNow, animateRig);
-        mctx.imageSmoothingEnabled = false;
-        for (const key of rig.midRig.layers) {
-          const img = st.parts[key];
-          if (!img) continue;
-          const m = mats[key];
-          mctx.save();
-          mctx.setTransform(m[0] * 2, m[1] * 2, m[2] * 2, m[3] * 2, m[4] * 2, m[5] * 2);
-          mctx.drawImage(img, 0, 0);
-          mctx.restore();
+    // Dirty-check static / frame-stepped midCanvas so idle frames skip 960x540 clear+draw+WebGL upload!
+    const hasMidRigAnim = Boolean(this.layers.mid && rig?.midRig && st.parts && animateRig);
+    let midDirty = hasMidRigAnim;
+    let midKey = null;
+    if (!hasMidRigAnim) {
+      let fxSig = '';
+      if (this.layers.effects && rig?.pixelfx) {
+        for (let i = 0; i < rig.pixelfx.length; i++) {
+          const em = rig.pixelfx[i];
+          if (em.layer !== 'behind_mid' && em.layer !== 'mid') continue;
+          const sh = this.stageFx[em.effect];
+          if (!sh) continue;
+          const fr = samplePixelFxFrame(sh, realNow, em.phase ?? 0);
+          fxSig += `|${i}:${fr.x},${fr.y}`;
+          if (em.bloom) bloomQueue.push({ sheet: sh, frame: fr, em, depth: 0.45 });
         }
-      } else if (st.bg_mid) {
-        mctx.drawImage(st.bg_mid, 0, 0, 960, 540);
       }
+      midKey = `${stageId}|${this.layers.mid ? 1 : 0}|${this.layers.effects ? 1 : 0}${fxSig}`;
+      midDirty = midKey !== this._lastMidKey;
     }
-    if (this.layers.effects && rig?.pixelfx) {
-      for (const em of rig.pixelfx) {
-        if (em.layer !== 'mid') continue;
-        const sh = this.stageFx[em.effect];
-        if (!sh) continue;
-        const fr = drawPixelFx(mctx, sh, realNow, em, 2);
-        if (em.bloom) bloomQueue.push({ sheet: sh, frame: fr, em, depth: 0.45 });
+
+    if (midDirty) {
+      const mctx = this.mctx;
+      mctx.setTransform(1, 0, 0, 1, 0, 0);
+      mctx.clearRect(0, 0, 960, 540);
+
+      if (this.layers.effects && rig?.pixelfx) {
+        for (const em of rig.pixelfx) {
+          if (em.layer !== 'behind_mid') continue;
+          const sh = this.stageFx[em.effect];
+          if (!sh) continue;
+          const fr = drawPixelFx(mctx, sh, realNow, em, 2);
+          if (hasMidRigAnim && em.bloom) bloomQueue.push({ sheet: sh, frame: fr, em, depth: 0.45 });
+        }
       }
+      if (this.layers.mid) {
+        if (rig?.midRig && st.parts) {
+          const mats = evalStageRig(rig.midRig, realNow, animateRig);
+          mctx.imageSmoothingEnabled = false;
+          for (const key of rig.midRig.layers) {
+            const img = st.parts[key];
+            if (!img) continue;
+            const m = mats[key];
+            mctx.save();
+            mctx.setTransform(m[0] * 2, m[1] * 2, m[2] * 2, m[3] * 2, m[4] * 2, m[5] * 2);
+            mctx.drawImage(img, 0, 0);
+            mctx.restore();
+          }
+        } else if (st.bg_mid) {
+          mctx.drawImage(st.bg_mid, 0, 0, 960, 540);
+        }
+      }
+      if (this.layers.effects && rig?.pixelfx) {
+        for (const em of rig.pixelfx) {
+          if (em.layer !== 'mid') continue;
+          const sh = this.stageFx[em.effect];
+          if (!sh) continue;
+          const fr = drawPixelFx(mctx, sh, realNow, em, 2);
+          if (hasMidRigAnim && em.bloom) bloomQueue.push({ sheet: sh, frame: fr, em, depth: 0.45 });
+        }
+      }
+      this._lastMidKey = hasMidRigAnim ? null : midKey;
     }
 
     const hasBraziers = Array.isArray(L.braziers) && L.braziers.length >= 2;
@@ -684,8 +712,10 @@ export class Hd2dStage {
       const tex = this.textures[stageId];
       gl.viewport(0, 0, this.bgCanvas.width, this.bgCanvas.height);
 
-      gl.bindTexture(gl.TEXTURE_2D, this.midTex);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.midCanvas);
+      if (midDirty) {
+        gl.bindTexture(gl.TEXTURE_2D, this.midTex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.midCanvas);
+      }
 
       const bind = (unit, t, u) => {
         gl.activeTexture(gl.TEXTURE0 + unit);

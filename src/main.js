@@ -29,6 +29,7 @@ import {
   travelToNode,
 } from './overworld.js';
 import { Renderer } from './renderer.js?v=11';
+import { createCampMenu } from './camp-menu.js';
 
 const byId = (id) => document.getElementById(id);
 const put = (node, value) => {
@@ -47,6 +48,7 @@ if (new URLSearchParams(location.search).get('studio') === '1') {
 const canvas = byId('arena');
 const bgCanvas = byId('hd2d-bg');
 const shadowCanvas = byId('hd2d-shadow');
+const vfxBackHd2dCanvas = byId('hd2d-vfx-back');
 const vfxBackCanvas = byId('vfx-back');
 const heroCanvas = byId('heroes');
 const vfxFrontCanvas = byId('vfx-front');
@@ -58,6 +60,7 @@ const overworldCanvas = byId('overworld-canvas');
 const overworldHud = byId('overworld-hud');
 const owHudStage = byId('ow-hud-stage');
 const enterAtlasBtn = byId('enter-atlas');
+const openCampTitleBtn = byId('open-camp-title');
 const overlay = byId('overlay');
 const start = byId('start');
 const loadStatus = byId('load-status');
@@ -72,6 +75,42 @@ let lastOverworldResolution = null;
 let progression = loadProgression();
 let victoryAnimFrameId = null;
 let victorySettleFn = null;
+let campMenu = null;
+let cachedLootTarget = { x: 240, y: 11 };
+
+function refreshLootTarget() {
+  if (!wideLootPill || !canvas || wideHud?.hidden) return;
+  const cr = canvas.getBoundingClientRect();
+  const pr = wideLootPill.getBoundingClientRect();
+  if (cr.width > 0 && pr.width > 0) {
+    cachedLootTarget.x = ((pr.left + 12 - cr.left) / cr.width) * 480;
+    cachedLootTarget.y = ((pr.top + pr.height * 0.5 - cr.top) / cr.height) * 270;
+  } else {
+    cachedLootTarget.x = 240;
+    cachedLootTarget.y = 11;
+  }
+}
+
+function openCampFrom(source) {
+  if (!campMenu) return;
+  gameAudio.unlock();
+  gameAudio.play('select');
+  if (source === 'pause' && pauseMenu.open) {
+    pauseMenu.close();
+  }
+  campMenu.open({
+    onClose() {
+      if (overworldActive) syncOverworldHud();
+      if (source === 'pause' && battle?.paused && !pauseMenu.open) {
+        updateSettings();
+        pauseMenu.showModal();
+      } else if (['battle', 'wave'].includes(battle?.mode)) {
+        renderer?.draw(battle);
+        updateHud();
+      }
+    },
+  });
+}
 let lastMode;
 let previousFrame;
 const isWide = true;
@@ -84,6 +123,12 @@ const wideHeroAtbWrap = byId('w-hero-atb');
 const wideHeroAtbNodes = new Map();
 const wideTopPill = byId('w-top-pill');
 const wideLootPill = byId('w-loot-pill');
+if (typeof ResizeObserver !== 'undefined') {
+  const lootTargetObserver = new ResizeObserver(() => refreshLootTarget());
+  if (canvas) lootTargetObserver.observe(canvas);
+  if (wideLootPill) lootTargetObserver.observe(wideLootPill);
+}
+window.addEventListener('resize', refreshLootTarget);
 const wideGoldTxt = byId('w-gold');
 const wideLootDropsTxt = byId('w-loot-drops');
 let displayedGold = 0;
@@ -171,8 +216,13 @@ let cachedStageW = 0;
 let cachedStageH = 0;
 function syncHudScale() {
   const sw = cachedStageW || stageEl?.clientWidth || 960;
+  const sh = cachedStageH || stageEl?.clientHeight || 540;
   const scale = String(sw / 960);
-  if (wideHudStage) wideHudStage.style.setProperty('--hud-scale', scale);
+  const fieldScale = String(sh / 540);
+  if (wideHudStage) {
+    wideHudStage.style.setProperty('--hud-scale', scale);
+    wideHudStage.style.setProperty('--field-scale', fieldScale);
+  }
   if (owHudStage) owHudStage.style.setProperty('--hud-scale', scale);
 }
 if (typeof ResizeObserver !== 'undefined' && stageEl) {
@@ -585,29 +635,34 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     put(wideLootDropsTxt, String(totalDrops));
   }
   if (renderer) {
-    if (wideLootPill && canvas) {
-      const cr = canvas.getBoundingClientRect();
-      const pr = wideLootPill.getBoundingClientRect();
-      if (cr.width > 0 && pr.width > 0) {
-        const tx = ((pr.left + 12 - cr.left) / cr.width) * 480;
-        const ty = ((pr.top + pr.height * 0.5 - cr.top) / cr.height) * 270;
-        renderer.setLootTarget(tx, ty);
-      } else {
-        renderer.setLootTarget(240, 11);
-      }
-    }
+    renderer.setLootTarget(cachedLootTarget.x, cachedLootTarget.y);
   }
   put(byId('w-round'), 'Round ' + battle.round + ' / ' + ROUNDS.length);
   put(byId('w-loc'), isBossRound ? (ZONES[activeZoneId]?.bossName ?? name) : (ZONES[activeZoneId]?.title ?? name));
 
+  const cinemaBannerActive = Boolean(
+    (battle.spellFreeze?.hd2dVfx && battle.now < battle.spellFreeze.until) ||
+    renderer?.hasActiveHd2dCinemaBanner?.(battle.now)
+  );
   const alertEl = byId('w-alert');
   const ultName = boss?.cast?.key ?? boss?.ultimate ?? 'Inferno Breath';
   const dupRound = battle.banner.style === 'round';
-  const alertText = charging ? 'Charging ' + ultName : enraging ? boss.name + ' enrages' : (showAction && !dupRound) ? battle.banner.name : '';
+  const alertText = cinemaBannerActive ? ''
+    : charging ? 'Charging ' + ultName
+    : enraging ? boss.name + ' enrages'
+    : (showAction && !dupRound) ? battle.banner.name : '';
   attribute(alertEl, 'aria-hidden', !alertText);
-  if (alertText) {
-    put(alertEl, alertText);
-    attribute(alertEl, 'data-style', charging || enraging ? 'danger' : '');
+  if (cinemaBannerActive) {
+    put(alertEl, '');
+    alertEl.style.opacity = '0';
+    alertEl.style.display = 'none';
+  } else {
+    alertEl.style.opacity = '';
+    alertEl.style.display = '';
+    if (alertText) {
+      put(alertEl, alertText);
+      attribute(alertEl, 'data-style', charging || enraging ? 'danger' : '');
+    }
   }
 
   if (wideBossHud) {
@@ -691,7 +746,9 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     openDrawerCat = null;
   }
   const canAct = battle.interactive && !battle.auto && Boolean(battle.activeHero);
+  const cinemaActive = Boolean(battle.spellFreeze?.hd2dVfx && battle.now < battle.spellFreeze.until);
   wideCmdPanel?.classList.toggle('is-ready', canAct);
+  wideCmdPanel?.classList.toggle('is-cinema-dim', cinemaActive);
   if (wideCmdPortrait && hero) {
     const parts = renderer?.assets?.heroRig?.parts;
     const nextPortKey = hero.id + ':' + resolveHeroRigLoadout(hero).head;
@@ -763,7 +820,9 @@ function renderVictoryLedger(summary, fromAtlas) {
   if (!ledger || !summary) return;
 
   const zone = ZONES[activeZoneId] ?? ZONES.citadel;
-  const nodeName = fromAtlas ? (getNode(overworldState.areaId, activeOverworldNodeId)?.name ?? zone.title) : summary.zoneName;
+  const stageZone = Object.values(ZONES).find((z) => z.rounds?.some((r) => r.stage === battle.stage));
+  const fallbackZoneTitle = stageZone?.title ?? zone.title;
+  const nodeName = fromAtlas ? (getNode(overworldState.areaId, activeOverworldNodeId)?.name ?? fallbackZoneTitle) : (summary.zoneName || fallbackZoneTitle);
   put(byId('vic-subtitle'), `${nodeName} \u00b7 ${summary.bossName} \u00b7 ${summary.wavesCleared} ${summary.wavesCleared === 1 ? 'wave' : 'waves'}`);
 
   const pipsEl = byId('vic-medal-pips');
@@ -876,26 +935,28 @@ function renderVictoryLedger(summary, fromAtlas) {
   });
   if (itemDescEl) itemDescEl.textContent = summary.items[0]?.desc ?? '';
 
-  const rowEls = [...partyRowsEl.querySelectorAll('.hero-row')];
+  const rowRefs = [...partyRowsEl.querySelectorAll('.hero-row')].map((row) => ({
+    row,
+    expFill: row.querySelector('[data-exp-fill]'),
+    expLabel: row.querySelector('[data-exp-label]'),
+    expText: row.querySelector('[data-exp-text]'),
+    lvlEl: row.querySelector('[data-lvl]'),
+    subline: row.querySelector('[data-subline]'),
+    mastFill: row.querySelector('[data-mast-fill]'),
+    mastText: row.querySelector('[data-mast-text]'),
+    rankEl: row.querySelector('[data-mast-rank]'),
+  }));
   const itemEls = [...itemsListEl.querySelectorAll('.item-row')];
 
   const applySettled = () => {
     cancelVictoryAnimation();
     if (goldAmountEl) goldAmountEl.textContent = `+${summary.goldEarned.toLocaleString('en-US')} G`;
     itemEls.forEach((el) => el.classList.add('settled'));
-    rowEls.forEach((row, i) => {
+    rowRefs.forEach(({ expFill, expLabel, expText, lvlEl, subline, mastFill, mastText, rankEl }, i) => {
       const h = summary.heroes[i];
       if (!h) return;
-      const expFill = row.querySelector('[data-exp-fill]');
-      const expLabel = row.querySelector('[data-exp-label]');
-      const expText = row.querySelector('[data-exp-text]');
-      const lvlEl = row.querySelector('[data-lvl]');
-      const subline = row.querySelector('[data-subline]');
-      const mastFill = row.querySelector('[data-mast-fill]');
-      const mastText = row.querySelector('[data-mast-text]');
-      const rankEl = row.querySelector('[data-mast-rank]');
 
-      expFill.style.width = ((h.expAfter / h.expMaxAfter) * 100).toFixed(2) + '%';
+      expFill.style.transform = `scaleX(${Math.max(0, Math.min(1, h.expAfter / h.expMaxAfter)).toFixed(4)})`;
       expText.textContent = `${h.expAfter} / ${h.expMaxAfter}`;
       if (h.lvlAfter > h.lvlBefore) {
         expFill.classList.add('flash');
@@ -913,7 +974,7 @@ function renderVictoryLedger(summary, fromAtlas) {
         lvlEl.textContent = `Lv ${h.lvlAfter}`;
       }
 
-      mastFill.style.width = ((h.mastAfter / h.mastMaxAfter) * 100).toFixed(2) + '%';
+      mastFill.style.transform = `scaleX(${Math.max(0, Math.min(1, h.mastAfter / h.mastMaxAfter)).toFixed(4)})`;
       mastText.textContent = `${h.mastAfter} / ${h.mastMaxAfter}`;
       if (h.rankAfter > h.rankBefore) {
         mastFill.classList.add('flash');
@@ -943,25 +1004,20 @@ function renderVictoryLedger(summary, fromAtlas) {
       if (elapsed >= 30 + idx * 45) el.classList.add('settled');
     });
 
-    rowEls.forEach((row, i) => {
+    rowRefs.forEach(({ expFill, expLabel, expText, lvlEl, subline, mastFill, mastText, rankEl }, i) => {
       const h = summary.heroes[i];
       if (!h) return;
-      const expFill = row.querySelector('[data-exp-fill]');
-      const expLabel = row.querySelector('[data-exp-label]');
-      const expText = row.querySelector('[data-exp-text]');
-      const lvlEl = row.querySelector('[data-lvl]');
-      const subline = row.querySelector('[data-subline]');
 
       const expStartPct = h.expBefore / h.expMaxBefore;
       if (h.lvlAfter > h.lvlBefore) {
         const totalTravel = (1 - expStartPct) + (h.lvlAfter - h.lvlBefore - 1) + (h.expAfter / h.expMaxAfter);
         const curTravel = totalTravel * t;
         if (expStartPct + curTravel < 1) {
-          expFill.style.width = ((expStartPct + curTravel) * 100).toFixed(2) + '%';
+          expFill.style.transform = `scaleX(${Math.max(0, Math.min(1, expStartPct + curTravel)).toFixed(4)})`;
           expText.textContent = `${Math.round((expStartPct + curTravel) * h.expMaxBefore)} / ${h.expMaxBefore}`;
         } else {
           const wrapped = (expStartPct + curTravel - 1) % 1;
-          expFill.style.width = ((rawT >= 1 ? h.expAfter / h.expMaxAfter : wrapped) * 100).toFixed(2) + '%';
+          expFill.style.transform = `scaleX(${Math.max(0, Math.min(1, rawT >= 1 ? h.expAfter / h.expMaxAfter : wrapped)).toFixed(4)})`;
           expFill.classList.add('flash');
           lvlEl.textContent = `Lv ${h.lvlBefore} \u2192 ${h.lvlAfter}`;
           lvlEl.classList.add('upgraded');
@@ -978,23 +1034,20 @@ function renderVictoryLedger(summary, fromAtlas) {
         }
       } else {
         const expEndPct = h.expAfter / h.expMaxAfter;
-        expFill.style.width = ((expStartPct + (expEndPct - expStartPct) * t) * 100).toFixed(2) + '%';
+        expFill.style.transform = `scaleX(${Math.max(0, Math.min(1, expStartPct + (expEndPct - expStartPct) * t)).toFixed(4)})`;
         expText.textContent = `${Math.round(h.expBefore + (h.expAfter - h.expBefore) * t)} / ${h.expMaxAfter}`;
       }
 
-      const mastFill = row.querySelector('[data-mast-fill]');
-      const mastText = row.querySelector('[data-mast-text]');
-      const rankEl = row.querySelector('[data-mast-rank]');
       const mastStartPct = h.mastBefore / h.mastMaxBefore;
       if (h.rankAfter > h.rankBefore) {
         const totalTravel = (1 - mastStartPct) + (h.rankAfter - h.rankBefore - 1) + (h.mastAfter / h.mastMaxAfter);
         const curTravel = totalTravel * t;
         if (mastStartPct + curTravel < 1) {
-          mastFill.style.width = ((mastStartPct + curTravel) * 100).toFixed(2) + '%';
+          mastFill.style.transform = `scaleX(${Math.max(0, Math.min(1, mastStartPct + curTravel)).toFixed(4)})`;
           mastText.textContent = `${Math.round((mastStartPct + curTravel) * h.mastMaxBefore)} / ${h.mastMaxBefore}`;
         } else {
           const wrapped = (mastStartPct + curTravel - 1) % 1;
-          mastFill.style.width = ((rawT >= 1 ? h.mastAfter / h.mastMaxAfter : wrapped) * 100).toFixed(2) + '%';
+          mastFill.style.transform = `scaleX(${Math.max(0, Math.min(1, rawT >= 1 ? h.mastAfter / h.mastMaxAfter : wrapped)).toFixed(4)})`;
           mastFill.classList.add('flash');
           rankEl.textContent = `Rank ${h.rankBefore} \u2192 ${h.rankAfter}`;
           rankEl.style.color = '#a8ccf8';
@@ -1003,7 +1056,7 @@ function renderVictoryLedger(summary, fromAtlas) {
         }
       } else {
         const mastEndPct = h.mastAfter / h.mastMaxAfter;
-        mastFill.style.width = ((mastStartPct + (mastEndPct - mastStartPct) * t) * 100).toFixed(2) + '%';
+        mastFill.style.transform = `scaleX(${Math.max(0, Math.min(1, mastStartPct + (mastEndPct - mastStartPct) * t)).toFixed(4)})`;
         mastText.textContent = `${Math.round(h.mastBefore + (h.mastAfter - h.mastBefore) * t)} / ${h.mastMaxAfter}`;
       }
     });
@@ -1208,15 +1261,10 @@ function syncOverworldHud() {
     extraEl.replaceChildren();
     if (discovered) {
       if (node.type === 'town') {
-        const grid = document.createElement('div');
-        grid.className = 'ow-services';
-        for (const svc of TOWN_SERVICES) {
-          const pill = document.createElement('div');
-          pill.className = 'ow-service-pill';
-          pill.innerHTML = `${svc.name}<span>${svc.status}</span>`;
-          grid.append(pill);
-        }
-        extraEl.append(grid);
+        const locked = document.createElement('div');
+        locked.className = 'ow-town-locked';
+        locked.innerHTML = '<span class="ow-lock-dot" aria-hidden="true"></span><span>Shops open in a later chapter</span>';
+        extraEl.append(locked);
       } else {
         if (node.storyText) {
           const story = document.createElement('div');
@@ -1324,6 +1372,7 @@ function returnToTitle() {
   displayedGold = 0;
   renderer?.clearLoot();
   battle.reset();
+  lastMode = null;
   updateZoneUI();
   updateScreen();
   renderer?.draw(battle);
@@ -1360,6 +1409,7 @@ function updateScreen() {
     if (wideHud) {
       wideHud.hidden = !fighting;
       wideHud.inert = !fighting;
+      if (fighting) refreshLootTarget();
     }
     if (!fighting) openDrawerCat = null;
     canvas.tabIndex = fighting ? 0 : -1;
@@ -1447,34 +1497,67 @@ function updateGearMenu() {
 
   if (!slotsBox.children.length) {
     for (const [slot, labelText] of GEAR_SLOTS) {
+      const items = DOLL_CATALOG[slot] ?? [];
       const row = document.createElement('div');
       row.className = 'gear-row';
-      const label = document.createElement('label');
-      label.htmlFor = 'gear-' + slot;
+      const label = document.createElement('span');
+      label.className = 'gear-slot-label';
+      label.id = 'gear-label-' + slot;
       label.textContent = labelText;
-      const select = document.createElement('select');
-      select.id = 'gear-' + slot;
-      select.dataset.slot = slot;
-      for (const item of DOLL_CATALOG[slot]) {
-        const opt = document.createElement('option');
-        opt.value = item.id;
-        opt.textContent = item.label;
-        select.append(opt);
-      }
-      select.addEventListener('change', () => {
-        if (battle.setHeroGear(gearHeroId, slot, select.value)) {
+
+      const cycler = document.createElement('div');
+      cycler.className = 'gear-cycler';
+      cycler.dataset.slot = slot;
+      cycler.setAttribute('role', 'group');
+      cycler.setAttribute('aria-labelledby', label.id);
+
+      const prevBtn = document.createElement('button');
+      prevBtn.type = 'button';
+      prevBtn.className = 'cycler-btn';
+      prevBtn.setAttribute('aria-label', 'Previous ' + labelText);
+      prevBtn.textContent = '\u2039';
+
+      const valSpan = document.createElement('span');
+      valSpan.className = 'cycler-val';
+
+      const nextBtn = document.createElement('button');
+      nextBtn.type = 'button';
+      nextBtn.className = 'cycler-btn';
+      nextBtn.setAttribute('aria-label', 'Next ' + labelText);
+      nextBtn.textContent = '\u203a';
+
+      const step = (delta) => {
+        if (!items.length) return;
+        const heroNow = battle.heroes.find((unit) => unit.id === gearHeroId) ?? battle.heroes[0];
+        if (!heroNow) return;
+        const curIdx = Math.max(0, items.findIndex((item) => item.id === heroNow.loadout[slot]));
+        const nextItem = items[(curIdx + delta + items.length) % items.length];
+        if (nextItem && battle.setHeroGear(gearHeroId, slot, nextItem.id)) {
           gameAudio.play('select');
           renderer?.draw(battle);
           updateHud();
+          updateGearMenu();
         }
+      };
+
+      prevBtn.addEventListener('click', () => step(-1));
+      nextBtn.addEventListener('click', () => step(1));
+      cycler.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
       });
-      row.append(label, select);
+
+      cycler.append(prevBtn, valSpan, nextBtn);
+      row.append(label, cycler);
       slotsBox.append(row);
     }
   }
-  for (const select of slotsBox.querySelectorAll('select')) {
-    const val = active.loadout[select.dataset.slot];
-    if (select.value !== val) select.value = val;
+  for (const cycler of slotsBox.querySelectorAll('.gear-cycler')) {
+    const slot = cycler.dataset.slot;
+    const val = active.loadout[slot];
+    const item = (DOLL_CATALOG[slot] ?? []).find((entry) => entry.id === val);
+    const valEl = cycler.querySelector('.cycler-val');
+    if (valEl) put(valEl, item ? item.label : (val ?? ''));
   }
 }
 
@@ -1530,6 +1613,9 @@ enterAtlasBtn?.addEventListener('click', () => {
   gameAudio.play('select');
   openOverworld();
 });
+openCampTitleBtn?.addEventListener('click', () => openCampFrom('title'));
+byId('ow-camp-btn')?.addEventListener('click', () => openCampFrom('atlas'));
+byId('pause-camp-btn')?.addEventListener('click', () => openCampFrom('pause'));
 start.addEventListener('click', () => renderer ? begin() : load());
 byId('return-atlas')?.addEventListener('click', () => {
   gameAudio.play('select');
@@ -1718,8 +1804,14 @@ canvas.addEventListener('pointerup', (event) => {
 });
 
 window.addEventListener('keydown', (event) => {
+  if (campMenu?.isOpen()) return;
   if (event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
   const key = event.key.toLowerCase();
+  if (overworldActive && !['battle', 'wave'].includes(battle?.mode) && (key === 'c' || key === 'm')) {
+    event.preventDefault();
+    openCampFrom('atlas');
+    return;
+  }
   if (pauseMenu.open) {
     if (key === ' ' && !(event.target instanceof HTMLButtonElement) && event.target.tagName !== 'SUMMARY' && event.target.tagName !== 'SELECT') {
       event.preventDefault();
@@ -1812,7 +1904,7 @@ async function load() {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
     }, mobEdits);
     overworldRenderer?.setAtlasImages(assets.atlas);
-    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
+    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackHd2dCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
     renderer.setLootCallbacks({
       onSound: (name) => gameAudio.play(name),
       onGoldCollect: (val) => {
@@ -1826,6 +1918,15 @@ async function load() {
       },
     });
     battle.effectDuration = (action) => renderer?.effectDuration(action) ?? 0;
+    campMenu = createCampMenu({
+      assets,
+      gameAudio,
+      getBattle: () => battle,
+      getRenderer: () => renderer,
+      getOverworldState: () => overworldState,
+      setSpeed,
+      openOverworld,
+    });
     updateZoneUI();
     applyLayout();
     updateScreen();
@@ -1833,6 +1934,7 @@ async function load() {
     put(start, 'QUICK BATTLE');
     start.disabled = false;
     if (enterAtlasBtn) enterAtlasBtn.disabled = false;
+    if (openCampTitleBtn) openCampTitleBtn.disabled = false;
     window.__GAME__ = Object.freeze({
       get state() { return battle.snapshot(); },
       get overworld() { return structuredClone(overworldState); },
@@ -1846,6 +1948,9 @@ async function load() {
         };
       },
       openOverworld,
+      openCamp: (view) => campMenu?.open({ view }),
+      closeCamp: () => campMenu?.close(),
+      get campState() { return campMenu?.getState() ?? null; },
       startBattle: begin,
       parry: (id) => battle.parry(id),
       setZone,

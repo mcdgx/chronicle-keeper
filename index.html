@@ -18,8 +18,9 @@
     <section class="stage" data-layout="wide" aria-label="Battle screen">
       <canvas id="hd2d-bg" width="960" height="540" aria-hidden="true"></canvas>
       <canvas id="hd2d-shadow" width="960" height="540" aria-hidden="true"></canvas>
+      <canvas id="hd2d-vfx-back" width="960" height="540" aria-hidden="true"></canvas>
       <canvas id="vfx-back" width="480" height="270" aria-hidden="true"></canvas>
-      <canvas id="arena" width="1920" height="1080" tabindex="0" aria-label="Battlefield. Click a foe or ally to target. Press T to switch enemies."></canvas>
+      <canvas id="arena" width="960" height="540" tabindex="0" aria-label="Battlefield. Click a foe or ally to target. Press T to switch enemies."></canvas>
       <canvas id="heroes" width="480" height="270" aria-hidden="true"></canvas>
       <canvas id="vfx-front" width="480" height="270" aria-hidden="true"></canvas>
       <canvas id="hd2d-frame" width="960" height="540" aria-hidden="true"></canvas>
@@ -46,6 +47,7 @@
           <div class="ow-top-right">
             <div id="ow-party" class="ow-party" aria-label="Party vitals"></div>
             <div class="ow-actions">
+              <button id="ow-camp-btn" class="ow-btn ow-btn-camp" type="button" title="Open Camp &amp; Loadout (C)">Camp</button>
               <button id="ow-town-btn" class="ow-btn" type="button" title="Fast travel to Oakhaven Village">Town</button>
               <button id="ow-reset-btn" class="ow-btn ow-btn-muted" type="button" title="Reset campaign progress">Reset</button>
               <button id="ow-title-btn" class="ow-btn ow-btn-muted" type="button" title="Return to Title Screen">Title</button>
@@ -140,29 +142,30 @@
                   <button id="w-cmd-next" class="cmd-hero-nav" type="button" hidden aria-label="Next ready hero (Tab)" title="Next ready hero (Tab)">&rsaquo;</button>
                 </div>
                 <div class="cmd-head-right">
+                  <span class="cmd-wait-label">Waiting&hellip;</span>
                   <span id="w-cmd-dot" class="cmd-dot" aria-hidden="true"></span>
                 </div>
               </div>
               <div id="w-cats" class="cmd-cats" role="group" aria-label="Battle actions">
                 <button type="button" class="cmd-btn selected" data-action="attack">
-                  <span>Attack</span>
-                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                  <span class="cmd-btn-label">Attack</span>
+                  <span class="cmd-keycap" aria-hidden="true">1</span>
                 </button>
                 <button type="button" class="cmd-btn" data-cat="skills">
-                  <span>Magic</span>
-                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                  <span class="cmd-btn-label">Magic</span>
+                  <span class="cmd-keycap" aria-hidden="true">2</span>
                 </button>
                 <button type="button" class="cmd-btn" data-cat="sb">
-                  <span>Arts</span>
-                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                  <span class="cmd-btn-label">Arts</span>
+                  <span class="cmd-keycap" aria-hidden="true">3</span>
                 </button>
                 <button type="button" class="cmd-btn" data-action="defend">
-                  <span>Defend</span>
-                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                  <span class="cmd-btn-label">Defend</span>
+                  <span class="cmd-keycap" aria-hidden="true">4</span>
                 </button>
                 <button type="button" class="cmd-btn" data-cat="items">
-                  <span>Items</span>
-                  <span class="cmd-arrow" aria-hidden="true">&rsaquo;</span>
+                  <span class="cmd-btn-label">Items</span>
+                  <span class="cmd-keycap" aria-hidden="true">5</span>
                 </button>
               </div>
             </div>
@@ -195,7 +198,10 @@
           </div>
           <div class="title-ctas">
             <button type="button" class="primary" id="enter-atlas" disabled>ENTER WORLD ATLAS</button>
-            <button type="button" class="secondary-cta" id="start" disabled>Loading battle</button>
+            <div class="title-sub-ctas">
+              <button type="button" class="secondary-cta" id="start" disabled>Loading battle</button>
+              <button type="button" class="secondary-cta" id="open-camp-title" disabled>CAMP &amp; LOADOUT</button>
+            </div>
           </div>
           <p id="load-status" class="load-status" role="status">Gathering the party&hellip;</p>
         </section>
@@ -282,43 +288,109 @@
 
       <dialog id="pause-menu" aria-labelledby="pause-title">
         <section class="panel pause-panel">
-          <h2 id="pause-title">Battle paused</h2>
-          <button type="button" class="primary" id="resume" autofocus>RESUME</button>
-          <fieldset>
-            <legend>Battle speed</legend>
-            <div id="speeds" class="segmented">
-              <button type="button" data-speed="1">1&times;</button>
-              <button type="button" data-speed="2">2&times;</button>
-              <button type="button" data-speed="3">3&times;</button>
-              <button type="button" data-speed="5">5&times;</button>
-            </div>
-          </fieldset>
-          <div class="settings">
-            <button type="button" id="audio-toggle" aria-pressed="true">Audio <span>ON</span></button>
-            <button type="button" id="music-toggle" aria-pressed="true">Music <span>ON</span></button>
-            <button type="button" id="stage-toggle" aria-pressed="true">Stage <span>HD-2D</span></button>
+          <div class="pause-head-bar">
+            <h2 id="pause-title">Battle paused</h2>
+            <button type="button" class="primary" id="resume" autofocus>RESUME</button>
           </div>
-          <details class="guide gear-guide" id="gear-guide">
-            <summary>Party gear</summary>
-            <div id="gear-heroes" class="segmented gear-heroes"></div>
-            <div id="gear-slots" class="gear-slots"></div>
-          </details>
-          <details class="guide">
-            <summary>Weakness guide</summary>
-            <dl id="weakness-list">
-              <div><dt>Cinder Imp</dt><dd>Ice weak &middot; Fire resist</dd></div>
-              <div><dt>Iron Sentinel</dt><dd>Lightning weak</dd></div>
-              <div><dt>Ignis Rex</dt><dd>Ice weak &middot; Fire resist</dd></div>
-            </dl>
-            <p id="weakness-tip">When a boss charges its ultimate, use Defend, Aegis Guard, or Power Break. Heal the party with Sanctuary Hymn.</p>
-          </details>
-          <div class="panel-actions">
-            <button type="button" class="restart" id="restart">Restart battle</button>
-            <button type="button" class="restart" id="return-title">Switch zone</button>
+          <div class="pause-col-left">
+            <fieldset>
+              <legend>Battle speed</legend>
+              <div id="speeds" class="segmented">
+                <button type="button" data-speed="1">1&times;</button>
+                <button type="button" data-speed="2">2&times;</button>
+                <button type="button" data-speed="3">3&times;</button>
+                <button type="button" data-speed="5">5&times;</button>
+              </div>
+            </fieldset>
+            <div class="settings">
+              <button type="button" id="audio-toggle" aria-pressed="true">Audio <span>ON</span></button>
+              <button type="button" id="music-toggle" aria-pressed="true">Music <span>ON</span></button>
+              <button type="button" id="stage-toggle" aria-pressed="true">Stage <span>HD-2D</span></button>
+            </div>
+            <details class="guide">
+              <summary>Weakness guide</summary>
+              <dl id="weakness-list">
+                <div><dt>Cinder Imp</dt><dd>Ice weak &middot; Fire resist</dd></div>
+                <div><dt>Iron Sentinel</dt><dd>Lightning weak</dd></div>
+                <div><dt>Ignis Rex</dt><dd>Ice weak &middot; Fire resist</dd></div>
+              </dl>
+              <p id="weakness-tip">When a boss charges its ultimate, use Defend, Aegis Guard, or Power Break. Heal the party with Sanctuary Hymn.</p>
+            </details>
+            <div class="panel-actions">
+              <button type="button" class="restart" id="pause-camp-btn">Camp &amp; Loadout</button>
+              <button type="button" class="restart" id="restart">Restart battle</button>
+              <button type="button" class="restart" id="return-title">Switch zone</button>
+            </div>
+          </div>
+          <div class="pause-col-right">
+            <details class="guide gear-guide" id="gear-guide" open>
+              <summary>Party gear</summary>
+              <div id="gear-heroes" class="segmented gear-heroes"></div>
+              <div id="gear-slots" class="gear-slots"></div>
+            </details>
           </div>
         </section>
       </dialog>
     </section>
   </main>
+
+  <div id="camp-menu-overlay" hidden inert aria-label="Camp and Loadout Menu">
+    <div class="camp-stage" id="camp-stage">
+      <canvas class="bg-canvas" id="cm-bg-canvas"></canvas>
+      <div class="intro-curtain" id="cm-intro-curtain"></div>
+
+      <header class="top-ribbon" id="cm-top-ribbon">
+        <div class="top-left" id="cm-top-left"></div>
+        <div class="top-ledger">
+          <span><strong id="cm-gil-count">0</strong> Gil</span>
+          <span class="sep-dot">&middot;</span>
+          <span class="shd"><strong id="cm-shard-count">0</strong> Shards</span>
+          <span class="sep-dot">&middot;</span>
+          <span><strong id="cm-cube-count">0</strong> Cubes</span>
+          <span class="sep-dot">&middot;</span>
+          <button class="status-chip on" id="cm-btn-audio-pill" type="button" title="Toggle UI Audio Ticks">
+            <i class="status-dot" aria-hidden="true"></i>
+            <span id="cm-audio-pill-lbl">Sound On</span>
+          </button>
+          <span class="status-chip" id="cm-gamepad-pill" style="display:none;">
+            <i class="status-dot" aria-hidden="true"></i>
+            <span>Pad</span>
+          </span>
+          <button class="btn-exit-camp" id="cm-btn-exit" type="button" title="Close Camp Menu (Esc)">Exit</button>
+        </div>
+      </header>
+
+      <div class="camp-body">
+        <nav class="cmd-col" id="cm-cmd-col" aria-label="Camp Menu">
+          <i class="cmd-stud top" aria-hidden="true"></i>
+          <i class="cmd-stud bot" aria-hidden="true"></i>
+          <div class="cmd-list" id="cm-cmd-list">
+            <div class="cmd-cursor-bar" id="cm-cmd-cursor" aria-hidden="true"></div>
+          </div>
+        </nav>
+
+        <main class="workspace" id="cm-workspace">
+          <div class="workspace-stage" id="cm-workspace-stage"></div>
+        </main>
+      </div>
+
+      <footer class="bottom-ribbon" id="cm-bottom-ribbon">
+        <div class="legend-keys">
+          <span class="legend-pair"><kbd class="kcap">&uarr;&darr; / WS</kbd><span>Move</span></span>
+          <span class="legend-pair"><kbd class="kcap">&larr;&rarr; / AD</kbd><span>Focus</span></span>
+          <span class="legend-pair"><kbd class="kcap">Enter</kbd><span>Confirm</span></span>
+          <span class="legend-pair"><kbd class="kcap">Q / E</kbd><span>Tabs</span></span>
+          <span class="legend-pair"><kbd class="kcap">1&ndash;9</kbd><span>Jump</span></span>
+          <span class="legend-pair"><kbd class="kcap">[ / ]</kbd><span>Hero</span></span>
+          <span class="legend-pair"><kbd class="kcap">Esc</kbd><span>Back / Exit</span></span>
+        </div>
+        <div class="autosave-note">
+          <i class="status-dot" style="background:var(--emerald);" aria-hidden="true"></i>
+          <span>Auto-Save Active</span>
+        </div>
+      </footer>
+    </div>
+    <div class="drag-ghost" id="cm-drag-ghost" aria-hidden="true"></div>
+  </div>
 </body>
 </html>

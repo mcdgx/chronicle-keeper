@@ -337,11 +337,11 @@ export function renderMobPixelFx({
 
   if (!renderer.rigWorkCanvas) {
     renderer.rigWorkCanvas = document.createElement('canvas');
-    renderer.rigWorkCtx = renderer.rigWorkCanvas.getContext('2d', { willReadFrequently: true });
+    renderer.rigWorkCtx = renderer.rigWorkCanvas.getContext('2d');
   }
   if (!renderer.rigLightCanvas) {
     renderer.rigLightCanvas = document.createElement('canvas');
-    renderer.rigLightCtx = renderer.rigLightCanvas.getContext('2d', { willReadFrequently: true });
+    renderer.rigLightCtx = renderer.rigLightCanvas.getContext('2d');
   }
   if (!renderer.rigVfxCanvas) {
     renderer.rigVfxCanvas = document.createElement('canvas');

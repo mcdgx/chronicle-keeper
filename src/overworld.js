@@ -1073,23 +1073,50 @@ export class OverworldMapRenderer {
     }
 
     const theme = FOG_THEMES[area.id] ?? FOG_THEMES.sunlit_glade;
-    const dx1 = Math.floor(nowSec * 4.5);
-    const dy1 = Math.floor(nowSec * 1.8);
-    const dx2 = Math.floor(nowSec * 7.0);
-    const dy2 = Math.floor(nowSec * 3.2);
+    const fx1 = nowSec * 4.5;
+    const fy1 = nowSec * 1.8;
+    const fx2 = nowSec * 7.0;
+    const fy2 = nowSec * 3.2;
+    const dx1 = Math.floor(fx1);
+    const dy1 = Math.floor(fy1);
+    const dx2 = Math.floor(fx2);
+    const dy2 = Math.floor(fy2);
+    const tx1 = fx1 - dx1;
+    const ty1 = fy1 - dy1;
+    const w1_00 = (1 - tx1) * (1 - ty1);
+    const w1_10 = tx1 * (1 - ty1);
+    const w1_01 = (1 - tx1) * ty1;
+    const w1_11 = tx1 * ty1;
+    const tx2 = fx2 - dx2;
+    const ty2 = fy2 - dy2;
+    const w2_00 = (1 - tx2) * (1 - ty2);
+    const w2_10 = tx2 * (1 - ty2);
+    const w2_01 = (1 - tx2) * ty2;
+    const w2_11 = tx2 * ty2;
     const bossNode = area.nodes.find((n) => n.id === area.bossNodeId || n.type === 'stronghold');
     const bossLocked = bossNode ? !isNodeDiscovered(state, area.id, bossNode.id) : false;
     const bossPx = bossNode ? (bossNode.x / ATLAS_W) * FOG_W : 0;
     const bossPy = bossNode ? (bossNode.y / ATLAS_H) * FOG_H : 0;
     const bossPulse = 0.55 + 0.45 * Math.sin(nowSec * 2.1);
 
+    const nt = this.noiseTable;
     let idx = 0;
     for (let py = 0; py < FOG_H; py++) {
-      const ny1 = ((py * 2 + dy1) & 255) * 256;
-      const ny2 = ((py * 3 - dy2) & 255) * 256;
+      const y1a = (py * 2 + dy1) & 255;
+      const y1b = (y1a + 1) & 255;
+      const ny1a = y1a * 256;
+      const ny1b = y1b * 256;
+      const y2a = (py * 3 - dy2) & 255;
+      const y2b = (y2a - 1) & 255;
+      const ny2a = y2a * 256;
+      const ny2b = y2b * 256;
       for (let px = 0; px < FOG_W; px++, idx++) {
-        const n1 = this.noiseTable[ny1 + ((px * 2 + dx1) & 255)];
-        const n2 = this.noiseTable[ny2 + ((px * 3 + dx2) & 255)];
+        const x1a = (px * 2 + dx1) & 255;
+        const x1b = (x1a + 1) & 255;
+        const n1 = nt[ny1a + x1a] * w1_00 + nt[ny1a + x1b] * w1_10 + nt[ny1b + x1a] * w1_01 + nt[ny1b + x1b] * w1_11;
+        const x2a = (px * 3 + dx2) & 255;
+        const x2b = (x2a + 1) & 255;
+        const n2 = nt[ny2a + x2a] * w2_00 + nt[ny2a + x2b] * w2_10 + nt[ny2b + x2a] * w2_01 + nt[ny2b + x2b] * w2_11;
         const cloud = n1 * 0.65 + n2 * 0.35;
 
         let maxVis = 0;
