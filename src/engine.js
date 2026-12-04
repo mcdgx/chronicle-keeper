@@ -28,7 +28,7 @@ const FALLBACK_EFFECT_DURATION = {
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
   'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95,
   'comet-shower-cast': 1.50,
-  'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'earthsplitter': 2.45,
+  'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'shield-of-hope': 1.75, 'earthsplitter': 2.45,
   meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
 };
 
@@ -847,6 +847,51 @@ export class Battle {
     });
   }
 
+  scheduleWaveBuff(hero, targets, move) {
+    const times = move.waveTimes;
+    const t0 = this.now;
+    const lastFx = new WeakMap();
+
+    if (Array.isArray(move.shakes)) {
+      for (const [sec, strength] of move.shakes) {
+        this.pendingEvents.push({
+          at: t0 + sec * GAME_TIME_SCALE,
+          run: () => this.emit({ type: 'shake', strength, dirX: 1, heavy: strength >= 3, target: targets[0] }),
+        });
+      }
+    }
+
+    times.forEach((sec, wi) => {
+      const isLast = wi === times.length - 1;
+      this.pendingEvents.push({
+        at: t0 + sec * GAME_TIME_SCALE,
+        run: () => {
+          let anyLiving = false;
+          for (const target of targets) {
+            if (target.hp <= 0) continue;
+            anyLiving = true;
+            if (wi === 0) {
+              if (move.status) this.applyStatus(target, move.status, move.duration);
+              this.emit({ type: 'popup', target, value: 'SHIELD UP', heal: true });
+            }
+            const fx = this.pickRandomHitFx(move.hitFx, lastFx.get(target) ?? null);
+            if (fx) {
+              lastFx.set(target, fx);
+              this.emit({
+                type: 'hitEffect', target, effect: fx,
+                ox: Math.round((this.random() - .5) * 8),
+                oy: Math.round((this.random() - .5) * 6),
+                flip: this.random() < .5,
+                heavy: isLast,
+              });
+            }
+          }
+          if (wi > 0 && anyLiving) this.emit({ type: 'sound', name: 'buff' });
+        },
+      });
+    });
+  }
+
   scheduleWaveAttack(hero, targets, move, magic) {
     const times = move.waveTimes;
     const weights = move.waveWeights ?? times.map(() => 1 / times.length);
@@ -1188,6 +1233,8 @@ export class Battle {
       if (targets.length) this.showEffect(hero, targets, move);
       if (move.waveTimes?.length && (move.heal || move.revive)) {
         this.scheduleWaveHeal(hero, targets, move);
+      } else if (move.waveTimes?.length && kind === 'buff') {
+        this.scheduleWaveBuff(hero, targets, move);
       } else impact = (impactTargets) => {
         for (const target of impactTargets) {
           if (move.revive && target.hp <= 0) {
