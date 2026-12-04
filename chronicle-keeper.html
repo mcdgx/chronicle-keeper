@@ -353,6 +353,11 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   font-family: var(--sans);
 }
 
+@keyframes flowSheen {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
 .stage,
 .stage[data-layout="wide"] {
   border-radius: 14px;
@@ -528,7 +533,7 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   position: absolute;
   top: 10px;
   left: 10px;
-  width: 288px;
+  width: 312px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -589,6 +594,7 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   clip-path: polygon(
     6px 0%, calc(100% - 10px) 0%, 100% 50%, calc(100% - 6px) 100%, 0% 100%, 3px 50%
   );
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.85));
 }
 .boss-forged-inner {
   background: #08090f;
@@ -617,6 +623,8 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   inset: 0;
   width: 100%;
   background: var(--grad-boss-hp);
+  background-size: 200% 100%;
+  animation: flowSheen 3.2s linear infinite;
   box-shadow: inset 0 1px 0 rgba(255, 210, 205, 0.55);
   transform-origin: left center;
   transition: transform 160ms var(--ease);
@@ -641,10 +649,11 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .boss-atb-cradle {
   flex: none;
-  width: 158px;
+  width: 172px;
   padding: 2px 7px 2px 5px;
   background: linear-gradient(180deg, #4b5263 0%, #191d27 55%, #8a7247 100%);
   clip-path: polygon(3px 0%, calc(100% - 6px) 0%, 100% 50%, calc(100% - 4px) 100%, 0% 100%);
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.85));
 }
 .boss-atb-track {
   position: relative;
@@ -658,6 +667,8 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   inset: 0;
   width: 100%;
   background: var(--atb-atk);
+  background-size: 200% 100%;
+  animation: flowSheen 2.4s linear infinite;
   transform-origin: left center;
 }
 .boss-atb-fill.cast { background-image: var(--atb-cast); }
@@ -996,23 +1007,23 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 .h-mp-bevel {
   position: relative;
   width: 100%;
-  background: var(--track-well);
-  border: 1px solid var(--track-border);
-  border-radius: 3px;
-  padding: 0;
-  overflow: hidden;
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.75);
+  background: #07090e;
+  padding: 1px;
+  clip-path: polygon(3px 0%, 100% 0%, calc(100% - 3px) 100%, 0% 100%);
+  box-shadow: inset 0 0 0 1px rgba(228, 201, 142, 0.28);
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.92));
 }
-.h-hp-bevel { height: 11px; }
-.h-mp-bevel { height: 10px; }
+.h-hp-bevel { height: 9.5px; }
+.h-mp-bevel { height: 8.5px; }
 
 .h-hp-track,
 .h-mp-track {
   position: relative;
   width: 100%;
   height: 100%;
-  background: transparent;
+  background: #0b0e16;
   overflow: hidden;
+  clip-path: polygon(2.5px 0%, 100% 0%, calc(100% - 2.5px) 100%, 0% 100%);
 }
 .h-hp-ghost {
   position: absolute;
@@ -1026,87 +1037,100 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   position: absolute;
   inset: 0;
   width: 100%;
-  background: var(--hp-mint);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  background: var(--grad-hero-hp);
+  background-size: 200% 100%;
+  animation: flowSheen 2.8s linear infinite;
+  box-shadow: inset 0 1px 0 rgba(210, 255, 225, 0.5);
   transform-origin: left center;
   transition: transform 160ms var(--ease);
 }
-.h-hp-fill.low { background: var(--hp-low); }
-.h-hp-fill.crit { background: var(--hp-crit); }
+.h-hp-fill.low { background-image: var(--grad-hero-low); }
+.h-hp-fill.crit { background-image: var(--grad-hero-crit); }
 
 .h-mp-fill {
   position: absolute;
   inset: 0;
   width: 100%;
-  background: var(--mp-cobalt);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  background: var(--grad-mp);
+  background-size: 200% 100%;
+  animation: flowSheen 3.1s linear infinite;
+  box-shadow: inset 0 1px 0 rgba(200, 234, 255, 0.45);
   transform-origin: left center;
   transition: transform 160ms var(--ease);
 }
 
 .h-bar-num {
   position: absolute;
-  inset: 0 4px;
+  inset: 0 6px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font: 600 8.5px/1 var(--mono);
-  font-variant-numeric: tabular-nums;
+  font: italic 700 10px/1 var(--mono);
   color: #fffef9;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.95);
+  text-shadow: 0 0 2px #000, 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000;
   pointer-events: none;
   white-space: nowrap;
 }
 .h-bar-tag {
   display: inline-block;
-  font-size: 7.5px;
-  opacity: 0.78;
-  letter-spacing: 0.02em;
+  transform: scale(0.42);
+  transform-origin: left center;
+  opacity: 0.92;
+  letter-spacing: 0.04em;
 }
 .h-hp-val,
 .h-mp-val {
   display: inline-block;
-  font-size: inherit;
+  transform: scale(0.44);
+  transform-origin: right center;
   letter-spacing: 0.02em;
 }
 
-/* 5-Segment Dual-Tier ARTS Bar */
+/* 5-Segment Dual-Tier Beveled Slanted ARTS Bar */
 .h-arts-row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 2px;
-  height: 4.5px;
+  height: 5.5px;
   margin-top: 0.5px;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.92));
+}
+.h-arts-row.max-arts {
+  filter: drop-shadow(0 0 4px rgba(255, 107, 168, 0.65)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.95));
 }
 .arts-seg {
   position: relative;
-  background: rgba(228, 201, 142, 0.22);
-  border-radius: 2px;
+  background: linear-gradient(180deg, #988662 0%, #2c313f 50%, #7d6841 100%);
   padding: 1px;
+  clip-path: polygon(2.5px 0%, 100% 0%, calc(100% - 2.5px) 100%, 0% 100%);
 }
 .h-arts-row.max-arts .arts-seg {
-  background: rgba(255, 180, 210, 0.45);
+  background: linear-gradient(180deg, #ffb4d2 0%, #5c223c 50%, #d45b8b 100%);
 }
 .arts-seg-well {
   position: relative;
   width: 100%;
   height: 100%;
-  background: var(--track-well);
-  border-radius: 1px;
+  background: #0a0f1c;
   overflow: hidden;
+  clip-path: polygon(2px 0%, 100% 0%, calc(100% - 2px) 100%, 0% 100%);
 }
 .arts-seg-fill {
   position: absolute;
   inset: 0;
   width: 100%;
+  background-size: 200% 100%;
+  animation: flowSheen 2.1s linear infinite;
   transform-origin: left center;
   transition: transform 200ms var(--ease);
 }
 .arts-seg-fill.tier1 {
-  background: #cfa248;
+  background-image: var(--grad-arts-gold);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 180, 0.55);
 }
 .arts-seg-fill.tier2 {
-  background: #c84b6b;
+  background-image: var(--grad-arts-over);
+  box-shadow: inset 0 1px 0 rgba(255, 195, 222, 0.6);
 }
 .h-arts-row.max-arts .arts-seg-fill.tier2::after {
   content: "";
@@ -1133,6 +1157,7 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   padding: 1px 2px;
   background: linear-gradient(180deg, #687387 0%, #191d27 60%, #987e4b 100%);
   clip-path: polygon(2px 0%, calc(100% - 2px) 0%, 100% 50%, calc(100% - 2px) 100%, 2px 100%, 0% 50%);
+  filter: drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.92));
 }
 .field-atb-track {
   position: relative;
@@ -1145,6 +1170,8 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   inset: 0;
   width: 100%;
   background: var(--atb-atk);
+  background-size: 200% 100%;
+  animation: flowSheen 2.4s linear infinite;
   transform-origin: left center;
 }
 .field-atb-fill.cast { background-image: var(--atb-cast); }
@@ -1152,11 +1179,16 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 .field-atb-wrap.parrying {
   background: linear-gradient(180deg, #b8ecff 0%, #2a5d7c 60%, #7fd8ff 100%);
 }
+.field-atb-wrap.parrying .field-atb-fill {
+  animation-play-state: paused;
+}
 .field-atb-wrap.is-ready {
   background: linear-gradient(180deg, #b89f64 0%, #2a2418 60%, #8c7036 100%);
+  filter: drop-shadow(0 0 2px rgba(228, 201, 142, 0.45)) drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.92));
 }
 .field-atb-wrap.is-active {
   background: linear-gradient(180deg, #fff4c4 0%, #e8c468 55%, #b58c3c 100%);
+  filter: drop-shadow(0 0 4px rgba(255, 224, 128, 0.95)) drop-shadow(0 1.5px 2px rgba(0, 0, 0, 0.92));
 }
 
 /* ==========================================================================
@@ -15828,6 +15860,74 @@ function drawBowArrowFX(color, light, origin, intensity, prog, wStyle) {
   }
 }
 
+function drawTwinCastFX(color, light, sealCenter, wPivot, tipPos, offPivot, offTipPos, fx, wStyle, wallTime) {
+  if (!fx || fx.intensity <= 0.02) return;
+  const cx = sealCenter[0], cy = sealCenter[1];
+
+  // Phase 1->2: Converging moonlit-silver & twilight-plum spiral motes + blade-edge glints
+  if (fx.charge > 0.02) {
+    const ch = fx.charge * fx.intensity;
+    for (let i = 0; i < 8; i++) {
+      const ph = (wallTime * 1.45 + i * 0.125) % 1;
+      const r = lerp(22.0, 3.0, easeOutQuad(ph));
+      const ang = ph * TAU * 1.35 + (i / 8) * TAU;
+      const mx = cx + Math.cos(ang) * r;
+      const my = cy + Math.sin(ang) * r * 0.78;
+      const fade = Math.sin(ph * Math.PI) * ch;
+      if (fade > 0.14 && mx >= 1 && mx < FW - 1 && my >= 1 && my <= FOOT_Y) {
+        putPx(color, FW, FH, mx, my, i % 2 === 0 ? wStyle.sparkA : wStyle.sparkB);
+        drawGlow(light, FW, FH, mx, my, 2.2, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.36 * fade);
+      }
+    }
+    // Pulsing edge glints running up both crossed blades
+    const gT = (wallTime * 2.4) % 1;
+    for (const [piv, tip, phaseOff] of [[wPivot, tipPos, 0], [offPivot, offTipPos, 0.35]]) {
+      if (!piv || !tip) continue;
+      const u = (gT + phaseOff) % 1;
+      const gx = lerp(piv[0], tip[0], 0.25 + u * 0.75);
+      const gy = lerp(piv[1], tip[1], 0.25 + u * 0.75);
+      const ga = Math.sin(u * Math.PI) * ch;
+      if (ga > 0.15 && gx >= 1 && gx < FW - 1 && gy >= 1 && gy <= FOOT_Y) {
+        putPx(color, FW, FH, gx, gy, wStyle.core);
+        drawGlow(light, FW, FH, gx, gy, 2.0, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.40 * ga);
+      }
+    }
+    drawGlow(light, FW, FH, cx, cy - 3, 6.5, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.26 * ch);
+  }
+
+  // Phase 3: Explosive twin-blade release streak + 7 moonlit-silver/plum pixel sparks
+  if (fx.release > 0.01 && tipPos) {
+    const p = clamp(fx.release, 0, 1);
+    const ra = Math.sin(clamp(p / 0.85, 0, 1) * Math.PI) * fx.intensity;
+    if (ra > 0.05) {
+      // Sleek forward-left release streak from lead dagger tip
+      if (p < 0.65 && wPivot) {
+        const sa = (1 - p / 0.65) * fx.intensity;
+        const sx0 = lerp(wPivot[0], tipPos[0], 0.45);
+        const sy0 = lerp(wPivot[1], tipPos[1], 0.45);
+        const sx1 = tipPos[0] - (5.0 + p * 8.0);
+        const sy1 = tipPos[1] - (1.2 + p * 1.6);
+        drawPxLine(color, light, FW, FH, sx0, sy0, sx1, sy1, wStyle.outer, 0.72 * sa, wStyle.coolRGB, 0.34 * sa);
+        drawPxLine(color, light, FW, FH, tipPos[0], tipPos[1], sx1 + 1.5, sy1, wStyle.core, 0.90 * sa, wStyle.glowRGB, 0.50 * sa);
+      }
+      // 7 crisp expanding pixel sparks
+      for (let i = 0; i < 7; i++) {
+        const ang = lerp(-1.25, 1.15, i / 6) + Math.PI;
+        const d = 2.0 + easeOutQuad(p) * (10.5 + (i % 3) * 3.5);
+        const px = tipPos[0] + Math.cos(ang) * d;
+        const py = tipPos[1] + Math.sin(ang) * d * 0.72;
+        if (px >= 1 && px < FW - 1 && py >= 1 && py <= FOOT_Y) {
+          putPx(color, FW, FH, px, py, i % 2 === 0 ? wStyle.sparkA : wStyle.sparkB);
+          drawGlow(light, FW, FH, px, py, 2.2, wStyle.glowRGB[0], wStyle.glowRGB[1], wStyle.glowRGB[2], 0.42 * ra);
+        }
+      }
+      if (p < 0.55) {
+        drawCrossStar(color, light, tipPos[0], tipPos[1], 4.6, wStyle.glowRGB, (1 - p / 0.55) * fx.intensity);
+      }
+    }
+  }
+}
+
 function blendPose(a, b, t) {
   const out = {};
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
@@ -17531,21 +17631,100 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
   if (clip === 'cast') {
     const s = Math.sin(uu * TAU);
     if (isDaggers) {
-      return {
+      const guard = {
         ...BASE,
-        hipDx: 1.0, hipDy: 1.8 + s * 0.4, torsoRot: -5.5 + s * 0.8, headRot: 2.5 - s * 0.4,
-        ffX: OX + 17.8, bfX: OX + 39.2,
-        kneeDropF: 0.9, kneeDropB: 0.7,
-        cloakRot: -14 + s * 4.5, ribRot: -18 + s * 6.5,
-        pauldFarRot: 6, pauldNearRot: -6, pauldDy: -0.4,
-        tsubaX: -12.5, tsubaY: -8.5 + s * 0.4, bladeDeg: 22 + s * 1.5, handUpperOff: 0,
-        offX: 7.5, offY: -7.5 + s * 0.4, offBladeDeg: -148 - s * 1.5, handLowerOff: 0,
-        farMode: 'far_outer_down', nearMode: 'near_back_down',
-        wave: { amp: 1.75, phase: wallT * 11.0 + phaseShift * TAU, gustX: -1.40, gustY: -0.60 },
-        ribWave: { amp: 2.05, phase: wallT * 13.8 + phaseShift * TAU, gustX: -1.75, gustY: -0.78 },
-        glintPhase: (uu * 1.9) % 1, glintBoost: 1.45,
-        star: 0.35 + 0.50 * Math.pow(Math.max(0, Math.sin(uu * TAU * 1.5)), 2),
-        offStar: 0.35 + 0.50 * Math.pow(Math.max(0, Math.cos(uu * TAU * 1.5)), 2),
+        kneeDropF: 0, kneeDropB: 0,
+        cloakRot: -4, ribRot: -6,
+        pauldFarRot: 0, pauldNearRot: 0, pauldDy: 0,
+        handUpperOff: 0, handLowerOff: 0,
+        farMode: 'down', nearMode: 'near_back_down',
+      };
+      const seal = {
+        ...BASE,
+        hipDx: 1.2, hipDy: 2.4, torsoRot: -6.5, headRot: 3.2,
+        ffX: OX + 17.6, bfX: OX + 39.4,
+        kneeDropF: 1.1, kneeDropB: 0.9,
+        cloakRot: -18, ribRot: -24,
+        pauldFarRot: 8, pauldNearRot: -8, pauldDy: -0.5,
+        tsubaX: -5.5, tsubaY: -5.5, bladeDeg: 60, handUpperOff: 0,
+        offX: -8.5, offY: -6.5, offBladeDeg: -234, handLowerOff: 0,
+        farMode: 'far_outer_down', nearMode: 'down',
+      };
+      const release = {
+        ...BASE,
+        hipDx: -1.5, hipDy: 0.9, torsoRot: 3.5, headRot: -1.6,
+        ffX: OX + 17.0, bfX: OX + 39.8,
+        kneeDropF: 0.4, kneeDropB: 0.3,
+        cloakRot: -26, ribRot: -34,
+        pauldFarRot: 12, pauldNearRot: -10, pauldDy: -0.6,
+        tsubaX: -16.5, tsubaY: -11.5, bladeDeg: 8, handUpperOff: 0,
+        offX: 11.5, offY: -3.5, offBladeDeg: -158, handLowerOff: 0,
+        farMode: 'down', nearMode: 'near_back_down',
+      };
+      let out, waveAmp = 1.85, gustX = -1.4, gustY = -0.65, star = 0, offStar = 0, glintBoost = 0.6, charge = 0, relProg = 0, castInt = 0;
+      if (uu < 0.28) {
+        const k = smoothstep(0.0, 0.28, uu);
+        out = blendPose(guard, seal, k);
+        waveAmp = lerp(1.60, 2.15, k);
+        gustX = lerp(-0.6, -1.85, k);
+        gustY = lerp(-0.2, -0.90, k);
+        charge = smoothstep(0.14, 0.28, uu) * 0.75;
+        castInt = smoothstep(0.12, 0.28, uu);
+        glintBoost = lerp(0.3, 1.35, k);
+        star = k * 0.35;
+        offStar = k * 0.30;
+      } else if (uu < 0.64) {
+        const chU = (uu - 0.28) / 0.36;
+        const pulse = Math.sin(chU * TAU * 1.5);
+        out = {
+          ...seal,
+          hipDy: seal.hipDy + pulse * 0.32,
+          torsoRot: seal.torsoRot + pulse * 0.7,
+          headRot: seal.headRot - pulse * 0.35,
+          cloakRot: seal.cloakRot + Math.sin(chU * TAU * 2) * 3.5,
+          ribRot: seal.ribRot + Math.sin(chU * TAU * 2) * 5.0,
+          tsubaY: seal.tsubaY + pulse * 0.25,
+          offY: seal.offY + pulse * 0.25,
+          bladeDeg: seal.bladeDeg + pulse * 1.6,
+          offBladeDeg: seal.offBladeDeg - pulse * 1.6,
+        };
+        waveAmp = 2.35;
+        gustX = -2.10;
+        gustY = -1.05;
+        charge = 0.75 + 0.25 * Math.sin(chU * Math.PI);
+        castInt = 1.0;
+        glintBoost = 1.65;
+        star = 0.32 + 0.36 * Math.pow(Math.max(0, Math.sin(chU * TAU * 1.5)), 2);
+        offStar = 0.32 + 0.36 * Math.pow(Math.max(0, Math.cos(chU * TAU * 1.5)), 2);
+      } else if (uu < 0.86) {
+        const rk = smoothstep(0.64, 0.72, uu);
+        const holdWave = Math.sin(seg(uu, 0.72, 0.86) * Math.PI);
+        out = blendPose(seal, release, rk);
+        out.cloakRot -= holdWave * 4.0;
+        out.ribRot -= holdWave * 5.5;
+        waveAmp = lerp(2.35, 2.65, rk);
+        gustX = lerp(-2.10, -2.55, rk);
+        gustY = lerp(-1.05, -1.25, rk);
+        relProg = seg(uu, 0.65, 0.86);
+        castInt = 1.0;
+        glintBoost = lerp(1.75, 0.9, seg(uu, 0.64, 0.86));
+        star = uu < 0.78 ? 0.95 * (1 - seg(uu, 0.68, 0.78)) : 0;
+        offStar = uu < 0.74 ? 0.55 * (1 - seg(uu, 0.64, 0.74)) : 0;
+      } else {
+        const rec = smoothstep(0.86, 1.00, uu);
+        out = blendPose(release, guard, rec);
+        waveAmp = lerp(2.30, 1.55, rec);
+        gustX = lerp(-1.80, -0.45, rec);
+        gustY = lerp(-0.85, -0.14, rec);
+        glintBoost = lerp(0.8, 0.0, rec);
+      }
+      return {
+        ...out,
+        wave: { amp: waveAmp, phase: wallT * 13.5 + phaseShift * TAU, gustX, gustY },
+        ribWave: { amp: waveAmp + 0.35, phase: wallT * 16.0 + phaseShift * TAU, gustX: gustX * 1.2, gustY: gustY * 1.2 },
+        glintPhase: (uu * 2.2) % 1, glintBoost,
+        star, offStar,
+        castFx: castInt > 0.02 ? { charge, release: relProg, intensity: castInt } : null,
         castMotes: false, flash: 0, shakeX: 0, shakeY: 0,
       };
     }
@@ -17773,6 +17952,7 @@ function renderHeroPixelFx({
     && !sp.boltFx?.intensity
     && !sp.lunarFx?.intensity
     && !sp.arrowFx?.intensity
+    && !sp.castFx?.intensity
     && !(sp.fireCharge?.intensity > 0.05)
     && !(sp.glintBoost > 0.01)
     && !wMeta.emissiveFire
@@ -18058,6 +18238,12 @@ function renderHeroPixelFx({
   if (fxOn && sp.boltFx   && tipPos) drawArcaneBoltFX(color, light, tipPos, sp.bladeDeg, sp.boltFx.intensity, sp.boltFx.prog, wMeta);
   if (fxOn && sp.lunarFx  && tipPos) drawLunarWaveFX(color, light, tipPos, sp.lunarFx.intensity, sp.lunarFx.prog, wMeta);
   if (fxOn && sp.arrowFx  && tipPos) drawBowArrowFX(color, light, wPivot, sp.arrowFx.intensity, sp.arrowFx.prog, wMeta);
+  if (fxOn && sp.castFx   && tipPos) {
+    const sealCenter = offPivot
+      ? [(wPivot[0] + offPivot[0]) * 0.5, (wPivot[1] + offPivot[1]) * 0.5 - 4]
+      : [wPivot[0], wPivot[1] - 4];
+    drawTwinCastFX(color, light, sealCenter, wPivot, tipPos, offPivot, offTipPos, sp.castFx, wMeta, wallTime);
+  }
 
   // 11.5. Unique Character Victory PixelFX (orbiting arcane starlight, halberd ground-plant sparks, sanctuary motes, chiburi flick)
   if (fxOn && sp.victoryFx && tipPos) {
@@ -18167,6 +18353,12 @@ function renderHeroPixelFx({
       bloom = { x: fxTip[0] - HERO_RIG_FRAME.pivotX, y: fxTip[1] - FOOT_Y, radius: 34, rgb, alpha: 0.22 * activeFx };
     } else if (sp.fireCharge && sp.fireCharge.intensity > 0.05) {
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 26 + 10 * sp.fireCharge.prog, rgb: [255, 138, 44], alpha: 0.24 * sp.fireCharge.intensity };
+    } else if (sp.castFx && sp.castFx.intensity > 0.05) {
+      const cx = sp.castFx.release > 0.01 || !offPivot ? tipPos[0] : (wPivot[0] + offPivot[0]) * 0.5;
+      const cy = sp.castFx.release > 0.01 || !offPivot ? tipPos[1] : (wPivot[1] + offPivot[1]) * 0.5 - 5;
+      const rad = sp.castFx.release > 0.01 ? 30 + 8 * sp.castFx.release : 24 + 8 * sp.castFx.charge;
+      const al = sp.castFx.release > 0.01 ? 0.24 * (1 - sp.castFx.release * 0.6) : 0.12 + 0.14 * sp.castFx.charge;
+      bloom = { x: cx - HERO_RIG_FRAME.pivotX, y: cy - FOOT_Y, radius: rad, rgb: wMeta.glowRGB, alpha: al * sp.castFx.intensity };
     } else if (clipName === 'cast' || clipName === 'victory' || sp.star > 0.25) {
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 26, rgb: wMeta.glowRGB, alpha: 0.14 };
     } else if (wMeta.emissiveFire || wMeta.emissiveFrost || wMeta.emissiveOrb) {
@@ -21687,7 +21879,7 @@ const BUF_H = 220;
 const BUF_AX = 118;
 const BUF_AY = 182;
 const RIG_PAD = 56;
-const RIG_STEP_FPS = 120;
+const RIG_STEP_FPS = 240;
 const MOB_KO_DUR = 0.46;   // 0.92s real time (battle.now runs at GAME_TIME_SCALE = 0.5)
 const BOSS_KO_DUR = 4.00;  // 8.00s real time slow bottom-to-top boss disintegration
 const BOSS_CRACK_ANGLES = [-2.45, -0.72, 0.48, 2.25, -1.55];
@@ -24040,10 +24232,36 @@ class Renderer {
     const dstY = Math.round(drawY - BUF_AY);
     if (showReadyOutline) {
       outCtx.save();
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.72 + 0.28 * atbBreath) : (0.55 + 0.35 * atbBreath));
+      // Core 1px outline
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.76 + 0.24 * atbBreath) : (0.58 + 0.30 * atbBreath));
       outCtx.drawImage(this.outlineBuf, 0, 0, BUF_W, BUF_H, dstX, dstY, BUF_W, BUF_H);
+
+      // Radiant outer glow (additive, drawn strictly behind finalSprite)
       outCtx.globalCompositeOperation = 'lighter';
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.28 + 0.22 * atbBreath) : (0.14 + 0.12 * atbBreath));
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.20 + 0.14 * atbBreath) : (0.14 + 0.10 * atbBreath));
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY - 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY - 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY + 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY + 1, BUF_W, BUF_H);
+
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.13 + 0.10 * atbBreath) : (0.09 + 0.07 * atbBreath));
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 2, dstY, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 2, dstY, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX, dstY - 2, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX, dstY + 2, BUF_W, BUF_H);
+
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.05 + 0.04 * atbBreath) : (0.035 + 0.03 * atbBreath));
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 2, dstY - 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 2, dstY - 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 2, dstY + 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 2, dstY + 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY - 2, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY - 2, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY + 2, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY + 2, BUF_W, BUF_H);
+
+      // Core 1px additive pop pass
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.28 + 0.18 * atbBreath) : (0.18 + 0.14 * atbBreath));
       outCtx.drawImage(this.outlineBuf, 0, 0, BUF_W, BUF_H, dstX, dstY, BUF_W, BUF_H);
       outCtx.restore();
     }
@@ -25561,17 +25779,21 @@ function travelToNode(state, nodeId) {
   const node = area.nodes.find((n) => n.id === nodeId);
   if (!node || !isNodeDiscovered(state, state.areaId, nodeId)) return false;
   state.selectedNodeId = nodeId;
-  if (isNodeCleared(state, nodeId)) {
+  if (node.type === 'town' || node.type === 'camp') {
+    if (!state.clearedNodes.includes(nodeId)) {
+      state.clearedNodes.push(nodeId);
+    }
     state.currentNodeId = nodeId;
+    state.lastSafeNodeId = nodeId;
     if (node.type === 'town') {
-      state.lastSafeNodeId = nodeId;
       restorePartyHpMp(state, { resetStreak: true });
       state.lastNotice = `Rested at ${node.name}. Party restored and streak reset.`;
-    } else if (node.type === 'camp') {
-      state.lastSafeNodeId = nodeId;
+    } else {
       restorePartyHpMp(state, { resetStreak: false });
       state.lastNotice = `Rested at ${node.name}. Party restored; ${state.streak}x streak kept.`;
     }
+  } else if (isNodeCleared(state, nodeId)) {
+    state.currentNodeId = nodeId;
   }
   saveOverworldState(state);
   return true;
@@ -28676,7 +28898,7 @@ function createCampMenu(deps = {}) {
         <div class="arch-plate">
           ${filigreeCorners(false)}
           <div class="plate-pad" style="gap:12px;">
-            <div class="plate-head"><span class="plate-title">Battle &amp; Presentation</span><span class="plate-meta">120fps+</span></div>
+            <div class="plate-head"><span class="plate-title">Battle &amp; Presentation</span><span class="plate-meta">240fps+</span></div>
             <div class="sec-kv">
               <span class="row-main"><span class="row-title">Battle Speed</span><span class="row-sub">Controls live ATB and combat pace</span></span>
               <div class="speed-seg">

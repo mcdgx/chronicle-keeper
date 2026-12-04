@@ -308,7 +308,7 @@ const BUF_H = 220;
 const BUF_AX = 118;
 const BUF_AY = 182;
 const RIG_PAD = 56;
-const RIG_STEP_FPS = 120;
+const RIG_STEP_FPS = 240;
 const MOB_KO_DUR = 0.46;   // 0.92s real time (battle.now runs at GAME_TIME_SCALE = 0.5)
 const BOSS_KO_DUR = 4.00;  // 8.00s real time slow bottom-to-top boss disintegration
 const BOSS_CRACK_ANGLES = [-2.45, -0.72, 0.48, 2.25, -1.55];
@@ -2661,10 +2661,36 @@ export class Renderer {
     const dstY = Math.round(drawY - BUF_AY);
     if (showReadyOutline) {
       outCtx.save();
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.72 + 0.28 * atbBreath) : (0.55 + 0.35 * atbBreath));
+      // Core 1px outline
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.76 + 0.24 * atbBreath) : (0.58 + 0.30 * atbBreath));
       outCtx.drawImage(this.outlineBuf, 0, 0, BUF_W, BUF_H, dstX, dstY, BUF_W, BUF_H);
+
+      // Radiant outer glow (additive, drawn strictly behind finalSprite)
       outCtx.globalCompositeOperation = 'lighter';
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.28 + 0.22 * atbBreath) : (0.14 + 0.12 * atbBreath));
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.20 + 0.14 * atbBreath) : (0.14 + 0.10 * atbBreath));
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY - 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY - 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY + 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY + 1, BUF_W, BUF_H);
+
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.13 + 0.10 * atbBreath) : (0.09 + 0.07 * atbBreath));
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 2, dstY, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 2, dstY, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX, dstY - 2, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX, dstY + 2, BUF_W, BUF_H);
+
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.05 + 0.04 * atbBreath) : (0.035 + 0.03 * atbBreath));
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 2, dstY - 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 2, dstY - 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 2, dstY + 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 2, dstY + 1, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY - 2, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY - 2, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY + 2, BUF_W, BUF_H);
+      outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY + 2, BUF_W, BUF_H);
+
+      // Core 1px additive pop pass
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.28 + 0.18 * atbBreath) : (0.18 + 0.14 * atbBreath));
       outCtx.drawImage(this.outlineBuf, 0, 0, BUF_W, BUF_H, dstX, dstY, BUF_W, BUF_H);
       outCtx.restore();
     }

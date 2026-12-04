@@ -2230,7 +2230,7 @@ export function createCampMenu(deps = {}) {
         <div class="arch-plate">
           ${filigreeCorners(false)}
           <div class="plate-pad" style="gap:12px;">
-            <div class="plate-head"><span class="plate-title">Battle &amp; Presentation</span><span class="plate-meta">120fps+</span></div>
+            <div class="plate-head"><span class="plate-title">Battle &amp; Presentation</span><span class="plate-meta">240fps+</span></div>
             <div class="sec-kv">
               <span class="row-main"><span class="row-title">Battle Speed</span><span class="row-sub">Controls live ATB and combat pace</span></span>
               <div class="speed-seg">
