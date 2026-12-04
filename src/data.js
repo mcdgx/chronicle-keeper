@@ -327,6 +327,17 @@ export let ABILITIES = {
     waveWeights: [0.20, 0.30, 0.50],
     shakes: [[2.28, 2.4], [2.48, 3.6], [2.82, 5.2]],
   },
+  sovereign_blade: {
+    name: 'Sovereign Blade', label: 'Sovereign Blade', folder: 'Soul Arts',
+    uses: 5, mp: 32, cast: 0.60, power: 3.15, target: 'enemy',
+    elements: ['Light'], effect: 'sovereign-blade-strike', chargeEffect: 'sovereign-blade-charge',
+    sound: 'slash', clip: 'sovereign_blade', effectDelay: 0.62,
+    waveTimes: [1.34, 1.74],
+    waveWeights: [0.32, 0.68],
+    hitFx: ['hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3'],
+    shakes: [[1.34, 3.2], [1.74, 5.6]],
+    sequentialHitFx: true,
+  },
 };
 
 export const DOLL_CATALOG = {
@@ -337,6 +348,7 @@ export const DOLL_CATALOG = {
     { id: 'sword_knight_steel', label: 'Steel Sword' },
     { id: 'sword_flame_brand', label: 'Flame Brand' },
     { id: 'sword_holy_blade', label: 'Holy Blade', rigOnly: true },
+    { id: 'sword_sovereign_blade', label: 'Sovereign Greatsword', rigOnly: true },
     { id: 'staff_sapphire_orb', label: 'Sapphire Staff' },
     { id: 'spear_dragoon_halberd', label: 'Dragoon Spear' },
     { id: 'spear_frostfang', label: 'Frostfang', rigOnly: true },
@@ -393,7 +405,7 @@ const sharedNewSkills = Object.keys(ABILITIES)
 export let HEROES = [
   { id: 'alden', name: 'Alden', job: 'Knight', row: 'Front', hp: 3600, mp: 180, attack: 415,
     magic: 170, def: .22, res: .16, rate: 1, x: 198, y: 224, wideX: 316, wideY: 176, skills: ['armor_break', 'aegis_guard'],
-    loadout: { cape: 'cape_crimson', outfit: 'knight_cobalt', hair: 'alden_spiky', headgear: 'none', weapon: 'sword_knight_steel' } },
+    loadout: { cape: 'cape_crimson', outfit: 'knight_cobalt', hair: 'alden_spiky', headgear: 'none', weapon: 'sword_sovereign_blade' } },
   { id: 'sera', name: 'Sera', job: 'Black Mage', row: 'Back', hp: 2450, mp: 260, attack: 210,
     magic: 530, def: .12, res: .25, rate: .94, x: 228, y: 262, wideX: 368, wideY: 194, skills: ['blizzara', 'thundara'],
     loadout: { cape: 'mantle_indigo', outfit: 'archmage_indigo', hair: 'sera_auburn', headgear: 'hat_archmage_indigo', weapon: 'staff_astral' } },
@@ -754,8 +766,15 @@ export let ENEMY_MOVES = {
     power: 640, magic: true, cast: 1.05, clip: 'lantern_cast', lunge: 'none',
     effect: 'frost-nova', sound: 'ice',
   },
-  'Basalt Rend': { power: 690, effect: 'double-slash', sound: 'slash' },
-  'Censer Pyre': { power: 650, magic: true, effect: 'blaze-burst', sound: 'thunder' },
+  'Basalt Rend': {
+    power: 690, cast: 0.76, clip: 'basalt_rend', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.24, 0.56], waveWeights: [0.46, 0.54],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Censer Pyre': {
+    power: 650, magic: true, cast: 1.12, clip: 'censer_pyre', lunge: 'none',
+    effect: 'blaze-burst', sound: 'thunder',
+  },
   'Iron Cleave': {
     power: 660, cast: 1.05, clip: 'heavy_cleave', lunge: 'heavy',
     effect: 'sword-slash', sound: 'slash',
@@ -817,8 +836,14 @@ export let ENEMY_MOVES = {
   'Blight Spore': { power: 820, magic: true, effect: 'umbral-rend', sound: 'ice' },
   'Reed Rend': { power: 860, effect: 'double-slash', sound: 'slash' },
   'Bog Pounce': { power: 890, effect: 'sword-slash', sound: 'slash' },
-  'Censer Lash': { power: 870, effect: 'staff-hit', sound: 'slash' },
-  'Sunken Chant': { power: 920, magic: true, effect: 'tidal-surge', sound: 'ice' },
+  'Censer Lash': {
+    power: 870, cast: 0.92, clip: 'censer_lash', lunge: 'heavy',
+    effect: 'staff-hit', sound: 'slash',
+  },
+  'Sunken Chant': {
+    power: 920, magic: true, cast: 1.15, clip: 'sunken_chant', lunge: 'none',
+    effect: 'tidal-surge', sound: 'ice',
+  },
   'Pincer Crush': { power: 950, effect: 'double-slash', sound: 'slash' },
   'Brine Spray': { power: 910, magic: true, effect: 'frost-shard', sound: 'ice' },
   'Beak Skewer': { power: 970, effect: 'spear-pierce', sound: 'slash' },
@@ -864,7 +889,7 @@ export let ENEMY_MOVES = {
 export const LAYERED_VFX = [
   'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
   'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'holy-revival', 'ice-fang-fx', 'blossom-canopy', 'moonlit-rain', 'shield-of-hope',
-  'ancient-magic',
+  'ancient-magic', 'sovereign-blade-strike',
 ];
 
 export const VFX = [
@@ -898,6 +923,8 @@ export const VFX = [
   'hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3',
   'hit-comet-1', 'hit-comet-2', 'hit-comet-3',
   'hit-ancient-1', 'hit-ancient-2', 'hit-ancient-3',
+  'sovereign-blade-charge',
+  'hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
 ];
 
@@ -1261,6 +1288,7 @@ function checkMove(key, move, enemy) {
     optional(move.status, (v) => STATUS_NAMES.includes(v)) &&
     optional(move.duration, (v) => inRange(v, 0, 300)) &&
     optional(move.effect, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) && optional(move.extra, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) &&
+    optional(move.chargeEffect, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) &&
     optional(move.hitFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
     optional(move.meteorFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
     optional(move.randomMeteors, (v) => Array.isArray(v) && v.length === 2 && whole(v[0], 1, 20) && whole(v[1], v[0], 20)) &&
