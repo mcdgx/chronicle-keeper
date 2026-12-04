@@ -20,6 +20,7 @@ export const HERO_CLIP_DURATIONS = {
   pyre_cleave: 2.65,
   windbreaker: 2.70,
   comet_shower: 2.55,
+  ancient_magic: 3.20,
   cast: 1.25,
   defend: 0.90,
   hurt: 0.44,
@@ -3208,6 +3209,102 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       },
       ribWave: {
         amp: 1.65 + gust * 1.75,
+        phase: wallT * (13.0 + gust * 4.0),
+        gustX: -0.75 - gust * 2.0,
+        gustY: -0.55 - gust * 1.6,
+      },
+      castMotes,
+      star,
+      glintPhase,
+      glintBoost,
+      flash: 0,
+      shakeX,
+      shakeY,
+    };
+    if (isBow) {
+      out.nearHandPos = [p.tsubaX + 4.0, p.tsubaY + 1.5];
+      out.bowDraw = 0;
+      out.bowNocked = false;
+    }
+    return withDaggerOffhand(out, BASE, isDaggers);
+  }
+
+  if (clip === 'ancient_magic') {
+    const CS = POSE_TEMPLATES.cometShower;
+    const realT = clamp(u * 3.20, 0, 3.20);
+    let p;
+    let gust = 0;
+    let star = 0;
+    let castMotes = false;
+    let glintPhase = -1;
+    let glintBoost = 0.6;
+    let shakeX = 0;
+    let shakeY = 0;
+
+    if (realT < 0.50) {
+      // 0.00–0.50s: Plant stance & raise weapon/staff skyward as the celestial seal unfurls
+      const t = seg(realT, 0.00, 0.50);
+      p = t < 0.40
+        ? blendPose(BASE, CS.plant, smoothstep(0, 0.40, t))
+        : blendPose(CS.plant, CS.channel, smoothstep(0.40, 1.0, t));
+      gust = lerp(0.35, 1.45, smoothstep(0.08, 1.0, t));
+      star = smoothstep(0.32, 1.0, t) * 0.85;
+      castMotes = t > 0.30;
+      glintPhase = (realT * 1.4) % 1;
+      glintBoost = lerp(0.5, 1.45, t);
+    } else if (realT < 2.25) {
+      // 0.50–2.25s: Deep levitation/channeling cadence as the 8 orbs spin & blend
+      const t = seg(realT, 0.50, 2.25);
+      const hover = Math.sin(t * TAU * 2.5);
+      const surge = smoothstep(0.75, 1.0, t);
+      p = {
+        ...CS.channel,
+        hipDy: CS.channel.hipDy - 0.8 - hover * 0.45 - surge * 0.4,
+        torsoRot: CS.channel.torsoRot + hover * 1.1 + surge * 1.5,
+        cloakRot: CS.channel.cloakRot - 4.0 - hover * 3.5 - surge * 4.0,
+        ribRot: CS.channel.ribRot - 5.5 - hover * 4.5 - surge * 5.0,
+        tsubaY: CS.channel.tsubaY - 0.8 - hover * 0.7,
+      };
+      gust = 1.45 + 0.35 * hover + surge * 0.5;
+      star = 0.80 + 0.25 * hover + surge * 0.35;
+      castMotes = true;
+      glintPhase = (realT * 2.2) % 1;
+      glintBoost = 1.55 + surge * 0.45;
+      shakeX = Math.sin(u * 540) * (0.28 + surge * 0.35);
+      shakeY = Math.cos(u * 490) * (0.20 + surge * 0.25);
+    } else if (realT < 2.85) {
+      // 2.25–2.85s: Dramatic release thrust & recoil pulse synced to orb burst (2.48s) & pillar zenith (2.82s)
+      const t = seg(realT, 2.25, 2.85);
+      const pulseOsc = 0.5 - 0.5 * Math.cos(t * TAU * 2.5);
+      p = blendPose(CS.channel, CS.pulse, pulseOsc);
+      gust = 1.75 + pulseOsc * 0.65;
+      star = 0.95 + 0.45 * pulseOsc;
+      castMotes = true;
+      glintPhase = (realT * 2.8) % 1;
+      glintBoost = 1.85 + 0.45 * pulseOsc;
+      shakeX = Math.sin(u * 680) * (0.45 + 0.35 * pulseOsc);
+      shakeY = Math.cos(u * 620) * (0.30 + 0.25 * pulseOsc);
+    } else {
+      // 2.85–3.20s: Smooth recovery back to guard/ready stance
+      const t = seg(realT, 2.85, 3.20);
+      const ease = smoothstep(0, 1, t);
+      p = blendPose(CS.pulse, BASE, ease);
+      gust = 1.25 * (1 - ease);
+      star = 0.60 * (1 - ease);
+      glintPhase = t < 0.6 ? (realT * 1.5) % 1 : -1;
+      glintBoost = lerp(1.2, 0.25, ease);
+    }
+
+    const out = {
+      ...p,
+      wave: {
+        amp: 1.40 + gust * 1.45,
+        phase: wallT * (10.5 + gust * 3.5),
+        gustX: -0.55 - gust * 1.65,
+        gustY: -0.45 - gust * 1.35,
+      },
+      ribWave: {
+        amp: 1.70 + gust * 1.75,
         phase: wallT * (13.0 + gust * 4.0),
         gustX: -0.75 - gust * 2.0,
         gustY: -0.55 - gust * 1.6,

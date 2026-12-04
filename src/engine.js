@@ -28,6 +28,7 @@ const FALLBACK_EFFECT_DURATION = {
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
   'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95,
   'comet-shower-cast': 1.50,
+  'ancient-magic': 2.10,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'shield-of-hope': 1.75, 'earthsplitter': 2.45,
   meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
 };

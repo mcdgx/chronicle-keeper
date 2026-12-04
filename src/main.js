@@ -394,6 +394,7 @@ const ABILITY_DESC = {
   soulblade_judgment: 'Medium Light — three angelic light-swords crashing into golden cracked earth',
   holy_revival: 'Revive a fallen ally at 70% HP + regen (or restore a living ally)',
   comet_shower: 'Non-Elemental Soul Art — celestial rift raining 5–6 starlight comets onto random foes',
+  ancient_magic: 'Non-Elemental Soul Art — celestial seal & spinning arcane orbs fusing into a sky-piercing pillar of ancient light',
   blossom_canopy: 'Wide-Area Healing — golden sunbeams & swirling petal shower (3 waves)',
   moonlit_rain: 'Wide-Area Water — aurora rain & lotuses restoring party + regen (3 waves)',
   windbreaker: 'Soul Art — leaping twin wind arrows & charged hurricane finisher (3 hits)',
@@ -424,7 +425,6 @@ const wideCmdPanel = byId('w-cmd-panel');
 const wideCmdPortrait = byId('w-cmd-portrait');
 const wideCmdPrev = byId('w-cmd-prev');
 const wideCmdNext = byId('w-cmd-next');
-const wideCmdDot = byId('w-cmd-dot');
 const wideCatBtns = [...document.querySelectorAll('#w-cats .cmd-btn')];
 const widePartyNodes = new Map();
 let cmdPortraitKey = '';
@@ -763,10 +763,6 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   const cmdHeroEl = byId('w-cmd-hero');
   if (cmdHeroEl) {
     put(cmdHeroEl, hero ? hero.name : '');
-  }
-  if (wideCmdDot) {
-    const dotPhase = !canAct ? 'wait' : (hero?.sb >= 100 || hero?.atbPhase === 'ult') ? 'ult' : hero?.atbPhase === 'cast' ? 'cast' : '';
-    wideCmdDot.className = 'cmd-dot' + (dotPhase ? ' ' + dotPhase : '');
   }
   for (const btn of wideCatBtns) {
     const cat = btn.dataset.cat;

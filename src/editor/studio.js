@@ -25,6 +25,7 @@ const heroPoseNames = {
   pyre_cleave: 'Pyre Cleave',
   windbreaker: 'Windbreaker',
   comet_shower: 'Comet Shower',
+  ancient_magic: 'Ancient Magic',
   cast: 'Before Attack / Cast',
   defend: 'Guard / Parry',
   hurt: 'Hit Flinch',

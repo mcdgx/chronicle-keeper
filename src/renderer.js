@@ -5,8 +5,10 @@ import { renderMobPixelFx } from './mob-pixelfx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=12';
 import { createLootSystem } from './loot-pixelfx.js';
 import { paintHd2dVfxBack, paintHd2dVfxFront, getHd2dVfxLighting, getHd2dVfxDuration } from './hd2d-vfx.js';
+import { renderLivePixelfxCanvas } from './pixelfx-live.js';
 
 const AOE_MOOD = {
+  'ancient-magic': { tint: [0.46, 0.32, 0.80], dimBoost: 0.38, side: 'enemy' },
   'eclipse-cataclysm': { tint: [0.46, 0.14, 0.44], dimBoost: 0.42, side: 'enemy' },
   'phoenix-sweep': { tint: [0.95, 0.42, 0.14], dimBoost: 0.18, side: 'enemy' },
   'thunder-tempest': { tint: [0.24, 0.44, 0.84], dimBoost: 0.34, side: 'enemy' },
@@ -53,6 +55,7 @@ const ACCELERATION = {
   'hit-blossom-1': 2, 'hit-blossom-2': 2, 'hit-blossom-3': 2,
   'hit-moonlit-1': 2, 'hit-moonlit-2': 2, 'hit-moonlit-3': 2,
   'hit-comet-1': 2, 'hit-comet-2': 2, 'hit-comet-3': 2,
+  'hit-ancient-1': 2, 'hit-ancient-2': 2, 'hit-ancient-3': 2,
 };
 for (const name of AOE_SPELLS) {
   ACCELERATION[name] = 2;
@@ -159,6 +162,10 @@ const FX_BLOOM = {
   'hit-comet-1':     { rgb: [0.80, 0.88, 1.00], bloom: 0.88, floor: 0.38, radius: 0.21, peak: 0.18, flare: 0.50, yOff: 0 },
   'hit-comet-2':     { rgb: [0.80, 0.88, 1.00], bloom: 0.88, floor: 0.38, radius: 0.21, peak: 0.18, flare: 0.50, yOff: 0 },
   'hit-comet-3':     { rgb: [0.84, 0.90, 1.00], bloom: 0.90, floor: 0.40, radius: 0.23, peak: 0.18, flare: 0.54, yOff: 0 },
+  'ancient-magic':   { rgb: [0.86, 0.78, 1.00], bloom: 0.98, floor: 0.68, radius: 0.42, peak: 0.68, flare: 0.78, yOff: -34 },
+  'hit-ancient-1':   { rgb: [0.86, 0.78, 1.00], bloom: 0.90, floor: 0.40, radius: 0.22, peak: 0.16, flare: 0.52, yOff: 0 },
+  'hit-ancient-2':   { rgb: [0.86, 0.78, 1.00], bloom: 0.90, floor: 0.40, radius: 0.22, peak: 0.16, flare: 0.52, yOff: 0 },
+  'hit-ancient-3':   { rgb: [0.86, 0.78, 1.00], bloom: 0.92, floor: 0.42, radius: 0.24, peak: 0.16, flare: 0.56, yOff: 0 },
 };
 const DEFAULT_BLOOM = { rgb: [1.0, 0.92, 0.72], bloom: 0.68, floor: 0.35, radius: 0.2, peak: 0.28, flare: 0.32, yOff: -18 };
 export const getEffectAcceleration = (name) => ACCELERATION[name] ?? 1;
@@ -1011,6 +1018,7 @@ export class Renderer {
       const midY = event.target.boss ? 42 : event.target.commands ? 20 : 24;
       this.effects.push({
         name: event.effect,
+        seed: (this._fxSeed = (this._fxSeed ?? 0) + 1),
         x: tx + (event.ox ?? 0),
         y: ty - midY + (event.oy ?? 0),
         flip: Boolean(event.flip),
@@ -1068,8 +1076,9 @@ export class Renderer {
       const sheets = this.assets.effects;
       const [first, front] = this.effectSheets(effect);
       const primary = front && sheets[front].duration >= sheets[first].duration ? front : first;
+      const seed = (this._fxSeed = (this._fxSeed ?? 0) + 1);
       const pushLayer = (name, layer) => this.effects.push({
-        name, baseName: effect, layer, x, y, flip: false, start: now + delay,
+        name, baseName: effect, layer, seed, x, y, flip: false, start: now + delay,
         waveTimes: event.waveTimes, mood, unitAnchored, primary: name === primary, ...fxTint,
       });
       if (front) {
@@ -1858,6 +1867,10 @@ export class Renderer {
       [this.heroShadowBuf, this.heroShadowCtx] = make(BUF_W, BUF_H);
       [this.heroRimBuf, this.heroRimCtx] = make(BUF_W, BUF_H);
     }
+    if (!this.outlineBuf || this.outlineBuf.width !== BUF_W || this.outlineBuf.height !== BUF_H) {
+      [this.outlineBuf, this.outlineCtx] = make(BUF_W, BUF_H);
+      [this.outlineMaskBuf, this.outlineMaskCtx] = make(BUF_W, BUF_H);
+    }
   }
 
   stageLight(battle) {
@@ -2551,24 +2564,45 @@ export class Renderer {
       }
     }
 
-    // 2.3) ATB-ready / Selected hero sprite shine (120fps breathing white for selected, warm yellow for other ready heroes)
+    // 2.3) ATB-ready / Selected hero crisp 1px outer silhouette shining outline (drawn behind finalSprite)
     const isAtbReady = Boolean(hero && alive && !unit.cast && unit.atb >= 1 && koDissolve <= 0);
     const isSelectedHero = Boolean(isAtbReady && battle.activeId === unit.id && battle.interactive && !battle.auto);
     const isOtherReadyHero = Boolean(isAtbReady && !isSelectedHero);
+    const showReadyOutline = Boolean((isSelectedHero || isOtherReadyHero) && !hasParryOverlay && !hitFlash && !hitFlashSpec);
     let atbBreath = 0;
-    if ((isSelectedHero || isOtherReadyHero) && !hasParryOverlay && !hitFlash && !hitFlashSpec) {
+    if (showReadyOutline) {
       const nowSec = performance.now() * 0.001;
       atbBreath = motion
         ? 0.5 + 0.5 * Math.sin(nowSec * (isSelectedHero ? 5.2 : 3.6) + (isSelectedHero ? 0 : ux * 0.03))
         : 0.75;
-      const fCtx = finalSprite.getContext('2d');
-      fCtx.save();
-      fCtx.setTransform(s, 0, 0, s, 0, 0);
-      fCtx.globalCompositeOperation = 'source-atop';
-      fCtx.fillStyle = isSelectedHero
-        ? `rgba(255, 255, 255, ${(0.12 + 0.14 * atbBreath).toFixed(3)})`
-        : `rgba(255, 214, 52, ${(0.15 + 0.14 * atbBreath).toFixed(3)})`;
-      fCtx.fillRect(0, 0, BUF_W, BUF_H);
+      const maskCtx = this.outlineMaskCtx;
+      const olCtx = this.outlineCtx;
+      // Build solid silhouette in base outline color at native 1:1 battle pixel resolution
+      maskCtx.save();
+      maskCtx.setTransform(1, 0, 0, 1, 0, 0);
+      maskCtx.imageSmoothingEnabled = false;
+      maskCtx.globalCompositeOperation = 'source-over';
+      maskCtx.clearRect(0, 0, BUF_W, BUF_H);
+      maskCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, 0, 0, BUF_W, BUF_H);
+      maskCtx.globalCompositeOperation = 'source-in';
+      maskCtx.fillStyle = isSelectedHero ? '#e8f4ff' : '#f5b82e';
+      maskCtx.fillRect(0, 0, BUF_W, BUF_H);
+      maskCtx.restore();
+
+      // Dilate by 1px in 4 cardinal directions, cut out interior, then apply traveling specular glint strictly to the 1px ring
+      olCtx.save();
+      olCtx.setTransform(1, 0, 0, 1, 0, 0);
+      olCtx.imageSmoothingEnabled = false;
+      olCtx.globalCompositeOperation = 'source-over';
+      olCtx.clearRect(0, 0, BUF_W, BUF_H);
+      olCtx.drawImage(this.outlineMaskBuf, -1, 0);
+      olCtx.drawImage(this.outlineMaskBuf, 1, 0);
+      olCtx.drawImage(this.outlineMaskBuf, 0, -1);
+      olCtx.drawImage(this.outlineMaskBuf, 0, 1);
+
+      olCtx.globalCompositeOperation = 'destination-out';
+      olCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, 0, 0, BUF_W, BUF_H);
+
       const sweepPhase = motion
         ? ((nowSec * (isSelectedHero ? 0.75 : 0.55) + (isSelectedHero ? 0 : ux * 0.01)) % 1)
         : 0.42;
@@ -2576,39 +2610,21 @@ export class Renderer {
       const sx1 = BUF_AX + 28;
       const sy0 = BUF_AY - height - 6;
       const sy1 = BUF_AY + 4;
-      const grad = fCtx.createLinearGradient(sx0, sy0, sx1, sy1);
+      const grad = olCtx.createLinearGradient(sx0, sy0, sx1, sy1);
       const c0 = clamp(sweepPhase - 0.18, 0, 1);
       const c1 = clamp(sweepPhase, 0, 1);
       const c2 = clamp(sweepPhase + 0.18, 0, 1);
-      const glintCol = isSelectedHero ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 234, 118, 0.28)';
-      const glintZero = isSelectedHero ? 'rgba(255, 255, 255, 0)' : 'rgba(255, 234, 118, 0)';
+      const glintCol = isSelectedHero ? 'rgba(255, 255, 255, 1)' : 'rgba(255, 243, 168, 0.95)';
+      const glintZero = isSelectedHero ? 'rgba(255, 255, 255, 0)' : 'rgba(255, 243, 168, 0)';
       grad.addColorStop(0, glintZero);
       if (c0 > 0) grad.addColorStop(c0, glintZero);
       grad.addColorStop(c1, glintCol);
       if (c2 < 1) grad.addColorStop(c2, glintZero);
       grad.addColorStop(1, glintZero);
-      fCtx.fillStyle = grad;
-      fCtx.fillRect(0, 0, BUF_W, BUF_H);
-      fCtx.restore();
-      if (this.actorGlows) {
-        if (isSelectedHero) {
-          this.actorGlows.push({
-            x: drawX,
-            y: drawY - height * 0.50,
-            radius: 26 + 4 * atbBreath,
-            rgb: [248, 252, 255],
-            alpha: 0.20 + 0.08 * atbBreath,
-          });
-        } else {
-          this.actorGlows.push({
-            x: drawX,
-            y: drawY - height * 0.50,
-            radius: 21 + 3 * atbBreath,
-            rgb: [255, 204, 48],
-            alpha: 0.14 + 0.08 * atbBreath,
-          });
-        }
-      }
+      olCtx.globalCompositeOperation = 'source-atop';
+      olCtx.fillStyle = grad;
+      olCtx.fillRect(0, 0, BUF_W, BUF_H);
+      olCtx.restore();
     }
 
     // 2.5) Optional looping PixelFX mob floor/back aura (e.g., Moss Golem's rune circle during Charge)
@@ -2638,18 +2654,22 @@ export class Renderer {
       }
     }
 
-    // 3) Blit crisp lit actor at exact integer coordinates (+ deferred additive PixelFX glow overlay!)
+    // 3) Blit crisp lit actor at exact integer coordinates (+ 1px ATB-ready shining outline behind sprite + deferred additive PixelFX glow overlay!)
     outCtx.save();
     outCtx.imageSmoothingEnabled = false;
-    outCtx.globalAlpha = actorAlpha;
-    outCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY), BUF_W, BUF_H);
-    if ((isSelectedHero || isOtherReadyHero) && !hasParryOverlay && !hitFlash && !hitFlashSpec) {
+    const dstX = Math.round(drawX - BUF_AX);
+    const dstY = Math.round(drawY - BUF_AY);
+    if (showReadyOutline) {
       outCtx.save();
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.72 + 0.28 * atbBreath) : (0.55 + 0.35 * atbBreath));
+      outCtx.drawImage(this.outlineBuf, 0, 0, BUF_W, BUF_H, dstX, dstY, BUF_W, BUF_H);
       outCtx.globalCompositeOperation = 'lighter';
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.20 + 0.16 * atbBreath) : (0.07 + 0.08 * atbBreath));
-      outCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY), BUF_W, BUF_H);
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.28 + 0.22 * atbBreath) : (0.14 + 0.12 * atbBreath));
+      outCtx.drawImage(this.outlineBuf, 0, 0, BUF_W, BUF_H, dstX, dstY, BUF_W, BUF_H);
       outCtx.restore();
     }
+    outCtx.globalAlpha = actorAlpha;
+    outCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, dstX, dstY, BUF_W, BUF_H);
     if (this.pendingHeroGlow && alive) {
       outCtx.globalCompositeOperation = 'lighter';
       outCtx.drawImage(
@@ -2890,11 +2910,47 @@ export class Renderer {
       const elapsed = (now - effect.start) * 1000 * (ACCELERATION[effect.name] ?? 1);
       if (elapsed < 0) return true;
       if (elapsed >= sheet.duration) return false;
+      const drawX = effect.x + ((!effect.mood || effect.unitAnchored) && hd && this.hd2d ? this.hd2d.spriteShift(effect.y) : 0);
+      const hasTint = (Boolean(effect.color) && (effect.tintStrength ?? 0) > 0.005) || Math.abs(effect.hueShift ?? 0) >= 1;
+      const baseBloom = FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM;
+      if (sheet.livePixelfx) {
+        const rendered = renderLivePixelfxCanvas(effect.name, elapsed / 1000, effect.seed ?? 1);
+        if (!rendered) return false;
+        const { canvas, pivot, w, h } = rendered;
+        const [px, py] = pivot;
+        const tinted = hasTint
+          ? colorizeRegion(this, '_fxTintCanvas', canvas, 0, 0, w, h, {
+            color: effect.color,
+            tintStrength: effect.tintStrength ?? 0,
+            hueShift: effect.hueShift ?? 0,
+            preserveHotCore: true,
+          })
+          : null;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.translate(Math.round(drawX), Math.round(effect.y));
+        if (effect.flip) ctx.scale(-1, 1);
+        ctx.drawImage(tinted ?? canvas, -px, -py);
+        ctx.restore();
+        active.push({
+          name: effect.baseName ?? effect.name,
+          sheet: { pivot, image: canvas },
+          frame: { x: 0, y: 0, w, h },
+          flip: effect.flip,
+          x: drawX,
+          y: effect.y,
+          elapsed: elapsed / 1000,
+          duration: sheet.duration / 1000,
+          waveTimes: effect.waveTimes,
+          area: Boolean(effect.mood),
+          primary: effect.primary ?? true,
+          bloom: tintBloomColor(baseBloom, effect.color, effect.tintStrength, effect.hueShift),
+        });
+        return true;
+      }
       const frame = sheet.frames.find((part) => elapsed < part.until);
       if (!frame) return false;
       const [px, py] = sheet.pivot;
-      const drawX = effect.x + ((!effect.mood || effect.unitAnchored) && hd && this.hd2d ? this.hd2d.spriteShift(effect.y) : 0);
-      const hasTint = (Boolean(effect.color) && (effect.tintStrength ?? 0) > 0.005) || Math.abs(effect.hueShift ?? 0) >= 1;
       const tinted = hasTint
         ? colorizeRegion(this, '_fxTintCanvas', sheet.image, frame.x, frame.y, frame.w, frame.h, {
           color: effect.color,
@@ -2909,7 +2965,6 @@ export class Renderer {
       if (tinted) ctx.drawImage(tinted, -px, -py);
       else ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, -px, -py, frame.w, frame.h);
       ctx.restore();
-      const baseBloom = FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM;
       active.push({
         sheet,
         frame,
@@ -3577,6 +3632,23 @@ export class Renderer {
       }
       if (this.hd2d.fctx) {
         paintHd2dVfxFront(this.hd2d.fctx, this.effects, battle.now, cam, (c, w, h, cm) => this.hd2d.applyCamTransform(c, w, h, cm));
+        if (!this.reduceMotion.matches) {
+          for (const fx of frontFx) {
+            if (fx.name === 'ancient-magic' && fx.primary && fx.elapsed >= 2.42 && fx.elapsed <= 3.16) {
+              const burstFlash = fx.elapsed <= 2.54 ? Math.sin(((fx.elapsed - 2.42) / 0.12) * Math.PI) * 0.30 : 0;
+              const zenithFlash = fx.elapsed >= 2.74 && fx.elapsed <= 3.16 ? Math.sin(((fx.elapsed - 2.74) / 0.42) * Math.PI) * 0.18 : 0;
+              const alpha = Math.max(burstFlash, zenithFlash);
+              if (alpha > 0.01) {
+                const fc = this.hd2d.fctx;
+                fc.save();
+                fc.setTransform(1, 0, 0, 1, 0, 0);
+                fc.fillStyle = `rgba(248, 242, 255, ${alpha.toFixed(3)})`;
+                fc.fillRect(0, 0, fc.canvas.width, fc.canvas.height);
+                fc.restore();
+              }
+            }
+          }
+        }
         this.paintHd2dCinemaBanner(this.hd2d.fctx, battle);
       }
     }

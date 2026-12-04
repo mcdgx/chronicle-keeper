@@ -331,6 +331,18 @@ export let ABILITIES = {
     sound: 'thunder',
     clip: 'comet_shower',
   },
+  ancient_magic: {
+    name: 'Ancient Magic', label: 'Ancient Magic', folder: 'Soul Arts',
+    uses: 4, mp: 36, cast: 0.70, power: 3.15, magic: true, target: 'allEnemies',
+    elements: [],
+    effect: 'ancient-magic',
+    hitFx: ['hit-ancient-1', 'hit-ancient-2', 'hit-ancient-3'],
+    sound: 'thunder',
+    clip: 'ancient_magic',
+    waveTimes: [2.28, 2.48, 2.82],
+    waveWeights: [0.20, 0.30, 0.50],
+    shakes: [[2.28, 2.4], [2.48, 3.6], [2.82, 5.2]],
+  },
 };
 
 export const DOLL_CATALOG = {
@@ -868,6 +880,7 @@ export let ENEMY_MOVES = {
 export const LAYERED_VFX = [
   'phoenix-sweep', 'thunder-tempest', 'glacial-hailstorm', 'razor-gale',
   'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'holy-revival', 'ice-fang-fx', 'blossom-canopy', 'moonlit-rain', 'shield-of-hope',
+  'ancient-magic',
 ];
 
 export const VFX = [
@@ -900,6 +913,7 @@ export const VFX = [
   'hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3',
   'hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3',
   'hit-comet-1', 'hit-comet-2', 'hit-comet-3',
+  'hit-ancient-1', 'hit-ancient-2', 'hit-ancient-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
 ];
 
