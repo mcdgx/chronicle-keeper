@@ -711,12 +711,26 @@ export let ENEMY_MOVES = {
   'Cinder Lunge': { power: 620, magic: true, effect: 'ember-snap', sound: 'thunder' },
   'Reliquary Chomp': { power: 660, effect: 'double-slash', sound: 'slash' },
   'Cursed Lash': { power: 610, magic: true, effect: 'umbral-rend', sound: 'slash' },
-  'Soul Toll': { power: 680, magic: true, effect: 'shadow-needle', sound: 'ice' },
-  'Lantern Wisp': { power: 640, magic: true, effect: 'frost-nova', sound: 'ice' },
+  'Soul Toll': {
+    power: 680, magic: true, cast: 1.10, clip: 'soul_toll', lunge: 'heavy',
+    effect: 'shadow-needle', sound: 'ice',
+  },
+  'Lantern Wisp': {
+    power: 640, magic: true, cast: 0.95, clip: 'lantern_cast', lunge: 'double',
+    waveTimes: [0.24, 0.58], waveWeights: [0.45, 0.55],
+    effect: 'frost-nova', sound: 'ice',
+  },
   'Basalt Rend': { power: 690, effect: 'double-slash', sound: 'slash' },
   'Censer Pyre': { power: 650, magic: true, effect: 'blaze-burst', sound: 'thunder' },
-  'Iron Cleave': { power: 660, effect: 'sword-slash', sound: 'slash' },
-  'Shield Bash': { power: 570, effect: 'double-slash', sound: 'slash' },
+  'Iron Cleave': {
+    power: 660, cast: 1.05, clip: 'heavy_cleave', lunge: 'heavy',
+    effect: 'sword-slash', sound: 'slash',
+  },
+  'Shield Bash': {
+    power: 570, cast: 0.90, clip: 'shield_bash', lunge: 'double',
+    waveTimes: [0.34, 0.66], waveWeights: [0.45, 0.55],
+    effect: 'double-slash', sound: 'slash',
+  },
   'Executioner Slam': {
     power: 740, cast: 1.15, clip: 'heavy_slam', lunge: 'heavy',
     effect: 'sword-slash', sound: 'slash',
