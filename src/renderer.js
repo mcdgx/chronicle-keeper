@@ -4,7 +4,6 @@ import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=13';
 import { createLootSystem } from './loot-pixelfx.js';
-import { paintHd2dVfxBack, paintHd2dVfxFront, getHd2dVfxLighting, getHd2dVfxDuration } from './hd2d-vfx.js';
 import { renderLivePixelfxCanvas } from './pixelfx-live.js';
 
 const AOE_MOOD = {
@@ -491,7 +490,7 @@ const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.c
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
 export class Renderer {
-  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackHd2dCanvas = null, vfxBackCanvas = null, heroCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null, onSound = null, onGoldCollect = null } = {}) {
+  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, heroCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null, onSound = null, onGoldCollect = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
@@ -499,8 +498,6 @@ export class Renderer {
     this.bgCanvas = bgCanvas;
     this.shadowCanvas = shadowCanvas;
     this.sctx = shadowCanvas?.getContext('2d') ?? null;
-    this.vfxBackHd2dCanvas = vfxBackHd2dCanvas;
-    this.vfxBackHd2dCtx = vfxBackHd2dCanvas?.getContext('2d') ?? null;
     this.vfxBackCanvas = vfxBackCanvas;
     this.vfxBackCtx = vfxBackCanvas?.getContext('2d') ?? null;
     if (this.vfxBackCtx) this.vfxBackCtx.imageSmoothingEnabled = false;
@@ -935,10 +932,6 @@ export class Renderer {
 
   effectDuration(action) {
     if (!action) return 0;
-    if (action.hd2dVfx) {
-      const hdDur = getHd2dVfxDuration(action.hd2dVfx);
-      if (hdDur > 0) return hdDur * GAME_TIME_SCALE + (action.effectDelay ?? action.delay ?? 0);
-    }
     const durOf = (name) => {
       const sheet = name ? this.assets.effects?.[name] : null;
       return sheet ? sheet.duration / (1000 * (ACCELERATION[name] ?? 1)) : 0;
@@ -952,10 +945,9 @@ export class Renderer {
   }
 
   updateBgDim(battle, mood) {
-    const hd2dLight = getHd2dVfxLighting(this.effects, battle.now);
     const active = ['battle', 'wave'].includes(battle.mode) &&
-      Boolean(battle.cutIn || hd2dLight.dim > 0 || (battle.spellFreeze && battle.now < battle.spellFreeze.until));
-    const target = active ? Math.max(mood ? .54 : 1, hd2dLight.dim) : 0;
+      Boolean(battle.cutIn || (battle.spellFreeze && battle.now < battle.spellFreeze.until));
+    const target = active ? (mood ? .54 : 1) : 0;
     const now = battle.now ?? 0;
     if (this.reduceMotion.matches || this._lastDimNow === null || now < this._lastDimNow) {
       this.bgDim = target;
@@ -1032,42 +1024,6 @@ export class Renderer {
     if (event.type !== 'effect') return;
 
     const { actor, targets, effect, extra, group, delay = 0, color, tintStrength = 0, hueShift = 0 } = event;
-    if (event.hd2dVfx) {
-      const hdShift = this.hd2d;
-      const [ax0, ay0] = actor ? this.unitPos(actor, battle) : [316, 176];
-      const actorX = ax0 + (hdShift ? hdShift.spriteShift(ay0) : 0);
-      const actorY = ay0;
-      const tList = targets?.length ? targets : [];
-      const targetPts = tList.map((t) => {
-        const [tx, ty] = this.unitPos(t, battle);
-        const sx = tx + (hdShift ? hdShift.spriteShift(ty) : 0);
-        const midY = t.boss ? 42 : t.commands ? 20 : 24;
-        return [sx * 2, ty * 2, midY * 2];
-      });
-      const primary = tList[0] ? this.unitPos(tList[0], battle) : [120, 204];
-      const primaryX = primary[0] + (hdShift ? hdShift.spriteShift(primary[1]) : 0);
-      const fxObj = {
-        hd2dVfx: event.hd2dVfx,
-        cinemaBanner: event.cinemaBanner ?? '',
-        isSingleTarget: Boolean(event.isSingleTarget),
-        start: now + delay,
-        duration: getHd2dVfxDuration(event.hd2dVfx) * GAME_TIME_SCALE,
-        actor,
-        targets: tList,
-        actorX,
-        actorY,
-        liveActorX: actorX,
-        liveActorY: actorY,
-        liveActorGroundY: actorY,
-        x: primaryX,
-        y: primary[1],
-        targetCenterOffset: targetPts[0]?.[2] ?? 48,
-        targetPts,
-      };
-      this.effects.push(fxObj);
-      this.syncHd2dEffects(battle);
-      if (!effect) return;
-    }
     const fxTint = { color, tintStrength, hueShift };
     if (AOE_SPELLS.has(effect)) {
       const mood = AOE_MOOD[effect];
@@ -2929,7 +2885,6 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     const active = [];
     this.effects = this.effects.filter((effect) => {
-      if (effect.hd2dVfx) return true;
       if ((effect.layer ?? 'front') !== layer) return true;
       const sheet = this.assets.effects[effect.name];
       if (!sheet) return false;
@@ -3065,106 +3020,6 @@ export class Renderer {
     ctx.restore();
   }
 
-  syncHd2dEffects(battle) {
-    if (!this.effects?.length || !battle) return;
-    const hd = this.usesHd2d(battle);
-    const now = battle.now ?? 0;
-    const motion = !this.reduceMotion.matches;
-    for (const fx of this.effects) {
-      if (!fx.hd2dVfx) continue;
-      if (fx.actor) {
-        const [ux, uy] = this.unitPos(fx.actor, battle);
-        const sinceAct = now - (fx.actor.actAt ?? -10);
-        const skillRealT = motion && fx.actor.hp > 0 && fx.actor.actClip && sinceAct >= 0
-          ? sinceAct / GAME_TIME_SCALE : -1;
-        const skillLoc = skillRealT >= 0 ? this.sampleHeroSkillLocomotion(fx.actor, battle, ux, uy, skillRealT) : null;
-        const groundY = skillLoc ? skillLoc.y : uy;
-        const depthShift = hd && this.hd2d ? this.hd2d.spriteShift(groundY) : 0;
-        fx.liveActorX = (skillLoc ? skillLoc.x : ux) + depthShift;
-        fx.liveActorY = skillLoc ? (skillLoc.y + skillLoc.jumpY) : uy;
-        fx.liveActorGroundY = groundY;
-      }
-      if (fx.targets?.length) {
-        const pts = [];
-        for (const t of fx.targets) {
-          const [tx, ty] = this.unitPos(t, battle);
-          const sx = tx + (hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0);
-          const midY = t.boss ? 42 : t.commands ? 20 : 24;
-          pts.push([sx * 2, ty * 2, midY * 2]);
-        }
-        fx.targetPts = pts;
-        fx.x = pts[0][0] * 0.5;
-        fx.y = pts[0][1] * 0.5;
-        fx.targetCenterOffset = pts[0][2] ?? 48;
-      }
-    }
-  }
-
-  hasActiveHd2dCinemaBanner(now) {
-    return this.effects.some((fx) => {
-      if (!fx.hd2dVfx || !fx.cinemaBanner) return false;
-      const realT = (now - fx.start) / GAME_TIME_SCALE;
-      const dur = getHd2dVfxDuration(fx.hd2dVfx);
-      return realT >= 0 && realT < dur;
-    });
-  }
-
-  paintHd2dCinemaBanner(ctx, battle) {
-    if (!ctx || battle.cutIn) return;
-    const activeFx = this.effects.find((fx) => {
-      if (!fx.hd2dVfx || !fx.cinemaBanner) return false;
-      const realT = (battle.now - fx.start) / GAME_TIME_SCALE;
-      const dur = getHd2dVfxDuration(fx.hd2dVfx);
-      return realT >= 0 && realT < dur;
-    });
-    if (!activeFx) return;
-    const realT = (battle.now - activeFx.start) / GAME_TIME_SCALE;
-    const dur = getHd2dVfxDuration(activeFx.hd2dVfx);
-    const fadeIn = clamp(realT / 0.18, 0, 1);
-    const fadeOut = clamp((dur - realT) / 0.35, 0, 1);
-    const alpha = Math.min(fadeIn, fadeOut);
-    if (alpha <= 0.01) return;
-
-    const title = activeFx.cinemaBanner;
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = alpha;
-    ctx.font = '600 15px "Geist Serif", Georgia, serif';
-    const textW = ctx.measureText(title).width;
-    const w = Math.max(260, Math.round(textW + 84));
-    const h = 32;
-    const cx = ctx.canvas.width * 0.5;
-    const x0 = Math.round(cx - w * 0.5);
-    const y0 = 42;
-
-    const grad = ctx.createLinearGradient(x0, 0, x0 + w, 0);
-    grad.addColorStop(0, 'rgba(10, 13, 24, 0)');
-    grad.addColorStop(0.14, 'rgba(10, 13, 24, 0.88)');
-    grad.addColorStop(0.5, 'rgba(14, 18, 32, 0.94)');
-    grad.addColorStop(0.86, 'rgba(10, 13, 24, 0.88)');
-    grad.addColorStop(1, 'rgba(10, 13, 24, 0)');
-    ctx.fillStyle = grad;
-    ctx.fillRect(x0, y0, w, h);
-
-    const lineGrad = ctx.createLinearGradient(x0, 0, x0 + w, 0);
-    lineGrad.addColorStop(0, 'rgba(228, 201, 142, 0)');
-    lineGrad.addColorStop(0.18, 'rgba(228, 201, 142, 0.78)');
-    lineGrad.addColorStop(0.5, 'rgba(255, 232, 174, 0.95)');
-    lineGrad.addColorStop(0.82, 'rgba(228, 201, 142, 0.78)');
-    lineGrad.addColorStop(1, 'rgba(228, 201, 142, 0)');
-    ctx.fillStyle = lineGrad;
-    ctx.fillRect(x0, y0, w, 1);
-    ctx.fillRect(x0, y0 + h - 1, w, 1);
-
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-    ctx.fillText(title, cx + 1, y0 + h * 0.5 + 1.5);
-    ctx.fillStyle = '#fbf4e2';
-    ctx.fillText(title, cx, y0 + h * 0.5 + 0.5);
-    ctx.restore();
-  }
-
   activeAoEMood(now) {
     let strongest = null;
     for (const effect of this.effects) {
@@ -3183,10 +3038,6 @@ export class Renderer {
   collectFloorLights(battle) {
     const lights = [];
     const now = battle.now;
-    const hd2dLight = getHd2dVfxLighting(this.effects, now);
-    for (const fl of hd2dLight.floorLights) {
-      if (lights.length < 3) lights.push(fl);
-    }
     const pulse = 0.88 + 0.12 * Math.sin(now * 8.4);
     for (const effect of this.effects) {
       if (lights.length >= 3) break;
@@ -3559,7 +3410,6 @@ export class Renderer {
       this.vfxFrontCtx.clearRect(0, 0, 480, 270);
       this.vfxFrontCtx.imageSmoothingEnabled = false;
     }
-    this.syncHd2dEffects(battle);
     const mood = hd ? this.activeAoEMood(battle.now) : null;
     const bgDim = clamp(this.updateBgDim(battle, mood) + (mood ? mood.dimBoost * mood.strength : 0), 0, 1);
     const cam = this.updateCamera(battle, mood);
@@ -3630,13 +3480,6 @@ export class Renderer {
     if (this.vfxBackCtx) this.vfxBackCtx.restore();
     if (this.heroCtx) this.heroCtx.restore();
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();
-    if (this.vfxBackHd2dCtx) {
-      this.vfxBackHd2dCtx.setTransform(1, 0, 0, 1, 0, 0);
-      this.vfxBackHd2dCtx.clearRect(0, 0, this.vfxBackHd2dCanvas.width, this.vfxBackHd2dCanvas.height);
-      if (hd && this.hd2d) {
-        paintHd2dVfxBack(this.vfxBackHd2dCtx, this.effects, battle.now, cam, (c, w, h, cm) => this.hd2d.applyCamTransform(c, w, h, cm));
-      }
-    }
     if (hd && this.hd2d) {
       this.hd2d.paintActorGlows(this.actorGlows, cam);
       this.hd2d.paintEffectBloom([...backFx, ...frontFx], cam, this.reduceMotion.matches);
@@ -3657,7 +3500,6 @@ export class Renderer {
         }
       }
       if (this.hd2d.fctx) {
-        paintHd2dVfxFront(this.hd2d.fctx, this.effects, battle.now, cam, (c, w, h, cm) => this.hd2d.applyCamTransform(c, w, h, cm));
         if (!this.reduceMotion.matches) {
           for (const fx of frontFx) {
             if (fx.name === 'ancient-magic' && fx.primary && fx.elapsed >= 2.42 && fx.elapsed <= 3.16) {
@@ -3675,14 +3517,8 @@ export class Renderer {
             }
           }
         }
-        this.paintHd2dCinemaBanner(this.hd2d.fctx, battle);
       }
     }
-    this.effects = this.effects.filter((fx) => {
-      if (!fx.hd2dVfx) return true;
-      const dur = fx.duration ?? getHd2dVfxDuration(fx.hd2dVfx) * GAME_TIME_SCALE;
-      return battle.now - fx.start < dur;
-    });
     ctx.restore();
     // Draw damage numbers & callout tags strictly at 1:1 integer pixel coordinates outside camera transforms!
     this.paintPopups(battle.now, battle, hd);

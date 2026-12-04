@@ -49,24 +49,8 @@ export let ABILITIES = {
     duration: 20, effect: 'heal', sound: 'buff',
   },
   sb_alden: {
-    folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 6.4,
-    hits: 5, clip: 'triple_slash', hd2dVfx: 'lotus_reckoning', cinemaBanner: 'Cross-Blade Reckoning',
-    waveTimes: [0.55, 0.80, 1.06, 1.34, 1.85],
-    waveWeights: [0.13, 0.14, 0.16, 0.19, 0.38],
-    shakes: [[0.55, 1.8], [0.80, 2.0], [1.06, 2.4], [1.34, 2.8], [1.85, 4.4]],
-    hitFx: ['hit-soulblade-1', 'hit-soulblade-2', 'hit-soulblade-3'],
-    sound: 'slash',
-  },
-  grand_trinity: {
-    folder: 'Wide-Area', name: 'Grand Trinity', label: 'Grand Trinity',
-    mp: 32, uses: 6, cast: 1.0, power: 5.2, target: 'allEnemies', magic: true,
-    elements: ['Fire', 'Ice', 'Lightning'],
-    hd2dVfx: 'grand_trinity',
-    cinemaBanner: 'Grand Trinity',
-    waveTimes: [0.95, 1.80, 2.70],
-    waveWeights: [0.26, 0.28, 0.46],
-    shakes: [[0.95, 3.0], [1.80, 3.2], [2.70, 4.8]],
-    sound: 'thunder',
+    folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 5.8,
+    hits: 4, effect: 'double-slash', sound: 'slash',
   },
   sb_sera: {
     folder: 'Soul Breaks', name: 'Astral Meteor', label: 'Meteor', cost: 100, cast: 1.3, power: 7.8,
@@ -1277,8 +1261,6 @@ function checkMove(key, move, enemy) {
     optional(move.status, (v) => STATUS_NAMES.includes(v)) &&
     optional(move.duration, (v) => inRange(v, 0, 300)) &&
     optional(move.effect, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) && optional(move.extra, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) &&
-    optional(move.hd2dVfx, (v) => ['lotus_reckoning', 'grand_trinity'].includes(v)) &&
-    optional(move.cinemaBanner, (v) => words(v, 48)) &&
     optional(move.hitFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
     optional(move.meteorFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
     optional(move.randomMeteors, (v) => Array.isArray(v) && v.length === 2 && whole(v[0], 1, 20) && whole(v[1], v[0], 20)) &&
@@ -1326,18 +1308,6 @@ export function validateGameData(overrides = {}) {
       }
       const saved = data.ABILITIES[key];
       if (isRecord(saved) && saved.mp === undefined && move.mp !== undefined) saved.mp = move.mp;
-      if (isRecord(saved) && move.hd2dVfx && saved.hd2dVfx === undefined) {
-        saved.hd2dVfx = move.hd2dVfx;
-        if (move.cinemaBanner) saved.cinemaBanner = move.cinemaBanner;
-        if (move.waveTimes) saved.waveTimes = [...move.waveTimes];
-        if (move.waveWeights) saved.waveWeights = [...move.waveWeights];
-        if (move.shakes) saved.shakes = move.shakes.map((s) => [...s]);
-        if (move.hitFx) saved.hitFx = [...move.hitFx];
-        if (move.power !== undefined) saved.power = move.power;
-        if (move.hits !== undefined) saved.hits = move.hits;
-        if (move.clip !== undefined) saved.clip = move.clip;
-        delete saved.effect;
-      }
       // Older Studio saves store whole moves without the new single-target timing fields.
       if (!isRecord(saved) || saved.effect !== move.effect ||
           saved.hitDelay !== undefined || saved.waveTimes !== undefined) continue;
