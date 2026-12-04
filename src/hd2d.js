@@ -2,6 +2,8 @@ const STAGE_KEYS = {
   forest: 'woodlands',
   bridge: 'citadel_bridge',
   sanctum: 'citadel_sanctum',
+  mire: 'mire',
+  caverns: 'caverns',
 };
 
 const VS_SRC = `
@@ -514,7 +516,9 @@ export class Hd2dStage {
     const fh = this.fgCanvas.height;
     const isForest = stageId === 'woodlands';
     const isSanctum = stageId === 'citadel_sanctum';
-    const count = isForest ? 24 : isSanctum ? 26 : 16;
+    const isMire = stageId === 'mire';
+    const isCaverns = stageId === 'caverns';
+    const count = isForest ? 24 : isSanctum ? 26 : isMire ? 22 : isCaverns ? 24 : 16;
     fctx.save();
     this.applyCamTransform(fctx, fw, fh, cam);
     fctx.globalCompositeOperation = 'lighter';
@@ -553,6 +557,22 @@ export class Hd2dStage {
         rgb = ember ? '255, 214, 128' : '255, 118, 42';
         rad = (ember ? 3.8 : 5.2) + r3 * 2.8;
         alpha = (0.28 + 0.14 * r3) * fade;
+      } else if (isMire) {
+        wx = ((r1 * 480 + t * (3.6 + r3 * 5.2) + Math.sin(t * (0.65 + r2) + i * 2.3) * 12) % 500 + 500) % 500 - 10;
+        wy = 34 + r2 * 204 + Math.cos(t * (0.75 + r3 * 0.55) + i * 1.9) * 8;
+        const twinkle = 0.40 + 0.60 * Math.sin(t * (1.6 + r3 * 1.7) + i * 3.1);
+        const wisp = i % 3 !== 0;
+        rgb = wisp ? '82, 244, 198' : '188, 255, 224';
+        rad = (wisp ? 4.8 : 6.4) + r3 * 3.2;
+        alpha = (wisp ? 0.24 : 0.18) * twinkle;
+      } else if (isCaverns) {
+        wx = ((r1 * 480 + t * (2.4 + r3 * 3.8)) % 500 + 500) % 500 - 10;
+        wy = 22 + r2 * 218 + Math.sin(t * (0.55 + r3 * 0.5) + i * 2.1) * 6;
+        const twinkle = 0.35 + 0.65 * Math.sin(t * (1.5 + r3 * 1.8) + i * 2.9);
+        const cyan = i % 2 === 0;
+        rgb = cyan ? '100, 240, 255' : '208, 120, 255';
+        rad = 4.4 + r3 * 3.0;
+        alpha = (cyan ? 0.22 : 0.19) * twinkle;
       } else {
         // Cool moonlit atmospheric mist-motes + faint brazier sparks on Citadel Bridge
         const nearBrazier = i < 6;

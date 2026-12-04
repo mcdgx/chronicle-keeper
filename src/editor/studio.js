@@ -14,7 +14,7 @@ import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-libra
 const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library', 'Monster Library', 'Monster Library V2'];
 const slots = { weapon: 'Weapons', outfit: 'Outfits', headgear: 'Headgear', cape: 'Capes', hair: 'Hair' };
 const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)' };
-const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum', classic: 'Classic 2D' };
+const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum', mire: 'Mire of Whispers', caverns: 'Glimmerdeep Caverns', classic: 'Classic 2D' };
 const heroPoseNames = {
   idle: 'Idle',
   attack: 'Attack',
@@ -757,7 +757,7 @@ function paintBackdrop(painter, stage, targetCtx = null) {
     ctx.drawImage(assets.sprites.battle_bg_vertical, 0, 28, 270, 250, 0, 0, 480, 270);
     return null;
   }
-  const sid = { forest: 'woodlands', bridge: 'citadel_bridge', sanctum: 'citadel_sanctum' }[stage];
+  const sid = { forest: 'woodlands', bridge: 'citadel_bridge', sanctum: 'citadel_sanctum', mire: 'mire', caverns: 'caverns' }[stage];
   const backdrop = assets.stages[sid];
   for (const layer of ['sky', 'bg_far', 'bg_mid', 'ground']) {
     if (backdrop?.[layer]) ctx.drawImage(backdrop[layer], 0, 0, 480, 270);
@@ -1583,7 +1583,7 @@ function roundsTab() {
     render();
   }));
   const addRound = button('+ Add Round', () => {
-    rounds.push({ name: 'New Round', stage: zoneId === 'forest' ? 'forest' : 'bridge', enemies: [newPlacement(0)] });
+    rounds.push({ name: 'New Round', stage: zoneId === 'forest' ? 'forest' : zoneId === 'mire' ? 'mire' : zoneId === 'caverns' ? 'caverns' : 'bridge', enemies: [newPlacement(0)] });
     roundIndex = rounds.length - 1;
     placementIndex = 0;
     battleTesting = false;

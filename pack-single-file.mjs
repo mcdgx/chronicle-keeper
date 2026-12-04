@@ -85,7 +85,7 @@ const embedded = {
   },
   heroRig: embeddedHeroRig,
   mobs: embeddedMobs,
-  stages: Object.fromEntries(['woodlands', 'citadel_bridge', 'citadel_sanctum'].map((id) => [id, {
+  stages: Object.fromEntries(['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns'].map((id) => [id, {
     manifest: JSON.parse(readFileSync(join(root, `assets/stages/${id}/stage.json`), 'utf8')),
     rig: JSON.parse(readFileSync(join(root, `assets/stages/${id}/rig.json`), 'utf8')),
     sky: toDataUri(join(root, `assets/stages/${id}/sky.png`)),

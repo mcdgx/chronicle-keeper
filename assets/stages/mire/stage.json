@@ -1,0 +1,64 @@
+{
+  "id": "mire",
+  "title": "Mire of Whispers",
+  "horizonY": 140,
+  "layers": {
+    "sky": {
+      "depth": 0.06,
+      "blur": 0.0
+    },
+    "bg_far": {
+      "depth": 0.18,
+      "blur": 0.0
+    },
+    "bg_mid": {
+      "depth": 0.44,
+      "blur": 0.0
+    },
+    "ground": {
+      "depthStart": 0.58,
+      "depthEnd": 0.88
+    },
+    "fg_frame": {
+      "depth": 0.96,
+      "blur": 0.0
+    }
+  },
+  "lighting": {
+    "braziers": [],
+    "keyColor": [
+      0.68,
+      0.96,
+      0.84
+    ],
+    "keyDir": [
+      -0.55,
+      -0.83
+    ],
+    "godRayColor": [
+      0.58,
+      0.94,
+      0.8
+    ],
+    "godRayStrength": 0.1,
+    "godRayAngle": 1.25,
+    "dappledCanopy": 0.12,
+    "farHazeColor": [
+      0.22,
+      0.42,
+      0.38
+    ],
+    "farHazeStrength": 0.14,
+    "mistColor": [
+      0.46,
+      0.82,
+      0.72
+    ],
+    "mistStrength": 0.22,
+    "volcanicBase": 0.0,
+    "torchBase": 0.0,
+    "puddleStrength": 0.18,
+    "vignetteStrength": 0.18
+  },
+  "particles": "mire"
+}

@@ -458,12 +458,89 @@ const moss_golem = {
   ultimate: 'Earthsplitter',
   ai: ['Granite Crush', 'Runic Tremor', 'Granite Crush'],
 };
+const bog_leech = {
+  name: 'Bog Leech', level: 'Lv. 11', sprite: 'enemy_bog_leech', hp: 3800, def: .14, res: .18, rate: .86,
+  weak: ['Fire', 'Lightning'], resist: ['Water'], loot: 3, ai: ['Blood Siphon', 'Mire Spit'],
+};
+const will_o_wisp = {
+  name: "Will-o'-Wisp", level: 'Lv. 11', sprite: 'enemy_will_o_wisp', hp: 3500, def: .12, res: .32, rate: .96,
+  weak: ['Light', 'Wind'], resist: ['Dark'], loot: 3, ai: ['Marsh Spark', 'Phantom Chill'],
+};
+const mire_toadstool = {
+  name: 'Mire Toadstool', level: 'Lv. 13', sprite: 'enemy_mire_toadstool', hp: 4200, def: .18, res: .24, rate: .78,
+  weak: ['Fire', 'Ice'], resist: ['Earth'], loot: 3, ai: ['Cap Slam', 'Blight Spore'],
+};
+const fen_stalker = {
+  name: 'Fen Stalker', level: 'Lv. 14', sprite: 'enemy_fen_stalker', hp: 4600, def: .20, res: .16, rate: .98,
+  weak: ['Fire', 'Light'], resist: [], loot: 4, ai: ['Reed Rend', 'Bog Pounce'],
+};
+const drowned_acolyte = {
+  name: 'Drowned Acolyte', level: 'Lv. 15', sprite: 'enemy_drowned_acolyte', hp: 4900, def: .20, res: .34, rate: .84,
+  weak: ['Lightning', 'Light'], resist: ['Water', 'Dark'], loot: 4, ai: ['Censer Lash', 'Sunken Chant'],
+};
+const mire_crab = {
+  name: 'Mire Crab', level: 'Lv. 16', sprite: 'enemy_mire_crab', hp: 5600, def: .44, res: .20, rate: .68,
+  weak: ['Lightning', 'Ice'], resist: ['Water'], loot: 4, ai: ['Pincer Crush', 'Brine Spray'],
+};
+const plague_heron = {
+  name: 'Plague Heron', level: 'Lv. 17', sprite: 'enemy_plague_heron', hp: 5400, def: .22, res: .24, rate: .94,
+  weak: ['Fire', 'Wind'], resist: ['Dark'], loot: 4, ai: ['Beak Skewer', 'Miasma Gust'],
+};
+const rotting_knight = {
+  name: 'Rotting Knight', level: 'Lv. 18', sprite: 'enemy_rotting_knight', hp: 6400, def: .38, res: .22, rate: .76,
+  weak: ['Fire', 'Light'], resist: ['Dark'], loot: 5, ai: ['Rust Cleave', 'Dread Bastion'],
+};
+const crystal_mite = {
+  name: 'Crystal Mite', level: 'Lv. 21', sprite: 'enemy_crystal_mite', hp: 6600, def: .30, res: .24, rate: .90,
+  weak: ['Lightning', 'Earth'], resist: ['Ice'], loot: 4, ai: ['Crystal Bite', 'Shard Scatter'],
+};
+const cave_wisp = {
+  name: 'Lantern Geode', level: 'Lv. 21', sprite: 'enemy_cave_wisp', hp: 6200, def: .18, res: .38, rate: .95,
+  weak: ['Dark', 'Earth'], resist: ['Light', 'Lightning'], loot: 4, ai: ['Geode Flare', 'Echo Pulse'],
+};
+const shale_crawler = {
+  name: 'Shale Crawler', level: 'Lv. 22', sprite: 'enemy_shale_crawler', hp: 7200, def: .42, res: .20, rate: .74,
+  weak: ['Water', 'Ice'], resist: ['Earth'], loot: 4, ai: ['Mandible Snap', 'Slate Tremor'],
+};
+const obsidian_bat = {
+  name: 'Obsidian Drake-Bat', level: 'Lv. 23', sprite: 'enemy_obsidian_bat', hp: 6900, def: .22, res: .26, rate: 1.02,
+  weak: ['Ice', 'Light'], resist: ['Fire'], loot: 5, ai: ['Obsidian Swoop', 'Ember Screech'],
+};
+const mine_kobold = {
+  name: 'Delver Gremlin', level: 'Lv. 24', sprite: 'enemy_mine_kobold', hp: 7400, def: .26, res: .22, rate: .92,
+  weak: ['Water', 'Ice'], resist: ['Fire'], loot: 5, ai: ['Pickaxe Swing', 'Blasting Spark'],
+};
+const quartz_spider = {
+  name: 'Quartz Weaver', level: 'Lv. 25', sprite: 'enemy_quartz_spider', hp: 7800, def: .28, res: .30, rate: .96,
+  weak: ['Fire', 'Earth'], resist: ['Ice'], loot: 5, ai: ['Quartz Fang', 'Prism Snare'],
+};
+const fossil_ammonite = {
+  name: 'Pyrite Ammonite', level: 'Lv. 27', sprite: 'enemy_fossil_ammonite', hp: 8800, def: .48, res: .28, rate: .68,
+  weak: ['Lightning', 'Water'], resist: ['Earth'], loot: 5, ai: ['Spiral Ram', 'Gilded Quake'],
+};
+const deep_gargoyle = {
+  name: 'Cavern Gargoyle', level: 'Lv. 28', sprite: 'enemy_deep_gargoyle', hp: 9200, def: .40, res: .30, rate: .86,
+  weak: ['Light', 'Water'], resist: ['Dark', 'Earth'], loot: 6, ai: ['Granite Claw', 'Abyssal Gaze'],
+};
+const crystal_knight = {
+  name: 'Amethyst Warden', level: 'Lv. 29', sprite: 'enemy_crystal_knight', hp: 10200, def: .44, res: .32, rate: .82,
+  weak: ['Dark', 'Earth'], resist: ['Light', 'Ice'], loot: 6, ai: ['Amethyst Halberd', 'Prism Aegis'],
+};
+const runic_orrery = {
+  name: 'Runic Orrery', level: 'Lv. 29', sprite: 'enemy_runic_orrery', hp: 9600, def: .30, res: .42, rate: .90,
+  weak: ['Lightning', 'Dark'], resist: ['Light'], loot: 6, ai: ['Astral Beam', 'Runic Convergence'],
+};
 
 export let ENEMY_TEMPLATES = {
   imp, cinder_hound, gloom_mimic, ashen_wraith, pyre_gargoyle, sentinel, boss,
   leaf_slime, mud_snail, spore_toad, needle_bat, lantern_firefly,
   forest_wolf, leaf_mantis, elder_rootling, stoneback_tortoise,
   thorn_treant, creeping_root, moss_golem,
+  bog_leech, will_o_wisp, mire_toadstool, fen_stalker,
+  drowned_acolyte, mire_crab, plague_heron, rotting_knight,
+  crystal_mite, cave_wisp, shale_crawler, obsidian_bat,
+  mine_kobold, quartz_spider, fossil_ammonite, deep_gargoyle,
+  crystal_knight, runic_orrery,
 };
 
 export let ZONES = {
@@ -530,6 +607,66 @@ export let ZONES = {
       ] },
     ],
   },
+  mire: {
+    id: 'mire',
+    title: 'Mire of Whispers',
+    tag: 'Lv. 11–18',
+    intro: 'Eight marsh horrors lurking beneath drowned lanterns and misted reeds.',
+    bossName: 'Rotting Knight',
+    victoryTitle: 'Mire cleared',
+    victorySummary: 'The drowned marsh falls silent.',
+    defeatSummary: 'The Mire of Whispers claims the trail. Regroup and press on.',
+    rounds: [
+      { name: 'Sunken Boardwalk', stage: 'mire', enemies: [
+        { template: 'bog_leech', x: 56, y: 252, wideX: 106, wideY: 170 },
+        { template: 'will_o_wisp', x: 96, y: 316, wideX: 176, wideY: 202 },
+      ] },
+      { name: 'Spore Fen', stage: 'mire', enemies: [
+        { template: 'mire_toadstool', x: 58, y: 258, wideX: 108, wideY: 174 },
+        { template: 'fen_stalker', x: 94, y: 326, wideX: 176, wideY: 206 },
+      ] },
+      { name: 'Drowned Cloister', stage: 'mire', enemies: [
+        { template: 'drowned_acolyte', x: 60, y: 260, wideX: 110, wideY: 176 },
+        { template: 'mire_crab', x: 96, y: 334, wideX: 178, wideY: 210 },
+      ] },
+      { name: 'Gallows Causeway', stage: 'mire', enemies: [
+        { template: 'plague_heron', x: 60, y: 258, wideX: 110, wideY: 176 },
+        { template: 'rotting_knight', x: 96, y: 332, wideX: 178, wideY: 210 },
+      ] },
+    ],
+  },
+  caverns: {
+    id: 'caverns',
+    title: 'Glimmerdeep Caverns',
+    tag: 'Lv. 21–29',
+    intro: 'Ten subterranean terrors guarding luminous geodes and amethyst vaults.',
+    bossName: 'Amethyst Warden',
+    victoryTitle: 'Caverns conquered',
+    victorySummary: 'The crystal vaults echo with hard-won stillness.',
+    defeatSummary: 'Glimmerdeep Caverns endure. Regroup and descend again.',
+    rounds: [
+      { name: 'Geode Threshold', stage: 'caverns', enemies: [
+        { template: 'crystal_mite', x: 54, y: 248, wideX: 102, wideY: 168 },
+        { template: 'cave_wisp', x: 98, y: 316, wideX: 176, wideY: 202 },
+      ] },
+      { name: 'Shale Gallery', stage: 'caverns', enemies: [
+        { template: 'shale_crawler', x: 58, y: 256, wideX: 108, wideY: 174 },
+        { template: 'obsidian_bat', x: 96, y: 324, wideX: 176, wideY: 204 },
+      ] },
+      { name: 'Delver Shaft', stage: 'caverns', enemies: [
+        { template: 'mine_kobold', x: 60, y: 258, wideX: 110, wideY: 176 },
+        { template: 'quartz_spider', x: 94, y: 330, wideX: 178, wideY: 208 },
+      ] },
+      { name: 'Pyrite Hollow', stage: 'caverns', enemies: [
+        { template: 'fossil_ammonite', x: 60, y: 262, wideX: 108, wideY: 178 },
+        { template: 'deep_gargoyle', x: 96, y: 332, wideX: 178, wideY: 210 },
+      ] },
+      { name: 'Amethyst Sanctum', stage: 'caverns', enemies: [
+        { template: 'crystal_knight', x: 62, y: 262, wideX: 112, wideY: 178 },
+        { template: 'runic_orrery', x: 96, y: 330, wideX: 180, wideY: 208 },
+      ] },
+    ],
+  },
 };
 
 export let activeZoneId = 'forest';
@@ -585,6 +722,44 @@ export let ENEMY_MOVES = {
     hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'],
     shakes: [[.88, 3.6], [2.29, 2.2], [2.99, 2.8], [3.59, 3.4], [3.79, 5.2]],
   },
+  // Mire of Whispers enemy moves
+  'Blood Siphon': { power: 720, effect: 'umbral-rend', sound: 'slash' },
+  'Mire Spit': { power: 680, magic: true, effect: 'frost-nova', sound: 'ice' },
+  'Marsh Spark': { power: 710, magic: true, effect: 'spark-jolt', sound: 'thunder' },
+  'Phantom Chill': { power: 750, magic: true, effect: 'shadow-needle', sound: 'ice' },
+  'Cap Slam': { power: 780, effect: 'blunt-strike', sound: 'slash' },
+  'Blight Spore': { power: 820, magic: true, effect: 'umbral-rend', sound: 'ice' },
+  'Reed Rend': { power: 860, effect: 'double-slash', sound: 'slash' },
+  'Bog Pounce': { power: 890, effect: 'sword-slash', sound: 'slash' },
+  'Censer Lash': { power: 870, effect: 'staff-hit', sound: 'slash' },
+  'Sunken Chant': { power: 920, magic: true, effect: 'tidal-surge', sound: 'ice' },
+  'Pincer Crush': { power: 950, effect: 'double-slash', sound: 'slash' },
+  'Brine Spray': { power: 910, magic: true, effect: 'frost-shard', sound: 'ice' },
+  'Beak Skewer': { power: 970, effect: 'spear-pierce', sound: 'slash' },
+  'Miasma Gust': { power: 940, magic: true, effect: 'tempest-cyclone', sound: 'thunder' },
+  'Rust Cleave': { power: 1050, effect: 'double-slash', sound: 'slash' },
+  'Dread Bastion': { power: 980, magic: true, effect: 'umbral-rend', sound: 'slash' },
+  // Glimmerdeep Caverns enemy moves
+  'Crystal Bite': { power: 1020, effect: 'knife-slice', sound: 'slash' },
+  'Shard Scatter': { power: 1060, magic: true, effect: 'frost-shard', sound: 'ice' },
+  'Geode Flare': { power: 1040, magic: true, effect: 'glimmer-ray', sound: 'thunder' },
+  'Echo Pulse': { power: 1080, magic: true, effect: 'volt-surge', sound: 'thunder' },
+  'Mandible Snap': { power: 1120, effect: 'double-slash', sound: 'slash' },
+  'Slate Tremor': { power: 1150, magic: true, effect: 'quake-pillar', sound: 'thunder' },
+  'Obsidian Swoop': { power: 1140, effect: 'gale-slice', sound: 'slash' },
+  'Ember Screech': { power: 1180, magic: true, effect: 'blaze-burst', sound: 'thunder' },
+  'Pickaxe Swing': { power: 1190, effect: 'blunt-strike', sound: 'slash' },
+  'Blasting Spark': { power: 1220, magic: true, effect: 'ember-snap', sound: 'thunder' },
+  'Quartz Fang': { power: 1230, effect: 'double-slash', sound: 'slash' },
+  'Prism Snare': { power: 1260, magic: true, effect: 'glacier-spike', sound: 'ice' },
+  'Spiral Ram': { power: 1290, effect: 'stone-jab', sound: 'slash' },
+  'Gilded Quake': { power: 1320, magic: true, effect: 'quake-pillar', sound: 'thunder' },
+  'Granite Claw': { power: 1340, effect: 'double-slash', sound: 'slash' },
+  'Abyssal Gaze': { power: 1380, magic: true, effect: 'shadow-needle', sound: 'ice' },
+  'Amethyst Halberd': { power: 1420, effect: 'spear-pierce', sound: 'slash' },
+  'Prism Aegis': { power: 1400, magic: true, effect: 'radiant-lance', sound: 'thunder' },
+  'Astral Beam': { power: 1450, magic: true, effect: 'glimmer-ray', sound: 'thunder' },
+  'Runic Convergence': { power: 1490, magic: true, effect: 'volt-surge', sound: 'thunder' },
 };
 
 export const LAYERED_VFX = [
@@ -1095,7 +1270,7 @@ export function validateGameData(overrides = {}) {
   const checkRoundsList = (list) => {
     requireData(Array.isArray(list) && list.length > 0 && list.length <= 30, 'Use 1?30 rounds.');
     for (const round of list) {
-      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'classic'].includes(round.stage) &&
+      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'mire', 'caverns', 'classic'].includes(round.stage) &&
         optional(round.folder, (v) => words(v, 48)) &&
         Array.isArray(round.enemies) && round.enemies.length > 0 && round.enemies.length <= 12, 'Each round needs a name, a stage and 1?12 monsters.');
       for (const enemy of round.enemies) {

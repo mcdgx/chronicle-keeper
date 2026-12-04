@@ -1,0 +1,28 @@
+{
+  "id": "caverns",
+  "size": [
+    480,
+    270
+  ],
+  "horizonY": 140,
+  "skyRig": {
+    "backdrop": "sky_backdrop",
+    "layers": [],
+    "bones": {},
+    "duration": 10.0,
+    "tracks": {}
+  },
+  "midRig": {
+    "layers": [],
+    "bones": {},
+    "duration": 4.0,
+    "tracks": {}
+  },
+  "fgRig": {
+    "layers": [],
+    "bones": {},
+    "duration": 4.0,
+    "tracks": {}
+  },
+  "pixelfx": []
+}
