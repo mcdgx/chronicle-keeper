@@ -1202,8 +1202,8 @@ function syncOverworldHud() {
     else put(statusEl, 'Frontier');
   }
 
-  put(byId('ow-node-title'), discovered ? node.name : 'Uncharted Hex');
-  put(byId('ow-node-summary'), discovered ? node.summary : 'Clear an adjacent connected hex to lift the fog of war.');
+  put(byId('ow-node-title'), discovered ? node.name : 'Uncharted Node');
+  put(byId('ow-node-summary'), discovered ? node.summary : 'Clear an adjacent connected node to lift the fog of war.');
 
   const extraEl = byId('ow-node-extra');
   if (extraEl) {
@@ -1560,7 +1560,7 @@ overworldCanvas?.addEventListener('click', (event) => {
     travelToNode(overworldState, nodeId);
     gameAudio.play('select');
   } else {
-    overworldState.lastNotice = 'Clear an adjacent connected hex to lift the fog.';
+    overworldState.lastNotice = 'Clear an adjacent connected node to lift the fog.';
   }
   syncOverworldHud();
 });
@@ -1818,6 +1818,7 @@ async function load() {
     const assets = await loadAssets((progress) => {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
     }, mobEdits);
+    overworldRenderer?.setAtlasImages(assets.atlas);
     renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas });
     renderer.setLootCallbacks({
       onSound: (name) => gameAudio.play(name),

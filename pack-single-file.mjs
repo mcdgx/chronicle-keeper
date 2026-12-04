@@ -75,6 +75,7 @@ const embedded = {
   studio,
   sprites: embeddedSprites,
   icons: collectDir('assets/icons', '.png'),
+  atlas: collectDir('assets/atlas', '.png'),
   vfxPng: collectDir('assets/vfx', '.png'),
   vfxJson: collectDir('assets/vfx', '.json'),
   doll: {

@@ -19,6 +19,7 @@ export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin'
   (move.kind === 'guard' || move.kind === 'buff' ? 'defend' : 'attack')));
 const dollPath = (group, name) => embedded?.doll[group][name] ?? './assets/doll/' + group + '/' + name + '.png';
 const mobPath = (mob, part) => embedded?.mobs.parts[mob][part] ?? './assets/mobs/' + mob + '/' + part + '.png';
+export const atlasPath = (name) => embedded?.atlas?.[name] ?? './assets/atlas/' + name + '.png';
 
 export const GAME_DRAFT_KEY = 'ck_studio_draft';
 export const MOB_DRAFT_KEY = 'ck_studio_mob_draft';
@@ -116,6 +117,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
     icons: {},
     effects: {},
     stageFx: {},
+    atlas: {},
     doll: { manifest: null, body: {}, capes: {}, outfits: {}, hair: {}, headgear: {}, weapons: {} },
     heroRig: { manifest: null, parts: {} },
     mobs: { manifest: null, parts: {} },
@@ -166,6 +168,7 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
 
   const tasks = [
     ...sprites.map((name) => [results.sprites, name, () => image(spritePath(name))]),
+    ...['sunlit_glade', 'citadel_of_ash'].map((name) => [results.atlas, name, () => image(atlasPath(name))]),
     ...ICONS.map((name) => [results.icons, name, () => image(iconPath(name))]),
     ...VFX.map((name) => [results.effects, name, () => sheet(name)]),
     ...STAGE_FX.map((name) => [results.stageFx, name, () => stageSheet(name)]),
