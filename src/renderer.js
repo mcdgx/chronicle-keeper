@@ -795,78 +795,6 @@ export class Renderer {
     outCtx.restore();
   }
 
-  activeTurnHero(battle, hd) {
-    if (!battle?.interactive || battle.auto || !battle.activeId) return null;
-    if (!['battle', 'wave'].includes(battle.mode) || this.frameCurtainAlpha > 0.35) return null;
-    const hero = battle.activeHero;
-    if (!hero || hero.hp <= 0 || hero.cast || hero.atb < 1) return null;
-    const [hx, hy] = this.unitPos(hero, battle);
-    const depthShift = hd && this.hd2d ? this.hd2d.spriteShift(hy) : 0;
-    return {
-      x: Math.round(hx + depthShift),
-      y: Math.round(hy),
-      topY: Math.round(hy - this.unitHeight(hero)),
-    };
-  }
-
-  paintActiveHeroRing(battle, hd) {
-    const active = this.activeTurnHero(battle, hd);
-    if (!active) return;
-    const { ctx } = this;
-    const nowSec = performance.now() * 0.001;
-    const motion = !this.reduceMotion.matches;
-    const pulse = motion ? 0.76 + 0.24 * Math.sin(nowSec * 5.0) : 0.88;
-    const cx = active.x;
-    const cy = active.y + 1;
-    const rx = 15;
-    const ry = 5;
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    for (let dy = -ry; dy <= ry; dy++) {
-      const t = dy / (ry + 0.35);
-      const span = Math.round(rx * Math.sqrt(Math.max(0, 1 - t * t)));
-      const nextT = (Math.abs(dy) + 1) / (ry + 0.35);
-      const innerSpan = Math.abs(dy) >= ry - 1 ? 0 : Math.round((rx - 2) * Math.sqrt(Math.max(0, 1 - nextT * nextT)));
-      const segW = Math.max(1, span - innerSpan);
-      ctx.fillStyle = `rgba(12, 8, 20, ${(0.45 * pulse).toFixed(3)})`;
-      ctx.fillRect(cx - span - 1, cy + dy + 1, segW + 1, 1);
-      ctx.fillRect(cx + innerSpan, cy + dy + 1, segW + 1, 1);
-      ctx.fillStyle = dy > 0
-        ? `rgba(255, 224, 128, ${(0.84 * pulse).toFixed(3)})`
-        : `rgba(246, 198, 86, ${(0.64 * pulse).toFixed(3)})`;
-      ctx.fillRect(cx - span, cy + dy, segW, 1);
-      ctx.fillRect(cx + innerSpan, cy + dy, segW, 1);
-    }
-    ctx.restore();
-  }
-
-  paintActiveHeroChevron(battle, hd) {
-    const active = this.activeTurnHero(battle, hd);
-    if (!active) return;
-    const outCtx = this.vfxFrontCtx ?? this.ctx;
-    const nowSec = performance.now() * 0.001;
-    const motion = !this.reduceMotion.matches;
-    const bob = motion ? Math.sin(nowSec * 6.0) * 1.4 : 0;
-    const x = active.x;
-    const topY = Math.round(clamp(active.topY - 9 + bob, 6, this.viewH - 16));
-    const ptrRect = (rx, ry, rw, rh, col) => {
-      outCtx.fillStyle = col;
-      outCtx.fillRect(Math.round(rx), Math.round(ry), rw, rh);
-    };
-    outCtx.save();
-    outCtx.imageSmoothingEnabled = false;
-    ptrRect(x - 4, topY - 1, 9, 2, '#0c0814');
-    ptrRect(x - 3, topY + 1, 7, 1, '#0c0814');
-    ptrRect(x - 2, topY + 2, 5, 1, '#0c0814');
-    ptrRect(x - 1, topY + 3, 3, 1, '#0c0814');
-    ptrRect(x, topY + 4, 1, 1, '#0c0814');
-    ptrRect(x - 3, topY, 7, 1, '#fff8d6');
-    ptrRect(x - 2, topY + 1, 5, 1, '#ffd966');
-    ptrRect(x - 1, topY + 2, 3, 1, '#f6b83b');
-    ptrRect(x, topY + 3, 1, 1, '#d98a1e');
-    outCtx.restore();
-  }
-
   worldToScreen(wx, wy) {
     const cam = this.frameCam;
     if (!cam || (cam.zoom === 1 && cam.panX === 0 && cam.panY === 0)) return [wx, wy];
@@ -2520,6 +2448,7 @@ export class Renderer {
     }
 
     // 2.2) Guard Parry visual feedback: 0.20s red incoming-attack flash, active parry stance sheen, golden deflect flash
+    let hasParryOverlay = false;
     if (hero && alive) {
       const sinceWarn = now - (unit.parryWarnAt ?? -10);
       const isParryWarn = sinceWarn >= 0 && sinceWarn < (0.20 * GAME_TIME_SCALE);
@@ -2527,6 +2456,7 @@ export class Renderer {
       const sinceParryOk = now - (unit.parrySucceededAt ?? -10);
       const isParryOkFlash = sinceParryOk >= 0 && sinceParryOk < (0.22 * GAME_TIME_SCALE);
       if (isParryOkFlash || isParrying || isParryWarn) {
+        hasParryOverlay = true;
         const fCtx = finalSprite.getContext('2d');
         fCtx.save();
         fCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -2551,6 +2481,66 @@ export class Renderer {
           } else if (isParryWarn) {
             this.actorGlows.push({ x: drawX, y: drawY - height * 0.50, radius: 24, rgb: [255, 48, 56], alpha: 0.30 });
           }
+        }
+      }
+    }
+
+    // 2.3) ATB-ready / Selected hero sprite shine (120fps breathing white for selected, warm yellow for other ready heroes)
+    const isAtbReady = Boolean(hero && alive && !unit.cast && unit.atb >= 1 && koDissolve <= 0);
+    const isSelectedHero = Boolean(isAtbReady && battle.activeId === unit.id && battle.interactive && !battle.auto);
+    const isOtherReadyHero = Boolean(isAtbReady && !isSelectedHero);
+    let atbBreath = 0;
+    if ((isSelectedHero || isOtherReadyHero) && !hasParryOverlay && !hitFlash && !hitFlashSpec) {
+      const nowSec = performance.now() * 0.001;
+      atbBreath = motion
+        ? 0.5 + 0.5 * Math.sin(nowSec * (isSelectedHero ? 5.2 : 3.6) + (isSelectedHero ? 0 : ux * 0.03))
+        : 0.75;
+      const fCtx = finalSprite.getContext('2d');
+      fCtx.save();
+      fCtx.setTransform(s, 0, 0, s, 0, 0);
+      fCtx.globalCompositeOperation = 'source-atop';
+      fCtx.fillStyle = isSelectedHero
+        ? `rgba(255, 255, 255, ${(0.12 + 0.14 * atbBreath).toFixed(3)})`
+        : `rgba(255, 214, 52, ${(0.15 + 0.14 * atbBreath).toFixed(3)})`;
+      fCtx.fillRect(0, 0, BUF_W, BUF_H);
+      const sweepPhase = motion
+        ? ((nowSec * (isSelectedHero ? 0.75 : 0.55) + (isSelectedHero ? 0 : ux * 0.01)) % 1)
+        : 0.42;
+      const sx0 = BUF_AX - 28;
+      const sx1 = BUF_AX + 28;
+      const sy0 = BUF_AY - height - 6;
+      const sy1 = BUF_AY + 4;
+      const grad = fCtx.createLinearGradient(sx0, sy0, sx1, sy1);
+      const c0 = clamp(sweepPhase - 0.18, 0, 1);
+      const c1 = clamp(sweepPhase, 0, 1);
+      const c2 = clamp(sweepPhase + 0.18, 0, 1);
+      const glintCol = isSelectedHero ? 'rgba(255, 255, 255, 0.34)' : 'rgba(255, 234, 118, 0.28)';
+      const glintZero = isSelectedHero ? 'rgba(255, 255, 255, 0)' : 'rgba(255, 234, 118, 0)';
+      grad.addColorStop(0, glintZero);
+      if (c0 > 0) grad.addColorStop(c0, glintZero);
+      grad.addColorStop(c1, glintCol);
+      if (c2 < 1) grad.addColorStop(c2, glintZero);
+      grad.addColorStop(1, glintZero);
+      fCtx.fillStyle = grad;
+      fCtx.fillRect(0, 0, BUF_W, BUF_H);
+      fCtx.restore();
+      if (this.actorGlows) {
+        if (isSelectedHero) {
+          this.actorGlows.push({
+            x: drawX,
+            y: drawY - height * 0.50,
+            radius: 26 + 4 * atbBreath,
+            rgb: [248, 252, 255],
+            alpha: 0.20 + 0.08 * atbBreath,
+          });
+        } else {
+          this.actorGlows.push({
+            x: drawX,
+            y: drawY - height * 0.50,
+            radius: 21 + 3 * atbBreath,
+            rgb: [255, 204, 48],
+            alpha: 0.14 + 0.08 * atbBreath,
+          });
         }
       }
     }
@@ -2587,6 +2577,13 @@ export class Renderer {
     outCtx.imageSmoothingEnabled = false;
     outCtx.globalAlpha = actorAlpha;
     outCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY), BUF_W, BUF_H);
+    if ((isSelectedHero || isOtherReadyHero) && !hasParryOverlay && !hitFlash && !hitFlashSpec) {
+      outCtx.save();
+      outCtx.globalCompositeOperation = 'lighter';
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.20 + 0.16 * atbBreath) : (0.07 + 0.08 * atbBreath));
+      outCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, Math.round(drawX - BUF_AX), Math.round(drawY - BUF_AY), BUF_W, BUF_H);
+      outCtx.restore();
+    }
     if (this.pendingHeroGlow && alive) {
       outCtx.globalCompositeOperation = 'lighter';
       outCtx.drawImage(
@@ -3009,7 +3006,9 @@ export class Renderer {
       if (hero.cast) {
         lights.push({ x: sx, y: hy - 2, radius: this.wide ? 0.14 : 0.21, r: 0.68, g: 0.48, b: 1.0, power: 0.40 * pulse });
       } else if (battle.activeId === hero.id && battle.interactive && !battle.auto) {
-        lights.push({ x: sx, y: hy - 1, radius: this.wide ? 0.09 : 0.14, r: 1.0, g: 0.88, b: 0.48, power: 0.14 });
+        lights.push({ x: sx, y: hy - 1, radius: this.wide ? 0.10 : 0.15, r: 0.96, g: 0.98, b: 1.0, power: 0.18 });
+      } else if (hero.atb >= 1) {
+        lights.push({ x: sx, y: hy - 1, radius: this.wide ? 0.08 : 0.12, r: 1.0, g: 0.84, b: 0.34, power: 0.12 });
       } else if (hero.sb >= 100) {
         lights.push({ x: sx, y: hy - 2, radius: this.wide ? 0.13 : 0.19, r: 0.32, g: 0.78, b: 1.0, power: 0.30 });
       }
@@ -3361,7 +3360,6 @@ export class Renderer {
     this.updateTargetAnim(battle, hd);
     const backFx = this.paintEffects(battle.now, hd, 'back');
     this.paintTargetGroundRing(battle);
-    this.paintActiveHeroRing(battle, hd);
     for (const actor of actors) this.actor(actor, battle);
     this.paintProjectiles(battle.now, battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
@@ -3374,7 +3372,6 @@ export class Renderer {
       this.lootSystem.render(lootCtx);
     }
     this.paintTargetChevron(battle);
-    this.paintActiveHeroChevron(battle, hd);
     if (this.vfxBackCtx) this.vfxBackCtx.restore();
     if (this.heroCtx) this.heroCtx.restore();
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();

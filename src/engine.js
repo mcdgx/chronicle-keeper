@@ -319,23 +319,31 @@ export class Battle {
     return this.activeHero ?? this.heroes.find((hero) => hero.id === this.displayId);
   }
 
-  selectReady(after) {
+  selectReady(after, dir = 1) {
     const index = this.heroes.findIndex((hero) => hero.id === after);
-    for (let offset = 1; offset <= this.heroes.length; offset++) {
-      const hero = this.heroes[(index + offset) % this.heroes.length];
+    const len = this.heroes.length;
+    if (!len) {
+      this.activeId = null;
+      return;
+    }
+    const step = dir >= 0 ? 1 : -1;
+    const start = index >= 0 ? index : (step > 0 ? -1 : 0);
+    for (let offset = 1; offset <= len; offset++) {
+      const idx = ((start + offset * step) % len + len) % len;
+      const hero = this.heroes[idx];
       if (!ready(hero)) continue;
       this.activeId = hero.id;
       this.displayId = hero.id;
       return;
     }
     this.activeId = null;
-    if (this.displayHero.hp <= 0) this.displayId = live(this.heroes)[0]?.id ?? this.displayId;
+    if (this.displayHero?.hp <= 0) this.displayId = live(this.heroes)[0]?.id ?? this.displayId;
   }
 
-  skip() {
+  skip(dir = 1) {
     if (!this.interactive || !this.activeHero) return false;
     const previous = this.activeId;
-    this.selectReady(previous);
+    this.selectReady(previous, dir);
     return previous !== this.activeId;
   }
 

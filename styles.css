@@ -1225,7 +1225,8 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 .cmd-hero-wrap {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
+  flex: 1;
   min-width: 0;
 }
 .cmd-port {
@@ -1244,22 +1245,40 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   gap: 4px;
   flex: none;
 }
-.cmd-switch {
-  padding: 1.5px 4px;
+.cmd-hero-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 14px;
+  padding: 0;
   border-radius: 3px;
-  border: 1px solid rgba(246, 214, 134, 0.58);
-  background: rgba(246, 214, 134, 0.16);
-  color: #ffe9a8;
-  font: 700 7.5px/1 var(--mono);
+  border: 1px solid rgba(228, 201, 142, 0.45);
+  background: rgba(246, 214, 134, 0.12);
+  color: var(--brass);
+  font: 700 11px/1 var(--sans);
   cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 120ms var(--ease), border-color 120ms var(--ease);
+  flex: none;
+  transition: background-color 110ms var(--ease), border-color 110ms var(--ease), color 110ms var(--ease), transform 90ms var(--ease);
 }
-.cmd-switch:hover {
-  background: rgba(246, 214, 134, 0.28);
+.cmd-hero-nav[hidden] {
+  display: none;
+}
+.cmd-hero-nav:hover {
+  background: rgba(246, 214, 134, 0.26);
   border-color: rgba(255, 232, 166, 0.85);
+  color: #fff6d6;
+}
+.cmd-hero-nav:active {
+  transform: scale(0.92);
+}
+.cmd-hero-nav:focus-visible {
+  outline: 1.5px solid #fff2c6;
+  outline-offset: 1px;
 }
 .cmd-hero {
+  flex: 1;
+  min-width: 0;
   font: 600 10px/1 var(--serif);
   color: var(--brass);
   white-space: nowrap;
