@@ -38056,7 +38056,7 @@ class Renderer {
 
     out.shadowShear = clamp(shShearSum / Math.max(0.01, shW), -1.55, 1.55);
     out.shadowSquash = clamp(light.shadowSquash + Math.min(0.24, maxSpellAtten * 0.26), 0.26, 0.52);
-    out.shadowAlpha = clamp(0.36 + Math.min(0.12, spellPower * 0.14), 0.32, 0.48);
+    out.shadowAlpha = clamp(0.40 + Math.min(0.08, spellPower * 0.10), 0.36, 0.48);
     const [sr, sg, sb] = hexToRgb(light.shadowColor);
     out.shadowRgb = [Math.round(sr * 0.35 + 8), Math.round(sg * 0.35 + 10), Math.round(sb * 0.35 + 20)];
     return out;
@@ -38076,7 +38076,7 @@ class Renderer {
 
     const shear = dyn ? dyn.shadowShear : light.shadowShear;
     const squash = dyn ? dyn.shadowSquash : light.shadowSquash;
-    const shAlpha = dyn ? dyn.shadowAlpha : clamp(light.shadowAlpha * 0.72, 0.32, 0.48);
+    const shAlpha = dyn ? dyn.shadowAlpha : clamp(light.shadowAlpha * 0.78, 0.36, 0.48);
     const [sr, sg, sb] = dyn ? dyn.shadowRgb : hexToRgb(light.shadowColor);
 
     // Single-pass silhouette tint + vertical distance fade using source-in gradient (half the GPU flushes!)
@@ -38088,9 +38088,9 @@ class Renderer {
     shadowCtx.drawImage(actorBuf, 0, topY * s, BUF_W * s, hBox * s, 0, topY, BUF_W, hBox);
     shadowCtx.globalCompositeOperation = 'source-in';
     const fade = shadowCtx.createLinearGradient(0, footBufY - fadeSpan, 0, footBufY + 2);
-    fade.addColorStop(0, `rgba(${sr},${sg},${sb},0.14)`);
-    fade.addColorStop(0.35, `rgba(${sr},${sg},${sb},0.62)`);
-    fade.addColorStop(0.75, `rgba(${sr},${sg},${sb},0.92)`);
+    fade.addColorStop(0, `rgba(${sr},${sg},${sb},0.24)`);
+    fade.addColorStop(0.35, `rgba(${sr},${sg},${sb},0.72)`);
+    fade.addColorStop(0.75, `rgba(${sr},${sg},${sb},0.95)`);
     fade.addColorStop(1, `rgba(${sr},${sg},${sb},1)`);
     shadowCtx.fillStyle = fade;
     shadowCtx.fillRect(0, topY, BUF_W, hBox);

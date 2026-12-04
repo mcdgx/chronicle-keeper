@@ -2309,15 +2309,16 @@ export class Renderer {
         const dist = Math.hypot(dx, dy) || 1;
         const effRad = Math.max(180, (l.radius ?? 0.20) * 950);
         const atten = l.power * clamp(1 - dist / effRad, 0.16, 1.0) * 1.45;
-        vecX += (dx / dist) * atten;
-        vecY += (dy / dist) * atten;
-        colR += (l.r * 255) * atten;
-        colG += (l.g * 255) * atten;
-        colB += (l.b * 255) * atten;
-        colW += atten;
-        const awayShear = clamp(((x - l.x) / Math.max(24, Math.abs(groundY - l.y) + 42)) * 1.40, -1.40, 1.40);
-        shShearSum += awayShear * atten * 1.85;
-        shW += atten * 1.85;
+        const colBoost = atten * 2.6;
+        vecX += (dx / dist) * atten * 1.6;
+        vecY += (dy / dist) * atten * 1.6;
+        colR += (l.r * 255) * colBoost;
+        colG += (l.g * 255) * colBoost;
+        colB += (l.b * 255) * colBoost;
+        colW += colBoost;
+        const awayShear = clamp(((x - l.x) / Math.max(24, Math.abs(groundY - l.y) + 42)) * 1.55, -1.55, 1.55);
+        shShearSum += awayShear * atten * 3.0;
+        shW += atten * 3.0;
         if (atten > maxSpellAtten) maxSpellAtten = atten;
         spellPower += atten;
       }
@@ -2332,16 +2333,17 @@ export class Renderer {
       const dist = Math.hypot(dx, dy) || 1;
       const prox = clamp(1 - dist / (elLight.radius ?? 300), 0.22, 1.0);
       const atten = (0.55 * elPow + (elLight.flash ?? 0) * 0.45) * (elLight.flicker ?? 1) * prox;
+      const colBoost = atten * 2.6;
       const [er, eg, eb] = elLight.rimColor ?? elLight.rgb1 ?? [255, 168, 56];
-      vecX += (dx / dist) * atten;
-      vecY += (dy / dist) * atten;
-      colR += er * atten;
-      colG += eg * atten;
-      colB += eb * atten;
-      colW += atten;
-      const awayShear = clamp(((x - elLight.x) / Math.max(24, Math.abs(groundY - elY) + 42)) * 1.40, -1.40, 1.40);
-      shShearSum += awayShear * atten * 1.85;
-      shW += atten * 1.85;
+      vecX += (dx / dist) * atten * 1.6;
+      vecY += (dy / dist) * atten * 1.6;
+      colR += er * colBoost;
+      colG += eg * colBoost;
+      colB += eb * colBoost;
+      colW += colBoost;
+      const awayShear = clamp(((x - elLight.x) / Math.max(24, Math.abs(groundY - elY) + 42)) * 1.55, -1.55, 1.55);
+      shShearSum += awayShear * atten * 3.0;
+      shW += atten * 3.0;
       if (atten > maxSpellAtten) maxSpellAtten = atten;
       spellPower += atten;
     }
@@ -2356,15 +2358,16 @@ export class Renderer {
         const dy = imp.y - midY;
         const dist = Math.hypot(dx, dy) || 1;
         const atten = fPow * clamp(1 - dist / 280, 0.2, 1.0);
-        vecX += (dx / dist) * atten;
-        vecY += (dy / dist) * atten;
-        colR += imp.rgb[0] * atten;
-        colG += imp.rgb[1] * atten;
-        colB += imp.rgb[2] * atten;
-        colW += atten;
-        const awayShear = clamp(((x - imp.x) / Math.max(24, Math.abs(groundY - imp.y) + 42)) * 1.2, -1.2, 1.2);
-        shShearSum += awayShear * atten * 1.2;
-        shW += atten * 1.2;
+        const colBoost = atten * 2.6;
+        vecX += (dx / dist) * atten * 1.6;
+        vecY += (dy / dist) * atten * 1.6;
+        colR += imp.rgb[0] * colBoost;
+        colG += imp.rgb[1] * colBoost;
+        colB += imp.rgb[2] * colBoost;
+        colW += colBoost;
+        const awayShear = clamp(((x - imp.x) / Math.max(24, Math.abs(groundY - imp.y) + 42)) * 1.55, -1.55, 1.55);
+        shShearSum += awayShear * atten * 2.4;
+        shW += atten * 2.4;
         if (atten > maxSpellAtten) maxSpellAtten = atten;
         spellPower += atten;
       }
@@ -2376,15 +2379,15 @@ export class Renderer {
     out.rimR = Math.round(clamp(colR / colW, 0, 255));
     out.rimG = Math.round(clamp(colG / colW, 0, 255));
     out.rimB = Math.round(clamp(colB / colW, 0, 255));
-    out.rimAlpha = clamp(0.26 + spellPower * 0.56, 0.24, 0.82);
-    out.rimPx = spellPower >= 0.35 ? 2 : 1;
+    out.rimAlpha = clamp(0.42 + spellPower * 0.62, 0.40, 0.98);
+    out.rimPx = spellPower >= 0.25 ? 2 : 1;
     out.spellPower = spellPower;
 
-    out.shadowShear = clamp(shShearSum / Math.max(0.01, shW), -1.18, 1.18);
-    out.shadowSquash = clamp(light.shadowSquash + maxSpellAtten * 0.14, 0.24, 0.42);
-    out.shadowAlpha = clamp(0.25 + Math.min(0.15, spellPower * 0.16), 0.20, 0.40);
+    out.shadowShear = clamp(shShearSum / Math.max(0.01, shW), -1.55, 1.55);
+    out.shadowSquash = clamp(light.shadowSquash + Math.min(0.24, maxSpellAtten * 0.26), 0.26, 0.52);
+    out.shadowAlpha = clamp(0.40 + Math.min(0.08, spellPower * 0.10), 0.36, 0.48);
     const [sr, sg, sb] = hexToRgb(light.shadowColor);
-    out.shadowRgb = [Math.round(sr * 0.75 + 2), Math.round(sg * 0.75 + 3), Math.round(sb * 0.75 + 7)];
+    out.shadowRgb = [Math.round(sr * 0.35 + 8), Math.round(sg * 0.35 + 10), Math.round(sb * 0.35 + 20)];
     return out;
   }
 
@@ -2396,13 +2399,13 @@ export class Renderer {
     const s = useHeroLayer ? 1 : this.arenaScale;
     const footBufY = BUF_AY + footOffset;
     const groundY = uy + footOffset;
-    const fadeSpan = Math.min(Math.max(24, height * 0.72), 48);
+    const fadeSpan = Math.min(Math.max(34, height * 0.96), 72);
     const topY = Math.max(0, Math.floor(footBufY - fadeSpan - 2));
     const hBox = Math.min(BUF_H - topY, Math.ceil(footBufY - topY + 4));
 
     const shear = dyn ? dyn.shadowShear : light.shadowShear;
     const squash = dyn ? dyn.shadowSquash : light.shadowSquash;
-    const shAlpha = dyn ? dyn.shadowAlpha : clamp(light.shadowAlpha * 0.62, 0.20, 0.40);
+    const shAlpha = dyn ? dyn.shadowAlpha : clamp(light.shadowAlpha * 0.78, 0.36, 0.48);
     const [sr, sg, sb] = dyn ? dyn.shadowRgb : hexToRgb(light.shadowColor);
 
     // Single-pass silhouette tint + vertical distance fade using source-in gradient (half the GPU flushes!)
@@ -2414,9 +2417,9 @@ export class Renderer {
     shadowCtx.drawImage(actorBuf, 0, topY * s, BUF_W * s, hBox * s, 0, topY, BUF_W, hBox);
     shadowCtx.globalCompositeOperation = 'source-in';
     const fade = shadowCtx.createLinearGradient(0, footBufY - fadeSpan, 0, footBufY + 2);
-    fade.addColorStop(0, `rgba(${sr},${sg},${sb},0)`);
-    fade.addColorStop(0.45, `rgba(${sr},${sg},${sb},0.42)`);
-    fade.addColorStop(0.86, `rgba(${sr},${sg},${sb},0.88)`);
+    fade.addColorStop(0, `rgba(${sr},${sg},${sb},0.24)`);
+    fade.addColorStop(0.35, `rgba(${sr},${sg},${sb},0.72)`);
+    fade.addColorStop(0.75, `rgba(${sr},${sg},${sb},0.95)`);
     fade.addColorStop(1, `rgba(${sr},${sg},${sb},1)`);
     shadowCtx.fillStyle = fade;
     shadowCtx.fillRect(0, topY, BUF_W, hBox);
@@ -2527,8 +2530,9 @@ export class Renderer {
       const rimEdgeBuf = useHeroLayer ? this.heroRimEdgeBuf : this.rimEdgeBuf;
       const eCtx = useHeroLayer ? this.heroRimEdgeCtx : this.rimEdgeCtx;
       if (dyn && rimEdgeBuf && eCtx && dyn.rimAlpha > 0.02) {
-        let ox = -Math.round(dyn.rimDirX * dyn.rimPx);
-        let oy = -Math.round(dyn.rimDirY * 1);
+        const px = dyn.rimPx ?? 1;
+        let ox = -Math.round(dyn.rimDirX * px);
+        let oy = -Math.round(dyn.rimDirY * px);
         if (ox === 0 && oy === 0) {
           ox = (light.keyDir?.[0] ?? -1) < 0 ? 1 : -1;
           oy = 1;
@@ -2546,8 +2550,12 @@ export class Renderer {
         eCtx.fillRect(bx, topY, bw, bh);
         eCtx.restore();
 
+        const isSpellPeak = dyn.spellPower >= 0.25;
+        r.globalCompositeOperation = 'source-atop';
+        r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.65 : 0.45), 0, 1);
+        r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
         r.globalCompositeOperation = 'lighter';
-        r.globalAlpha = dyn.rimAlpha;
+        r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.88 : 0.42), 0, 1);
         r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
         r.globalAlpha = 1;
         r.globalCompositeOperation = 'source-over';
