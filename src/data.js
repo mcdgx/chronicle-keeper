@@ -716,8 +716,7 @@ export let ENEMY_MOVES = {
     effect: 'shadow-needle', sound: 'ice',
   },
   'Lantern Wisp': {
-    power: 640, magic: true, cast: 0.95, clip: 'lantern_cast', lunge: 'double',
-    waveTimes: [0.24, 0.58], waveWeights: [0.45, 0.55],
+    power: 640, magic: true, cast: 1.05, clip: 'lantern_cast', lunge: 'none',
     effect: 'frost-nova', sound: 'ice',
   },
   'Basalt Rend': { power: 690, effect: 'double-slash', sound: 'slash' },
@@ -727,8 +726,7 @@ export let ENEMY_MOVES = {
     effect: 'sword-slash', sound: 'slash',
   },
   'Shield Bash': {
-    power: 570, cast: 0.90, clip: 'shield_bash', lunge: 'double',
-    waveTimes: [0.34, 0.66], waveWeights: [0.45, 0.55],
+    power: 570, cast: 0.85, clip: 'shield_bash', lunge: 'heavy',
     effect: 'double-slash', sound: 'slash',
   },
   'Executioner Slam': {
