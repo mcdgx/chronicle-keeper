@@ -1452,9 +1452,11 @@ let gearHeroId = 'alden';
 const GEAR_SLOTS = [
   ['weapon', 'Weapon'],
   ['outfit', 'Outfit'],
+  ['gloves', 'Gloves'],
+  ['shoes', 'Shoes'],
   ['headgear', 'Headgear'],
   ['cape', 'Cape'],
-  ['hair', 'Hair'],
+  ['hair', 'Hair (Cosmetic)'],
 ];
 
 function updateGearMenu() {

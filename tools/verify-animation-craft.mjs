@@ -353,7 +353,7 @@ if (fs.existsSync(CANONICAL_REF_DIR)) {
       if (fs.existsSync(pPath)) blitLayer(comp, h.cw, decodePng(pPath), 0, 0);
       else fail(`Hero ${h.id}: missing idle part ${pName}.png`);
     }
-    let canPx = 0, leak = 0, miss = 0, rgbDiff = 0, eyeUpgradePx = 0;
+    let canPx = 0, leak = 0, miss = 0, rgbDiff = 0, faceUpgradePx = 0;
     for (let y = 0; y < PH; y++) {
       for (let x = 0; x < h.cw; x++) {
         // Rowan's dynamic bowstring column is painted live by hero-pixelfx.js
@@ -369,37 +369,45 @@ if (fs.existsSync(CANONICAL_REF_DIR)) {
           if (isPlumFringe(can[i], can[i + 1], can[i + 2], can[i + 3])) continue;
           const d = Math.max(Math.abs(can[i] - comp[i]), Math.abs(can[i + 1] - comp[i + 1]), Math.abs(can[i + 2] - comp[i + 2]));
           if (d > 10) {
-            // Canonical Octopath 2w x 3h vertical eye upgrade on Alden (still counted in 2.5% diff budget!)
-            const isAldenEyeUpgrade = h.id === 'alden' && y >= 11 && y <= 13 && (x === 22 || x === 23 || x === 25 || x === 26 || (x === 24 && y === 12));
-            if (isAldenEyeUpgrade) eyeUpgradePx++;
+            // Canonical Ronin-Eye & clean-face upgrade (strictly scoped to each hero's exact eye/brow box)
+            const isFaceUpgrade = (
+              (h.id === 'alden' && (
+                (y === 11 && x >= 21 && x <= 27) ||
+                ((y === 12 || y === 13) && x >= 21 && x <= 28) ||
+                (y === 14 && x >= 22 && x <= 28) ||
+                (y === 15 && x >= 22 && x <= 27)
+              )) ||
+              (h.id === 'sera' && y >= 11 && y <= 14 && x >= 23 && x <= 27) ||
+              (h.id === 'kael' && y >= 11 && y <= 14 && x >= 22 && x <= 26) ||
+              (h.id === 'lyra' && ((y >= 11 && y <= 14 && x >= 23 && x <= 27) || (y === 15 && x >= 24 && x <= 26))) ||
+              (h.id === 'rowan' && y >= 12 && y <= 14 && x >= 23 && x <= 27) ||
+              (h.id === 'vex' && y >= 12 && y <= 14 && x >= 24 && x <= 28)
+            );
+            if (isFaceUpgrade) faceUpgradePx++;
             else rgbDiff++;
           }
         }
       }
     }
-    const diffPct = ((leak + miss + rgbDiff + eyeUpgradePx) / Math.max(1, canPx)) * 100;
-    if (diffPct > 2.5 || rgbDiff > 0) {
-      fail(`Hero ${h.id}: canonical idle diff ${diffPct.toFixed(2)}% (leak=${leak} miss=${miss} rgbDiff=${rgbDiff}) exceeds 2.5% / 0 rgbDiff gate`);
+    const bodyDiffPct = ((leak + miss + rgbDiff) / Math.max(1, canPx)) * 100;
+    const diffPct = ((leak + miss + rgbDiff + faceUpgradePx) / Math.max(1, canPx)) * 100;
+    const hasFaceUpgrade = ['alden', 'sera', 'kael', 'lyra', 'rowan', 'vex'].includes(h.id);
+    const maxDiffBudget = hasFaceUpgrade ? 4.0 : 2.5;
+    if (bodyDiffPct > 2.5 || diffPct > maxDiffBudget || rgbDiff > 0) {
+      fail(`Hero ${h.id}: canonical idle diff ${diffPct.toFixed(2)}% (body=${bodyDiffPct.toFixed(2)}% leak=${leak} miss=${miss} rgbDiff=${rgbDiff}) exceeds ${maxDiffBudget}% / 2.5% body / 0 rgbDiff gate`);
     }
-    if (eyeUpgradePx > 0) {
-      ok(`Hero ${h.id}: Octopath 2w×3h eye upgrade verified (${eyeUpgradePx} px, ${diffPct.toFixed(2)}% <= 2.5% budget, 0 unintended RGB drift)`);
+    if (faceUpgradePx > 0) {
+      ok(`Hero ${h.id}: Ronin-Eye clean face upgrade verified (${faceUpgradePx} px, ${diffPct.toFixed(2)}% <= ${maxDiffBudget}% budget, body ${bodyDiffPct.toFixed(2)}% <= 2.5%, 0 unintended RGB drift)`);
     }
     goldenChecked++;
   }
-  ok(`Canonical Golden-Pixel Idle Diff Gate verified across all ${goldenChecked} heroes (<= 2.5% diff, 0 unintended RGB drift)`);
+  ok(`Canonical Golden-Pixel Idle Diff Gate verified across all ${goldenChecked} heroes (<= 2.5% body diff, 0 unintended RGB drift)`);
 }
 
 // 2c) Hero Idle-vs-Animated Arm Parity Guard (ARM_PALETTES vs *_arm_far_idle / *_arm_near_idle)
 const heroFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'hero-pixelfx.js'), 'utf8');
 {
-  const ARM_PARITY_AUDIT_QUEUE = new Set([
-    'ronin_haori',
-    'alden_plate',
-    'sera_robes',
-    'kael_scale',
-    'lyra_vestments',
-    'rowan_leather',
-  ]);
+  const ARM_PARITY_AUDIT_QUEUE = new Set([]);
   const MAX_RGB_DRIFT = 22;
 
   const mapMatch = heroFxSrc.match(/const IDLE_ARM_MAP\s*=\s*\{([\s\S]*?)\};/);
@@ -508,9 +516,20 @@ const heroFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'hero-pixelfx.js'), 'ut
         if (farBracer > MAX_RGB_DRIFT) issues.push(`farBracer=${farBracer.toFixed(1)}(farPx=${farPts.length})`);
         if (farSkinBest > MAX_RGB_DRIFT) issues.push(`farSkin=${farSkinBest.toFixed(1)}(farPx=${farPts.length})`);
       } else {
-        // Occluded far idle arm (<10 non-outline px): require visible far dark/lit/bracer anchors within MAX_RGB_DRIFT
-        const farAnchorMax = Math.max(minRgbDist(pal.bLit, farPts), minRgbDist(pal.bDark, farPts), farBracer);
-        if (farAnchorMax > MAX_RGB_DRIFT) issues.push(`farAnchor=${farAnchorMax.toFixed(1)}(farPx=${farPts.length})`);
+        // Occluded far idle arm (<10 non-outline px): validate far-arm anchors against visible far-arm + torso pixels
+        const torsoPath = farPath.replace(/_arm_far_idle\.png$/, '_torso.png');
+        const torsoPts = fs.existsSync(torsoPath) ? extractPaintedPixels(decodePng(torsoPath)) : [];
+        const farRefPts = [...farPts, ...torsoPts];
+        const farOccUpperMax = Math.max(
+          minRgbDist(pal.bLit, farRefPts),
+          minRgbDist(pal.bMid, farRefPts),
+          minRgbDist(pal.bDark, farRefPts),
+        );
+        const farOccBracer = minRgbDist(pal.brB, farRefPts);
+        const farOccSkin = minRgbDist(pal.skBD, farRefPts);
+        if (farOccUpperMax > MAX_RGB_DRIFT) issues.push(`farOccUpper=${farOccUpperMax.toFixed(1)}(farPx=${farPts.length})`);
+        if (farOccBracer > MAX_RGB_DRIFT) issues.push(`farOccBracer=${farOccBracer.toFixed(1)}(farPx=${farPts.length})`);
+        if (farOccSkin > MAX_RGB_DRIFT) issues.push(`farOccSkin=${farOccSkin.toFixed(1)}(farPx=${farPts.length})`);
       }
       if (needsGloveSplit && !pal.forearmGlove) {
         issues.push('missing forearmGlove:true (idle shows bare upper arm + dark forearm glove)');

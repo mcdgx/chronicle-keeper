@@ -433,14 +433,32 @@ export const DOLL_CATALOG = {
     { id: 'scarf_emerald', label: 'Emerald Scarf' },
     { id: 'mantle_indigo', label: 'Indigo Mantle' },
   ],
+  gloves: [
+    { id: 'gloves_knight_cobalt', label: 'Cobalt Plate Gauntlets' },
+    { id: 'gloves_ronin_leather', label: 'Ronin Bracers & Wraps' },
+    { id: 'gloves_archmage_indigo', label: 'Indigo Silk Cuffs' },
+    { id: 'gloves_dragoon_emerald', label: 'Dragoon Scale Gauntlets' },
+    { id: 'gloves_cleric_ivory', label: 'Cathedral Embroidered Cuffs' },
+    { id: 'gloves_ranger_leather', label: 'Woodland Leather Bracers' },
+    { id: 'gloves_shadowblade_obsidian', label: 'Obsidian Stealth Gloves' },
+  ],
+  shoes: [
+    { id: 'shoes_knight_cobalt', label: 'Cobalt Plate Sabatons' },
+    { id: 'shoes_ronin_waraji', label: 'Ronin Greaves & Sandals' },
+    { id: 'shoes_archmage_indigo', label: 'Indigo Arcane Boots' },
+    { id: 'shoes_dragoon_emerald', label: 'Dragoon Armored Greaves' },
+    { id: 'shoes_cleric_ivory', label: 'Cathedral Leather Boots' },
+    { id: 'shoes_ranger_woodland', label: 'Woodland Ranger Boots' },
+    { id: 'shoes_shadowblade_obsidian', label: 'Obsidian Stealth Boots' },
+  ],
   hair: [
-    { id: 'ronin_hair', label: 'Ronin Ponytail', rigOnly: true },
-    { id: 'rowan_messy', label: 'Rowan Tousled', rigOnly: true },
-    { id: 'vex_silver_mask', label: 'Vex Silver & Mask', rigOnly: true },
-    { id: 'alden_spiky', label: 'Spiky Brown' },
-    { id: 'sera_auburn', label: 'Auburn' },
-    { id: 'kael_dark', label: 'Dark Slate' },
-    { id: 'lyra_blonde', label: 'Blonde' },
+    { id: 'ronin_hair', label: 'Ronin Ponytail', rigOnly: true, cosmetic: true },
+    { id: 'rowan_messy', label: 'Rowan Tousled', rigOnly: true, cosmetic: true },
+    { id: 'vex_silver_mask', label: 'Vex Silver & Mask', rigOnly: true, cosmetic: true },
+    { id: 'alden_spiky', label: 'Spiky Brown', cosmetic: true },
+    { id: 'sera_auburn', label: 'Auburn', cosmetic: true },
+    { id: 'kael_dark', label: 'Dark Slate', cosmetic: true },
+    { id: 'lyra_blonde', label: 'Blonde', cosmetic: true },
   ],
 };
 
@@ -456,28 +474,28 @@ const sharedNewSkills = Object.keys(ABILITIES)
 export let HEROES = [
   { id: 'alden', name: 'Alden', job: 'Knight', row: 'Front', hp: 3600, mp: 180, attack: 415,
     magic: 170, def: .22, res: .16, rate: 1, x: 198, y: 224, wideX: 316, wideY: 176, skills: ['armor_break', 'aegis_guard'],
-    loadout: { cape: 'cape_crimson', outfit: 'knight_cobalt', hair: 'alden_spiky', headgear: 'none', weapon: 'sword_sovereign_blade' } },
+    loadout: { cape: 'cape_crimson', outfit: 'knight_cobalt', hair: 'alden_spiky', headgear: 'none', gloves: 'gloves_knight_cobalt', shoes: 'shoes_knight_cobalt', weapon: 'sword_sovereign_blade' } },
   { id: 'sera', name: 'Sera', job: 'Black Mage', row: 'Back', hp: 2450, mp: 260, attack: 210,
     magic: 530, def: .12, res: .25, rate: .94, x: 228, y: 262, wideX: 368, wideY: 194, skills: ['blizzara', 'thundara'],
-    loadout: { cape: 'mantle_indigo', outfit: 'archmage_indigo', hair: 'sera_auburn', headgear: 'hat_archmage_indigo', weapon: 'staff_astral' } },
+    loadout: { cape: 'mantle_indigo', outfit: 'archmage_indigo', hair: 'sera_auburn', headgear: 'hat_archmage_indigo', gloves: 'gloves_archmage_indigo', shoes: 'shoes_archmage_indigo', weapon: 'staff_astral' } },
   { id: 'kael', name: 'Kael', job: 'Dragoon', row: 'Front', hp: 3100, mp: 170, attack: 450,
     magic: 220, def: .18, res: .15, rate: 1.16, x: 192, y: 300, wideX: 334, wideY: 224, skills: ['frost_jump', 'power_break'],
-    loadout: { cape: 'scarf_emerald', outfit: 'dragoon_emerald', hair: 'kael_dark', headgear: 'helm_dragoon_silver', weapon: 'spear_dragoon_halberd' } },
+    loadout: { cape: 'scarf_emerald', outfit: 'dragoon_emerald', hair: 'kael_dark', headgear: 'helm_dragoon_silver', gloves: 'gloves_dragoon_emerald', shoes: 'shoes_dragoon_emerald', weapon: 'spear_dragoon_halberd' } },
   { id: 'lyra', name: 'Lyra', job: 'White Mage', row: 'Back', hp: 2600, mp: 240, attack: 225,
     magic: 400, def: .13, res: .23, rate: 1.04, x: 230, y: 340, wideX: 382, wideY: 246, skills: ['curaga', 'haste'],
-    loadout: { cape: 'none', outfit: 'cleric_ivory', hair: 'lyra_blonde', headgear: 'hood_cathedral_ivory', weapon: 'staff_lunar_crescent' } },
+    loadout: { cape: 'none', outfit: 'cleric_ivory', hair: 'lyra_blonde', headgear: 'hood_cathedral_ivory', gloves: 'gloves_cleric_ivory', shoes: 'shoes_cleric_ivory', weapon: 'staff_lunar_crescent' } },
   { id: 'ronin', name: 'Ronin', job: 'Samurai', row: 'Front', hp: 3250, mp: 160, attack: 465,
     magic: 210, def: .17, res: .16, rate: 1.12, x: 212, y: 374, wideX: 316, wideY: 176, skills: ['armor_break', 'power_break'],
     sprite: 'hero_alden', portrait: 'portrait_alden',
-    loadout: { cape: 'ronin_cape', outfit: 'ronin_haori', hair: 'ronin_hair', headgear: 'none', weapon: 'ronin_katana' } },
+    loadout: { cape: 'ronin_cape', outfit: 'ronin_haori', hair: 'ronin_hair', headgear: 'none', gloves: 'gloves_ronin_leather', shoes: 'shoes_ronin_waraji', weapon: 'ronin_katana' } },
   { id: 'rowan', name: 'Rowan', job: 'Ranger', row: 'Back', hp: 2950, mp: 190, attack: 445,
     magic: 240, def: .15, res: .18, rate: 1.18, x: 234, y: 242, wideX: 368, wideY: 194, skills: ['armor_break', 'power_break'],
     sprite: 'hero_alden', portrait: 'portrait_alden',
-    loadout: { cape: 'cape_ranger_amber', outfit: 'ranger_woodland', hair: 'rowan_messy', headgear: 'none', weapon: 'bow_hunting_longbow' } },
+    loadout: { cape: 'cape_ranger_amber', outfit: 'ranger_woodland', hair: 'rowan_messy', headgear: 'none', gloves: 'gloves_ranger_leather', shoes: 'shoes_ranger_woodland', weapon: 'bow_hunting_longbow' } },
   { id: 'vex', name: 'Vex', job: 'Shadowblade', row: 'Front', hp: 2850, mp: 185, attack: 485,
     magic: 260, def: .14, res: .18, rate: 1.26, x: 204, y: 278, wideX: 334, wideY: 224, skills: ['armor_break', 'power_break'],
     sprite: 'hero_alden', portrait: 'portrait_alden',
-    loadout: { cape: 'cape_shadowblade_plum', outfit: 'shadowblade_obsidian', hair: 'vex_silver_mask', headgear: 'none', weapon: 'daggers_scarlet_fangs' } },
+    loadout: { cape: 'cape_shadowblade_plum', outfit: 'shadowblade_obsidian', hair: 'vex_silver_mask', headgear: 'none', gloves: 'gloves_shadowblade_obsidian', shoes: 'shoes_shadowblade_obsidian', weapon: 'daggers_scarlet_fangs' } },
 ].map((hero) => {
   const skills = [...new Set([...hero.skills, ...sharedNewSkills])];
   return {
@@ -1675,6 +1693,13 @@ export function validateGameData(overrides = {}) {
   requireData(Array.isArray(heroes) && heroes.length >= 1 && heroes.length <= 12 &&
     new Set(heroes.map((hero) => hero?.id)).size === heroes.length, 'Use 1?12 heroes with unique IDs.');
   for (const hero of heroes) {
+    const defHero = defaults.HEROES.find((h) => h.id === hero?.id);
+    if (isRecord(hero?.loadout)) {
+      if (hero.loadout.gloves === 'gloves_ronin_haori') hero.loadout.gloves = 'gloves_ronin_leather';
+      if (hero.loadout.shoes === 'shoes_ronin_haori') hero.loadout.shoes = 'shoes_ronin_waraji';
+      hero.loadout.gloves ??= defHero?.loadout?.gloves ?? 'gloves_knight_cobalt';
+      hero.loadout.shoes ??= defHero?.loadout?.shoes ?? 'shoes_knight_cobalt';
+    }
     requireData(checkUnit(hero) && idValid(hero.id) && name(hero.job) && ['Front', 'Back'].includes(hero.row) &&
       whole(hero.attack, 0, 100000) && whole(hero.magic, 0, 100000) &&
       optional(hero.mp, (v) => whole(v, 1, 9999)) &&
@@ -1687,7 +1712,6 @@ export function validateGameData(overrides = {}) {
       Array.isArray(hero.skills) && hero.skills.every((key) => known(abilities, key) && !abilities[key].cost) &&
       Array.isArray(hero.souls ?? []) && (hero.souls ?? []).every((key) => known(abilities, key) && abilities[key].cost),
     'Invalid hero: ' + (hero?.id ?? 'missing ID') + '.');
-    const defHero = defaults.HEROES.find((h) => h.id === hero.id);
     hero.mp ??= defHero?.mp ?? 180;
     if (defHero?.wideX !== undefined && hero.wideX === undefined) hero.wideX = defHero.wideX;
     if (defHero?.wideY !== undefined && hero.wideY === undefined) hero.wideY = defHero.wideY;
@@ -1742,7 +1766,7 @@ export function validateGameData(overrides = {}) {
   }
 
   requireData(isRecord(data.FOLDERS) && Object.entries(data.FOLDERS).every(([key, folders]) =>
-    /^(Heroes|Skills|Monsters|Items|Gear:(weapon|outfit|headgear|cape|hair)|Rounds:.+)$/.test(key) &&
+    /^(Heroes|Skills|Monsters|Items|Gear:(weapon|outfit|headgear|cape|gloves|shoes|hair)|Rounds:.+)$/.test(key) &&
       Array.isArray(folders) && folders.every((folder) => words(folder, 48)) &&
       new Set(folders).size === folders.length), 'Invalid Studio folders.');
   requireData(isRecord(gearFolders), 'Gear folders must be a folder map.');

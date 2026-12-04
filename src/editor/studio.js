@@ -13,7 +13,8 @@ import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js'
 import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';
 
 const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library', 'Monster Library', 'Monster Library V2'];
-const slots = { weapon: 'Weapons', outfit: 'Outfits', headgear: 'Headgear', cape: 'Capes', hair: 'Hair' };
+const slots = { weapon: 'Weapons', outfit: 'Outfits', gloves: 'Gloves', shoes: 'Shoes', headgear: 'Headgear', cape: 'Capes', hair: 'Hair (Cosmetic)' };
+const slotLabels = { weapon: 'Weapon', outfit: 'Outfit', gloves: 'Gloves', shoes: 'Shoes', headgear: 'Headgear', cape: 'Cape', hair: 'Hair (Cosmetic)' };
 const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)', material: 'Material / Loot' };
 const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum', mire: 'Mire of Whispers', caverns: 'Glimmerdeep Caverns', classic: 'Classic 2D' };
 const heroPoseNames = {
@@ -1180,7 +1181,7 @@ function heroesTab() {
       numberField(hero, 'attack', 'ATK', 0, 100000), numberField(hero, 'magic', 'MAG', 0, 100000),
       numberField(hero, 'def', 'DEF', 0, 1, .01), numberField(hero, 'res', 'RES', 0, 1, .01))),
     section('Gear', grid(...Object.entries(DOLL_CATALOG).map(([key, pieces]) =>
-      choice(hero.loadout, key, slots[key].replace(/s$/, ''), pieces.map(({ id, label }) => [id, label]))))),
+      choice(hero.loadout, key, slotLabels[key] || slots[key], pieces.map(({ id, label }) => [id, label]))))),
     removeHero,
   ];
   return workbench(roster.aside, el('div', 'center-column', center, dock), inspector(...fields));

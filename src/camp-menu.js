@@ -85,6 +85,10 @@ const LINE_ICONS = {
   Weapon: '<path d="M3 13l7-7 3-3 1 1-3 3-7 7zM8 5l3 3"/>',
   Helm: '<path d="M3 10a5 5 0 0 1 10 0v2H3zM6 8v4m4-4v4"/>',
   Armor: '<path d="M4 3l2 2h4l2-2 2 2-1 8H3L2 5z"/>',
+  Gloves: '<path d="M5 13V7l2-3h2l2 2v4l1-2 1.5.5-1.5 4.5z"/>',
+  Shoes: '<path d="M4 4h4v5l4 2v2H4z"/>',
+  Cape: '<path d="M5 3h6l2 10-5-2-5 2z"/>',
+  Hair: '<path d="M4 11a4 4 0 0 1 8 0c0 1.5-1 2.5-2 3H6c-1-.5-2-1.5-2-3zM5 5l3-2 3 2"/>',
   'Relic I': '<path d="M8 2l4 6-4 6-4-6z"/>',
   'Relic II': '<circle cx="8" cy="8" r="4.5"/><circle cx="8" cy="8" r="1.5"/>',
   Consumables: '<path d="M6 2h4v2l3 4v5H3V8l3-4zM5 10h6"/>',
@@ -262,10 +266,55 @@ const BASE_HERO_SPECS = new Map(HEROES.map((h) => [
   },
 ]));
 
+const CAMP_SLOT_TO_DOLL = {
+  Weapon: 'weapon',
+  Armor: 'outfit',
+  Gloves: 'gloves',
+  Shoes: 'shoes',
+  Helm: 'headgear',
+  Cape: 'cape',
+  Hair: 'hair',
+};
+
+const STARTER_GLOVE_GEAR = [
+  { dollId: 'gloves_knight_cobalt', name: 'Cobalt Plate Gauntlets', rarity: 'Epic', enh: 10, statDelta: { HP: 40, ATK: 10, MAG: 0, DEF: 18, SPD: 2, CRIT: 2 }, augments: ['+12 DEF', '+6% Guard Power'] },
+  { dollId: 'gloves_ronin_leather', name: 'Ronin Bracers & Wraps', rarity: 'Epic', enh: 9, statDelta: { HP: 20, ATK: 20, MAG: 4, DEF: 8, SPD: 10, CRIT: 8 }, augments: ['+12% Crit DMG', '+10 ATK'] },
+  { dollId: 'gloves_archmage_indigo', name: 'Indigo Silk Cuffs', rarity: 'Epic', enh: 9, statDelta: { HP: 20, ATK: 2, MAG: 24, DEF: 8, SPD: 6, CRIT: 6 }, augments: ['+14% Spell Potency', '+12 MAG'] },
+  { dollId: 'gloves_dragoon_emerald', name: 'Dragoon Scale Gauntlets', rarity: 'Rare', enh: 8, statDelta: { HP: 30, ATK: 18, MAG: 4, DEF: 14, SPD: 8, CRIT: 6 }, augments: ['+12% Jump Power', '+12 ATK'] },
+  { dollId: 'gloves_cleric_ivory', name: 'Cathedral Embroidered Cuffs', rarity: 'Rare', enh: 8, statDelta: { HP: 40, ATK: 2, MAG: 20, DEF: 12, SPD: 8, CRIT: 4 }, augments: ['+16% Heal Power', '+10 MAG'] },
+  { dollId: 'gloves_ranger_leather', name: 'Woodland Leather Bracers', rarity: 'Rare', enh: 8, statDelta: { HP: 20, ATK: 16, MAG: 4, DEF: 8, SPD: 14, CRIT: 10 }, augments: ['+10% Weakpoint Crit', '+10 SPD'] },
+  { dollId: 'gloves_shadowblade_obsidian', name: 'Obsidian Stealth Gloves', rarity: 'Legendary', enh: 12, statDelta: { HP: 15, ATK: 22, MAG: 6, DEF: 6, SPD: 16, CRIT: 12 }, augments: ['+18% Backstab Crit', '+12 SPD'] },
+];
+
+const STARTER_SHOE_GEAR = [
+  { dollId: 'shoes_knight_cobalt', name: 'Cobalt Plate Sabatons', rarity: 'Epic', enh: 10, statDelta: { HP: 60, ATK: 4, MAG: 0, DEF: 18, SPD: 6, CRIT: 2 }, augments: ['+14 DEF', '+60 Max HP'] },
+  { dollId: 'shoes_ronin_waraji', name: 'Ronin Greaves & Sandals', rarity: 'Epic', enh: 9, statDelta: { HP: 25, ATK: 10, MAG: 2, DEF: 8, SPD: 18, CRIT: 6 }, augments: ['+14 SPD', '+6% Evade'] },
+  { dollId: 'shoes_archmage_indigo', name: 'Indigo Arcane Boots', rarity: 'Rare', enh: 9, statDelta: { HP: 30, ATK: 2, MAG: 16, DEF: 10, SPD: 12, CRIT: 4 }, augments: ['+10 MAG', '+10 SPD'] },
+  { dollId: 'shoes_dragoon_emerald', name: 'Dragoon Armored Greaves', rarity: 'Rare', enh: 8, statDelta: { HP: 45, ATK: 10, MAG: 4, DEF: 14, SPD: 16, CRIT: 4 }, augments: ['+14 SPD', '+10% Jump Recovery'] },
+  { dollId: 'shoes_cleric_ivory', name: 'Cathedral Leather Boots', rarity: 'Rare', enh: 8, statDelta: { HP: 50, ATK: 2, MAG: 14, DEF: 12, SPD: 14, CRIT: 2 }, augments: ['+12 SPD', '+8% Ward'] },
+  { dollId: 'shoes_ranger_woodland', name: 'Woodland Ranger Boots', rarity: 'Epic', enh: 9, statDelta: { HP: 30, ATK: 8, MAG: 2, DEF: 8, SPD: 22, CRIT: 8 }, augments: ['+18 SPD', '+8% Initiative'] },
+  { dollId: 'shoes_shadowblade_obsidian', name: 'Obsidian Stealth Boots', rarity: 'Legendary', enh: 12, statDelta: { HP: 20, ATK: 12, MAG: 4, DEF: 6, SPD: 24, CRIT: 10 }, augments: ['+20 SPD', '+10% Crit Evade'] },
+];
+
+const STARTER_CAPE_GEAR = [
+  { dollId: 'cape_crimson', name: 'Crimson Cape', rarity: 'Epic', enh: 9, statDelta: { HP: 60, ATK: 8, MAG: 6, DEF: 12, SPD: 6, CRIT: 4 }, augments: ['+10% Vanguard Valor'] },
+  { dollId: 'mantle_indigo', name: 'Indigo Mantle', rarity: 'Epic', enh: 9, statDelta: { HP: 40, ATK: 2, MAG: 18, DEF: 8, SPD: 6, CRIT: 4 }, augments: ['+12% Elemental Ward'] },
+  { dollId: 'scarf_emerald', name: 'Emerald Scarf', rarity: 'Rare', enh: 8, statDelta: { HP: 40, ATK: 10, MAG: 4, DEF: 10, SPD: 12, CRIT: 4 }, augments: ['+10 SPD'] },
+  { dollId: 'ronin_cape', name: 'Ronin Cloak', rarity: 'Epic', enh: 8, statDelta: { HP: 35, ATK: 12, MAG: 4, DEF: 8, SPD: 12, CRIT: 6 }, augments: ['+10% Crit DMG'] },
+  { dollId: 'cape_ranger_amber', name: 'Amber Cloak', rarity: 'Rare', enh: 8, statDelta: { HP: 35, ATK: 8, MAG: 4, DEF: 8, SPD: 14, CRIT: 6 }, augments: ['+12 SPD'] },
+  { dollId: 'cape_shadowblade_plum', name: 'Shadowblade Half-Cape', rarity: 'Epic', enh: 10, statDelta: { HP: 25, ATK: 12, MAG: 6, DEF: 6, SPD: 16, CRIT: 8 }, augments: ['+8% Evade'] },
+  { dollId: 'cobalt_cape', name: 'Cobalt Cloak', rarity: 'Rare', enh: 8, statDelta: { HP: 70, ATK: 6, MAG: 4, DEF: 16, SPD: 4, CRIT: 2 }, augments: ['+14 DEF'] },
+  { dollId: 'none', name: 'No Cape', rarity: 'Common', enh: 1, statDelta: { HP: 15, ATK: 2, MAG: 4, DEF: 4, SPD: 8, CRIT: 2 }, augments: ['Unencumbered (+8 SPD)'] },
+];
+
 function buildDefaultHeroCampData(spec) {
   const weaponLabel = DOLL_CATALOG.weapon.find((w) => w.id === spec.loadout.weapon)?.label ?? 'Steel Blade';
   const outfitLabel = DOLL_CATALOG.outfit.find((o) => o.id === spec.loadout.outfit)?.label ?? 'Vanguard Plate';
   const helmLabel = DOLL_CATALOG.headgear.find((g) => g.id === spec.loadout.headgear)?.label ?? 'Traveler Circlet';
+  const hairLabel = DOLL_CATALOG.hair.find((h) => h.id === spec.loadout.hair)?.label ?? 'Default Hair';
+  const gloveSpec = STARTER_GLOVE_GEAR.find((g) => g.dollId === spec.loadout.gloves) ?? STARTER_GLOVE_GEAR[0];
+  const shoeSpec = STARTER_SHOE_GEAR.find((s) => s.dollId === spec.loadout.shoes) ?? STARTER_SHOE_GEAR[0];
+  const capeSpec = STARTER_CAPE_GEAR.find((c) => c.dollId === (spec.loadout.cape || 'none')) ?? STARTER_CAPE_GEAR[STARTER_CAPE_GEAR.length - 1];
   const wType = HERO_WEAPON_TYPE_MAP[spec.id] || 'Greatsword';
 
   const weaponAltsByHero = {
@@ -315,6 +364,48 @@ function buildDefaultHeroCampData(spec) {
       augments: spec.id === 'vex' ? ['+20% Crit DMG', '+14 ATK'] : ['+12 ATK', '+8% Break Damage'],
     },
     {
+      slot: 'Armor',
+      name: outfitLabel,
+      dollSlot: 'outfit',
+      dollId: spec.loadout.outfit,
+      rarity: 'Epic',
+      enh: spec.id === 'alden' ? 15 : 9,
+      maxEnh: 15,
+      statDelta: { HP: 140, ATK: 6, MAG: 6, DEF: 28, SPD: 0, CRIT: 0 },
+      art: null,
+      artMastery: 0,
+      weaponType: 'Armor',
+      augments: ['+18 DEF', '+10% Resist'],
+    },
+    {
+      slot: 'Gloves',
+      name: gloveSpec.name,
+      dollSlot: 'gloves',
+      dollId: gloveSpec.dollId,
+      rarity: gloveSpec.rarity,
+      enh: spec.id === 'alden' ? 15 : gloveSpec.enh,
+      maxEnh: 15,
+      statDelta: { ...gloveSpec.statDelta },
+      art: null,
+      artMastery: 0,
+      weaponType: 'Gloves',
+      augments: [...gloveSpec.augments],
+    },
+    {
+      slot: 'Shoes',
+      name: shoeSpec.name,
+      dollSlot: 'shoes',
+      dollId: shoeSpec.dollId,
+      rarity: shoeSpec.rarity,
+      enh: spec.id === 'alden' ? 15 : shoeSpec.enh,
+      maxEnh: 15,
+      statDelta: { ...shoeSpec.statDelta },
+      art: null,
+      artMastery: 0,
+      weaponType: 'Shoes',
+      augments: [...shoeSpec.augments],
+    },
+    {
       slot: 'Helm',
       name: spec.loadout.headgear && spec.loadout.headgear !== 'none' ? helmLabel : 'Vanguard Circlet',
       dollSlot: 'headgear',
@@ -329,18 +420,18 @@ function buildDefaultHeroCampData(spec) {
       augments: ['+80 Max HP'],
     },
     {
-      slot: 'Armor',
-      name: outfitLabel,
-      dollSlot: 'outfit',
-      dollId: spec.loadout.outfit,
-      rarity: 'Epic',
-      enh: spec.id === 'alden' ? 15 : 9,
+      slot: 'Cape',
+      name: capeSpec.name,
+      dollSlot: 'cape',
+      dollId: capeSpec.dollId,
+      rarity: capeSpec.rarity,
+      enh: capeSpec.enh,
       maxEnh: 15,
-      statDelta: { HP: 140, ATK: 6, MAG: 6, DEF: 28, SPD: 0, CRIT: 0 },
+      statDelta: { ...capeSpec.statDelta },
       art: null,
       artMastery: 0,
-      weaponType: 'Armor',
-      augments: ['+18 DEF', '+10% Resist'],
+      weaponType: 'Cape',
+      augments: [...capeSpec.augments],
     },
     {
       slot: 'Relic I',
@@ -432,23 +523,90 @@ function buildDefaultHeroCampData(spec) {
     };
   });
 
+  const gearEnh = (slot) => gear.find((item) => item.slot === slot)?.enh ?? 0;
+  const armorEnh = gearEnh('Armor');
+  const helmName = gear.find((item) => item.slot === 'Helm')?.name ?? helmLabel;
+
   const wardrobe = [
-    { slot: 'Weapon', item: weaponLabel, dollId: spec.loadout.weapon, weaponType: wType, enh: gear[0].enh, maxEnh: 15, unlocked: gear[0].enh >= 15 },
-    { slot: 'Armor', item: outfitLabel, dollId: spec.loadout.outfit, weaponType: 'Armor', enh: gear[2].enh, maxEnh: 15, unlocked: gear[2].enh >= 15 },
+    ...DOLL_CATALOG.hair.map((hairOpt) => ({
+      slot: 'Hair',
+      item: hairOpt.label,
+      dollId: hairOpt.id,
+      weaponType: 'Cosmetic Hair',
+      enh: 15,
+      maxEnh: 15,
+      unlocked: true,
+    })),
+    { slot: 'Weapon', item: weaponLabel, dollId: spec.loadout.weapon, weaponType: wType, enh: gearEnh('Weapon'), maxEnh: 15, unlocked: gearEnh('Weapon') >= 15 },
+    { slot: 'Armor', item: outfitLabel, dollId: spec.loadout.outfit, weaponType: 'Armor', enh: armorEnh, maxEnh: 15, unlocked: armorEnh >= 15 },
+    { slot: 'Gloves', item: gloveSpec.name, dollId: gloveSpec.dollId, weaponType: 'Gloves', enh: gearEnh('Gloves'), maxEnh: 15, unlocked: gearEnh('Gloves') >= 15 },
+    { slot: 'Shoes', item: shoeSpec.name, dollId: shoeSpec.dollId, weaponType: 'Shoes', enh: gearEnh('Shoes'), maxEnh: 15, unlocked: gearEnh('Shoes') >= 15 },
     { slot: 'Helm', item: 'Paladin Helm', dollId: 'helm_paladin_gold', weaponType: 'Helm', enh: 15, maxEnh: 15, unlocked: true },
     { slot: 'Helm', item: 'Dragoon Helm', dollId: 'helm_dragoon_silver', weaponType: 'Helm', enh: 15, maxEnh: 15, unlocked: true },
+    { slot: 'Cape', item: capeSpec.name, dollId: capeSpec.dollId, weaponType: 'Cape', enh: 15, maxEnh: 15, unlocked: true },
   ];
+
+  const gloveAlts = STARTER_GLOVE_GEAR
+    .filter((item) => item.dollId !== gloveSpec.dollId)
+    .map((item) => ({
+      name: item.name,
+      dollSlot: 'gloves',
+      dollId: item.dollId,
+      rarity: item.rarity,
+      enh: item.enh,
+      maxEnh: 15,
+      statDelta: { ...item.statDelta },
+      art: null,
+      artMastery: 0,
+      weaponType: 'Gloves',
+      augments: [...item.augments],
+    }));
+
+  const shoeAlts = STARTER_SHOE_GEAR
+    .filter((item) => item.dollId !== shoeSpec.dollId)
+    .map((item) => ({
+      name: item.name,
+      dollSlot: 'shoes',
+      dollId: item.dollId,
+      rarity: item.rarity,
+      enh: item.enh,
+      maxEnh: 15,
+      statDelta: { ...item.statDelta },
+      art: null,
+      artMastery: 0,
+      weaponType: 'Shoes',
+      augments: [...item.augments],
+    }));
+
+  const capeAlts = STARTER_CAPE_GEAR
+    .filter((item) => item.dollId !== capeSpec.dollId)
+    .map((item) => ({
+      name: item.name,
+      dollSlot: 'cape',
+      dollId: item.dollId,
+      rarity: item.rarity,
+      enh: item.enh,
+      maxEnh: 15,
+      statDelta: { ...item.statDelta },
+      art: null,
+      artMastery: 0,
+      weaponType: 'Cape',
+      augments: [...item.augments],
+    }));
 
   return {
     gear,
     altGear: {
       Weapon: weaponAltsByHero[spec.id] ?? [],
-      Helm: [
-        { name: 'Paladin Helm', dollSlot: 'headgear', dollId: 'helm_paladin_gold', rarity: 'Legendary', enh: 15, maxEnh: 15, statDelta: { HP: 140, ATK: 14, MAG: 12, DEF: 34, SPD: 4, CRIT: 4 }, art: null, artMastery: 0, weaponType: 'Helm', augments: ['+140 Max HP'] },
-      ],
       Armor: [
         { name: 'Cobalt Knight', dollSlot: 'outfit', dollId: 'knight_cobalt', rarity: 'Rare', enh: 9, maxEnh: 15, statDelta: { HP: 110, ATK: 8, MAG: 4, DEF: 24, SPD: 2, CRIT: 2 }, art: null, artMastery: 0, weaponType: 'Armor', augments: ['+12% Fire Resist'] },
       ],
+      Gloves: gloveAlts,
+      Shoes: shoeAlts,
+      Helm: [
+        { name: 'Paladin Helm', dollSlot: 'headgear', dollId: 'helm_paladin_gold', rarity: 'Legendary', enh: 15, maxEnh: 15, statDelta: { HP: 140, ATK: 14, MAG: 12, DEF: 34, SPD: 4, CRIT: 4 }, art: null, artMastery: 0, weaponType: 'Helm', augments: ['+140 Max HP'] },
+      ],
+      Cape: capeAlts,
       'Relic I': [
         { name: 'Vanguard Seal', rarity: 'Epic', enh: 10, maxEnh: 15, statDelta: { HP: 60, ATK: 20, MAG: 10, DEF: 16, SPD: 4, CRIT: 6 }, art: null, artMastery: 0, weaponType: 'Relic', augments: ['+16% Guard Counter'] },
       ],
@@ -460,9 +618,13 @@ function buildDefaultHeroCampData(spec) {
     arts,
     wardrobe,
     glamour: {
-      Weapon: weaponLabel,
-      Helm: gear[1].name,
-      Armor: outfitLabel,
+      Weapon: '',
+      Armor: '',
+      Gloves: '',
+      Shoes: '',
+      Helm: '',
+      Cape: '',
+      Hair: '',
     },
   };
 }
@@ -544,7 +706,41 @@ function loadCampPersistence() {
     }
     const byHero = {};
     for (const id of mergedOrder) {
-      byHero[id] = parsed.byHero?.[id] ?? def.byHero[id];
+      const savedHero = parsed.byHero?.[id];
+      const defHero = def.byHero[id];
+      if (!savedHero || !defHero) {
+        byHero[id] = defHero;
+        continue;
+      }
+      const normalizeGear = (g) => {
+        if (!g) return g;
+        if (g.dollId === 'gloves_ronin_haori') return { ...g, dollId: 'gloves_ronin_leather', name: 'Ronin Bracers & Wraps' };
+        if (g.dollId === 'shoes_ronin_haori') return { ...g, dollId: 'shoes_ronin_waraji', name: 'Ronin Greaves & Sandals' };
+        return g;
+      };
+      const savedBySlot = new Map((savedHero.gear || []).map((g) => [g.slot, normalizeGear(g)]));
+      const mergedGear = defHero.gear.map((defItem) => savedBySlot.get(defItem.slot) || defItem);
+      const mergedAltGear = { ...defHero.altGear };
+      if (savedHero.altGear && typeof savedHero.altGear === 'object') {
+        for (const [slotName, list] of Object.entries(savedHero.altGear)) {
+          if (Array.isArray(list) && list.length) {
+            mergedAltGear[slotName] = list.map(normalizeGear);
+          }
+        }
+      }
+      const existingWardKeys = new Set((savedHero.wardrobe || []).map((w) => `${w.slot}:${w.dollId || w.item}`));
+      const mergedWardrobe = [
+        ...(Array.isArray(savedHero.wardrobe) ? savedHero.wardrobe : []),
+        ...defHero.wardrobe.filter((w) => !existingWardKeys.has(`${w.slot}:${w.dollId || w.item}`)),
+      ];
+      byHero[id] = {
+        ...defHero,
+        ...savedHero,
+        gear: mergedGear,
+        altGear: mergedAltGear,
+        wardrobe: mergedWardrobe,
+        glamour: { ...defHero.glamour, ...(savedHero.glamour || {}) },
+      };
     }
     return {
       version: 1,
@@ -805,12 +1001,12 @@ export function createCampMenu(deps = {}) {
     for (const g of cd.gear) {
       if (g.dollSlot && g.dollId) out[g.dollSlot] = g.dollId;
     }
-    // Apply wardrobe glamour overrides if unlocked
-    for (const slotName of ['Weapon', 'Helm', 'Armor']) {
+    // Apply wardrobe glamour overrides if unlocked (including cosmetic Hair)
+    for (const [slotName, dollSlot] of Object.entries(CAMP_SLOT_TO_DOLL)) {
       const glamName = cd.glamour?.[slotName];
+      if (!glamName) continue;
       const match = cd.wardrobe?.find((w) => w.slot === slotName && w.item === glamName && w.unlocked);
       if (match?.dollId) {
-        const dollSlot = slotName === 'Weapon' ? 'weapon' : slotName === 'Helm' ? 'headgear' : 'outfit';
         out[dollSlot] = match.dollId;
       }
     }
@@ -1399,11 +1595,11 @@ export function createCampMenu(deps = {}) {
 
         <div class="arch-plate">
           ${filigreeCorners(false)}
-          <div class="plate-pad" style="gap:10px;">
-            <div class="plate-head"><span class="plate-title">Equipped Gear</span><span class="plate-meta">${h.weaponType}</span></div>
-            <div class="h-list">
+          <div class="plate-pad" style="gap:8px;overflow:hidden;">
+            <div class="plate-head"><span class="plate-title">Equipped Gear (${h.gear.length} Slots)</span><span class="plate-meta">${h.weaponType}</span></div>
+            <div class="h-list" style="overflow-y:auto;max-height:268px;gap:2px;">
               ${h.gear.map((item, idx) => `
-                <div class="h-row ${idx === state.gearIdx ? 'selected' : ''}" data-eq-slot="${idx}">
+                <div class="h-row ${idx === state.gearIdx ? 'selected' : ''}" data-eq-slot="${idx}" style="min-height:30px;padding:3px 8px;">
                   <span class="row-l">
                     <i class="r-bar ${String(item.rarity).toLowerCase()}"></i>
                     ${iconSlotHtml({ gearSlot: item.dollSlot || '', gearId: item.dollId || '', fallbackKey: item.slot, rarity: item.rarity })}
@@ -1419,9 +1615,9 @@ export function createCampMenu(deps = {}) {
             <div class="sec-block" style="margin-top:auto;">
               <div class="sec-lbl">Swap Bag · ${g.slot}</div>
               ${alts.length ? `
-                <div class="h-list">
+                <div class="h-list" style="overflow-y:auto;max-height:132px;gap:4px;">
                   ${alts.map((alt, aIdx) => `
-                    <div class="h-row ${state.previewAltIdx === aIdx ? 'selected' : ''}" data-preview-alt="${aIdx}">
+                    <div class="h-row ${state.previewAltIdx === aIdx ? 'selected' : ''}" data-preview-alt="${aIdx}" style="min-height:32px;padding:4px 8px;">
                       <span class="row-l">
                         <i class="r-bar ${String(alt.rarity).toLowerCase()}"></i>
                         ${iconSlotHtml({ gearSlot: alt.dollSlot || '', gearId: alt.dollId || '', fallbackKey: g.slot, rarity: alt.rarity })}
@@ -1445,6 +1641,7 @@ export function createCampMenu(deps = {}) {
               <div style="flex:1;min-width:0;">
                 <div class="plate-title lg">${shown.name}</div>
                 <div class="row-sub"><span class="rarity-${rCls}">${shown.rarity}</span> · ${shown.slot} · Enh +${shown.enh} / +${shown.maxEnh}</div>
+                <div class="row-sub">${shown.dollSlot ? 'Appears live on Chronicle-48 sprite' : 'Accessory Slot · Stats & Passives Only'}</div>
               </div>
               ${preview ? `<button type="button" class="btn-sm pri" data-equip-alt="${state.previewAltIdx}">Equip</button>` : ''}
             </div>
@@ -1677,23 +1874,27 @@ export function createCampMenu(deps = {}) {
         <div class="arch-plate">
           ${filigreeCorners(false)}
           <div class="plate-pad" style="gap:10px;">
-            <div class="plate-head">
-              <span class="plate-title">Glamour</span>
-              <div style="display:flex;gap:5px;">
-                ${['All', 'Weapon', 'Helm', 'Armor'].map((f) => `<button type="button" class="filter-chip ${state.wardFilter === f ? 'active' : ''}" data-ward-filter="${f}">${f}</button>`).join('')}
+            <div class="plate-head" style="flex-wrap:wrap;gap:6px;">
+              <span class="plate-title">Glamour &amp; Cosmetics</span>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;">
+                ${['All', 'Hair', 'Weapon', 'Armor', 'Gloves', 'Shoes', 'Helm', 'Cape'].map((f) => `<button type="button" class="filter-chip ${state.wardFilter === f ? 'active' : ''}" data-ward-filter="${f}">${f}</button>`).join('')}
               </div>
             </div>
             <div class="h-list" style="overflow-y:auto;">
               ${list.map((w, idx) => {
                 const isEquipped = h.glamour?.[w.slot] === w.item;
                 const wrongType = w.slot === 'Weapon' && w.weaponType !== h.weaponType;
+                const dollSlot = CAMP_SLOT_TO_DOLL[w.slot] || 'outfit';
+                const statusLabel = w.slot === 'Hair'
+                  ? 'Cosmetic Hair (Unlocked)'
+                  : (w.unlocked ? 'Unlocked (+15)' : `Unlock +${w.maxEnh} (Now +${w.enh})`);
                 return `
                   <div class="h-row ${isEquipped ? 'selected' : ''}">
                     <span class="row-l">
-                      ${iconSlotHtml({ gearSlot: w.slot === 'Weapon' ? 'weapon' : w.slot === 'Helm' ? 'headgear' : 'outfit', gearId: w.dollId || '', fallbackKey: w.slot, rarity: w.unlocked ? 'epic' : 'common' })}
+                      ${iconSlotHtml({ gearSlot: dollSlot, gearId: w.dollId || '', fallbackKey: w.slot, rarity: w.unlocked ? 'epic' : 'common' })}
                       <span class="row-main">
                         <span class="row-title">${w.item}</span>
-                        <span class="row-sub">${w.slot} · ${w.unlocked ? 'Unlocked (+15)' : `Unlock +${w.maxEnh} (Now +${w.enh})`}</span>
+                        <span class="row-sub">${w.slot} · ${statusLabel}</span>
                       </span>
                     </span>
                     ${w.unlocked && !wrongType
@@ -1711,14 +1912,18 @@ export function createCampMenu(deps = {}) {
           <div class="plate-pad" style="gap:12px;">
             <div class="plate-head"><span class="plate-title">Live Chronicle-48 Dais</span><span class="plate-meta">${h.name} · ${h.role}</span></div>
             <div class="ward-dais">
-              <canvas class="px sprite-bob" width="224" height="224" data-hero-stage="${h.id}" data-bob="0.6"></canvas>
+              <canvas class="px sprite-bob" width="192" height="192" data-hero-stage="${h.id}" data-bob="0.6"></canvas>
               <div class="alcove-shadow" style="width:120px;"></div>
               <div class="alcove-floor"></div>
             </div>
-            <div class="aug-list">
-              <div class="aug-chip">Weapon Look: ${h.glamour?.Weapon || 'Default Equipped'}</div>
-              <div class="aug-chip">Helm Look: ${h.glamour?.Helm || 'Default Equipped'}</div>
-              <div class="aug-chip">Armor Look: ${h.glamour?.Armor || 'Default Equipped'}</div>
+            <div class="aug-list" style="display:grid;grid-template-columns:1fr 1fr;gap:5px;">
+              <div class="aug-chip">Hair: ${h.glamour?.Hair || 'Default'}</div>
+              <div class="aug-chip">Weapon: ${h.glamour?.Weapon || 'Equipped'}</div>
+              <div class="aug-chip">Armor: ${h.glamour?.Armor || 'Equipped'}</div>
+              <div class="aug-chip">Gloves: ${h.glamour?.Gloves || 'Equipped'}</div>
+              <div class="aug-chip">Shoes: ${h.glamour?.Shoes || 'Equipped'}</div>
+              <div class="aug-chip">Helm: ${h.glamour?.Helm || 'Equipped'}</div>
+              <div class="aug-chip">Cape: ${h.glamour?.Cape || 'Equipped'}</div>
             </div>
             <div class="btn-row">
               <button type="button" class="btn-arch" id="cm-btn-reset-glamour">Reset to Equipped Look</button>
@@ -1841,7 +2046,7 @@ export function createCampMenu(deps = {}) {
           ${filigreeCorners(false)}
           <div class="plate-pad" style="gap:10px;">
             <div class="plate-head"><span class="plate-title">Target Gear</span><span class="plate-meta">${gil.toLocaleString('en-US')} Gil</span></div>
-            <div class="h-list">
+            <div class="h-list" style="overflow-y:auto;">
               ${h.gear.map((item, idx) => `
                 <div class="h-row ${idx === state.forgeGearIdx ? 'selected' : ''}" data-forge-slot="${idx}">
                   <span class="row-l">
@@ -2378,7 +2583,7 @@ export function createCampMenu(deps = {}) {
           el: wsStageEl.querySelector(`[data-stat-key="${k}"]`),
           from: prevStats[k],
           to: nextStats[k],
-          fmt: (v) => v.toLocaleString('en-US'),
+          fmt: (v) => (k === 'CRIT' ? `${Math.round(v)}%` : Math.round(v).toLocaleString('en-US')),
         })).filter((p) => p.el);
         launchStatTweens(pairs);
       };
@@ -2562,7 +2767,7 @@ export function createCampMenu(deps = {}) {
       resetGlamBtn.onclick = () => {
         const hSpec = HEROES[state.heroIdx];
         const cd = persist.byHero[hSpec.id];
-        cd.glamour = { Weapon: '', Helm: '', Armor: '' };
+        cd.glamour = { Weapon: '', Armor: '', Gloves: '', Shoes: '', Helm: '', Cape: '', Hair: '' };
         applyCampToLiveGame();
         playUiSound('back');
         state.toast = `Reset ${hSpec.name} to equipped look`;
