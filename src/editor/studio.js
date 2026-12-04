@@ -27,6 +27,7 @@ const heroPoseNames = {
   comet_shower: 'Comet Shower',
   ancient_magic: 'Ancient Magic',
   grand_trinity: 'Grand Trinity',
+  cross_blade_reckoning: 'Cross-Blade Reckoning',
   cast: 'Before Attack / Cast',
   defend: 'Guard / Parry',
   hurt: 'Hit Flinch',

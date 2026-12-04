@@ -49,8 +49,19 @@ export let ABILITIES = {
     duration: 20, effect: 'heal', sound: 'buff',
   },
   sb_alden: {
-    folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 5.8,
-    hits: 4, effect: 'double-slash', sound: 'heavy',
+    folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 6.4,
+    hits: 5, effect: 'lotus-reckoning', clip: 'cross_blade_reckoning', sound: 'heavy',
+    waveTimes: [0.55, 0.80, 1.06, 1.34, 1.98],
+    waveWeights: [0.12, 0.13, 0.15, 0.18, 0.42],
+    waveHitFx: [
+      ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
+      ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
+      ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
+      ['hit-sovereign-1', 'hit-sovereign-2'],
+      ['hit-sovereign-1', 'hit-sovereign-2'],
+    ],
+    hitFx: ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3', 'hit-sovereign-1', 'hit-sovereign-2'],
+    shakes: [[0.55, 2.0], [0.80, 2.3], [1.06, 2.8], [1.34, 3.4], [1.98, 5.8]],
   },
   sb_sera: {
     folder: 'Soul Breaks', name: 'Astral Meteor', label: 'Meteor', cost: 100, cast: 1.3, power: 7.8,
@@ -774,8 +785,14 @@ let roundSpecs = structuredClone(ZONES.forest.rounds);
 export let ROUNDS;
 
 export let ENEMY_MOVES = {
-  'Claw Swipe': { power: 390, effect: 'sword-slash', sound: 'slash' },
-  'Cinder Flame': { power: 490, magic: true, effect: 'flame-pillar', sound: 'fire' },
+  'Claw Swipe': {
+    power: 390, cast: 0.70, clip: 'claw_swipe', clipSpeed: 2, lunge: 'heavy',
+    effect: 'sword-slash', sound: 'slash',
+  },
+  'Cinder Flame': {
+    power: 490, magic: true, cast: 1.04, clip: 'cinder_flame', lunge: 'none',
+    effect: 'flame-pillar', sound: 'fire',
+  },
   'Magma Fang': { power: 540, effect: 'double-slash', sound: 'slash' },
   'Cinder Lunge': { power: 620, magic: true, effect: 'ember-snap', sound: 'fire' },
   'Reliquary Chomp': { power: 660, effect: 'double-slash', sound: 'slash' },
@@ -909,8 +926,15 @@ export let ENEMY_MOVES = {
   'Prism Snare': { power: 1260, magic: true, effect: 'glacier-spike', sound: 'ice' },
   'Spiral Ram': { power: 1290, effect: 'stone-jab', sound: 'heavy' },
   'Gilded Quake': { power: 1320, magic: true, effect: 'quake-pillar', sound: 'earth' },
-  'Granite Claw': { power: 1340, effect: 'double-slash', sound: 'slash' },
-  'Abyssal Gaze': { power: 1380, magic: true, effect: 'shadow-needle', sound: 'dark' },
+  'Granite Claw': {
+    power: 1340, cast: 0.86, clip: 'granite_claw', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.27, 0.62], waveWeights: [0.43, 0.57],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Abyssal Gaze': {
+    power: 1380, magic: true, cast: 1.16, clip: 'abyssal_gaze', lunge: 'none',
+    effect: 'shadow-needle', sound: 'dark',
+  },
   'Amethyst Halberd': {
     power: 1420, cast: 1.05, clip: 'amethyst_halberd', lunge: 'heavy',
     effect: 'spear-pierce', sound: 'slash',
@@ -936,7 +960,7 @@ export const LAYERED_VFX = [
   'ancient-magic', 'sovereign-blade-strike',
 ];
 
-export const WEBGL_VFX = ['grand-trinity'];
+export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning'];
 
 export const VFX = [
   ...WEBGL_VFX,
@@ -1389,6 +1413,10 @@ export function validateGameData(overrides = {}) {
       }
       const saved = data.ABILITIES[key];
       if (isRecord(saved) && saved.mp === undefined && move.mp !== undefined) saved.mp = move.mp;
+      if (key === 'sb_alden' && isRecord(saved) && saved.effect === 'double-slash') {
+        Object.assign(saved, structuredClone(move));
+        continue;
+      }
       if (isRecord(saved) && saved.effect === move.effect && saved.waveHitFx === undefined && move.waveHitFx) {
         saved.waveHitFx = structuredClone(move.waveHitFx);
       }

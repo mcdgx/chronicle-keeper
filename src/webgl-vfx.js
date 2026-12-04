@@ -3,6 +3,8 @@ import { GAME_TIME_SCALE } from './data.js';
 
 const W = 960;
 const H = 540;
+const PIX_W = 480;
+const PIX_H = 270;
 const CAM_DIST = 900.0;
 
 export const WEBGL_VFX_META = {
@@ -10,6 +12,12 @@ export const WEBGL_VFX_META = {
     id: 'grand-trinity',
     name: 'Grand Trinity',
     duration: 4.40,
+    side: 'enemy',
+  },
+  'lotus-reckoning': {
+    id: 'lotus-reckoning',
+    name: 'Cross-Blade Reckoning',
+    duration: 3.60,
     side: 'enemy',
   },
 };
@@ -149,6 +157,7 @@ uniform sampler2D u_noiseTex;
 uniform float u_rotOuter;
 uniform float u_rotInner;
 uniform float u_reveal;
+uniform float u_erode;
 uniform float u_alpha;
 uniform vec3 u_outerCol;
 uniform vec3 u_innerCol;
@@ -175,7 +184,7 @@ void main() {
   float bIn = texture(u_circleTex, uvIn).b;
 
   float n = texture(u_noiseTex, v_uv * 2.5 + vec2(u_rotOuter * 0.15, -u_rotInner * 0.12)).g;
-  float revealEdge = u_reveal * 1.25 - r * 0.92 + (n - 0.5) * 0.22;
+  float revealEdge = u_reveal * 1.25 - r * 0.92 + (n - 0.5) * 0.22 - u_erode * (0.68 + (1.0 - r) * 0.48);
   float mask = smoothstep(0.0, 0.14, revealEdge);
 
   float ang = atan(p.y, p.x);
@@ -577,6 +586,23 @@ void main() {
   fragColor = sum / 12.0;
 }`,
 
+  // Crisp 1:1 480x270 Native PixelFX Foreground + Per-Pixel HDR Emission into RGBA16F
+  pixelfxFS: `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+
+uniform sampler2D u_pixColorTex;
+uniform sampler2D u_pixEmitTex;
+
+void main() {
+  vec4 col = texture(u_pixColorTex, v_uv);
+  if (col.a < 0.02) discard;
+  float emitNorm = texture(u_pixEmitTex, v_uv).r;
+  float boost = max(1.0, emitNorm * 4.5);
+  fragColor = vec4(col.rgb * boost, col.a);
+}`,
+
   // Transparent-alpha HDR composite: Dual-band Kawase bloom + ACES filmic tone map + premultiplied alpha
   compositeAlphaFS: `#version 300 es
 precision highp float;
@@ -783,8 +809,149 @@ function resolveTrinityLayout(anchors, cam) {
   };
 }
 
+function resolveLotusLayout(fx, cam) {
+  const panX = cam?.panX ?? 0;
+  const panY = cam?.panY ?? 0;
+  const tgt = fx?.anchors?.[0] ?? { x: 120, y: 198, midY: 36, boss: false };
+  const cas = fx?.caster ?? { x: 316, y: 176 };
+  const tx = tgt.x - panX;
+  const ty = tgt.y - panY;
+  const midY = tgt.midY ?? 36;
+  const boss = Boolean(tgt.boss);
+  const sx = cas.x - panX;
+  const sy = cas.y - panY;
+  const mx = tx + (boss ? 68 : 56);
+  const my = ty;
+  const fxPos = clamp(tx - 44, 38, 430);
+  const fyPos = clamp(ty + 24, 150, 252);
+  return {
+    tx,
+    ty,
+    midY,
+    tcY: ty - midY,
+    boss,
+    sx,
+    sy,
+    mx,
+    my,
+    fx: fxPos,
+    fy: fyPos,
+  };
+}
+
+function evalLotusAldenPos(L, t) {
+  let x = L.sx;
+  let y = L.sy;
+  let jumpY = 0;
+  if (t < 0.24) {
+    x = L.sx;
+    y = L.sy;
+  } else if (t < 0.46) {
+    const k = smoothstep(0.24, 0.46, t);
+    x = lerp(L.sx, L.mx, k);
+    y = lerp(L.sy, L.my, k);
+    jumpY = -Math.sin(k * Math.PI) * 9;
+  } else if (t < 1.24) {
+    x = L.mx;
+    y = L.my;
+    if (t >= 0.94 && t < 1.16) {
+      const su = smoothstep(0.94, 1.16, t);
+      x = L.mx - Math.sin(su * Math.PI) * 12;
+    }
+  } else if (t < 1.56) {
+    const k = smoothstep(1.24, 1.44, t);
+    x = L.mx + 16 * k;
+    y = L.my - 2 * k;
+    jumpY = -22 * k;
+  } else if (t < 1.90) {
+    const k = clamp((t - 1.56) / 0.34, 0, 1);
+    x = L.mx + 16;
+    y = L.my - 2;
+    jumpY = -22 - Math.sin(k * Math.PI) * 1.5;
+  } else if (t < 2.48) {
+    const k = smoothstep(1.90, 2.02, t);
+    x = lerp(L.mx + 16, L.fx, k);
+    y = lerp(L.my - 2, L.fy, k);
+    jumpY = lerp(-22, 0, Math.pow(k, 0.78));
+  } else if (t < 2.94) {
+    const rt = smoothstep(2.48, 2.92, t);
+    x = lerp(L.fx, L.sx, rt);
+    y = lerp(L.fy, L.sy, rt);
+    jumpY = -Math.sin(rt * Math.PI) * 28;
+  }
+  return { x, y, jumpY };
+}
+
 export function getWebglVfxLighting(effect, realT) {
-  if (!effect || effect.name !== 'grand-trinity') return null;
+  if (!effect) return null;
+  if (effect.name === 'lotus-reckoning') {
+    const dur = WEBGL_VFX_META['lotus-reckoning'].duration;
+    if (realT < 0 || realT >= dur) return null;
+
+    const L = resolveLotusLayout(effect, null);
+    const alden = evalLotusAldenPos(L, realT);
+
+    const dimIn = smoothstep(0.02, 0.30, realT);
+    const dimFin = smoothstep(1.60, 1.94, realT);
+    const dimFade = 1.0 - smoothstep(2.50, 3.30, realT);
+    const dimOut = dimFade * dimFade;
+    const strength = clamp((0.68 * dimIn + 0.24 * dimFin) * dimOut, 0, 0.92);
+
+    const tint = [
+      lerp(0.42, 0.26, dimFin),
+      lerp(0.24, 0.13, dimFin),
+      lerp(0.46, 0.28, dimFin),
+    ];
+
+    let skyFlash = 0;
+    const dtFin = realT - 1.96;
+    if (dtFin >= 0 && dtFin < 0.20) {
+      const fu = dtFin / 0.20;
+      skyFlash = Math.sin(fu * Math.PI) * (1 - fu) * 0.42;
+    }
+
+    const floorLights = [];
+    const sealFade = 1.0 - smoothstep(0.42, 0.72, realT);
+    const sealGlow = smoothstep(0.02, 0.18, realT) * sealFade * sealFade;
+    if (sealGlow > 0.01) {
+      floorLights.push({
+        x: L.sx, y: L.sy + 2, radius: 0.28,
+        r: 1.0, g: 0.40, b: 0.12,
+        power: sealGlow * 0.68,
+      });
+    }
+
+    const slashGlow = smoothstep(0.46, 0.56, realT) * (1.0 - smoothstep(1.48, 1.82, realT));
+    const chargeGlow = smoothstep(1.52, 1.84, realT) * (1.0 - smoothstep(1.92, 2.04, realT));
+    const finFade = 1.0 - smoothstep(2.28, 3.22, realT);
+    const finGlow = smoothstep(1.90, 2.00, realT) * finFade * finFade;
+    const combatPower = Math.max(slashGlow * 0.65, chargeGlow * 0.58, finGlow * 0.96);
+    if (combatPower > 0.01) {
+      floorLights.push({
+        x: L.tx, y: L.ty + 2, radius: finGlow > 0.05 ? 0.42 : 0.30,
+        r: 1.0, g: finGlow > 0.05 ? 0.42 : 0.36, b: 0.12,
+        power: combatPower,
+      });
+    }
+
+    const heroFade = 1.0 - smoothstep(2.75, 3.26, realT);
+    const heroGlow = smoothstep(0.06, 0.24, realT) * heroFade * heroFade;
+    if (heroGlow > 0.01) {
+      floorLights.push({
+        x: alden.x, y: alden.y + alden.jumpY * 0.35 + 2, radius: 0.24,
+        r: 1.0, g: 0.52, b: 0.16,
+        power: heroGlow * 0.48,
+      });
+    }
+
+    return {
+      dimBoost: 0.36,
+      mood: { tint, dimBoost: 0.36, side: 'enemy', strength, skyFlash },
+      floorLights: floorLights.slice(0, 3),
+    };
+  }
+
+  if (effect.name !== 'grand-trinity') return null;
   const dur = WEBGL_VFX_META['grand-trinity'].duration;
   if (realT < 0 || realT >= dur) return null;
 
@@ -918,6 +1085,7 @@ function initContextState(canvas, withDepth) {
     bright: makeProgram(SHADERS.quadVS, SHADERS.brightFS),
     kawaseDown: makeProgram(SHADERS.quadVS, SHADERS.kawaseDownFS),
     kawaseUp: makeProgram(SHADERS.quadVS, SHADERS.kawaseUpFS),
+    pixelfx: makeProgram(SHADERS.quadVS, SHADERS.pixelfxFS),
     compositeAlpha: makeProgram(SHADERS.quadVS, SHADERS.compositeAlphaFS),
   };
 
@@ -1128,6 +1296,8 @@ function initContextState(canvas, withDepth) {
     MAX_PARTS,
     texNoise: null,
     texCircle: null,
+    pixColorTex: null,
+    pixEmitTex: null,
     cleared: false,
   };
   CONTEXT_CACHE.set(canvas, state);
@@ -1189,7 +1359,7 @@ function drawFissures(st, cx, cy, amt, color, time) {
   gl.drawArrays(gl.TRIANGLES, 0, 6);
 }
 
-function drawMagicCircle(st, sx, sy, zOff, rx, ry, rz, radius, rotOuter, rotInner, reveal, alpha, outerCol, innerCol, nodeCol, pulse = 0) {
+function drawMagicCircle(st, sx, sy, zOff, rx, ry, rz, radius, rotOuter, rotInner, reveal, alpha, outerCol, innerCol, nodeCol, pulse = 0, erode = 0) {
   if (alpha <= 0.005 || reveal <= 0.005) return;
   const { gl, progs, quadVAO } = st;
   const p = progs.circle;
@@ -1200,6 +1370,7 @@ function drawMagicCircle(st, sx, sy, zOff, rx, ry, rz, radius, rotOuter, rotInne
   gl.uniform1f(p.u.u_rotOuter, rotOuter);
   gl.uniform1f(p.u.u_rotInner, rotInner);
   gl.uniform1f(p.u.u_reveal, reveal);
+  gl.uniform1f(p.u.u_erode, erode);
   gl.uniform1f(p.u.u_alpha, alpha);
   gl.uniform3fv(p.u.u_outerCol, outerCol);
   gl.uniform3fv(p.u.u_innerCol, innerCol);
@@ -1385,7 +1556,7 @@ function renderParticles(st, layout, t) {
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
 }
 
-function runBloomAndComposite(st, bloomWideStrength, bloomTightStrength) {
+function runBloomAndComposite(st, bloomWideStrength, bloomTightStrength, brightThresh = 0.82, brightKnee = 0.42) {
   const { gl, progs, fbos, quadVAO } = st;
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
@@ -1399,8 +1570,8 @@ function runBloomAndComposite(st, bloomWideStrength, bloomTightStrength) {
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, fbos.scene.tex);
     gl.uniform1i(p.u.u_sceneTex, 0);
-    gl.uniform1f(p.u.u_thresh, 0.82);
-    gl.uniform1f(p.u.u_knee, 0.42);
+    gl.uniform1f(p.u.u_thresh, brightThresh);
+    gl.uniform1f(p.u.u_knee, brightKnee);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
@@ -1729,6 +1900,740 @@ function renderGrandTrinityFront(st, layout, t) {
   st.cleared = false;
 }
 
+// ============================================================================
+// ALDEN CROSS-BLADE RECKONING (480x270 Luminous PixelFX + HDR Glow Hybrid)
+// Zero dark outlines on fire/slashes + smooth organic ember dissolution!
+// ============================================================================
+const pixColor32 = new Uint32Array(PIX_W * PIX_H);
+const pixEmit32  = new Uint32Array(PIX_W * PIX_H);
+const pixColorU8 = new Uint8Array(pixColor32.buffer);
+const pixEmitU8  = new Uint8Array(pixEmit32.buffer);
+const pixPrio    = new Uint8Array(PIX_W * PIX_H);
+
+const packRGBA = (r, g, b, a = 255) => ((a & 255) << 24) | ((b & 255) << 16) | ((g & 255) << 8) | (r & 255);
+
+// Pure luminous fire ramp: #fffade -> #ffca44 -> #ff5e14 -> #b2180e -> transparent (ZERO black outlines!)
+const COL_CRIM   = packRGBA(178, 24, 14, 255);    // #b2180e deep blood crimson
+const COL_EMBER  = packRGBA(255, 94, 20, 255);    // #ff5e14 bright fiery orange
+const COL_GOLD   = packRGBA(255, 202, 68, 255);   // #ffca44 molten gold
+const COL_HOT    = packRGBA(255, 250, 222, 255);  // #fffade blinding white-hot core
+
+const EMIT_CRIM  = packRGBA(64, 0, 0, 255);
+const EMIT_EMBER = packRGBA(98, 0, 0, 255);
+const EMIT_GOLD  = packRGBA(146, 0, 0, 255);
+const EMIT_HOT   = packRGBA(218, 0, 0, 255);
+
+const PALETTE_BY_TIER = [0, COL_CRIM, COL_EMBER, COL_GOLD, COL_HOT];
+const EMIT_BY_TIER    = [0, EMIT_CRIM, EMIT_EMBER, EMIT_GOLD, EMIT_HOT];
+
+function pxHash(x, y, seed) {
+  let h = Math.imul((x | 0) ^ ((seed * 131) | 0), 374761393) + Math.imul((y | 0) ^ ((seed * 977) | 0), 668265263);
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+}
+
+function setPxTier(x, y, tier) {
+  const ix = x | 0;
+  const iy = y | 0;
+  if (ix < 0 || ix >= PIX_W || iy < 0 || iy >= PIX_H) return;
+  const t = tier < 1 ? 0 : tier > 4 ? 4 : tier | 0;
+  if (t === 0) return;
+  const idx = iy * PIX_W + ix;
+  if (t >= pixPrio[idx]) {
+    pixPrio[idx] = t;
+    pixColor32[idx] = PALETTE_BY_TIER[t];
+    pixEmit32[idx] = EMIT_BY_TIER[t];
+  }
+}
+
+function drawPixLine(x0, y0, x1, y1, tier) {
+  let ix0 = Math.round(x0);
+  let iy0 = Math.round(y0);
+  const ix1 = Math.round(x1);
+  const iy1 = Math.round(y1);
+  const dx = Math.abs(ix1 - ix0);
+  const sx = ix0 < ix1 ? 1 : -1;
+  const dy = -Math.abs(iy1 - iy0);
+  const sy = iy0 < iy1 ? 1 : -1;
+  let err = dx + dy;
+  while (true) {
+    setPxTier(ix0, iy0, tier);
+    if (ix0 === ix1 && iy0 === iy1) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; ix0 += sx; }
+    if (e2 <= dx) { err += dx; iy0 += sy; }
+  }
+}
+
+function drawPixelCrescentSlash(t, cfg) {
+  const dt = t - cfg.t0;
+  if (dt < 0 || dt > cfg.dur) return;
+  const u = dt / cfg.dur;
+  const head = smoothstep(0.0, 0.25, u);
+  const tail = smoothstep(0.20, 0.98, u);
+  const vis = head - tail;
+  if (vis <= 0.008) return;
+
+  const decayU = smoothstep(0.26, 0.98, u);
+  const fadeScale = 1 - Math.pow(decayU, 1.35);
+  if (fadeScale <= 0.01) return;
+
+  const ct = Math.cos(cfg.tilt);
+  const st = Math.sin(cfg.tilt);
+  const STEPS = 420;
+
+  for (let i = 0; i <= STEPS; i++) {
+    const s = lerp(tail, head, i / STEPS);
+    const fracVis = i / STEPS; // 0 = trailing tail, 1 = leading blade tip
+    const ang = cfg.ang0 + cfg.dir * s * cfg.span;
+    const ca = Math.cos(ang);
+    const sa = Math.sin(ang);
+
+    const lx = ca * cfg.rx;
+    const ly = sa * cfg.ry;
+    const px = cfg.cx + lx * ct - ly * st;
+    const py = cfg.cy + lx * st + ly * ct;
+
+    const txL = -sa * cfg.rx * cfg.dir;
+    const tyL = ca * cfg.ry * cfg.dir;
+    const tpx = txL * ct - tyL * st;
+    const tpy = txL * st + tyL * ct;
+    const tLen = Math.hypot(tpx, tpy) || 1;
+    const tangX = tpx / tLen;
+    const tangY = tpy / tLen;
+
+    const inx = -ca / Math.max(1, cfg.rx);
+    const iny = -sa / Math.max(1, cfg.ry);
+    const rnx = inx * ct - iny * st;
+    const rny = inx * st + iny * ct;
+    const nLen = Math.hypot(rnx, rny) || 1;
+    const nx = rnx / nLen;
+    const ny = rny / nLen;
+
+    const headTaper = Math.pow(1 - Math.pow(Math.max(0, fracVis - 0.80) / 0.20, 1.8), 0.7);
+    const tailTaper = Math.pow(fracVis, 0.72 + decayU * 0.45);
+    const jag = Math.sin(s * 34 + cfg.seed * 5.7 + t * 20) * 1.15 + Math.cos(s * 66 - cfg.seed * 9.1) * 0.75;
+    const thick = (cfg.maxThick * tailTaper * headTaper * fadeScale) + jag * 0.45 * fadeScale;
+    if (thick < 0.22) continue;
+
+    const tailBreak = decayU * (0.32 + 0.68 * (1 - fracVis));
+    const coolShift = decayU * 1.7 + (1 - fracVis) * decayU * 1.3;
+
+    for (let d = 0; d <= thick; d += 0.45) {
+      const qx = Math.round(px + nx * d);
+      const qy = Math.round(py + ny * d);
+      const f = d / Math.max(0.5, thick);
+
+      // Progressive pixel ember breakup during decay tail (zero abrupt pop-out!)
+      const erodeProb = tailBreak + f * decayU * 0.44;
+      if (erodeProb > 0.04) {
+        const h = pxHash(qx, qy, cfg.seed * 17 + ((u * 8) | 0) * 0.25);
+        if (h < erodeProb * 0.94) continue;
+      }
+
+      let tier = 1;
+      if (d <= 1.15 && fracVis > 0.35 && decayU < 0.65) tier = 4; // #fffade white-hot cutting edge
+      else if (f < 0.36 && fracVis > 0.20) tier = 3;                // #ffca44 molten gold
+      else if (f < 0.70) tier = 2;                                  // #ff5e14 fiery orange
+      else tier = 1;                                                // #b2180e deep glowing crimson
+
+      tier = Math.max(1, Math.round(tier - coolShift));
+      setPxTier(qx, qy, tier);
+    }
+
+    // Organic curling flame tongues (pure luminous fire, zero black outline!)
+    const lickTrig = Math.sin(s * 29.0 + cfg.seed * 7.1) * Math.cos(s * 47.0 - cfg.seed * 3.3);
+    if (lickTrig > 0.64 && fracVis > 0.14 && fracVis < 0.88 && decayU < 0.85) {
+      const flLen = Math.round((4 + (lickTrig - 0.64) * 20) * fadeScale);
+      const curlDir = Math.sin(t * 24 + s * 19) * 0.6;
+      for (let k = 0; k < flLen; k += 0.5) {
+        const kf = k / Math.max(1, flLen);
+        const fx = px + nx * (thick * 0.85 + k * 0.72) - tangX * (k * 0.78) + curlDir * kf;
+        const fy = py + ny * (thick * 0.85 + k * 0.72) - tangY * (k * 0.78) - k * 0.42;
+        const ftier = Math.max(1, (kf < 0.35 ? 2 : 1) - (decayU > 0.5 ? 1 : 0));
+        const rad = kf < 0.40 && decayU < 0.55 ? 1 : 0;
+        for (let oy = -rad; oy <= rad; oy++) {
+          for (let ox = -rad; ox <= rad; ox++) {
+            if (Math.abs(ox) + Math.abs(oy) <= rad) {
+              const qx = Math.round(fx) + ox;
+              const qy = Math.round(fy) + oy;
+              if (decayU > 0.25 && pxHash(qx, qy, cfg.seed * 31) < decayU * 0.75) continue;
+              setPxTier(qx, qy, ftier);
+            }
+          }
+        }
+      }
+    }
+
+    // Evaporating cooling ember sparks trailing behind the receding tail & wake
+    if (i % 14 === 0 && fracVis > 0.05 && fracVis < 0.92) {
+      const spHash = Math.sin(s * 143.7 + cfg.seed * 31.1);
+      const isTailEmber = decayU > 0.12 && fracVis < 0.42;
+      if (isTailEmber || (i % 28 === 0 && spHash > -0.25)) {
+        const drift = decayU * 14 * (0.4 + Math.abs(spHash));
+        const off = thick + 2 + Math.abs(spHash) * 6 + drift * 0.35;
+        const sx = Math.round(px + nx * off - tangX * (3 + drift * 0.45));
+        const sy = Math.round(py + ny * off - tangY * (3 + drift * 0.45) - u * 5 - drift * 0.55);
+        const emberTier = decayU > 0.72 ? 1 : spHash > 0.35 && decayU < 0.45 ? 3 : decayU > 0.45 ? 1 : 2;
+        if (decayU < 0.94) setPxTier(sx, sy, emberTier);
+      }
+    }
+  }
+}
+
+function drawPixelXCut(t, cfg) {
+  const dt = t - cfg.t0;
+  if (dt < 0 || dt > cfg.dur) return;
+  const u = dt / cfg.dur;
+  const head = smoothstep(0.0, 0.16, u) * 2.0 - 1.0;
+  const tail = smoothstep(0.24, 0.98, u) * 2.0 - 1.0;
+  if (head <= tail + 0.01) return;
+
+  const decayU = smoothstep(0.24, 0.98, u);
+  const decayEnv = 1 - Math.pow(decayU, 1.35);
+  if (decayEnv <= 0.01) return;
+
+  const ca = Math.cos(cfg.angle);
+  const sa = Math.sin(cfg.angle);
+  const nx = -sa;
+  const ny = ca;
+  const SAMPLES = 480;
+
+  for (let i = 0; i <= SAMPLES; i++) {
+    const s = lerp(tail, head, i / SAMPLES);
+    const visFrac = i / SAMPLES;
+    const along = s * cfg.halfLen;
+    const bowOff = (1 - s * s) * cfg.bow;
+
+    const cx = cfg.cx + ca * along + nx * bowOff;
+    const cy = cfg.cy + sa * along + ny * bowOff;
+
+    const coreEnv = Math.pow(Math.max(0, 1 - s * s), 0.56);
+    const headSharp = smoothstep(0.0, 0.08, 1 - (s - head) * 0.1);
+    const tailFade = Math.pow(clamp(visFrac * 1.6, 0, 1), 0.5 + decayU * 0.75);
+    const jag = Math.sin(s * 26 + cfg.seed * 7.3 + t * 22) * 1.2 + Math.cos(s * 57 - cfg.seed * 4.1) * 0.75;
+    const halfW = ((cfg.maxHalfW * coreEnv * decayEnv + jag * 0.45 * decayEnv) * headSharp * tailFade);
+    if (halfW < 0.22) continue;
+
+    const tailBreak = decayU * (0.28 + 0.72 * (1 - visFrac));
+    const coolShift = decayU * 1.9 + (1 - visFrac) * decayU * 1.2;
+
+    for (let d = -halfW; d <= halfW; d += 0.45) {
+      const ad = Math.abs(d);
+      const f = ad / Math.max(0.5, halfW);
+      const px = Math.round(cx + nx * d);
+      const py = Math.round(cy + ny * d);
+      if (px < 0 || px >= PIX_W || py < 0 || py >= PIX_H) continue;
+
+      const erodeProb = tailBreak + f * decayU * 0.46;
+      if (erodeProb > 0.04) {
+        const h = pxHash(px, py, cfg.seed * 19 + ((u * 9) | 0) * 0.25);
+        if (h < erodeProb * 0.94) continue;
+      }
+
+      let tier = 1;
+      if (ad <= (coreEnv * 1.15 * decayEnv) + (visFrac > 0.88 && decayU < 0.6 ? 0.4 : 0) && decayU < 0.68) tier = 4;
+      else if (f < 0.36) tier = 3;
+      else if (f < 0.68) tier = 2;
+      else tier = 1;
+
+      tier = Math.max(1, Math.round(tier - coolShift));
+      setPxTier(px, py, tier);
+    }
+
+    // Organic sweeping fire tongues (pure luminous fire, zero black outline!)
+    const flTrig = Math.sin(s * 21.0 + cfg.seed * 9.7) * Math.cos(s * 35.0 - cfg.seed * 4.3);
+    if (Math.abs(flTrig) > 0.62 && coreEnv > 0.20 && decayU < 0.80) {
+      const dirSign = flTrig > 0 ? 1 : -1;
+      const flLen = Math.round((4 + (Math.abs(flTrig) - 0.62) * 22 * coreEnv) * decayEnv);
+      const drift = Math.sin(t * 24 + s * 14) * 1.2;
+      for (let k = 0; k < flLen; k += 0.5) {
+        const kf = k / Math.max(1, flLen);
+        const fx = cx + nx * dirSign * (halfW * 0.8 + k * 0.72) - ca * (k * 0.55) + drift * kf;
+        const fy = cy + ny * dirSign * (halfW * 0.8 + k * 0.72) - sa * (k * 0.55) - k * 0.55;
+        const ftier = Math.max(1, (kf < 0.25 ? 3 : kf < 0.62 ? 2 : 1) - (decayU > 0.45 ? 1 : 0));
+        const rad = kf < 0.42 && decayU < 0.55 ? 1 : 0;
+        for (let oy = -rad; oy <= rad; oy++) {
+          for (let ox = -rad; ox <= rad; ox++) {
+            if (Math.abs(ox) + Math.abs(oy) <= rad) {
+              const qx = Math.round(fx) + ox;
+              const qy = Math.round(fy) + oy;
+              if (decayU > 0.25 && pxHash(qx, qy, cfg.seed * 29) < decayU * 0.72) continue;
+              setPxTier(qx, qy, ftier);
+            }
+          }
+        }
+      }
+    }
+
+    // Evaporating cooling embers fragmenting off the receding tail & blade wake
+    if (i % 12 === 0 && coreEnv > 0.12) {
+      const sp = Math.sin(s * 127.3 + cfg.seed * 11.9);
+      const isTailEmber = decayU > 0.14 && visFrac < 0.45;
+      if (isTailEmber || (i % 24 === 0 && Math.abs(sp) > 0.25)) {
+        const side = sp >= 0 ? 1 : -1;
+        const rise = decayU * 14 * (0.4 + Math.abs(sp));
+        const dist = halfW + 2 + Math.abs(sp) * 8 + u * 8;
+        const sx = Math.round(cx + nx * side * dist - ca * rise * 0.3);
+        const sy = Math.round(cy + ny * side * dist - u * 5 - rise * 0.65);
+        const tier = decayU > 0.75 ? 1 : Math.abs(sp) > 0.68 && decayU < 0.42 ? 4 : decayU > 0.48 ? 2 : 3;
+        if (decayU < 0.95) setPxTier(sx, sy, tier);
+      }
+    }
+  }
+}
+
+function drawPixelImpactBurst(t, hit) {
+  const dt = t - hit.t;
+  if (dt < 0 || dt > hit.dur) return;
+  const u = dt / hit.dur;
+
+  // 1. Sharp 8-point pixel impact star -> dissolves outward into fading cross-sparks (zero snap!)
+  if (u < 0.62) {
+    const su = u / 0.62;
+    const grow = Math.sin(Math.min(1, su * 1.35) * Math.PI * 0.5);
+    const fadeOut = smoothstep(0.32, 1.0, su);
+    const rad = Math.round((6 + 17 * grow) * hit.scale * (1 - fadeOut * 0.25));
+    const innerStart = Math.round(rad * fadeOut * 0.88);
+    const diag = Math.round(rad * 0.56);
+    const diagStart = Math.round(diag * fadeOut * 0.88);
+    const mainTier = su < 0.30 ? 4 : su < 0.58 ? 3 : su < 0.82 ? 2 : 1;
+    const diagTier = su < 0.40 ? 3 : su < 0.75 ? 2 : 1;
+
+    if (rad > innerStart) {
+      drawPixLine(hit.cx - rad, hit.cy, hit.cx - innerStart, hit.cy, mainTier);
+      drawPixLine(hit.cx + innerStart, hit.cy, hit.cx + rad, hit.cy, mainTier);
+      drawPixLine(hit.cx, hit.cy - rad, hit.cx, hit.cy - innerStart, mainTier);
+      drawPixLine(hit.cx, hit.cy + innerStart, hit.cx, hit.cy + rad, mainTier);
+    }
+    if (diag > diagStart) {
+      drawPixLine(hit.cx - diag, hit.cy - diag, hit.cx - diagStart, hit.cy - diagStart, diagTier);
+      drawPixLine(hit.cx + diagStart, hit.cy + diagStart, hit.cx + diag, hit.cy + diag, diagTier);
+      drawPixLine(hit.cx - diag, hit.cy + diag, hit.cx - diagStart, hit.cy + diagStart, diagTier);
+      drawPixLine(hit.cx + diagStart, hit.cy - diagStart, hit.cx + diag, hit.cy - diag, diagTier);
+    }
+    if (su < 0.55) {
+      const cRad = su < 0.25 ? 2 : su < 0.42 ? 1 : 0;
+      for (let dy = -cRad; dy <= cRad; dy++) {
+        for (let dx = -cRad; dx <= cRad; dx++) {
+          if (Math.abs(dx) + Math.abs(dy) <= cRad) {
+            setPxTier(hit.cx + dx, hit.cy + dy, su < 0.32 ? 4 : 3);
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Jagged broken pixel shock-ring -> erodes completely to 0 segments
+  if (u < 0.82) {
+    const ru = u / 0.82;
+    const ringR = Math.round(6 + Math.pow(ru, 0.65) * 28 * hit.scale);
+    const segs = 52;
+    const gapThresh = -0.25 + ru * 1.28;
+    for (let i = 0; i < segs; i++) {
+      const a = (i / segs) * Math.PI * 2 + hit.seed;
+      const gap = Math.sin(a * 5.0 + hit.seed * 3.1) * 0.65 + Math.cos(a * 11.0 - hit.seed) * 0.35;
+      if (gap < gapThresh) continue;
+      const rx = Math.round(hit.cx + Math.cos(a) * ringR);
+      const ry = Math.round(hit.cy + Math.sin(a) * ringR * 0.85);
+      const tier = ru < 0.28 ? 4 : ru < 0.56 ? 3 : ru < 0.80 ? 2 : 1;
+      setPxTier(rx, ry, tier);
+      if (ru < 0.42) setPxTier(rx + 1, ry, Math.max(1, tier - 1));
+    }
+  }
+
+  // 3. Directional 1x1 & 2x1 pixel slash-sparks cooling smoothly to zero
+  const rng = mulberry32(hit.seed * 97 + 13);
+  const count = hit.sparks || 16;
+  for (let i = 0; i < count; i++) {
+    const ang = lerp(hit.angMin, hit.angMax, rng());
+    const spd = lerp(38, 130, rng()) * hit.scale;
+    const life = lerp(0.18, hit.dur, rng());
+    if (dt >= life) continue;
+    const su = dt / life;
+    const dist = spd * (dt * (1 - dt * 0.65));
+    const sx = Math.round(hit.cx + Math.cos(ang) * dist);
+    const sy = Math.round(hit.cy + Math.sin(ang) * dist + dt * dt * 55);
+    const tier = su < 0.28 ? 4 : su < 0.56 ? 3 : su < 0.80 ? 2 : 1;
+    setPxTier(sx, sy, tier);
+    if (spd > 75 * hit.scale && su < 0.65) {
+      setPxTier(sx - Math.round(Math.cos(ang)), sy - Math.round(Math.sin(ang)), Math.max(1, tier - 1));
+    }
+  }
+}
+
+const LOTUS_PARTICLES = (() => {
+  const list = [];
+  const addBurstRel = (anchorKind, seed, t0, count, ox, oy, cfg) => {
+    const rng = mulberry32(seed);
+    for (let i = 0; i < count; i++) {
+      const ang = lerp(cfg.angMin, cfg.angMax, rng());
+      const spd = lerp(cfg.spdMin, cfg.spdMax, rng());
+      list.push({
+        anchorKind, // 'caster' | 'target' | 'charge'
+        t0: t0 + rng() * (cfg.spreadT || 0.06),
+        life: lerp(cfg.lifeMin, cfg.lifeMax, rng()),
+        dx0: ox + (rng() - 0.5) * (cfg.posJx || 10),
+        dy0: oy + (rng() - 0.5) * (cfg.posJy || 10),
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        ax: cfg.ax || 0,
+        ay: cfg.ay || 0,
+        drag: cfg.drag || 1.4,
+        kind: cfg.kind, // 0=spark, 1=petal, 2=ember
+        swirl: (rng() - 0.5) * (cfg.swirl || 0),
+        tier: cfg.tiers[(rng() * cfg.tiers.length) | 0],
+        seed: rng() * 20,
+      });
+    }
+  };
+
+  // Floor seal rising pixel embers (0.06-0.46s)
+  addBurstRel('caster', 3001, 0.06, 26, 0, -6, {
+    angMin: -Math.PI * 0.72, angMax: -Math.PI * 0.28, spdMin: 24, spdMax: 72, spreadT: 0.24,
+    lifeMin: 0.28, lifeMax: 0.58, posJx: 42, posJy: 8, ay: -40, drag: 1.1,
+    kind: 2, swirl: 8, tiers: [3, 2, 2, 1],
+  });
+
+  // Cut I-IV drifting pixel lotus petals (0.55..1.34s)
+  [0.55, 0.80, 1.06, 1.34].forEach((st, idx) => {
+    addBurstRel('target', 3100 + idx * 31, st + 0.02, 12, 0, 0, {
+      angMin: 0, angMax: Math.PI * 2, spdMin: 36, spdMax: 105, spreadT: 0.10,
+      lifeMin: 0.55, lifeMax: 0.98, posJx: 20, posJy: 20, ax: 18, ay: 18, drag: 1.6,
+      kind: 1, swirl: 10, tiers: [3, 2, 1],
+    });
+  });
+
+  // Converging golden pixel motes during Elevated Lotus Charge (1.56-1.90s)
+  addBurstRel('charge', 3250, 1.56, 28, 0, 0, {
+    angMin: 0, angMax: Math.PI * 2, spdMin: -135, spdMax: -70, spreadT: 0.20,
+    lifeMin: 0.20, lifeMax: 0.30, posJx: 64, posJy: 54, drag: 0.15,
+    kind: 0, tiers: [4, 3, 2],
+  });
+
+  // Colossal X-Finisher drifting pixel lotus petals + radial ember burst (1.98-3.46s)
+  addBurstRel('target', 3400, 1.97, 46, 0, 0, {
+    angMin: -Math.PI, angMax: Math.PI, spdMin: 48, spdMax: 185, spreadT: 0.16,
+    lifeMin: 0.80, lifeMax: 1.35, posJx: 72, posJy: 52, ax: 22, ay: 20, drag: 1.5,
+    kind: 1, swirl: 14, tiers: [3, 2, 1, 2],
+  });
+  addBurstRel('target', 3500, 1.97, 65, 0, 0, {
+    angMin: 0, angMax: Math.PI * 2, spdMin: 95, spdMax: 340, spreadT: 0.06,
+    lifeMin: 0.24, lifeMax: 0.62, posJx: 16, posJy: 16, ay: 95, drag: 2.3,
+    kind: 0, tiers: [4, 3, 2, 1],
+  });
+  // Rising aftermath pixel ember rain during Return & TOTAL (2.22-3.45s)
+  addBurstRel('target', 3600, 2.22, 48, 10, 24, {
+    angMin: -Math.PI * 0.78, angMax: -Math.PI * 0.22, spdMin: 26, spdMax: 78, spreadT: 0.58,
+    lifeMin: 0.50, lifeMax: 0.96, posJx: 118, posJy: 24, ax: 12, ay: -32, drag: 0.85,
+    kind: 2, swirl: 12, tiers: [4, 3, 2, 1],
+  });
+  return list;
+})();
+
+function drawLotusPixelParticles(L, t) {
+  for (let i = 0; i < LOTUS_PARTICLES.length; i++) {
+    const pt = LOTUS_PARTICLES[i];
+    const dt = t - pt.t0;
+    if (dt < 0 || dt >= pt.life) continue;
+    const u = dt / pt.life;
+    const ax0 = pt.anchorKind === 'caster' ? L.sx : pt.anchorKind === 'charge' ? (L.mx + 38) : L.tx;
+    const ay0 = pt.anchorKind === 'caster' ? L.sy : pt.anchorKind === 'charge' ? (L.my - 45) : L.tcY;
+
+    const k = pt.drag > 0.01 ? (1 - Math.exp(-pt.drag * dt)) / pt.drag : dt;
+    const x = Math.round(ax0 + pt.dx0 + pt.vx * k + 0.5 * pt.ax * dt * dt + Math.sin(dt * 9 + pt.seed) * pt.swirl * u);
+    const y = Math.round(ay0 + pt.dy0 + pt.vy * k + 0.5 * pt.ay * dt * dt + Math.cos(dt * 7 + pt.seed) * pt.swirl * 0.4 * u);
+
+    if (pt.kind === 1) {
+      // Pure luminous stepped Pixel Lotus Petal (ZERO dark outline, shrinks & cools smoothly to vanish!)
+      if (u > 0.78) {
+        setPxTier(x, y, 1);
+        continue;
+      }
+      const rotPhase = ((dt * 5 + pt.seed) | 0) % 4;
+      const body = u > 0.52 ? Math.max(1, pt.tier - 1) : pt.tier;
+      const tip = Math.min(4, body + 1);
+      if (rotPhase === 0) {
+        setPxTier(x, y, body);
+        setPxTier(x + 1, y, tip);
+        setPxTier(x + 1, y + 1, body);
+        setPxTier(x, y + 1, Math.max(1, body - 1));
+      } else if (rotPhase === 1) {
+        setPxTier(x, y, tip);
+        setPxTier(x + 1, y, body);
+        if (u < 0.55) setPxTier(x + 2, y, Math.max(1, body - 1));
+        setPxTier(x + 1, y + 1, Math.max(1, body - 1));
+      } else if (rotPhase === 2) {
+        setPxTier(x, y, body);
+        setPxTier(x, y + 1, tip);
+        setPxTier(x + 1, y + 1, body);
+      } else {
+        setPxTier(x, y + 1, body);
+        setPxTier(x + 1, y, tip);
+        if (u < 0.55) setPxTier(x + 2, y, Math.max(1, body - 1));
+      }
+    } else if (pt.kind === 0) {
+      const vxNow = pt.vx * Math.exp(-pt.drag * dt) + pt.ax * dt;
+      const vyNow = pt.vy * Math.exp(-pt.drag * dt) + pt.ay * dt;
+      const tier = u < 0.35 ? pt.tier : u < 0.72 ? Math.max(1, pt.tier - 1) : 1;
+      setPxTier(x, y, tier);
+      if (Math.hypot(vxNow, vyNow) > 45 && u < 0.62) {
+        setPxTier(x - Math.sign(vxNow), y - Math.sign(vyNow), Math.max(1, tier - 1));
+      }
+    } else {
+      const tier = u > 0.72 ? 1 : u > 0.42 ? Math.max(1, pt.tier - 1) : pt.tier;
+      setPxTier(x, y, tier);
+      if (u < 0.38 && pt.tier >= 3) setPxTier(x, y + 1, Math.max(1, tier - 1));
+    }
+  }
+}
+
+function drawLotusDashStreaks(L, alden, t) {
+  if (t >= 0.24 && t < 0.46) {
+    const u = (t - 0.24) / 0.22;
+    const rng = mulberry32(4100);
+    const fadeLen = 1 - u * u;
+    for (let i = 0; i < 14; i++) {
+      const len = 8 + ((rng() * 18) | 0);
+      const ox = 8 + ((rng() * 52) | 0);
+      const oy = -36 + ((rng() * 34) | 0);
+      const sx = Math.round(alden.x + ox);
+      const sy = Math.round(alden.y + alden.jumpY + oy);
+      const visLen = Math.round(len * fadeLen);
+      for (let k = 0; k < visLen; k++) {
+        if (u > 0.55 && pxHash(sx + k, sy, i + 7) < (u - 0.55) * 2.1) continue;
+        const kf = k / Math.max(1, visLen);
+        const tier = kf < 0.22 && u < 0.6 ? 4 : kf < 0.55 ? 3 : kf < 0.82 ? 2 : 1;
+        setPxTier(sx + k, sy, Math.max(1, tier - (u > 0.7 ? 1 : 0)));
+      }
+    }
+  }
+  if (t >= 1.90 && t < 2.08) {
+    const u = (t - 1.90) / 0.18;
+    const rng = mulberry32(4200);
+    const fadeLen = 1 - u * u;
+    for (let i = 0; i < 18; i++) {
+      const len = 12 + ((rng() * 26) | 0);
+      const sx = Math.round(lerp(L.mx + 14, L.fx + 16, u) + (rng() - 0.5) * 44);
+      const sy = Math.round(lerp(L.my - 18, L.fy - 14, u) + (rng() - 0.5) * 32);
+      const visLen = Math.round(len * fadeLen);
+      for (let k = 0; k < visLen; k++) {
+        if (u > 0.55 && pxHash(sx + k, sy, i + 41) < (u - 0.55) * 2.1) continue;
+        const kf = k / Math.max(1, visLen);
+        const tier = kf < 0.25 && u < 0.65 ? 4 : kf < 0.58 ? 3 : 2;
+        setPxTier(sx + k, sy - Math.round(k * 0.22), Math.max(1, tier - (u > 0.75 ? 1 : 0)));
+      }
+    }
+  }
+}
+
+function renderLotusPixelFX(L, alden, t) {
+  pixColor32.fill(0);
+  pixEmit32.fill(0);
+  pixPrio.fill(0);
+
+  drawLotusDashStreaks(L, alden, t);
+
+  const crescentSlashes = [
+    { t0: 0.48, dur: 0.30, cx: L.tx + 32, cy: L.tcY + 6, rx: 60, ry: 40, tilt: -0.28, ang0: 0.42 * Math.PI, dir: +1, span: 1.08 * Math.PI, maxThick: 9.5,  seed: 1.1 },
+    { t0: 0.73, dur: 0.30, cx: L.tx + 32, cy: L.tcY + 0, rx: 62, ry: 42, tilt:  0.24, ang0: 1.55 * Math.PI, dir: -1, span: 1.08 * Math.PI, maxThick: 10.5, seed: 2.3 },
+    { t0: 0.98, dur: 0.34, cx: L.tx + 18, cy: L.tcY + 8, rx: 68, ry: 23, tilt:  0.08, ang0: 0.08 * Math.PI, dir: +1, span: 1.65 * Math.PI, maxThick: 11.5, seed: 3.7 },
+    { t0: 1.27, dur: 0.34, cx: L.tx + 30, cy: L.tcY - 6, rx: 64, ry: 48, tilt: -0.18, ang0: 0.48 * Math.PI, dir: +1, span: 1.12 * Math.PI, maxThick: 12.0, seed: 4.9 },
+  ];
+  for (const s of crescentSlashes) drawPixelCrescentSlash(t, s);
+
+  // Elevated Coiled Charge Convergence Star on Alden's blade tip (smooth fade-in & fade-out!)
+  if (t >= 1.56 && t < 1.92) {
+    const cu = (t - 1.56) / 0.36;
+    const env = smoothstep(0.0, 0.16, cu) * (1 - smoothstep(0.78, 1.0, cu));
+    if (env > 0.04) {
+      const tipX = Math.round(alden.x + 22);
+      const tipY = Math.round(alden.y + alden.jumpY - 21);
+      const rad = Math.round((4 + cu * 10 + Math.sin(t * 42) * 1.5) * env);
+      const tierMain = env > 0.55 ? 4 : 3;
+      if (rad > 1) {
+        drawPixLine(tipX - rad, tipY, tipX + rad, tipY, tierMain);
+        drawPixLine(tipX, tipY - rad, tipX, tipY + rad, tierMain);
+        const d = Math.round(rad * 0.55);
+        if (d > 0) {
+          drawPixLine(tipX - d, tipY - d, tipX + d, tipY + d, Math.max(1, tierMain - 1));
+          drawPixLine(tipX - d, tipY + d, tipX + d, tipY - d, Math.max(1, tierMain - 1));
+        }
+      }
+    }
+  }
+
+  // Colossal Pixel-Art X-Slash Finisher (peaking on wave 5 @ 1.98s, organic ember dissolve 2.15..2.51s)
+  drawPixelXCut(t, { t0: 1.91, dur: 0.58, cx: L.tx + 2, cy: L.tcY - 12, angle: -0.30, halfLen: 175, bow: -6, maxHalfW: 9.2, seed: 6.1 });
+  drawPixelXCut(t, { t0: 1.93, dur: 0.58, cx: L.tx + 2, cy: L.tcY - 12, angle:  0.52, halfLen: 175, bow:  6, maxHalfW: 9.2, seed: 8.4 });
+
+  // Crisp Pixel Impact Stars + Jagged Shock-Rings + Directional Sparks
+  const hitBursts = [
+    { t: 0.55, dur: 0.36, cx: L.tx - 2, cy: L.tcY + 4,  scale: 0.95, seed: 11, angMin: 1.8,  angMax: 3.9,         sparks: 14 },
+    { t: 0.80, dur: 0.36, cx: L.tx + 2, cy: L.tcY - 2,  scale: 1.05, seed: 23, angMin: -1.4, angMax: 1.4,         sparks: 16 },
+    { t: 1.06, dur: 0.38, cx: L.tx,     cy: L.tcY + 2,  scale: 1.15, seed: 37, angMin: 0,    angMax: Math.PI * 2, sparks: 18 },
+    { t: 1.34, dur: 0.40, cx: L.tx - 2, cy: L.tcY - 6,  scale: 1.25, seed: 51, angMin: -2.4, angMax: -0.5,        sparks: 20 },
+    { t: 1.98, dur: 0.52, cx: L.tx + 2, cy: L.tcY - 12, scale: 1.48, seed: 73, angMin: 0,    angMax: Math.PI * 2, sparks: 28 },
+  ];
+  for (const h of hitBursts) drawPixelImpactBurst(t, h);
+
+  drawLotusPixelParticles(L, t);
+}
+
+function ensureLotusPixTextures(st) {
+  if (st.pixColorTex && st.pixEmitTex) return;
+  const { gl } = st;
+  const makePixTex = () => {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, PIX_W, PIX_H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  };
+  st.pixColorTex = makePixTex();
+  st.pixEmitTex = makePixTex();
+}
+
+function renderLotusReckoningBack(st, L, t) {
+  const { gl, fbos } = st;
+  bindFBO(gl, fbos.scene);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+
+  gl.enable(gl.BLEND);
+
+  const tx2 = L.tx * 2;
+  const ty2 = L.ty * 2;
+  const tcY2 = L.tcY * 2;
+  const sx2 = L.sx * 2;
+  const sy2 = L.sy * 2;
+
+  // 0. Ground Magma Fissures (smooth quintic ease-out well before 3.60s)
+  if (t >= 1.92 && t < 3.02) {
+    const fIn = smoothstep(1.92, 2.00, t);
+    const fFade = 1 - smoothstep(2.34, 3.02, t);
+    const fAmt = fIn * fFade * fFade * 0.72;
+    if (fAmt > 0.004) {
+      drawFissures(st, tx2 + 12, ty2 - 4, fAmt, [2.6, 0.72, 0.16], t);
+    }
+  }
+
+  // 1. 3D Floor Seal under caster (0.00-0.74s) & 3D Lotus Seal behind target (1.42-2.44s) — noise-eroded radial exit!
+  gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  if (t < 0.74) {
+    const rev = smoothstep(0.01, 0.24, t);
+    const fadeOut = 1 - smoothstep(0.40, 0.74, t);
+    const a = smoothstep(0.0, 0.06, t) * fadeOut * fadeOut;
+    const erode = smoothstep(0.42, 0.74, t) * 1.15;
+    drawMagicCircle(
+      st, sx2, sy2 - 4, 0,
+      1.12, 0.0, 0.0, 126,
+      t * 1.4, -t * 2.1, rev, a * 0.62,
+      [1.55, 0.28, 0.10], [1.80, 0.95, 0.20], [2.20, 1.45, 0.48], Math.sin(t * 16) * 0.5 + 0.5, erode,
+    );
+  }
+
+  if (t >= 1.42 && t < 2.44) {
+    const rev = smoothstep(1.42, 1.72, t);
+    const fadeOut = 1 - smoothstep(1.98, 2.44, t);
+    const a = smoothstep(1.42, 1.56, t) * fadeOut * fadeOut;
+    const erode = smoothstep(2.02, 2.44, t) * 1.15;
+    const xPull = 1.0 - 0.42 * smoothstep(1.90, 1.98, t) * (1.0 - smoothstep(2.18, 2.42, t));
+    const pulse = (0.30 + 0.25 * Math.sin(t * 20)) * xPull;
+    const sc = 148 + smoothstep(1.92, 2.06, t) * 28;
+    drawMagicCircle(
+      st, tx2 - 8, tcY2 - 6, -40,
+      0.32, -0.38, 0.14, sc,
+      t * 0.9, -t * 1.45, rev, a * 0.64 * xPull,
+      [1.60, 0.26, 0.12], [1.85, 0.98, 0.22], [2.20, 1.48, 0.50], pulse, erode,
+    );
+  }
+
+  // 2. Billowing Dark Volcanic Smoke behind target & slashes (sculptural dark contrast + smooth erosion exit!)
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  if (t >= 0.48 && t < 1.82) {
+    const fadeOut = 1 - smoothstep(1.36, 1.82, t);
+    const a = smoothstep(0.48, 0.66, t) * fadeOut * fadeOut;
+    const erode = 0.14 + smoothstep(1.25, 1.82, t) * 0.86;
+    drawSmoke(st, tx2 - 20, tcY2 + 12, 138, 122, 0.2, t, a * 0.84, 1.4, [0.036, 0.015, 0.018], [0.88, 0.24, 0.08], -0.45, erode);
+  }
+  if (t >= 1.88 && t < 3.18) {
+    const dt = t - 1.88;
+    const fadeOut = 1 - smoothstep(0.54, 1.30, dt);
+    const a = smoothstep(0, 0.12, dt) * fadeOut * fadeOut;
+    const erode = smoothstep(0.32, 1.30, dt) * 0.96;
+    drawSmoke(st, tx2 + 8, tcY2 + 2, 220 + dt * 55, 180 + dt * 40, -0.15, t, a * 0.90, 3.2, [0.026, 0.010, 0.012], [0.95, 0.28, 0.09], -0.55, erode);
+  }
+
+  runBloomAndComposite(st, 0.62, 0.20);
+  st.cleared = false;
+}
+
+function renderLotusReckoningFront(st, L, t) {
+  const { gl, fbos, progs, quadVAO } = st;
+  const alden = evalLotusAldenPos(L, t);
+
+  renderLotusPixelFX(L, alden, t);
+  ensureLotusPixTextures(st);
+
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  gl.bindTexture(gl.TEXTURE_2D, st.pixColorTex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, PIX_W, PIX_H, gl.RGBA, gl.UNSIGNED_BYTE, pixColorU8);
+  gl.bindTexture(gl.TEXTURE_2D, st.pixEmitTex);
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, PIX_W, PIX_H, gl.RGBA, gl.UNSIGNED_BYTE, pixEmitU8);
+
+  bindFBO(gl, fbos.scene);
+  gl.disable(gl.DEPTH_TEST);
+  gl.disable(gl.BLEND);
+  gl.clearColor(0, 0, 0, 0);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+
+  // Pass 1: Crisp 1:1 480x270 Native PixelFX Foreground + Per-Pixel HDR Emission
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  {
+    const p = progs.pixelfx;
+    gl.useProgram(p.prog);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, st.pixColorTex);
+    gl.uniform1i(p.u.u_pixColorTex, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, st.pixEmitTex);
+    gl.uniform1i(p.u.u_pixEmitTex, 1);
+    gl.bindVertexArray(quadVAO);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  // Pass 2: Smooth Atmospheric Starbursts & Finisher Shock-Ring (smooth fade-in & fade-out!)
+  gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  if (t >= 1.56 && t < 1.92) {
+    const cu = (t - 1.56) / 0.36;
+    const ca = smoothstep(0.0, 0.22, cu) * (1 - smoothstep(0.76, 1.0, cu)) * (0.75 + 0.25 * Math.sin(cu * Math.PI * 3));
+    const tipX = alden.x * 2 + 44;
+    const tipY = (alden.y + alden.jumpY) * 2 - 42;
+    drawStarburst(st, tipX, tipY, 44 + cu * 14, 18, 0.22, ca * 0.52, 2.5, [2.5, 1.85, 0.75], [1.85, 0.52, 0.12]);
+  }
+  if (t >= 1.92 && t < 2.24) {
+    const u = (t - 1.92) / 0.32;
+    const peak = smoothstep(0.0, 0.12, u) * Math.pow(1 - smoothstep(0.16, 1.0, u), 1.5);
+    drawStarburst(st, L.tx * 2 + 4, L.tcY * 2 - 24, 240, 22, 0.0, peak * 0.42, 7.0, [2.6, 1.95, 0.95], [1.85, 0.62, 0.14]);
+  }
+  if (t >= 1.96 && t < 2.48) {
+    const u = (t - 1.96) / 0.52;
+    const ringAlpha = Math.pow(1 - smoothstep(0.0, 1.0, u), 1.7) * 0.55;
+    drawShockRing(st, L.tx * 2 + 4, L.tcY * 2 - 24, 290, 155, 0.08 + Math.pow(u, 0.72) * 0.88, 0.09, ringAlpha, [2.8, 2.1, 1.1], [2.1, 0.62, 0.14]);
+  }
+
+  runBloomAndComposite(st, 0.44, 0.24, 1.05, 0.36);
+  st.cleared = false;
+}
+
 function clearState(st) {
   if (!st) return;
   if (!st.cleared) {
@@ -1783,9 +2688,23 @@ export function createWebglVfxLayer({ backCanvas = null, frontCanvas = null, noi
       }
       syncTextures();
 
-      // Render active WebGL2 effects (currently Grand Trinity)
+      // Render active WebGL2 effects
       const fx = active[0];
       const realT = (battleNow - fx.start) / GAME_TIME_SCALE;
+
+      if (fx.name === 'lotus-reckoning') {
+        const layout = resolveLotusLayout(fx, cam);
+        if (backSt) {
+          backSt.canvas.hidden = false;
+          renderLotusReckoningBack(backSt, layout, realT);
+        }
+        if (frontSt) {
+          frontSt.canvas.hidden = false;
+          renderLotusReckoningFront(frontSt, layout, realT);
+        }
+        return true;
+      }
+
       const layout = resolveTrinityLayout(fx.anchors, cam);
 
       if (backSt) {

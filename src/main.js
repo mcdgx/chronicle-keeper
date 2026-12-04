@@ -357,7 +357,7 @@ const ABILITY_DESC = {
   power_break: 'Weaken enemy attack power',
   curaga: 'Restore major HP to an injured ally',
   haste: 'Speed up an ally action timer',
-  sb_alden: '4-hit sword reckoning on one foe',
+  sb_alden: '5-hit blazing lotus cross-blade reckoning on one foe',
   sb_sera: 'Fire starfall across all enemies',
   sb_kael: '3-hit Ice & Wind aerial dive',
   sb_lyra: 'Full-party heal + steady regen',
