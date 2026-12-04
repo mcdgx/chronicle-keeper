@@ -363,6 +363,7 @@ const ABILITY_DESC = {
   sb_lyra: 'Full-party heal + steady regen',
   sb_ronin: 'Four Wind-infused katana strikes on one foe',
   sb_vex: 'Five Dark & Wind twin-dagger strikes on one foe',
+  sb_lucian: 'Four Light-infused sword strikes on one foe',
   ember_snap: 'Quick Fire burst with leaping embers',
   spark_jolt: 'Snappy Lightning bolt with jinking sparks',
   frost_shard: 'Sharp Frost icicle that shatters into snow',

@@ -74,6 +74,10 @@ export const HERO_SKIN_TONES = {
     skFD: packRGBA(101, 74, 73), skFM: packRGBA(134, 94, 84),   skFL: packRGBA(167, 116, 96),
     skBD: packRGBA(72, 53, 57),  skBM: packRGBA(114, 76, 67),   skBL: packRGBA(134, 92, 76),
   },
+  lucian: {
+    skFD: packRGBA(180, 124, 92), skFM: packRGBA(194, 131, 101), skFL: packRGBA(247, 201, 160),
+    skBD: packRGBA(148, 100, 74), skBM: packRGBA(180, 124, 92),  skBL: packRGBA(224, 178, 148),
+  },
 };
 
 export const GLOVE_PALETTES = {
@@ -98,6 +102,17 @@ export const GLOVE_PALETTES = {
     brFD: packRGBA(14, 15, 22),   brFM: packRGBA(20, 22, 30),   brF: packRGBA(30, 33, 44),    brFL: packRGBA(46, 50, 66),    brFL2: packRGBA(186, 198, 218),
     brBD: packRGBA(12, 13, 20),   brBM: packRGBA(18, 20, 28),   brB: packRGBA(26, 28, 38),    brBL: packRGBA(40, 44, 58),
     cuffTrim: packRGBA(186, 198, 218),
+  },
+  paladin_silver: {
+    forearmGlove: true,
+    coveredHand: true,
+    skinRatioNear: 0.08,
+    skinRatioFar: 0.08,
+    shCapNear: 0.14,
+    shCapFar: 0.06,
+    brFD: packRGBA(55, 58, 78),   brFM: packRGBA(124, 129, 142), brF: packRGBA(155, 160, 172), brFL: packRGBA(181, 186, 194), brFL2: packRGBA(171, 138, 82),
+    brBD: packRGBA(37, 28, 28),   brBM: packRGBA(76, 78, 100),   brB: packRGBA(125, 131, 147), brBL: packRGBA(172, 178, 188),
+    cuffTrim: packRGBA(171, 138, 82),
   },
   ranger_leather: {
     forearmGlove: false,
@@ -187,6 +202,13 @@ export const SHOE_PALETTES = {
     lit: [88, 67, 58],
     hi: [110, 87, 72],
   },
+  paladin_silver: {
+    cuffTrim: [171, 138, 82],
+    dark: [45, 41, 63],
+    mid: [113, 119, 138],
+    lit: [155, 160, 172],
+    hi: [208, 216, 218],
+  },
 };
 
 const ARM_PALETTES = {
@@ -251,6 +273,14 @@ const ARM_PALETTES = {
     skFD: packRGBA(101, 74, 73),   skFM: packRGBA(134, 94, 84),   skFL: packRGBA(167, 116, 96),
     skBD: packRGBA(72, 53, 57),    skBM: packRGBA(114, 76, 67),   skBL: packRGBA(134, 92, 76),
   },
+  paladin_silver: {
+    fDark: packRGBA(55, 58, 78),   fMid: packRGBA(124, 129, 142), fLit: packRGBA(155, 160, 172),
+    bDark: packRGBA(45, 41, 63),   bMid: packRGBA(115, 119, 133), bLit: packRGBA(172, 178, 188),
+    brF: packRGBA(140, 145, 155),  brFM: packRGBA(76, 79, 94),    brFD: packRGBA(37, 28, 28),  brFL: packRGBA(181, 186, 194),
+    brB: packRGBA(125, 131, 147),  brBM: packRGBA(76, 78, 100),   brBD: packRGBA(31, 21, 32),  brBL: packRGBA(172, 178, 188),
+    skFD: packRGBA(129, 98, 71),  skFM: packRGBA(194, 131, 101), skFL: packRGBA(247, 201, 160),
+    skBD: packRGBA(54, 47, 42),   skBM: packRGBA(125, 131, 147), skBL: packRGBA(172, 178, 188),
+  },
   bare: {
     fDark: packRGBA(138, 86, 64), fMid: packRGBA(188, 132, 98), fLit: packRGBA(228, 176, 138),
     bDark: packRGBA(104, 64, 48), bMid: packRGBA(150, 102, 76), bLit: packRGBA(192, 140, 106),
@@ -285,6 +315,11 @@ const WEAPON_META = {
     kind: 'sword', part: 'weapon_sovereign_blade', bladeLen: 31, pivotX: 34, pivotY: 31, restDeg: 45.0,
     core: packRGBA(255, 255, 248), mid: packRGBA(255, 218, 92), outer: packRGBA(82, 168, 255), streak: packRGBA(255, 248, 196),
     glowRGB: [255, 220, 96], coolRGB: [88, 178, 255], sparkA: packRGBA(255, 252, 224), sparkB: packRGBA(92, 188, 255),
+  },
+  royal_oath: {
+    kind: 'sword', part: 'weapon_royal_oath', bladeLen: 26, pivotX: 32, pivotY: 20, restDeg: 46.5,
+    core: packRGBA(255, 255, 248), mid: packRGBA(255, 228, 124), outer: packRGBA(188, 208, 238), streak: packRGBA(255, 248, 204),
+    glowRGB: [255, 224, 112], coolRGB: [184, 212, 248], sparkA: packRGBA(255, 252, 232), sparkB: packRGBA(255, 212, 92),
   },
   frostfang: {
     kind: 'halberd', part: 'weapon_frostfang', bladeLen: 30, pivotX: 35, pivotY: 22, restDeg: 24.1, emissiveFrost: true,
@@ -341,6 +376,7 @@ const IDLE_ARM_MAP = {
   lyra_vestments: { kind: 'staff',   far: 'lyra_arm_far_idle',  near: 'lyra_arm_near_idle' },
   rowan_leather:  { kind: 'bow',     far: 'rowan_arm_far_idle', near: 'rowan_arm_near_idle' },
   vex_stealth:    { kind: 'twin_daggers', far: 'vex_arm_far_idle', near: 'vex_arm_near_idle' },
+  paladin_silver: { kind: 'sword',   tsuba: [-10, -8], far: 'lucian_arm_far_idle', near: 'lucian_arm_near_idle' },
 };
 
 const isStaffKind = (kind) => kind === 'arcane_staff' || kind === 'lunar_staff';
@@ -730,6 +766,7 @@ const WEAPON_ID_MAP = {
   sword_flame_brand: 'flame_brand',
   sword_holy_blade: 'holy_blade',
   sword_sovereign_blade: 'sovereign_blade',
+  sword_royal_oath: 'royal_oath',
   staff_sapphire_orb: 'sapphire_staff',
   spear_dragoon_halberd: 'dragoon_halberd',
   spear_frostfang: 'frostfang',
@@ -749,6 +786,7 @@ const OUTFIT_ID_MAP = {
   ronin_haori:          { armor: 'ronin_haori',    pauldron: 'ronin_sode',      legs: 'ronin_hakama',  defaultGloves: 'ronin_leather',        defaultShoes: 'ronin_waraji' },
   ranger_woodland:      { armor: 'rowan_leather',  pauldron: 'none',            legs: 'rowan_boots',   defaultGloves: 'ranger_leather',       defaultShoes: 'ranger_woodland' },
   shadowblade_obsidian: { armor: 'vex_stealth',    pauldron: 'none',            legs: 'vex_boots',     defaultGloves: 'shadowblade_obsidian', defaultShoes: 'shadowblade_obsidian' },
+  paladin_silver:       { armor: 'paladin_silver', pauldron: 'none',            legs: 'lucian_greaves', defaultGloves: 'paladin_silver',      defaultShoes: 'paladin_silver' },
 };
 
 export const GLOVE_ID_MAP = {
@@ -760,6 +798,7 @@ export const GLOVE_ID_MAP = {
   gloves_cleric_ivory:         'cleric_ivory',
   gloves_ranger_leather:       'ranger_leather',
   gloves_shadowblade_obsidian: 'shadowblade_obsidian',
+  gloves_paladin_silver:       'paladin_silver',
 };
 
 export const SHOE_ID_MAP = {
@@ -771,6 +810,7 @@ export const SHOE_ID_MAP = {
   shoes_cleric_ivory:         'cleric_ivory',
   shoes_ranger_woodland:      'ranger_woodland',
   shoes_shadowblade_obsidian: 'shadowblade_obsidian',
+  shoes_paladin_silver:       'paladin_silver',
 };
 
 const HEADGEAR_ID_MAP = {
@@ -789,6 +829,7 @@ const HAIR_ID_MAP = {
   lyra_blonde: 'lyra_hood',
   rowan_messy: 'rowan_hair',
   vex_silver_mask: 'vex_hair',
+  lucian_blonde: 'lucian_hair',
 };
 
 export const HEAD_PART_MAP = {
@@ -799,6 +840,7 @@ export const HEAD_PART_MAP = {
   lyra_hood: 'lyra_head',
   rowan_hair: 'rowan_head',
   vex_hair: 'vex_head',
+  lucian_hair: 'lucian_head',
   ranger_hood: 'head_ranger_hood',
   paladin_helm: 'head_paladin_helm',
   bald: 'head_bald',
@@ -916,6 +958,7 @@ export function drawHeroGearPreview(canvas, rigParts, slot, itemId) {
       cape_ranger_amber: ['rowan_cloak'],
       cape_shadowblade_plum: ['vex_cloak'],
       cobalt_cape: ['cobalt_cloak'],
+      cape_royal_blue: ['lucian_cloak'],
     };
     const names = map[itemId] ?? [];
     const layers = names.map((n) => rigParts[n]).filter(Boolean);
@@ -989,6 +1032,7 @@ export function drawHeroGearPreview(canvas, rigParts, slot, itemId) {
       cleric_ivory:         { part: 'lyra_shin_f',  cuffY: 42 },
       ranger_woodland:      { part: 'rowan_shin_f', cuffY: 40 },
       shadowblade_obsidian: { part: 'vex_shin_f',   cuffY: 41 },
+      paladin_silver:       { part: 'lucian_shin_f', cuffY: 41 },
     };
     const spec = shinPartMap[sKey] || shinPartMap.knight_cobalt;
     const srcImg = rigParts[spec.part];
@@ -1013,6 +1057,7 @@ export function drawHeroGearPreview(canvas, rigParts, slot, itemId) {
       ronin_haori: ['ronin_thigh_b', 'ronin_shin_b', 'ronin_thigh_f', 'ronin_shin_f', 'ronin_torso', 'ronin_pauldron_far'],
       ranger_woodland: ['rowan_thigh_b', 'rowan_shin_b', 'rowan_thigh_f', 'rowan_shin_f', 'rowan_torso'],
       shadowblade_obsidian: ['vex_thigh_b', 'vex_shin_b', 'vex_thigh_f', 'vex_shin_f', 'vex_torso'],
+      paladin_silver: ['lucian_thigh_b', 'lucian_shin_b', 'lucian_thigh_f', 'lucian_shin_f', 'lucian_torso'],
     };
     const names = map[itemId] ?? [];
     const layers = names.map((n) => rigParts[n]).filter(Boolean);
@@ -1041,19 +1086,21 @@ export function resolveHeroRigLoadout(unit) {
       : unit?.id === 'kael' ? 'dragoon_halberd'
       : unit?.id === 'lyra' ? 'lunar_staff'
       : unit?.id === 'rowan' ? 'hunting_bow'
-      : unit?.id === 'vex' ? 'scarlet_fangs' : 'cobalt_sword');
+      : unit?.id === 'vex' ? 'scarlet_fangs'
+      : unit?.id === 'lucian' ? 'royal_oath' : 'cobalt_sword');
 
   const outfitKey = lo.outfit
     ?? (unit?.id === 'sera' ? 'archmage_indigo'
       : unit?.id === 'kael' ? 'dragoon_emerald'
       : unit?.id === 'lyra' ? 'cleric_ivory'
       : unit?.id === 'rowan' ? 'ranger_woodland'
-      : unit?.id === 'vex' ? 'shadowblade_obsidian' : 'knight_cobalt');
+      : unit?.id === 'vex' ? 'shadowblade_obsidian'
+      : unit?.id === 'lucian' ? 'paladin_silver' : 'knight_cobalt');
   const outfitParts = OUTFIT_ID_MAP[outfitKey] ?? OUTFIT_ID_MAP.knight_cobalt;
 
   const head = (lo.headgear && lo.headgear !== 'none' && HEADGEAR_ID_MAP[lo.headgear])
     ? HEADGEAR_ID_MAP[lo.headgear]
-    : (HAIR_ID_MAP[lo.hair] ?? (unit?.id === 'rowan' ? 'rowan_hair' : unit?.id === 'vex' ? 'vex_hair' : 'alden_hair'));
+    : (HAIR_ID_MAP[lo.hair] ?? (unit?.id === 'rowan' ? 'rowan_hair' : unit?.id === 'vex' ? 'vex_hair' : unit?.id === 'lucian' ? 'lucian_hair' : 'alden_hair'));
 
   let cape = 'none';
   if (lo.cape === 'cape_crimson') cape = outfitKey === 'ronin_haori' ? 'ronin_cape' : 'alden_cape';
@@ -1063,9 +1110,11 @@ export function resolveHeroRigLoadout(unit) {
   else if (lo.cape === 'cobalt_cape') cape = 'cobalt_cape';
   else if (lo.cape === 'cape_ranger_amber' || lo.cape === 'rowan_cape') cape = 'rowan_cape';
   else if (lo.cape === 'cape_shadowblade_plum' || lo.cape === 'vex_cape') cape = 'vex_cape';
+  else if (lo.cape === 'cape_royal_blue' || lo.cape === 'lucian_cape') cape = 'lucian_cape';
   else if ((!lo.cape || lo.cape === 'none') && outfitKey === 'cleric_ivory') cape = 'lyra_cape';
   else if ((!lo.cape || lo.cape === 'none') && outfitKey === 'ranger_woodland') cape = 'rowan_cape';
   else if ((!lo.cape || lo.cape === 'none') && outfitKey === 'shadowblade_obsidian') cape = 'vex_cape';
+  else if ((!lo.cape || lo.cape === 'none') && outfitKey === 'paladin_silver') cape = 'lucian_cape';
 
   const defaultGloves = outfitParts.defaultGloves || 'knight_cobalt';
   const gloves = (lo.gloves && lo.gloves !== 'none' && (GLOVE_ID_MAP[lo.gloves] || GLOVE_PALETTES[lo.gloves]))
@@ -1854,6 +1903,7 @@ const ARMOR_DEFAULT_GLOVE = {
   ronin_haori: 'ronin_leather',
   rowan_leather: 'ranger_leather',
   vex_stealth: 'shadowblade_obsidian',
+  paladin_silver: 'paladin_silver',
 };
 
 function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash, gloveKey = null, skinKey = null) {
@@ -2044,6 +2094,7 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn, ge
     lyra_boots:    ['lyra_shin_f',  'lyra_shin_b',  'lyra_thigh_f',  'lyra_thigh_b'],
     rowan_boots:   ['rowan_shin_f', 'rowan_shin_b', 'rowan_thigh_f', 'rowan_thigh_b'],
     vex_boots:     ['vex_shin_f',   'vex_shin_b',   'vex_thigh_f',   'vex_thigh_b'],
+    lucian_greaves:['lucian_shin_f','lucian_shin_b','lucian_thigh_f','lucian_thigh_b'],
     bare_legs:     ['bare_shin_f',  'bare_shin_b',  'bare_thigh_f',  'bare_thigh_b'],
   };
   const [sfKey, sbKey, tfKey, tbKey] = legMap[loadout.legs] || legMap.alden_greaves;
@@ -2102,6 +2153,7 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn, ge
       lyra_cape: 'lyra_cloak_inner',
       rowan_cape: 'rowan_cloak_inner',
       vex_cape: 'vex_cloak_inner',
+      lucian_cape: 'lucian_cloak_inner',
     };
     blitPartEpx(color, light, FW, FH, getPart(inMap[loadout.cape] || 'alden_cloak_inner'), 28, 34, hipX, hipY + 1, sp.cloakRot * 0.35, { flash, extraPad: 2, maxClipY: shinClipY });
   }
@@ -5519,7 +5571,7 @@ export function renderHeroPixelFx({
     const capeMap = {
       ronin_cape: 'ronin_cloak', alden_cape: 'alden_cloak', cobalt_cape: 'cobalt_cloak',
       sera_cape: 'sera_cloak', kael_cape: 'kael_cloak', lyra_cape: 'lyra_cloak', rowan_cape: 'rowan_cloak',
-      vex_cape: 'vex_cloak',
+      vex_cape: 'vex_cloak', lucian_cape: 'lucian_cloak',
     };
     blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(capeMap[loadout.cape] || 'alden_cloak'), 31, 16, cloakPin[0], cloakPin[1], sp.cloakRot, {
       wave: fxOn ? { ...sp.wave, ax: 31, ay: 16, sx: 0.95, sy: 0.85, minD: 2.5, maxD: 16, freqX: 0.24, freqY: 0.20 } : null,
@@ -5537,7 +5589,8 @@ export function renderHeroPixelFx({
   const useIdleArms = clipName === 'idle' && idleArmMatch && Boolean(getPart(idleArmEntry.near));
 
   // 4. Solve Weapon Pivot(s) + Both Hand Grips (supports free-hand overrides & twin daggers!)
-  let wPivot = [hipX + sp.tsubaX, Math.min(FOOT_Y - 2, hipY + sp.tsubaY)];
+  const idleTsuba = useIdleArms && idleArmEntry?.tsuba ? idleArmEntry.tsuba : null;
+  let wPivot = [hipX + (idleTsuba ? idleTsuba[0] : sp.tsubaX), Math.min(FOOT_Y - 2, hipY + (idleTsuba ? idleTsuba[1] : sp.tsubaY))];
   const radB = sp.bladeDeg * Math.PI / 180;
   const bx = -Math.cos(radB), by = -Math.sin(radB);
   const offBladeDeg = sp.offBladeDeg ?? offRestDeg;
@@ -5584,7 +5637,7 @@ export function renderHeroPixelFx({
   const torsoMap = {
     ronin_haori: 'ronin_torso', alden_plate: 'alden_torso', sera_robes: 'sera_torso',
     kael_scale: 'kael_torso', lyra_vestments: 'lyra_torso', rowan_leather: 'rowan_torso',
-    vex_stealth: 'vex_torso', bare: 'torso_bare',
+    vex_stealth: 'vex_torso', paladin_silver: 'lucian_torso', bare: 'torso_bare',
   };
   const torsoName = torsoMap[loadout.armor] || 'alden_torso';
   const torsoPart = useIdleArms ? getIdlePart(torsoName, 'torso') : getPart(torsoName);
@@ -5618,7 +5671,7 @@ export function renderHeroPixelFx({
   const headMap = {
     ronin_hair: 'ronin_head', alden_hair: 'alden_head', sera_hat: 'sera_head',
     kael_helm: 'kael_head', lyra_hood: 'lyra_head', rowan_hair: 'rowan_head',
-    vex_hair: 'vex_head',
+    vex_hair: 'vex_head', lucian_hair: 'lucian_head',
     ranger_hood: 'head_ranger_hood', paladin_helm: 'head_paladin_helm', bald: 'head_bald',
   };
   const headWave = fxOn && !sp.isKo && loadout.head === 'paladin_helm'

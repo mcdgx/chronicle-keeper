@@ -332,6 +332,7 @@ const WIDE_HERO_POS = {
   ronin: [316, 176],
   rowan: [368, 194],
   vex: [334, 224],
+  lucian: [316, 176],
 };
 const BUF_W = 236;
 const BUF_H = 220;

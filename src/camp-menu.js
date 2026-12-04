@@ -124,6 +124,7 @@ const HERO_EMBLEM_MAP = {
   ronin: 'sword',
   rowan: 'bow',
   vex: 'dark',
+  lucian: 'sword',
 };
 
 const HERO_WEAPON_TYPE_MAP = {
@@ -134,6 +135,7 @@ const HERO_WEAPON_TYPE_MAP = {
   ronin: 'Katana',
   rowan: 'Longbow',
   vex: 'Twin Daggers',
+  lucian: 'Longsword',
 };
 
 const EMBLEM_SVG = {
@@ -340,6 +342,9 @@ function buildDefaultHeroCampData(spec) {
     ],
     vex: [
       { name: 'Shadow Twin Daggers', dollSlot: 'weapon', dollId: 'daggers_shadow_twin', rarity: 'Epic', enh: 10, maxEnh: 15, statDelta: { HP: 20, ATK: 72, MAG: 14, DEF: 6, SPD: 16, CRIT: 14 }, art: 'Armor Break', skillKey: 'armor_break', artMastery: 80, weaponType: 'Twin Daggers', augments: ['+18% Crit DMG', '+14 SPD'] },
+    ],
+    lucian: [
+      { name: 'Holy Blade', dollSlot: 'weapon', dollId: 'sword_holy_blade', rarity: 'Epic', enh: 10, maxEnh: 15, statDelta: { HP: 40, ATK: 62, MAG: 28, DEF: 12, SPD: 6, CRIT: 8 }, art: 'Aegis Guard', skillKey: 'aegis_guard', artMastery: 85, weaponType: 'Longsword', augments: ['+15% Light Potency', '+12 DEF'] },
     ],
   };
 

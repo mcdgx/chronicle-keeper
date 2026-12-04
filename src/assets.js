@@ -6,7 +6,7 @@ const embedded = typeof packedAssets === 'undefined' ? null : packedAssets;
 const sprites = ['battle_bg_vertical', ...HERO_ART, ...MOB_ART];
 export const spritePath = (name) => embedded?.sprites[name] ?? './assets/sprites/' + name + '.png';
 export const iconPath = (name) => embedded?.icons[name] ?? './assets/icons/' + name + '.png';
-export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin' ? 'sb_kael' : key === 'sb_vex' ? 'armor_break' : ICONS.includes(key) ? key :
+export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin' ? 'sb_kael' : key === 'sb_vex' ? 'armor_break' : key === 'sb_lucian' ? 'aegis_guard' : ICONS.includes(key) ? key :
   ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara', 'glacial-hailstorm': 'blizzara',
     thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara',
     meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'pyre-cleave-fx': 'sb_sera', 'comet-shower-cast': 'sb_sera', 'ancient-magic': 'sb_sera', 'grand-trinity': 'sb_sera',

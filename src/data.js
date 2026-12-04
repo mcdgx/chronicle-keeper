@@ -19,6 +19,14 @@ export let ABILITIES = {
     hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
     shakes: [[0.32, 1.6], [0.56, 1.8], [0.80, 2.2], [1.06, 2.6], [1.48, 4.2]], sound: 'dark',
   },
+  sb_lucian: {
+    name: 'Sanctified Cross', label: 'Sanctified', folder: 'Soul Breaks', cost: 100, cast: 0.75, power: 6.3,
+    hits: 4, elements: ['Light'], clip: 'sovereign_blade', effect: 'sovereign-blade-strike', chargeEffect: 'sovereign-blade-charge',
+    effectDelay: 0.62, sequentialHitFx: true,
+    waveTimes: [1.12, 1.34, 1.54, 1.76], waveWeights: [0.16, 0.24, 0.24, 0.36],
+    hitFx: ['hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3'],
+    shakes: [[1.12, 2.2], [1.34, 3.0], [1.54, 3.4], [1.76, 5.8]], sound: 'holy',
+  },
   attack: { name: 'Attack', cast: .6, power: 1, effect: 'sword-slash', sound: 'slash' },
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
   armor_break: {
@@ -400,6 +408,7 @@ export const DOLL_CATALOG = {
     { id: 'sword_flame_brand', label: 'Flame Brand' },
     { id: 'sword_holy_blade', label: 'Holy Blade', rigOnly: true },
     { id: 'sword_sovereign_blade', label: 'Sovereign Greatsword', rigOnly: true },
+    { id: 'sword_royal_oath', label: 'Royal Oath', rigOnly: true },
     { id: 'staff_sapphire_orb', label: 'Sapphire Staff' },
     { id: 'spear_dragoon_halberd', label: 'Dragoon Spear' },
     { id: 'spear_frostfang', label: 'Frostfang', rigOnly: true },
@@ -411,6 +420,7 @@ export const DOLL_CATALOG = {
     { id: 'ranger_woodland', label: 'Woodland Ranger', rigOnly: true },
     { id: 'shadowblade_obsidian', label: 'Obsidian Shadowblade', rigOnly: true },
     { id: 'knight_cobalt', label: 'Cobalt Knight' },
+    { id: 'paladin_silver', label: 'Royal Paladin', rigOnly: true },
     { id: 'archmage_indigo', label: 'Indigo Mage' },
     { id: 'dragoon_emerald', label: 'Emerald Dragoon' },
     { id: 'cleric_ivory', label: 'Ivory Cleric' },
@@ -429,6 +439,7 @@ export const DOLL_CATALOG = {
     { id: 'cape_ranger_amber', label: 'Amber Cloak', rigOnly: true },
     { id: 'cape_shadowblade_plum', label: 'Shadowblade Half-Cape', rigOnly: true },
     { id: 'cobalt_cape', label: 'Cobalt Cloak', rigOnly: true },
+    { id: 'cape_royal_blue', label: 'Royal Blue Cape', rigOnly: true },
     { id: 'cape_crimson', label: 'Crimson Cape' },
     { id: 'scarf_emerald', label: 'Emerald Scarf' },
     { id: 'mantle_indigo', label: 'Indigo Mantle' },
@@ -441,6 +452,7 @@ export const DOLL_CATALOG = {
     { id: 'gloves_cleric_ivory', label: 'Cathedral Embroidered Cuffs' },
     { id: 'gloves_ranger_leather', label: 'Woodland Leather Bracers' },
     { id: 'gloves_shadowblade_obsidian', label: 'Obsidian Stealth Gloves' },
+    { id: 'gloves_paladin_silver', label: 'Paladin Silver Gauntlets' },
   ],
   shoes: [
     { id: 'shoes_knight_cobalt', label: 'Cobalt Plate Sabatons' },
@@ -450,11 +462,13 @@ export const DOLL_CATALOG = {
     { id: 'shoes_cleric_ivory', label: 'Cathedral Leather Boots' },
     { id: 'shoes_ranger_woodland', label: 'Woodland Ranger Boots' },
     { id: 'shoes_shadowblade_obsidian', label: 'Obsidian Stealth Boots' },
+    { id: 'shoes_paladin_silver', label: 'Paladin Silver Sabatons' },
   ],
   hair: [
     { id: 'ronin_hair', label: 'Ronin Ponytail', rigOnly: true, cosmetic: true },
     { id: 'rowan_messy', label: 'Rowan Tousled', rigOnly: true, cosmetic: true },
     { id: 'vex_silver_mask', label: 'Vex Silver & Mask', rigOnly: true, cosmetic: true },
+    { id: 'lucian_blonde', label: 'Lucian Blonde', rigOnly: true, cosmetic: true },
     { id: 'alden_spiky', label: 'Spiky Brown', cosmetic: true },
     { id: 'sera_auburn', label: 'Auburn', cosmetic: true },
     { id: 'kael_dark', label: 'Dark Slate', cosmetic: true },
@@ -496,6 +510,10 @@ export let HEROES = [
     magic: 260, def: .14, res: .18, rate: 1.26, x: 204, y: 278, wideX: 334, wideY: 224, skills: ['armor_break', 'power_break'],
     sprite: 'hero_alden', portrait: 'portrait_alden',
     loadout: { cape: 'cape_shadowblade_plum', outfit: 'shadowblade_obsidian', hair: 'vex_silver_mask', headgear: 'none', gloves: 'gloves_shadowblade_obsidian', shoes: 'shoes_shadowblade_obsidian', weapon: 'daggers_scarlet_fangs' } },
+  { id: 'lucian', name: 'Lucian', job: 'Paladin', row: 'Front', hp: 3750, mp: 200, attack: 425,
+    magic: 260, def: .25, res: .22, rate: 1.02, x: 200, y: 260, wideX: 316, wideY: 176, skills: ['aegis_guard', 'armor_break'],
+    sprite: 'hero_alden', portrait: 'portrait_alden',
+    loadout: { cape: 'cape_royal_blue', outfit: 'paladin_silver', hair: 'lucian_blonde', headgear: 'none', gloves: 'gloves_paladin_silver', shoes: 'shoes_paladin_silver', weapon: 'sword_royal_oath' } },
 ].map((hero) => {
   const skills = [...new Set([...hero.skills, ...sharedNewSkills])];
   return {
@@ -1621,9 +1639,9 @@ export function validateGameData(overrides = {}) {
   const data = structuredClone({ ...defaults, ...overrides });
   const removed = data.STUDIO_REMOVED;
   requireData(isRecord(removed) && Object.entries(removed).every(([key, value]) => value === true &&
-    (key === 'HEROES:ronin' || key === 'HEROES:rowan' || key === 'HEROES:vex' || /^(ABILITIES|ENEMY_MOVES|ITEMS):.{1,100}$/.test(key))),
+    (key === 'HEROES:ronin' || key === 'HEROES:rowan' || key === 'HEROES:vex' || key === 'HEROES:lucian' || /^(ABILITIES|ENEMY_MOVES|ITEMS):.{1,100}$/.test(key))),
   'Invalid removed Studio entries.');
-  for (const autoHeroId of ['ronin', 'rowan', 'vex']) {
+  for (const autoHeroId of ['ronin', 'rowan', 'vex', 'lucian']) {
     if (Array.isArray(data.HEROES) && data.HEROES.length > 0 && data.HEROES.length < 12 &&
         !data.HEROES.some((hero) => hero?.id === autoHeroId) && !removed['HEROES:' + autoHeroId]) {
       data.HEROES.push(structuredClone(defaults.HEROES.find((hero) => hero.id === autoHeroId)));
@@ -1853,6 +1871,7 @@ export function masteryForNextRank(rank) {
 
 const ROLE_STAT_GROWTH = {
   Knight: { hp: 160, attack: 18, magic: 6, def: 0.004, res: 0.002 },
+  Paladin: { hp: 165, attack: 18, magic: 12, def: 0.005, res: 0.004 },
   'Black Mage': { hp: 95, attack: 8, magic: 24, def: 0.002, res: 0.004 },
   Dragoon: { hp: 135, attack: 22, magic: 10, def: 0.003, res: 0.002 },
   'White Mage': { hp: 105, attack: 9, magic: 20, def: 0.002, res: 0.004 },
