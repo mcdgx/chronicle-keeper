@@ -119,7 +119,31 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
     doll: { manifest: null, body: {}, capes: {}, outfits: {}, hair: {}, headgear: {}, weapons: {} },
     heroRig: { manifest: null, parts: {} },
     mobs: { manifest: null, parts: {} },
-    stages: Object.fromEntries(STAGE_IDS.map((id) => [id, { parts: {} }])),
+    stages: {
+      ...Object.fromEntries(STAGE_IDS.map((id) => [id, { parts: {} }])),
+      citadel_pixelcore: {
+        pixelcore: true,
+        parts: {},
+        manifest: {
+          horizonY: 132,
+          lighting: {
+            braziers: [[0.246, 0.44], [0.754, 0.44]],
+            volcanicBase: 0.12,
+            torchBase: 0.95,
+            farHazeColor: [0.06, 0.08, 0.16],
+            farHazeStrength: 0,
+            mistColor: [0.10, 0.14, 0.24],
+            mistStrength: 0,
+            godRayColor: [0.55, 0.72, 1.0],
+            godRayStrength: 0,
+            godRayAngle: -0.45,
+            keyColor: [0.76, 0.86, 1.0],
+            keyDir: [-0.45, -0.89],
+            vignetteStrength: 0.22,
+          },
+        },
+      },
+    },
   };
   const [mobManifest, heroRigManifest, ...stageRigs] = await Promise.all([
     embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json'),
@@ -151,6 +175,16 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
         results.stages[id], layer,
         () => image(embedded?.stages?.[id]?.[layer] ?? './assets/stages/' + id + '/' + layer + '.png'),
       ]),
+    ]),
+    ...[
+      ['pc_normal', 'stage_pixelcore_citadel.png'],
+      ['pc_fire', 'stage_pixelcore_citadel_fire.png'],
+      ['pc_ice', 'stage_pixelcore_citadel_ice.png'],
+      ['pc_boss', 'stage_pixelcore_citadel_boss.png'],
+      ['pc_depth', 'stage_pixelcore_citadel_depth.png'],
+    ].map(([key, file]) => [
+      results.stages.citadel_pixelcore, key,
+      () => image(embedded?.stages?.citadel_pixelcore?.[key] ?? './assets/hd2d/' + file),
     ]),
     ...stagePartTasks,
     [results.doll, 'manifest', () => embedded?.doll.manifest ?? json('./assets/doll/manifest.json')],

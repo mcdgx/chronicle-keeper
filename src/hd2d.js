@@ -4,6 +4,7 @@ const STAGE_KEYS = {
   sanctum: 'citadel_sanctum',
   mire: 'mire',
   caverns: 'caverns',
+  citadel_pixelcore: 'citadel_pixelcore',
 };
 
 const VS_SRC = `
@@ -269,6 +270,99 @@ void main() {
 }
 `;
 
+const PC_FS_SRC = `
+precision highp float;
+varying vec2 v_uv;
+
+uniform sampler2D u_pcNormal;
+uniform sampler2D u_pcFire;
+uniform sampler2D u_pcIce;
+uniform sampler2D u_pcBoss;
+uniform sampler2D u_pcDepth;
+
+uniform vec2 u_res;
+uniform float u_time;
+uniform float u_yaw;
+uniform float u_pitch;
+uniform float u_camZoom;
+uniform vec2 u_camPan;
+uniform float u_showLight;
+
+uniform float u_fireMix;
+uniform float u_iceMix;
+uniform float u_bossMix;
+uniform float u_vigStr;
+uniform float u_dim;
+
+uniform vec2 u_b1;
+uniform vec2 u_b2;
+uniform vec4 u_fl0;
+uniform vec4 u_fc0;
+uniform vec4 u_fl1;
+uniform vec4 u_fc1;
+uniform vec4 u_fl2;
+uniform vec4 u_fc2;
+
+vec4 pcCrisp(sampler2D tex, vec2 uv) {
+  vec2 snapped = (floor(uv * u_res) + 0.5) / u_res;
+  return texture2D(tex, clamp(snapped, 0.001, 0.999));
+}
+
+vec3 pcFloorPool(vec2 uv, vec4 lightPosRad, vec4 lightColPow) {
+  if (lightPosRad.z <= 0.001 || lightColPow.a <= 0.001) return vec3(0.0);
+  vec2 delta = (uv - lightPosRad.xy) * vec2(1.0, 2.35);
+  float dist = length(delta) / lightPosRad.z;
+  float atten = exp(-dist * dist * 2.1);
+  return lightColPow.rgb * lightColPow.a * atten * 0.36;
+}
+
+void main() {
+  vec2 camUV = (v_uv - 0.5) / max(0.5, u_camZoom) + 0.5 + u_camPan;
+  vec2 baseUV = clamp(camUV, 0.001, 0.999);
+
+  float d0 = pcCrisp(u_pcDepth, baseUV).r;
+  vec2 puv1 = clamp(baseUV + vec2(u_yaw * (d0 - 0.58), u_pitch * (d0 - 0.58) * 0.42), 0.001, 0.999);
+  float d1 = pcCrisp(u_pcDepth, puv1).r;
+  float disp = mix(d0, d1, 0.5) - 0.58;
+  vec2 uv = clamp(baseUV + vec2(u_yaw * disp, u_pitch * disp * 0.42), 0.001, 0.999);
+
+  vec3 cNorm = pcCrisp(u_pcNormal, uv).rgb;
+  vec3 cBoss = pcCrisp(u_pcBoss, uv).rgb;
+  vec3 cFire = pcCrisp(u_pcFire, uv).rgb;
+  vec3 cIce  = pcCrisp(u_pcIce, uv).rgb;
+
+  vec3 col = mix(cNorm, cBoss, clamp(u_bossMix, 0.0, 1.0));
+  if (u_showLight > 0.5) {
+    col = mix(col, cFire, clamp(u_fireMix, 0.0, 1.0));
+    col = mix(col, cIce, clamp(u_iceMix, 0.0, 1.0));
+
+    float fl1 = 0.5 + 0.5 * sin(u_time * 10.6 + 0.4) * cos(u_time * 5.3);
+    float fl2 = 0.5 + 0.5 * sin(u_time * 9.3 + 2.1) * cos(u_time * 6.1);
+    vec2 bMetric = vec2(1.777, 1.0);
+    float db1 = length((uv - u_b1) * bMetric);
+    float db2 = length((uv - u_b2) * bMetric);
+    col += vec3(1.0, 0.46, 0.14) * (exp(-db1 * 7.5) * fl1 + exp(-db2 * 7.5) * fl2) * 0.055;
+
+    if (uv.y > 0.46) {
+      vec3 dynLight = pcFloorPool(uv, u_fl0, u_fc0)
+                    + pcFloorPool(uv, u_fl1, u_fc1)
+                    + pcFloorPool(uv, u_fl2, u_fc2);
+      col += dynLight;
+    }
+
+    vec2 vig = (v_uv - 0.5) * vec2(1.16, 1.15);
+    float vigAmt = smoothstep(0.42, 0.96, dot(vig, vig));
+    float botDepth = smoothstep(0.84, 1.0, v_uv.y) * 0.16;
+    col *= (1.0 - clamp(vigAmt * u_vigStr + botDepth, 0.0, 0.62));
+  }
+
+  if (u_dim > 0.001) {
+    col = mix(col, col * vec3(0.46, 0.50, 0.64), clamp(u_dim, 0.0, 1.0) * 0.72);
+  }
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
 function sampleRigTrack(keys, u) {
   if (!keys || !keys.length) return [0, 0, 0, 1, 1];
   if (u <= keys[0][0]) return keys[0].slice(1);
@@ -373,6 +467,7 @@ export class Hd2dStage {
     this.gl = bgCanvas ? bgCanvas.getContext('webgl', { antialias: true, alpha: false }) : null;
     this.fallbackCtx = !this.gl && bgCanvas ? bgCanvas.getContext('2d') : null;
     this.prog = null;
+    this.pcProg = null;
     this.textures = {};
     this.midTex = null;
     this.midCanvas = document.createElement('canvas');
@@ -382,6 +477,9 @@ export class Hd2dStage {
     this.mctx.imageSmoothingEnabled = false;
     this.volcanic = 0;
     this.torch = 1;
+    this.pcFireMix = 0;
+    this.pcIceMix = 0;
+    this.pcBossMix = 0;
     this.yaw = 0;
     this.pitch = 0;
     this.horizonY = 140;
@@ -438,6 +536,25 @@ export class Hd2dStage {
       'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
     ];
     this.prog = Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(prog, n)]));
+    this.prog.program = prog;
+
+    const pcFs = compile(gl.FRAGMENT_SHADER, PC_FS_SRC);
+    if (pcFs) {
+      const pcProgram = gl.createProgram();
+      gl.attachShader(pcProgram, vs);
+      gl.attachShader(pcProgram, pcFs);
+      gl.linkProgram(pcProgram);
+      if (gl.getProgramParameter(pcProgram, gl.LINK_STATUS)) {
+        const pcNames = [
+          'u_pcNormal', 'u_pcFire', 'u_pcIce', 'u_pcBoss', 'u_pcDepth',
+          'u_res', 'u_time', 'u_yaw', 'u_pitch', 'u_camZoom', 'u_camPan', 'u_showLight',
+          'u_fireMix', 'u_iceMix', 'u_bossMix', 'u_vigStr', 'u_dim',
+          'u_b1', 'u_b2', 'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
+        ];
+        this.pcProg = Object.fromEntries(pcNames.map((n) => [n, gl.getUniformLocation(pcProgram, n)]));
+        this.pcProg.program = pcProgram;
+      }
+    }
 
     const makeTex = (img, nearest = false) => {
       const tex = gl.createTexture();
@@ -451,7 +568,15 @@ export class Hd2dStage {
     };
 
     for (const [id, st] of Object.entries(stages)) {
-      if (st?.sky && st?.bg_far && st?.ground && st?.ground_normal) {
+      if (st?.pc_normal && st?.pc_depth) {
+        this.textures[id] = {
+          pcNormal: makeTex(st.pc_normal, true),
+          pcFire: makeTex(st.pc_fire ?? st.pc_normal, true),
+          pcIce: makeTex(st.pc_ice ?? st.pc_normal, true),
+          pcBoss: makeTex(st.pc_boss ?? st.pc_normal, true),
+          pcDepth: makeTex(st.pc_depth, true),
+        };
+      } else if (st?.sky && st?.bg_far && st?.ground && st?.ground_normal) {
         this.textures[id] = {
           sky: makeTex(st.sky, true),
           far: makeTex(st.bg_far, true),
@@ -518,7 +643,8 @@ export class Hd2dStage {
     const isSanctum = stageId === 'citadel_sanctum';
     const isMire = stageId === 'mire';
     const isCaverns = stageId === 'caverns';
-    const count = isForest ? 24 : isSanctum ? 26 : isMire ? 22 : isCaverns ? 24 : 16;
+    const isPixelcore = stageId === 'citadel_pixelcore';
+    const count = isForest ? 24 : isSanctum ? 26 : isMire ? 22 : isCaverns ? 24 : isPixelcore ? 20 : 16;
     fctx.save();
     this.applyCamTransform(fctx, fw, fh, cam);
     fctx.globalCompositeOperation = 'lighter';
@@ -573,6 +699,24 @@ export class Hd2dStage {
         rgb = cyan ? '100, 240, 255' : '208, 120, 255';
         rad = 4.4 + r3 * 3.0;
         alpha = (cyan ? 0.22 : 0.19) * twinkle;
+      } else if (isPixelcore) {
+        const nearBrazier = i < 8;
+        if (nearBrazier) {
+          const bx = i < 4 ? 118 : 362;
+          const life = ((r2 + t * (0.34 + r3 * 0.28)) % 1 + 1) % 1;
+          wx = bx + (r1 - 0.5) * 20 + Math.sin(t * 2.5 + i * 3.1) * 5;
+          wy = 112 - life * 64;
+          rgb = this.pcIceMix > 0.35 ? '118, 224, 255' : '255, 166, 74';
+          rad = 4.0 + (1 - life) * 2.4;
+          alpha = 0.34 * Math.sin(life * Math.PI);
+        } else {
+          wx = ((r1 * 480 + t * (3.0 + r3 * 4.2)) % 500 + 500) % 500 - 10;
+          wy = 24 + r2 * 212 + Math.sin(t * 0.7 + i * 1.9) * 5;
+          const twinkle = 0.4 + 0.6 * Math.sin(t * (1.3 + r3) + i * 2.7);
+          rgb = this.pcBossMix > 0.45 ? '255, 110, 128' : this.pcIceMix > 0.35 ? '138, 228, 255' : '188, 214, 255';
+          rad = 4.2 + r3 * 2.8;
+          alpha = 0.16 * twinkle;
+        }
       } else {
         // Cool moonlit atmospheric mist-motes + faint brazier sparks on Citadel Bridge
         const nearBrazier = i < 6;
@@ -679,10 +823,79 @@ export class Hd2dStage {
     const hasBraziers = Array.isArray(L.braziers) && L.braziers.length >= 2;
     const horizonUV = this.horizonY / 270;
 
-    if (this.gl && this.prog && this.textures[stageId] && this.midTex) {
+    if (st.pixelcore) {
+      let targetFire = 0;
+      let targetIce = 0;
+      for (const fl of floorLights) {
+        if (!fl || !fl.effectName) continue;
+        const n = fl.effectName;
+        if (/fire|flame|meteor|ember|blaze|phoenix|inferno/i.test(n) || (fl.r > 0.85 && fl.g < 0.65 && fl.b < 0.35)) {
+          targetFire = Math.max(targetFire, Math.min(1, fl.power * 1.85));
+        } else if (/frost|glacier|glacial|ice|thunder|spark|volt|spring-mist|tidal|glimmer|radiant|seraph|soulblade|shadow|umbral|eclipse/i.test(n) || fl.b > 0.62) {
+          targetIce = Math.max(targetIce, Math.min(1, fl.power * 1.85));
+        }
+      }
+      const isBossRound = Boolean(battle.enemies?.some((e) => e.boss && e.hp > 0));
+      const targetBoss = isBossRound ? 1 : 0;
+      this.pcFireMix += (targetFire - this.pcFireMix) * (targetFire > this.pcFireMix ? 0.24 : 0.10);
+      this.pcIceMix += (targetIce - this.pcIceMix) * (targetIce > this.pcIceMix ? 0.24 : 0.10);
+      this.pcBossMix += (targetBoss - this.pcBossMix) * 0.08;
+    }
+
+    if (this.gl && this.pcProg && this.textures[stageId]?.pcNormal) {
       const gl = this.gl;
       const tex = this.textures[stageId];
       gl.viewport(0, 0, this.bgCanvas.width, this.bgCanvas.height);
+      gl.useProgram(this.pcProg.program);
+
+      const bind = (unit, t, u) => {
+        gl.activeTexture(gl.TEXTURE0 + unit);
+        gl.bindTexture(gl.TEXTURE_2D, t);
+        gl.uniform1i(u, unit);
+      };
+      bind(0, tex.pcNormal, this.pcProg.u_pcNormal);
+      bind(1, tex.pcFire, this.pcProg.u_pcFire);
+      bind(2, tex.pcIce, this.pcProg.u_pcIce);
+      bind(3, tex.pcBoss, this.pcProg.u_pcBoss);
+      bind(4, tex.pcDepth, this.pcProg.u_pcDepth);
+
+      gl.uniform2f(this.pcProg.u_res, 480, 270);
+      gl.uniform1f(this.pcProg.u_time, realNow);
+      gl.uniform1f(this.pcProg.u_yaw, this.yaw);
+      gl.uniform1f(this.pcProg.u_pitch, this.pitch);
+      gl.uniform1f(this.pcProg.u_camZoom, camZoom);
+      gl.uniform2f(this.pcProg.u_camPan, camPanX / 480, camPanY / 270);
+      gl.uniform1f(this.pcProg.u_showLight, this.layers.lighting ? 1 : 0);
+      gl.uniform1f(this.pcProg.u_fireMix, this.pcFireMix);
+      gl.uniform1f(this.pcProg.u_iceMix, this.pcIceMix);
+      gl.uniform1f(this.pcProg.u_bossMix, this.pcBossMix);
+      gl.uniform1f(this.pcProg.u_vigStr, L.vignetteStrength);
+      gl.uniform1f(this.pcProg.u_dim, bgDim);
+      gl.uniform2fv(this.pcProg.u_b1, hasBraziers ? L.braziers[0] : [0.246, 0.44]);
+      gl.uniform2fv(this.pcProg.u_b2, hasBraziers ? L.braziers[1] : [0.754, 0.44]);
+
+      const flKeys = [
+        [this.pcProg.u_fl0, this.pcProg.u_fc0],
+        [this.pcProg.u_fl1, this.pcProg.u_fc1],
+        [this.pcProg.u_fl2, this.pcProg.u_fc2],
+      ];
+      for (let i = 0; i < 3; i++) {
+        const fl = floorLights[i];
+        if (fl) {
+          const [ux, uy] = this.screenToStageUV(fl.x, fl.y);
+          gl.uniform4f(flKeys[i][0], ux, uy, fl.radius, 0);
+          gl.uniform4f(flKeys[i][1], fl.r, fl.g, fl.b, fl.power);
+        } else {
+          gl.uniform4f(flKeys[i][0], 0, 0, 0, 0);
+          gl.uniform4f(flKeys[i][1], 0, 0, 0, 0);
+        }
+      }
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    } else if (this.gl && this.prog && this.textures[stageId]?.sky && this.midTex) {
+      const gl = this.gl;
+      const tex = this.textures[stageId];
+      gl.viewport(0, 0, this.bgCanvas.width, this.bgCanvas.height);
+      gl.useProgram(this.prog.program);
 
       gl.bindTexture(gl.TEXTURE_2D, this.midTex);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.midCanvas);
@@ -759,10 +972,29 @@ export class Hd2dStage {
       fctx2.clearRect(0, 0, bw, bh);
       this.applyCamTransform(fctx2, bw, bh, cam);
       fctx2.imageSmoothingEnabled = false;
-      if (this.layers.sky && st.sky) fctx2.drawImage(st.sky, 0, 0, bw, bh);
-      if (this.layers.far && st.bg_far) fctx2.drawImage(st.bg_far, 0, 0, bw, bh);
-      if (this.layers.mid) fctx2.drawImage(this.midCanvas, 0, 0, bw, bh);
-      if (this.layers.ground && st.ground) fctx2.drawImage(st.ground, 0, 0, bw, bh);
+      if (st.pixelcore && st.pc_normal) {
+        fctx2.drawImage(st.pc_normal, 0, 0, bw, bh);
+        if (this.layers.lighting) {
+          if (this.pcBossMix > 0.01 && st.pc_boss) {
+            fctx2.globalAlpha = Math.min(1, this.pcBossMix);
+            fctx2.drawImage(st.pc_boss, 0, 0, bw, bh);
+          }
+          if (this.pcFireMix > 0.01 && st.pc_fire) {
+            fctx2.globalAlpha = Math.min(1, this.pcFireMix);
+            fctx2.drawImage(st.pc_fire, 0, 0, bw, bh);
+          }
+          if (this.pcIceMix > 0.01 && st.pc_ice) {
+            fctx2.globalAlpha = Math.min(1, this.pcIceMix);
+            fctx2.drawImage(st.pc_ice, 0, 0, bw, bh);
+          }
+          fctx2.globalAlpha = 1;
+        }
+      } else {
+        if (this.layers.sky && st.sky) fctx2.drawImage(st.sky, 0, 0, bw, bh);
+        if (this.layers.far && st.bg_far) fctx2.drawImage(st.bg_far, 0, 0, bw, bh);
+        if (this.layers.mid) fctx2.drawImage(this.midCanvas, 0, 0, bw, bh);
+        if (this.layers.ground && st.ground) fctx2.drawImage(st.ground, 0, 0, bw, bh);
+      }
       fctx2.restore();
     }
 
