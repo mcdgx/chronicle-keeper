@@ -1654,8 +1654,8 @@ export class Renderer {
       return { name: cfg.clips.hurt ? 'hurt' : 'idle', time: Math.min(Math.max(0, now - unit.koAt), hurtDur * 0.45) };
     }
     const sinceAct = now - unit.actAt;
-    const actName = unit.actClip && cfg.clips[unit.actClip] ? unit.actClip : 'attack';
-    const actRate = actName === 'special' ? 2 : 1;
+    const actName = unit.actClip && cfg.clips[unit.actClip] ? unit.actClip : (cfg.clips.attack ? 'attack' : 'idle');
+    const actRate = Number.isFinite(unit.actClipSpeed) && unit.actClipSpeed > 0 ? unit.actClipSpeed : (actName === 'special' ? 2 : 1);
     const actDur = cfg.clips[actName]?.duration ?? .52;
     if (actName === 'special' && sinceAct >= 0 && sinceAct * actRate < actDur) {
       return { name: 'special', time: sinceAct * actRate };
@@ -2197,17 +2197,61 @@ export class Renderer {
     const skillLoc = skillRealT >= 0 ? this.sampleHeroSkillLocomotion(unit, battle, ux, uy, skillRealT) : null;
     // Crisp anticipation pull-back -> explosive snap lunge -> firm follow-through (skipped during full custom skill choreography)
     let attack = 0;
-    if (!skillLoc && motion && sinceAct >= 0 && sinceAct < .34) {
-      const u = sinceAct / .34;
-      const isBowWpn = hero && (unit.loadout?.weapon ?? '').startsWith('bow_');
-      const reach = useHeroRig ? (unit.jumped ? -18 : isBowWpn ? -2 : -5) : hero ? (unit.jumped ? -24 : -13) : 9;
-      if (u < 0.16) attack = -reach * 0.22 * (u / 0.16);
-      else if (u < 0.42) {
-        const t = (u - 0.16) / 0.26;
-        attack = reach * (-0.22 + 1.22 * (1 - (1 - t) * (1 - t) * (1 - t)));
-      } else {
-        const t = (u - 0.42) / 0.58;
-        attack = reach * (1 - t * t * (3 - 2 * t));
+    if (!skillLoc && motion && sinceAct >= 0) {
+      const lungeProfile = !hero ? unit.actLunge : null;
+      if (lungeProfile === 'none') {
+        attack = 0;
+      } else if (lungeProfile === 'heavy') {
+        const dur = .56;
+        if (sinceAct < dur) {
+          const u = sinceAct / dur;
+          const reach = 13;
+          if (u < 0.28) attack = -reach * 0.32 * (u / 0.28);
+          else if (u < 0.52) {
+            const t = (u - 0.28) / 0.24;
+            attack = reach * (-0.32 + 1.32 * (1 - (1 - t) * (1 - t) * (1 - t)));
+          } else {
+            const t = (u - 0.52) / 0.48;
+            attack = reach * (1 - t * t * (3 - 2 * t));
+          }
+        }
+      } else if (lungeProfile === 'double') {
+        const beats = unit.actWaveTimes?.length >= 2
+          ? unit.actWaveTimes.slice(0, 2).map((s) => s * GAME_TIME_SCALE)
+          : [.18, .44];
+        const dur = Math.max(.62, beats[1] + .18);
+        if (sinceAct < dur) {
+          const reach = 9;
+          for (const bt of beats) {
+            const lo = Math.max(0, bt - .14);
+            const hi = bt + .16;
+            if (sinceAct >= lo && sinceAct < hi) {
+              const u = (sinceAct - lo) / (hi - lo);
+              let pulse = 0;
+              if (u < 0.24) pulse = -reach * 0.2 * (u / 0.24);
+              else if (u < 0.52) {
+                const t = (u - 0.24) / 0.28;
+                pulse = reach * (-0.2 + 1.2 * (1 - (1 - t) * (1 - t) * (1 - t)));
+              } else {
+                const t = (u - 0.52) / 0.48;
+                pulse = reach * (1 - t * t * (3 - 2 * t));
+              }
+              if (Math.abs(pulse) > Math.abs(attack)) attack = pulse;
+            }
+          }
+        }
+      } else if (sinceAct < .34) {
+        const u = sinceAct / .34;
+        const isBowWpn = hero && (unit.loadout?.weapon ?? '').startsWith('bow_');
+        const reach = useHeroRig ? (unit.jumped ? -18 : isBowWpn ? -2 : -5) : hero ? (unit.jumped ? -24 : -13) : 9;
+        if (u < 0.16) attack = -reach * 0.22 * (u / 0.16);
+        else if (u < 0.42) {
+          const t = (u - 0.16) / 0.26;
+          attack = reach * (-0.22 + 1.22 * (1 - (1 - t) * (1 - t) * (1 - t)));
+        } else {
+          const t = (u - 0.42) / 0.58;
+          attack = reach * (1 - t * t * (3 - 2 * t));
+        }
       }
     }
     const bob = motion && alive && !(useHeroRig || useDoll || useMobRig) ? Math.round(Math.sin(now * 3.5 + ux)) : 0;

@@ -63,6 +63,7 @@ function makeUnit(spec, initialAtb) {
   return {
     ...spec, maxHp: spec.hp, maxMp, mp: maxMp, atb: initialAtb, arts: 0, atbPhase: 'attack',
     cast: null, status: {}, hitAt: -10, actAt: -10, koAt: -10,
+    actClip: null, actClipSpeed: null, actLunge: null, actWaveTimes: null,
     parryAt: -10, parryUntil: -10, parrySucceededAt: -10, parryWarnAt: -10,
     parryLocked: false, parryHit: false, parryChain: 0,
   };
@@ -103,6 +104,9 @@ export class Battle {
     this.victorySummary = null;
     for (const hero of this.heroes ?? []) {
       hero.actClip = null;
+      hero.actClipSpeed = null;
+      hero.actLunge = null;
+      hero.actWaveTimes = null;
       hero.actTargetId = null;
       hero.parryAt = -10;
       hero.parryUntil = -10;
@@ -239,6 +243,9 @@ export class Battle {
     this.pendingEvents = [];
     for (const hero of this.heroes ?? []) {
       hero.actClip = null;
+      hero.actClipSpeed = null;
+      hero.actLunge = null;
+      hero.actWaveTimes = null;
       hero.actTargetId = null;
       hero.parryAt = -10;
       hero.parryUntil = -10;
@@ -1443,6 +1450,9 @@ export class Battle {
     enemy.cast = null;
     enemy.actAt = this.now;
     enemy.actClip = move.clip ?? 'attack';
+    enemy.actClipSpeed = Number.isFinite(move.clipSpeed) && move.clipSpeed > 0 ? move.clipSpeed : null;
+    enemy.actLunge = move.lunge ?? (move.waveTimes?.length >= 2 ? 'double' : null);
+    enemy.actWaveTimes = move.waveTimes?.length ? move.waveTimes : null;
     const group = move.target === 'allEnemies' || move.party;
     this.setBanner(move.name ?? key, 1.1, group ? 'danger' : '');
     if (['guard', 'heal', 'buff'].includes(kind)) {

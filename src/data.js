@@ -422,6 +422,10 @@ const pyre_gargoyle = {
   name: 'Pyre Gargoyle', level: 'Lv. 8', sprite: 'enemy_pyre_gargoyle', hp: 3350, def: .34, res: .22, rate: .86,
   weak: ['Ice', 'Lightning'], resist: ['Fire'], loot: 3, ai: ['Basalt Rend', 'Censer Pyre'],
 };
+const barrow_executioner = {
+  name: 'Barrow Executioner', level: 'Lv. 8', sprite: 'enemy_barrow_executioner', hp: 3500, def: .32, res: .18, rate: .80,
+  weak: ['Light', 'Ice'], resist: ['Dark', 'Fire'], loot: 3, ai: ['Twin Halberd', 'Executioner Slam'],
+};
 const sentinel = {
   name: 'Iron Sentinel', sprite: 'enemy_sentinel', hp: 3600, def: .43, res: .14, rate: .68,
   weak: ['Lightning'], resist: [], loot: 2, ai: ['Iron Cleave', 'Shield Bash'],
@@ -557,7 +561,7 @@ const runic_orrery = {
 };
 
 export let ENEMY_TEMPLATES = {
-  imp, cinder_hound, gloom_mimic, ashen_wraith, pyre_gargoyle, sentinel, boss,
+  imp, cinder_hound, gloom_mimic, ashen_wraith, pyre_gargoyle, sentinel, barrow_executioner, boss,
   leaf_slime, mud_snail, spore_toad, needle_bat, lantern_firefly,
   forest_wolf, leaf_mantis, elder_rootling, stoneback_tortoise,
   thorn_treant, creeping_root, moss_golem,
@@ -624,8 +628,9 @@ export let ZONES = {
         { template: 'gloom_mimic', x: 92, y: 324, wideX: 176, wideY: 208 },
       ] },
       { name: 'Iron Rampart', stage: 'bridge', enemies: [
-        { template: 'sentinel', x: 66, y: 258, wideX: 112, wideY: 186 },
-        { template: 'pyre_gargoyle', x: 92, y: 322, wideX: 178, wideY: 208 },
+        { template: 'sentinel', x: 58, y: 248, wideX: 104, wideY: 164 },
+        { template: 'pyre_gargoyle', x: 98, y: 292, wideX: 176, wideY: 190 },
+        { template: 'barrow_executioner', x: 56, y: 342, wideX: 110, wideY: 216 },
       ] },
       { name: 'Ignis Rex', stage: 'sanctum', enemies: [
         { template: 'boss', x: 76, y: 312, wideX: 136, wideY: 208 },
@@ -712,6 +717,15 @@ export let ENEMY_MOVES = {
   'Censer Pyre': { power: 650, magic: true, effect: 'blaze-burst', sound: 'thunder' },
   'Iron Cleave': { power: 660, effect: 'sword-slash', sound: 'slash' },
   'Shield Bash': { power: 570, effect: 'double-slash', sound: 'slash' },
+  'Executioner Slam': {
+    power: 740, cast: 1.15, clip: 'heavy_slam', lunge: 'heavy',
+    effect: 'sword-slash', sound: 'slash',
+  },
+  'Twin Halberd': {
+    power: 680, cast: 0.72, clip: 'double_strike', lunge: 'double',
+    waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55],
+    effect: 'double-slash', sound: 'slash',
+  },
   'Ashen Cleave': { power: 1020, effect: 'double-slash', sound: 'slash' },
   'Citadel Flame': { power: 1110, magic: true, effect: 'flame-pillar', sound: 'thunder' },
   'Inferno Breath': { power: 1420, magic: true, party: true, effect: 'meteor', sound: 'thunder' },
@@ -1184,7 +1198,9 @@ function checkMove(key, move, enemy) {
     optional(move.waveWeights, (v) => Array.isArray(v) && v.length <= 20 && v.every((w) => inRange(w, 0, 10))) &&
     optional(move.shakes, (v) => Array.isArray(v) && v.length <= 20 && v.every((s) => Array.isArray(s) && s.length === 2 && inRange(s[0], 0, 15) && inRange(s[1], 0, 12))) &&
     optional(move.sound, (v) => SOUND_CUES.includes(v)) && optional(move.icon, (v) => ICONS.includes(v)) &&
-    optional(move.clip, (v) => words(v, 48)) && optional(move.effectDelay, (v) => inRange(v, 0, 5)) &&
+    optional(move.clip, (v) => words(v, 48)) && optional(move.clipSpeed, (v) => inRange(v, .1, 10)) &&
+    optional(move.lunge, (v) => ['none', 'heavy', 'double'].includes(v)) &&
+    optional(move.effectDelay, (v) => inRange(v, 0, 5)) &&
     optional(move.jump, (v) => typeof v === 'boolean') && optional(move.magic, (v) => typeof v === 'boolean') &&
     optional(move.party, (v) => typeof v === 'boolean') && optional(move.folder, (v) => words(v, 48)) &&
     optional(move.classification, (v) => words(v, 32)) && optional(move.color, isHexColor) &&
