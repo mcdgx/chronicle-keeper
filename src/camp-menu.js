@@ -13,7 +13,7 @@ import {
   drawHeroGearPreview,
   drawHeroPortrait,
   renderHeroPixelFx,
-} from './hero-pixelfx.js?v=13';
+} from './hero-pixelfx.js?v=14';
 import {
   OVERWORLD_AREAS,
   createFullVitals,

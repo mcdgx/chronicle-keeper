@@ -381,11 +381,148 @@ if (fs.existsSync(CANONICAL_REF_DIR)) {
   ok(`Canonical Golden-Pixel Idle Diff Gate verified across all ${goldenChecked} heroes (<= 2.5% diff, 0 RGB drift)`);
 }
 
+// 2c) Hero Idle-vs-Animated Arm Parity Guard (ARM_PALETTES vs *_arm_far_idle / *_arm_near_idle)
+const heroFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'hero-pixelfx.js'), 'utf8');
+{
+  const ARM_PARITY_AUDIT_QUEUE = new Set([
+    'ronin_haori',
+    'alden_plate',
+    'sera_robes',
+    'kael_scale',
+    'lyra_vestments',
+    'rowan_leather',
+  ]);
+  const MAX_RGB_DRIFT = 22;
+
+  const mapMatch = heroFxSrc.match(/const IDLE_ARM_MAP\s*=\s*\{([\s\S]*?)\};/);
+  const palMatch = heroFxSrc.match(/const ARM_PALETTES\s*=\s*\{([\s\S]*?)\n\};/);
+  if (!mapMatch || !palMatch) {
+    fail('src/hero-pixelfx.js: could not locate IDLE_ARM_MAP or ARM_PALETTES for arm-parity guard');
+  } else {
+    const parseArmPalette = (armorKey) => {
+      const m = palMatch[1].match(new RegExp(`\\b${armorKey}:\\s*\\{([\\s\\S]*?)\\n  \\}`));
+      if (!m) return null;
+      const pal = { forearmGlove: /forearmGlove:\s*true/.test(m[1]) };
+      for (const pm of m[1].matchAll(/(\w+):\s*packRGBA\((\d+),\s*(\d+),\s*(\d+)\)/g)) {
+        pal[pm[1]] = [Number(pm[2]), Number(pm[3]), Number(pm[4])];
+      }
+      return pal;
+    };
+
+    const isInkOutline = (r, g, b) => r <= 24 && g <= 22 && b <= 38 && (r + g + b) < 70;
+    const extractPaintedPixels = (png) => {
+      const pts = [];
+      for (let y = 0; y < png.height; y++) {
+        for (let x = 0; x < png.width; x++) {
+          const i = (y * png.width + x) * 4;
+          if (png.data[i + 3] < 128) continue;
+          const r = png.data[i], g = png.data[i + 1], b = png.data[i + 2];
+          if (!isInkOutline(r, g, b)) pts.push({ x, y, r, g, b });
+        }
+      }
+      return pts;
+    };
+    const rgbDist = (rgb, pt) => Math.hypot(rgb[0] - pt.r, rgb[1] - pt.g, rgb[2] - pt.b);
+    const minRgbDist = (rgb, pts) => (!rgb || !pts.length) ? 999 : Math.min(...pts.map((p) => rgbDist(rgb, p)));
+
+    // Detect bare-skin upper arm + dark forearm glove in an idle arm sprite
+    const detectBareUpperDarkGlove = (pts) => {
+      if (pts.length < 12) return false;
+      let minY = Infinity, maxY = -Infinity;
+      for (const p of pts) {
+        if (p.y < minY) minY = p.y;
+        if (p.y > maxY) maxY = p.y;
+      }
+      const splitY = minY + (maxY - minY) * 0.45;
+      const upper = pts.filter((p) => p.y <= splitY);
+      const lower = pts.filter((p) => p.y > splitY);
+      if (!upper.length || !lower.length) return false;
+      const upperSkin = upper.filter((p) => p.r > p.g + 15 && p.g > p.b && (p.r + p.g + p.b) / 3 >= 100).length;
+      const lowerDark = lower.filter((p) => (p.r + p.g + p.b) / 3 < 75).length;
+      return (upperSkin / upper.length) >= 0.45 && (lowerDark / lower.length) >= 0.45;
+    };
+
+    let parityChecked = 0;
+    let parityStrictPassed = 0;
+    for (const m of mapMatch[1].matchAll(/(\w+):\s*\{[^}]*far:\s*'([^']+)',\s*near:\s*'([^']+)'\s*\}/g)) {
+      const [, armorKey, farPart, nearPart] = m;
+      const pal = parseArmPalette(armorKey);
+      if (!pal) {
+        fail(`Hero arm parity (${armorKey}): missing ARM_PALETTES.${armorKey}`);
+        continue;
+      }
+      const farPath = path.join(heroDir, 'parts', `${farPart}.png`);
+      const nearPath = path.join(heroDir, 'parts', `${nearPart}.png`);
+      if (!fs.existsSync(farPath) || !fs.existsSync(nearPath)) {
+        fail(`Hero arm parity (${armorKey}): missing idle arm PNG (${farPart} / ${nearPart})`);
+        continue;
+      }
+
+      const farPts = extractPaintedPixels(decodePng(farPath));
+      const nearPts = extractPaintedPixels(decodePng(nearPath));
+
+      const nearUpperMax = Math.max(
+        minRgbDist(pal.fLit, nearPts),
+        minRgbDist(pal.fMid, nearPts),
+        minRgbDist(pal.fDark, nearPts),
+      );
+      const nearBracer = minRgbDist(pal.brF, nearPts);
+      const nearSkinBest = Math.min(
+        minRgbDist(pal.skFD, nearPts),
+        minRgbDist(pal.skFM, nearPts),
+        minRgbDist(pal.skFL, nearPts),
+      );
+
+      const farUpperMax = Math.max(
+        minRgbDist(pal.bLit, farPts),
+        minRgbDist(pal.bMid, farPts),
+        minRgbDist(pal.bDark, farPts),
+      );
+      const farBracer = minRgbDist(pal.brB, farPts);
+      const farSkinBest = Math.min(
+        minRgbDist(pal.skBD, farPts),
+        minRgbDist(pal.skBM, farPts),
+        minRgbDist(pal.skBL, farPts),
+      );
+
+      const needsGloveSplit = detectBareUpperDarkGlove(nearPts) || detectBareUpperDarkGlove(farPts);
+      const issues = [];
+      if (nearUpperMax > MAX_RGB_DRIFT) issues.push(`nearUpper=${nearUpperMax.toFixed(1)}`);
+      if (nearBracer > MAX_RGB_DRIFT) issues.push(`nearBracer=${nearBracer.toFixed(1)}`);
+      if (nearSkinBest > MAX_RGB_DRIFT) issues.push(`nearSkin=${nearSkinBest.toFixed(1)}`);
+      if (farPts.length >= 10) {
+        if (farUpperMax > MAX_RGB_DRIFT) issues.push(`farUpper=${farUpperMax.toFixed(1)}`);
+        if (farBracer > MAX_RGB_DRIFT) issues.push(`farBracer=${farBracer.toFixed(1)}`);
+        if (farSkinBest > MAX_RGB_DRIFT) issues.push(`farSkin=${farSkinBest.toFixed(1)}`);
+      } else {
+        // Occluded far idle arm (<10 non-outline px): still report far drift in audit queue
+        if (farUpperMax > MAX_RGB_DRIFT) issues.push(`farUpper=${farUpperMax.toFixed(1)}(farPx=${farPts.length})`);
+        if (farBracer > MAX_RGB_DRIFT) issues.push(`farBracer=${farBracer.toFixed(1)}(farPx=${farPts.length})`);
+        if (farSkinBest > MAX_RGB_DRIFT) issues.push(`farSkin=${farSkinBest.toFixed(1)}(farPx=${farPts.length})`);
+      }
+      if (needsGloveSplit && !pal.forearmGlove) {
+        issues.push('missing forearmGlove:true (idle shows bare upper arm + dark forearm glove)');
+      }
+
+      parityChecked++;
+      if (issues.length) {
+        if (ARM_PARITY_AUDIT_QUEUE.has(armorKey)) {
+          console.warn(`  [ARM PARITY AUDIT] ${armorKey}: ${issues.join(', ')}`);
+        } else {
+          fail(`Hero arm parity (${armorKey}): ${issues.join(', ')} (threshold <= ${MAX_RGB_DRIFT} RGB)`);
+        }
+      } else {
+        parityStrictPassed++;
+      }
+    }
+    ok(`Hero Idle-vs-Animated Arm Parity Guard checked ${parityChecked} heroes (${parityStrictPassed} strict pass, ${parityChecked - parityStrictPassed} queued for audit)`);
+  }
+}
+
 // 3) Rendering & Anti-Blur Engine Invariants
 const rendererSrc = fs.readFileSync(path.join(ROOT, 'src', 'renderer.js'), 'utf8');
 const mobFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'mob-pixelfx.js'), 'utf8');
 const hd2dSrc = fs.readFileSync(path.join(ROOT, 'src', 'hd2d.js'), 'utf8');
-const heroFxSrc = fs.readFileSync(path.join(ROOT, 'src', 'hero-pixelfx.js'), 'utf8');
 const studioSrc = fs.readFileSync(path.join(ROOT, 'src', 'editor', 'studio.js'), 'utf8');
 const mainSrc = fs.readFileSync(path.join(ROOT, 'src', 'main.js'), 'utf8');
 const indexHtmlSrc = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');

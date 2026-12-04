@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=13';
+import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=14';
 import { createLootSystem } from './loot-pixelfx.js';
 import { renderLivePixelfxCanvas } from './pixelfx-live.js';
 import { createWebglVfxLayer, getWebglVfxDuration, getWebglVfxLighting, isWebglVfx } from './webgl-vfx.js';

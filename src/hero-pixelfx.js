@@ -86,11 +86,17 @@ const ARM_PALETTES = {
     skBD: packRGBA(104, 68, 52), skBM: packRGBA(156, 108, 84), skBL: packRGBA(204, 156, 124),
   },
   vex_stealth: {
-    fDark: packRGBA(146, 94, 68), fMid: packRGBA(198, 146, 108), fLit: packRGBA(232, 184, 142),
-    bDark: packRGBA(118, 74, 54), bMid: packRGBA(168, 120, 88), bLit: packRGBA(204, 158, 120),
-    brF: packRGBA(42, 46, 56), brFL: packRGBA(118, 128, 144), brB: packRGBA(30, 34, 44), brBL: packRGBA(82, 92, 108),
-    skFD: packRGBA(146, 94, 68), skFM: packRGBA(198, 146, 108), skFL: packRGBA(232, 184, 142),
-    skBD: packRGBA(118, 74, 54), skBM: packRGBA(168, 120, 88), skBL: packRGBA(204, 158, 120),
+    forearmGlove: true,
+    skinRatioNear: 0.56,
+    skinRatioFar: 0.46,
+    shCapNear: 0.16,
+    shCapFar: 0.05,
+    fDark: packRGBA(114, 76, 66),  fMid: packRGBA(192, 133, 103), fLit: packRGBA(233, 176, 133),
+    bDark: packRGBA(153, 97, 76),  bMid: packRGBA(210, 148, 113), bLit: packRGBA(232, 176, 135),
+    brF: packRGBA(58, 60, 68),     brFM: packRGBA(36, 38, 49),    brFD: packRGBA(21, 22, 34),  brFL: packRGBA(124, 136, 151), brFL2: packRGBA(92, 95, 110),
+    brB: packRGBA(56, 58, 72),     brBM: packRGBA(34, 36, 48),    brBD: packRGBA(19, 21, 36),  brBL: packRGBA(115, 125, 140),
+    skFD: packRGBA(101, 74, 73),   skFM: packRGBA(134, 94, 84),   skFL: packRGBA(167, 116, 96),
+    skBD: packRGBA(72, 53, 57),    skBM: packRGBA(114, 76, 67),   skBL: packRGBA(134, 92, 76),
   },
   bare: {
     fDark: packRGBA(138, 86, 64), fMid: packRGBA(188, 132, 98), fLit: packRGBA(228, 176, 138),
@@ -1180,7 +1186,8 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
   const { color, maskA, maskB, maskC, maskD } = buf;
   const pal = ARM_PALETTES[armorKey] || ARM_PALETTES.ronin_haori;
   maskA.fill(0); maskB.fill(0); maskC.fill(0); maskD.fill(0);
-  const wr = [lerp(el[0], hd[0], 0.78), lerp(el[1], hd[1], 0.78)];
+  const isGlove = Boolean(pal.forearmGlove);
+  const wr = [lerp(el[0], hd[0], isGlove ? 0.80 : 0.78), lerp(el[1], hd[1], isGlove ? 0.80 : 0.78)];
   const midF = [lerp(el[0], wr[0], 0.52), lerp(el[1], wr[1], 0.52)];
   const segPoly = (mask, p0, p1, r0, r1) => {
     const vx = p1[0] - p0[0], vy = p1[1] - p0[1], L = Math.max(1e-5, Math.hypot(vx, vy));
@@ -1192,17 +1199,38 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
       [p0[0] - nx * r0, p0[1] - ny * r0],
     ]);
   };
-  segPoly(maskA, sh, el, 1.32, 1.20);
-  const ex = Math.round(el[0]), ey = Math.round(el[1]);
-  for (let dy = -1; dy <= 1; dy++) {
-    for (let dx = -1; dx <= 1; dx++) {
-      if (dx * dx + dy * dy <= 2 && ex + dx >= 1 && ex + dx < FW - 1 && ey + dy >= 1 && ey + dy <= FOOT_Y) {
-        maskA[(ey + dy) * FW + (ex + dx)] = 1;
+  let shStart = sh;
+  let split = el;
+  if (isGlove) {
+    const capR = isNear ? (pal.shCapNear ?? 0.16) : (pal.shCapFar ?? 0.05);
+    const sr = isNear ? (pal.skinRatioNear ?? 0.56) : (pal.skinRatioFar ?? 0.46);
+    shStart = [lerp(sh[0], el[0], capR), lerp(sh[1], el[1], capR)];
+    split = [lerp(sh[0], el[0], sr), lerp(sh[1], el[1], sr)];
+    segPoly(maskA, shStart, split, 1.48, 1.40);
+    segPoly(maskB, split, el, 1.44, 1.42);
+    const ex = Math.round(el[0]), ey = Math.round(el[1]);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx * dx + dy * dy <= 2 && ex + dx >= 1 && ex + dx < FW - 1 && ey + dy >= 1 && ey + dy <= FOOT_Y) {
+          maskB[(ey + dy) * FW + (ex + dx)] = 1;
+        }
       }
     }
+    segPoly(maskB, el, midF, 1.42, 1.32);
+    segPoly(maskC, midF, wr, 1.32, 1.24);
+  } else {
+    segPoly(maskA, sh, el, 1.32, 1.20);
+    const ex = Math.round(el[0]), ey = Math.round(el[1]);
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        if (dx * dx + dy * dy <= 2 && ex + dx >= 1 && ex + dx < FW - 1 && ey + dy >= 1 && ey + dy <= FOOT_Y) {
+          maskA[(ey + dy) * FW + (ex + dx)] = 1;
+        }
+      }
+    }
+    segPoly(maskB, el, midF, 1.18, 1.04);
+    segPoly(maskC, midF, wr, 1.04, 0.94);
   }
-  segPoly(maskB, el, midF, 1.18, 1.04);
-  segPoly(maskC, midF, wr, 1.04, 0.94);
   const hx = Math.round(hd[0]), hy = Math.round(hd[1]);
   for (let dy = -1; dy <= 1; dy++) {
     for (let dx = -1; dx <= 1; dx++) {
@@ -1227,21 +1255,58 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
     }
   }
   const cD = isNear ? pal.fDark : pal.bDark, cM = isNear ? pal.fMid : pal.bMid, cL = isNear ? pal.fLit : pal.bLit;
-  const brM = isNear ? pal.brF : pal.brB, brL = isNear ? pal.brFL : pal.brBL;
+  const brRim = isNear ? pal.brF : pal.brB;
+  const brMid = isNear ? (pal.brFM || pal.brF) : (pal.brBM || pal.brB);
+  const brD = isNear ? (pal.brFD || brMid) : (pal.brBD || brMid);
+  const brL = isNear ? pal.brFL : pal.brBL;
   const skD = isNear ? pal.skFD : pal.skBD, skM = isNear ? pal.skFM : pal.skBM, skL = isNear ? pal.skFL : pal.skBL;
   const applyF = (col) => (flash <= 0.01 ? col : packRGBA(
     lerp(col & 255, 255, flash) | 0,
     lerp((col >>> 8) & 255, 255, flash) | 0,
     lerp((col >>> 16) & 255, 255, flash) | 0,
   ));
+  const armVert = isGlove && Math.abs(wr[1] - el[1]) > Math.abs(wr[0] - el[0]) * 1.1;
+  const upVert = isGlove && Math.abs(split[1] - shStart[1]) > Math.abs(split[0] - shStart[0]) * 1.1;
+  let wristHiIdx = -1;
+  let wristHiIdx2 = -1;
+  if (isGlove) {
+    const wx = lerp(midF[0], wr[0], 0.42);
+    const wy = lerp(midF[1], wr[1], 0.42) - (armVert ? 0 : 0.35);
+    let bestD = 999;
+    let secD = 999;
+    const x0 = Math.max(1, Math.floor(wx) - 2), x1 = Math.min(FW - 2, Math.ceil(wx) + 2);
+    const y0 = Math.max(1, Math.floor(wy) - 2), y1 = Math.min(FOOT_Y, Math.ceil(wy) + 2);
+    for (let yy = y0; yy <= y1; yy++) {
+      for (let xx = x0; xx <= x1; xx++) {
+        const idx = yy * FW + xx;
+        if (!maskC[idx]) continue;
+        const d2 = (xx - wx) * (xx - wx) + (yy - wy) * (yy - wy);
+        if (d2 < bestD) {
+          secD = bestD; wristHiIdx2 = wristHiIdx;
+          bestD = d2; wristHiIdx = idx;
+        } else if (d2 < secD) {
+          secD = d2; wristHiIdx2 = idx;
+        }
+      }
+    }
+  }
   for (let y = 1; y <= FOOT_Y; y++) {
     const row = y * FW;
     for (let x = 1; x < FW - 1; x++) {
       const i = row + x;
       if (maskD[i]) color[i] = applyF(y < hy ? skL : (y === hy && x <= hx ? skL : y === hy ? skM : skD));
-      else if (maskC[i]) color[i] = applyF(!maskC[i - FW] ? brL : brM);
+      else if (isGlove && (maskB[i] || maskC[i])) {
+        const gTop = !(maskB[i - FW] | maskC[i - FW]);
+        const gSide = armVert && !(maskB[i + (isNear ? 1 : -1)] | maskC[i + (isNear ? 1 : -1)]);
+        const gBot = y === FOOT_Y || !(maskB[i + FW] | maskC[i + FW]) || (armVert && !(maskB[i + (isNear ? -1 : 1)] | maskC[i + (isNear ? -1 : 1)]));
+        const isWristHi = i === wristHiIdx;
+        const isWristHi2 = isNear && i === wristHiIdx2;
+        color[i] = applyF(isWristHi ? brL : isWristHi2 ? (pal.brFL2 || brL) : (gTop || gSide) ? brRim : gBot ? brD : brMid);
+      } else if (maskC[i]) color[i] = applyF(!maskC[i - FW] ? brL : brRim);
       else if (maskA[i] || maskB[i]) {
-        color[i] = applyF(!(maskA[i - FW] | maskB[i - FW]) ? cL : (y === FOOT_Y || !(maskA[i + FW] | maskB[i + FW])) ? cD : cM);
+        const aTop = !(maskA[i - FW] | maskB[i - FW]) || (upVert && !(maskA[i + (isNear ? 1 : -1)] | maskB[i + (isNear ? 1 : -1)]));
+        const aBot = y === FOOT_Y || !(maskA[i + FW] | maskB[i + FW]) || (upVert && !(maskA[i + (isNear ? -1 : 1)] | maskB[i + (isNear ? -1 : 1)]));
+        color[i] = applyF(aTop ? cL : aBot ? cD : cM);
       }
     }
   }

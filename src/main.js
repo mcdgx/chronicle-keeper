@@ -5,7 +5,7 @@ import {
   abilityMpCost, activeZoneId, applyGameData, applyVictoryProgression, isArtAbility, loadProgression, rateMedals, selectZone,
 } from './data.js';
 import { Battle } from './engine.js';
-import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=13';
+import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=14';
 import { getLootSprites } from './loot-pixelfx.js';
 import {
   NODE_TYPE_META,
