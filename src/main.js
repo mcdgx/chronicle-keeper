@@ -335,6 +335,7 @@ const ABILITY_DESC = {
   holy_revival: 'Revive a fallen ally at 70% HP + regen (or restore a living ally)',
   blossom_canopy: 'Wide-Area Healing — golden sunbeams & swirling petal shower (3 waves)',
   moonlit_rain: 'Wide-Area Water — aurora rain & lotuses restoring party + regen (3 waves)',
+  windbreaker: 'Soul Art — leaping twin wind arrows & charged hurricane finisher (3 hits)',
 };
 
 const sandbox = new URLSearchParams(location.search).get('studio') === '1';

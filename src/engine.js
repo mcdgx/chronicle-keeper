@@ -733,7 +733,9 @@ export class Battle {
             if (restored > 0) {
               this.emit({ type: 'popup', target, value: '+' + restored, heal: true, offset: (wi % 3) * 10, life: .52 });
             }
-            const fx = this.pickRandomHitFx(move.hitFx, st.lastFx);
+            const fx = move.sequentialHitFx && move.hitFx?.length
+              ? move.hitFx[Math.min(wi, move.hitFx.length - 1)]
+              : this.pickRandomHitFx(move.hitFx, st.lastFx);
             if (fx) {
               st.lastFx = fx;
               this.emit({
@@ -829,7 +831,9 @@ export class Battle {
               offset: (wi % 3) * 11, life: .50,
             });
 
-            const fx = this.pickRandomHitFx(move.hitFx, st.lastFx);
+            const fx = move.sequentialHitFx && move.hitFx?.length
+              ? move.hitFx[Math.min(wi, move.hitFx.length - 1)]
+              : this.pickRandomHitFx(move.hitFx, st.lastFx);
             if (fx) {
               st.lastFx = fx;
               this.emit({
@@ -968,8 +972,32 @@ export class Battle {
       hero.actTargetId = targets[0]?.id ?? null;
       const action = key === 'attack' ? { ...move, effect: basicAttackEffect(hero, move.effect) } : move;
       const isBowShot = action.effect === 'bow-arrow';
+      const isWindbreaker = action.clip === 'windbreaker';
       resolvedAction = action;
-      if (targets.length && !isBowShot) this.showEffect(hero, targets, action);
+      if (targets.length && !isBowShot && !isWindbreaker) this.showEffect(hero, targets, action);
+      if (targets.length && isWindbreaker) {
+        this.pendingEvents.push({
+          at: this.now + 1.32 * GAME_TIME_SCALE,
+          run: () => this.showEffect(hero, targets, { ...action, effectDelay: 0, delay: 0 }),
+        });
+        const shots = [
+          { kind: 'windbreaker-arrow', launch: 0.56, dur: 0.16, ox: -14, oy: -70 },
+          { kind: 'windbreaker-arrow', launch: 0.88, dur: 0.16, ox: -14, oy: -65 },
+          { kind: 'windbreaker-arrow-charged', launch: 1.98, dur: 0.18, ox: -19, oy: -25 },
+        ];
+        for (const s of shots) {
+          this.emit({
+            type: 'projectile',
+            kind: s.kind,
+            actor: hero,
+            target: targets[0],
+            launchDelay: s.launch * GAME_TIME_SCALE,
+            duration: s.dur * GAME_TIME_SCALE,
+            ox: s.ox,
+            oy: s.oy,
+          });
+        }
+      }
       if (targets.length && isBowShot) {
         // Release at u=0.46 of 0.94s bow clip (0.43s real), very fast physical flight (0.18s real), impact right on arrival (0.61s real)!
         const releaseSec = 0.43;
@@ -1164,7 +1192,9 @@ export class Battle {
               type: 'popup', target: hero, value: damage, tag: popupTag,
               offset: (wi % 3) * 11, life: .50,
             });
-            const fx = this.pickRandomHitFx(move.hitFx, st.lastFx);
+            const fx = move.sequentialHitFx && move.hitFx?.length
+              ? move.hitFx[Math.min(wi, move.hitFx.length - 1)]
+              : this.pickRandomHitFx(move.hitFx, st.lastFx);
             if (fx) {
               st.lastFx = fx;
               this.emit({

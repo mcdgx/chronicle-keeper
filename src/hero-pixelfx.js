@@ -18,6 +18,7 @@ export const HERO_CLIP_DURATIONS = {
   holy_smite: 1.55,
   ice_fang: 4.30,
   pyre_cleave: 2.65,
+  windbreaker: 2.70,
   cast: 1.25,
   defend: 0.90,
   hurt: 0.44,
@@ -212,6 +213,115 @@ export const POSE_TEMPLATES = {
       tsubaX: -17.0, tsubaY: -13.2, bladeDeg: 0,
       handUpperOff: 0,
       nearHandPos: [5.4, -12.6],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    follow: {
+      hipDx: -0.6, hipDy: 0.9, torsoRot: -1.8, headRot: 0.8,
+      ffX: OX + 17.8, ffLift: 0, bfX: OX + 39.4, bfLift: 0,
+      cloakRot: -10, ribRot: -14, pauldFarRot: -3, pauldNearRot: 3, pauldDy: 0,
+      tsubaX: -16.4, tsubaY: -12.2, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [3.2, -11.4],
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    },
+  },
+  windbreaker: {
+    prepRaise: {
+      hipDx: 0.2, hipDy: 0.4, torsoRot: 1.5, headRot: -1.0,
+      ffX: OX + 18.8, ffLift: 0, bfX: OX + 39.2, bfLift: 0,
+      cloakRot: -4, ribRot: -6, pauldFarRot: 6, pauldNearRot: -6, pauldDy: -0.2,
+      tsubaX: -16.8, tsubaY: -13.2, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [-0.6, -11.0],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    crouch: {
+      hipDx: 0.5, hipDy: 3.8, torsoRot: -5.0, headRot: 3.0,
+      ffX: OX + 18.5, ffLift: 0, bfX: OX + 39.5, bfLift: 0,
+      kneeDropF: 1.6, kneeDropB: 1.6,
+      cloakRot: 8, ribRot: 12, pauldFarRot: 6, pauldNearRot: -6, pauldDy: 0.4,
+      tsubaX: -16.5, tsubaY: -11.8, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [-0.8, -11.5],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    airDraw: {
+      hipDx: 1.4, hipDy: -1.2, torsoRot: 5.0, headRot: -3.0,
+      ffX: OX + 19.0, ffLift: 4.5, bfX: OX + 40.5, bfLift: 3.5,
+      kneeDropF: 1.4, kneeDropB: 1.2,
+      cloakRot: -22, ribRot: -28, pauldFarRot: 14, pauldNearRot: -12, pauldDy: -0.7,
+      tsubaX: -17.6, tsubaY: -13.6, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [2.2, -13.6],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    airLoose1: {
+      hipDx: 1.8, hipDy: -0.9, torsoRot: -3.0, headRot: 2.0,
+      ffX: OX + 19.2, ffLift: 4.2, bfX: OX + 40.8, bfLift: 3.2,
+      kneeDropF: 1.2, kneeDropB: 1.0,
+      cloakRot: -28, ribRot: -35, pauldFarRot: -6, pauldNearRot: 7, pauldDy: 0,
+      tsubaX: -17.0, tsubaY: -13.2, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [5.2, -12.6],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    airDraw2: {
+      hipDx: 1.6, hipDy: -1.1, torsoRot: 6.0, headRot: -3.8,
+      ffX: OX + 19.0, ffLift: 4.6, bfX: OX + 40.6, bfLift: 3.6,
+      kneeDropF: 1.4, kneeDropB: 1.2,
+      cloakRot: -22, ribRot: -28, pauldFarRot: 15, pauldNearRot: -13, pauldDy: -0.8,
+      tsubaX: -17.8, tsubaY: -13.7, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [2.4, -13.8],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    airLoose2: {
+      hipDx: 2.6, hipDy: -0.7, torsoRot: -4.5, headRot: 2.8,
+      ffX: OX + 20.0, ffLift: 4.0, bfX: OX + 41.6, bfLift: 3.0,
+      kneeDropF: 1.2, kneeDropB: 1.0,
+      cloakRot: -30, ribRot: -38, pauldFarRot: -8, pauldNearRot: 9, pauldDy: 0,
+      tsubaX: -17.0, tsubaY: -13.1, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [5.4, -12.5],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    descendBrace: {
+      hipDx: 1.0, hipDy: 0.4, torsoRot: -1.5, headRot: 1.0,
+      ffX: OX + 18.8, ffLift: 0.8, bfX: OX + 40.0, bfLift: 0.5,
+      cloakRot: -14, ribRot: -18, pauldFarRot: 4, pauldNearRot: -4, pauldDy: 0,
+      tsubaX: -16.4, tsubaY: -11.4, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [1.5, -10.2],
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    },
+    landSquash: {
+      hipDx: 0.6, hipDy: 3.2, torsoRot: -4.0, headRot: 2.5,
+      ffX: OX + 18.2, ffLift: 0, bfX: OX + 40.2, bfLift: 0,
+      kneeDropF: 1.4, kneeDropB: 1.4,
+      cloakRot: 9, ribRot: 13, pauldFarRot: 5, pauldNearRot: -5, pauldDy: 0.4,
+      tsubaX: -16.4, tsubaY: -11.2, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [0.2, -10.8],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    powerCharge: {
+      hipDx: 2.2, hipDy: 1.6, torsoRot: 7.5, headRot: -4.8,
+      ffX: OX + 18.4, ffLift: 0, bfX: OX + 42.2, bfLift: 0,
+      kneeDropF: 0.8, kneeDropB: 0.6,
+      cloakRot: -22, ribRot: -28, pauldFarRot: 18, pauldNearRot: -16, pauldDy: -0.9,
+      tsubaX: -18.0, tsubaY: -13.8, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [3.2, -13.8],
+      farMode: 'high_front', nearMode: 'near_back_down',
+    },
+    powerLoose: {
+      hipDx: 3.0, hipDy: 1.5, torsoRot: -5.5, headRot: 2.8,
+      ffX: OX + 19.4, ffLift: 0, bfX: OX + 42.6, bfLift: 0,
+      kneeDropF: 0.7, kneeDropB: 0.6,
+      cloakRot: -34, ribRot: -42, pauldFarRot: -10, pauldNearRot: 10, pauldDy: 0,
+      tsubaX: -17.0, tsubaY: -13.0, bladeDeg: 0,
+      handUpperOff: 0,
+      nearHandPos: [6.0, -12.4],
       farMode: 'high_front', nearMode: 'near_back_down',
     },
     follow: {
@@ -2190,6 +2300,192 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         gustY: -0.2 - gust * 1.3,
       },
       smear, fireCharge, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
+    };
+  }
+
+  if (clip === 'windbreaker') {
+    const WB = POSE_TEMPLATES.windbreaker;
+    const realT = u * dur;
+    let p = BASE, arrowFx = null, bowDraw = 0, bowNocked = false, bowTwang = 0;
+    let star = 0, castMotes = false, glintBoost = 0.40, glintPhase = 0.5, shakeX = 0, shakeY = 0;
+    let gust = 0, updraft = 0;
+
+    if (realT < 0.24) {
+      // 1. Bow Prep & Countermovement Crouch (0.00s -> 0.24s)
+      if (realT < 0.08) {
+        const k = smoothstep(0.0, 0.08, realT);
+        p = blendPose(BASE, WB.prepRaise, k);
+        gust = 0.35 * k;
+      } else {
+        const k = smoothstep(0.08, 0.24, realT);
+        p = blendPose(WB.prepRaise, WB.crouch, k);
+        gust = lerp(0.35, 0.65, k);
+      }
+      bowNocked = realT >= 0.14;
+      bowDraw = bowNocked ? lerp(0.08, 0.25, seg(realT, 0.14, 0.24)) : 0;
+      glintBoost = lerp(0.35, 0.70, seg(realT, 0.0, 0.24));
+    } else if (realT < 0.50) {
+      // 2. Explosive Jump Ascent (0.24s -> 0.50s)
+      const t = seg(realT, 0.24, 0.50);
+      const k = smoothstep(0.0, 0.78, t);
+      p = blendPose(WB.crouch, WB.airDraw, k);
+      p = {
+        ...p,
+        ffLift: lerp(3.5, 5.0, smoothstep(0.0, 0.55, t)) * smoothstep(0.0, 0.18, t),
+        bfLift: lerp(2.5, 4.0, smoothstep(0.0, 0.55, t)) * smoothstep(0.0, 0.18, t),
+        cloakRot: lerp(-18, -24, t),
+      };
+      bowNocked = true;
+      bowDraw = lerp(0.25, 1.0, smoothstep(0.0, 0.90, t));
+      gust = lerp(0.9, 1.8, t);
+      updraft = smoothstep(0.0, 0.4, t);
+      glintBoost = lerp(0.75, 1.45, t);
+      glintPhase = lerp(0.2, 0.85, t);
+    } else if (realT < 0.72) {
+      // 3. Mid-Air Shot 1 (Release at 0.56s)
+      if (realT < 0.56) {
+        const t = seg(realT, 0.50, 0.56);
+        p = { ...WB.airDraw, hipDy: WB.airDraw.hipDy - 0.2 * Math.sin(t * Math.PI), cloakRot: -24 };
+        bowDraw = 1.0;
+        bowNocked = true;
+        star = 0.55 * Math.sin(t * Math.PI);
+        glintBoost = 1.55;
+        glintPhase = lerp(0.85, 0.99, t);
+        gust = 1.8;
+        updraft = 0.9;
+      } else {
+        const t = seg(realT, 0.56, 0.72);
+        const snap = 1 - Math.pow(1 - clamp(t / 0.45), 3);
+        p = blendPose(WB.airDraw, WB.airLoose1, snap);
+        bowDraw = 0;
+        bowNocked = false;
+        bowTwang = lerp(1.0, 0.10, t);
+        if (realT <= 0.68) {
+          const ft = seg(realT, 0.56, 0.68);
+          arrowFx = { intensity: lerp(1.05, 0.25, ft), prog: ft };
+        }
+        shakeX = Math.sin(u * 420) * 0.85 * (1 - t);
+        gust = lerp(2.1, 1.4, t);
+        updraft = 0.6 * (1 - t);
+        glintBoost = lerp(1.6, 0.85, t);
+      }
+    } else if (realT < 1.04) {
+      // 4. Mid-Air Rapid Nock & Shot 2 (Release at 0.88s)
+      if (realT < 0.88) {
+        const t = seg(realT, 0.72, 0.88);
+        p = blendPose(WB.airLoose1, WB.airDraw2, smoothstep(0.0, 0.85, t));
+        bowNocked = realT >= 0.76;
+        bowDraw = bowNocked ? lerp(0.15, 1.0, seg(realT, 0.76, 0.88)) : 0;
+        bowTwang = realT < 0.76 ? 0.10 * (1 - seg(realT, 0.72, 0.76)) : 0;
+        star = realT > 0.82 ? 0.65 * Math.sin(seg(realT, 0.82, 0.88) * Math.PI) : 0;
+        gust = lerp(1.4, 1.9, t);
+        updraft = 0.45;
+        glintBoost = lerp(0.85, 1.65, t);
+        glintPhase = lerp(0.25, 0.96, t);
+      } else {
+        const t = seg(realT, 0.88, 1.04);
+        const snap = 1 - Math.pow(1 - clamp(t / 0.45), 3);
+        p = blendPose(WB.airDraw2, WB.airLoose2, snap);
+        bowDraw = 0;
+        bowNocked = false;
+        bowTwang = lerp(1.0, 0.15, t);
+        if (realT <= 1.00) {
+          const ft = seg(realT, 0.88, 1.00);
+          arrowFx = { intensity: lerp(1.12, 0.25, ft), prog: ft };
+        }
+        shakeX = Math.sin(u * 460) * 1.05 * (1 - t);
+        gust = lerp(2.2, 1.4, t);
+        updraft = 0.35 * (1 - t);
+        glintBoost = lerp(1.75, 0.9, t);
+      }
+    } else if (realT < 1.32) {
+      // 5. Descent & Grounded Landing Cushion (1.04s -> 1.32s)
+      if (realT < 1.24) {
+        const t = seg(realT, 1.04, 1.24);
+        p = t < 0.65
+          ? blendPose(WB.airLoose2, WB.descendBrace, smoothstep(0, 0.65, t))
+          : blendPose(WB.descendBrace, WB.landSquash, smoothstep(0.65, 1.0, t));
+        bowTwang = Math.max(0, 0.15 * (1 - t / 0.4));
+        gust = lerp(1.4, 0.8, t);
+        glintBoost = lerp(0.85, 0.45, t);
+      } else {
+        const t = seg(realT, 1.24, 1.32);
+        const squashCurve = Math.sin(t * Math.PI) * 0.4;
+        p = { ...WB.landSquash, hipDy: WB.landSquash.hipDy + squashCurve, ffLift: 0, bfLift: 0 };
+        gust = 0.95;
+        glintBoost = 0.55;
+      }
+    } else if (realT < 1.98) {
+      // 6. Grounded Power Charge (1.32s -> 1.98s)
+      const t = seg(realT, 1.32, 1.98);
+      const baseP = blendPose(WB.landSquash, WB.powerCharge, smoothstep(0.0, 0.28, t));
+      const tremor = t > 0.18 ? Math.sin(realT * 72) * 0.32 * t : 0;
+      p = {
+        ...baseP,
+        ffLift: 0,
+        bfLift: 0,
+        tsubaX: baseP.tsubaX + tremor,
+        nearHandPos: [baseP.nearHandPos[0] + tremor, baseP.nearHandPos[1]],
+        cloakRot: baseP.cloakRot + Math.sin(t * TAU * 2.0) * 2.5,
+      };
+      bowNocked = true;
+      bowDraw = lerp(0.55, 1.15, smoothstep(0.0, 0.88, t));
+      castMotes = t > 0.28;
+      gust = lerp(1.0, 2.45, t);
+      const peak = realT >= 1.84 ? Math.sin(seg(realT, 1.84, 1.98) * Math.PI) : 0;
+      star = peak * 1.45;
+      glintBoost = lerp(1.0, 2.45, t);
+      glintPhase = (realT * 2.5) % 1;
+    } else if (realT < 2.22) {
+      // 7. Shot 3: Charged Windbreaker Release (1.98s -> 2.22s)
+      const t = seg(realT, 1.98, 2.22);
+      const snap = 1 - Math.pow(1 - clamp(t / 0.35), 3);
+      p = blendPose(WB.powerCharge, WB.powerLoose, snap);
+      p = { ...p, ffLift: 0, bfLift: 0 };
+      bowDraw = 0;
+      bowNocked = false;
+      bowTwang = lerp(1.25, 0.10, t);
+      if (realT <= 2.14) {
+        const ft = seg(realT, 1.98, 2.14);
+        arrowFx = { intensity: 1.35 * (1 - ft * 0.52), prog: ft };
+      }
+      shakeX = Math.sin(u * 540) * 1.5 * (1 - t);
+      shakeY = Math.cos(u * 480) * 0.8 * (1 - t);
+      gust = lerp(2.55, 1.3, t);
+      glintBoost = lerp(2.2, 0.95, t);
+    } else if (realT < 2.42) {
+      // 8a. Poised Follow-Through Hold (2.22s -> 2.42s)
+      const t = seg(realT, 2.22, 2.42);
+      p = blendPose(WB.powerLoose, WB.follow, smoothstep(0.0, 0.75, t));
+      p = { ...p, ffLift: 0, bfLift: 0 };
+      bowTwang = Math.max(0, 0.10 * (1 - t * 2));
+      gust = lerp(1.2, 0.35, t);
+      glintBoost = lerp(0.95, 0.40, t);
+    } else {
+      // 8b. Smooth Return to Guard (2.42s -> 2.70s)
+      const t = seg(realT, 2.42, 2.70);
+      p = blendPose(WB.follow, BASE, smoothstep(0.0, 1.0, t));
+      p = { ...p, ffLift: 0, bfLift: 0 };
+      gust = lerp(0.35, 0.0, t);
+      glintBoost = lerp(0.40, 0.25, t);
+    }
+
+    return {
+      ...p,
+      bowDraw, bowNocked, bowTwang, arrowFx, star, castMotes,
+      wave: {
+        amp: 1.3 + gust * 1.65,
+        phase: wallT * (11.0 + gust * 4.0),
+        gustX: -0.4 - gust * 2.4,
+        gustY: -0.15 - gust * 0.95 - updraft * 1.25,
+      },
+      ribWave: {
+        amp: 1.6 + gust * 1.95,
+        phase: wallT * (13.5 + gust * 4.5),
+        gustX: -0.5 - gust * 2.8,
+        gustY: -0.2 - gust * 1.15 - updraft * 1.45,
+      },
+      glintPhase, glintBoost, flash: 0, shakeX, shakeY,
     };
   }
 

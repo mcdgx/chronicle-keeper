@@ -34,6 +34,8 @@ const ACCELERATION = {
   'earthsplitter': 2,
   'triple-slash-fx': 2,
   'holy-smite-fx': 2,
+  'windbreaker-charge': 2, 'windbreaker-arrow': 2, 'windbreaker-arrow-charged': 2,
+  'hit-windbreaker-1': 2, 'hit-windbreaker-2': 2, 'hit-windbreaker-3': 2,
   'hit-fire-1': 2, 'hit-fire-2': 2, 'hit-fire-3': 2,
   'hit-pyre-1': 2, 'hit-pyre-2': 2, 'hit-pyre-3': 2,
   'hit-lightning-1': 2, 'hit-lightning-2': 2, 'hit-lightning-3': 2,
@@ -101,6 +103,10 @@ const FX_BLOOM = {
   'holy-smite-fx':     { rgb: [1.00, 0.86, 0.36], bloom: 0.92, floor: 0.44, radius: 0.30, peak: 0.48, flare: 0.62, yOff: -34 },
   'ice-fang-fx':       { rgb: [0.34, 0.88, 1.00], bloom: 0.94, floor: 0.62, radius: 0.34, peak: 0.62, flare: 0.68, yOff: -44 },
   'pyre-cleave-fx':    { rgb: [1.00, 0.48, 0.14], bloom: 0.94, floor: 0.64, radius: 0.36, peak: 0.62, flare: 0.68, yOff: -32 },
+  'windbreaker-charge': { rgb: [0.34, 0.96, 0.68], bloom: 0.90, floor: 0.42, radius: 0.26, peak: 0.38, flare: 0.56, yOff: 0 },
+  'hit-windbreaker-1':  { rgb: [0.34, 0.96, 0.68], bloom: 0.84, floor: 0.34, radius: 0.19, peak: 0.18, flare: 0.44, yOff: 0 },
+  'hit-windbreaker-2':  { rgb: [0.34, 0.96, 0.68], bloom: 0.86, floor: 0.36, radius: 0.20, peak: 0.18, flare: 0.46, yOff: 0 },
+  'hit-windbreaker-3':  { rgb: [0.42, 0.98, 0.74], bloom: 0.92, floor: 0.42, radius: 0.24, peak: 0.22, flare: 0.56, yOff: 0 },
   // 27 Randomized On-Hit & On-Heal Bursts
   'hit-fire-1':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
   'hit-fire-2':      { rgb: [1.0, 0.48, 0.14], bloom: 0.82, floor: 0.34, radius: 0.18, peak: 0.18, flare: 0.42, yOff: 0 },
@@ -972,6 +978,8 @@ export class Renderer {
         target: event.target,
         startAt: now + (event.launchDelay ?? 0),
         duration: Math.max(0.04, event.duration ?? 0.09),
+        ox: event.ox,
+        oy: event.oy,
       });
       return;
     }
@@ -1016,6 +1024,20 @@ export class Renderer {
 
     const push = (name, x, y, d = 0, flip = false, waveTimes) =>
       this.effects.push({ name, x, y, flip, start: now + d, waveTimes, ...fxTint });
+    if (effect === 'windbreaker-charge') {
+      const [ax, ay] = this.unitPos(actor, battle);
+      this.effects.push({
+        name: effect,
+        x: ax - 19,
+        y: ay - 25,
+        flip: false,
+        unitAnchored: true,
+        start: now + delay,
+        waveTimes: event.waveTimes,
+        ...fxTint,
+      });
+      return;
+    }
     if (group) {
       if (effect === 'earthsplitter') {
         // Full right half-screen sweep: 320px wide from Moss Golem's buried sword slam (x~176) to far right edge (x~496)
@@ -1207,7 +1229,7 @@ export class Renderer {
   }
 
   sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
-    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave') return null;
+    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker') return null;
     const dur = HERO_CLIP_DURATIONS[unit.actClip];
     if (realT < 0 || realT >= dur) return null;
     const target = battle.enemies?.find((e) => e.id === unit.actTargetId) ?? battle.enemies?.[0];
@@ -1219,6 +1241,46 @@ export class Renderer {
       const k = clamp((x - a) / (b - a), 0, 1);
       return k * k * (3 - 2 * k);
     };
+    if (unit.actClip === 'windbreaker') {
+      let x = ux;
+      let jumpY = 0;
+      let ghost = false;
+      if (realT < 0.24) {
+        jumpY = 0;
+      } else if (realT < 0.50) {
+        const k = clamp((realT - 0.24) / 0.26, 0, 1);
+        const ease = 1 - Math.pow(1 - k, 3);
+        jumpY = -46 * ease;
+        x = ux + 4 * ease;
+        ghost = true;
+      } else if (realT < 0.72) {
+        jumpY = -46;
+        x = ux + 4;
+        if (realT >= 0.56) {
+          x += 3 * (1 - clamp((realT - 0.56) / 0.14, 0, 1));
+        }
+      } else if (realT < 1.04) {
+        const k = clamp((realT - 0.72) / 0.32, 0, 1);
+        jumpY = -46 + 8 * k;
+        x = ux + 4;
+        if (realT >= 0.88) {
+          x += 4 * (1 - clamp((realT - 0.88) / 0.14, 0, 1));
+        }
+      } else if (realT < 1.24) {
+        const k = clamp((realT - 1.04) / 0.20, 0, 1);
+        jumpY = -38 * (1 - k * k);
+        x = ux + 4 * (1 - k);
+        ghost = true;
+      } else {
+        jumpY = 0;
+        x = ux;
+        if (realT >= 1.98 && realT < 2.18) {
+          x += 3 * (1 - clamp((realT - 1.98) / 0.18, 0, 1));
+        }
+      }
+      const shadowFade = clamp(1 - Math.abs(jumpY) / 56, 0, 1);
+      return { x, y: uy, jumpY, shadowFade, ghost, ghostOffsets: [0.04, 0.02] };
+    }
     if (unit.actClip === 'pyre_cleave') {
       const prepX = ux - 16;
       const cleaveX = ux - 34;
@@ -2920,16 +2982,19 @@ export class Renderer {
     if (!this.projectiles?.length) return;
     const ctx = this.vfxFrontCtx ?? this.ctx;
     ctx.imageSmoothingEnabled = false;
-    const impactDur = 0.15; // 0.30s real-time luminous arrow-pierce impact burst
-    this.projectiles = this.projectiles.filter((proj) => now <= proj.startAt + proj.duration + impactDur);
+    const bowImpactDur = 0.15; // 0.30s real-time luminous arrow-pierce impact burst
+    this.projectiles = this.projectiles.filter((proj) => {
+      const dur = proj.kind.startsWith('windbreaker-arrow') ? 0 : bowImpactDur;
+      return now <= proj.startAt + proj.duration + dur;
+    });
     for (const proj of this.projectiles) {
       if (now < proj.startAt) continue;
       const [ax, ay] = this.unitPos(proj.actor, battle);
       const [tx, ty] = this.unitPos(proj.target, battle);
       const depthA = hd && this.hd2d ? this.hd2d.spriteShift(ay) : 0;
       const depthT = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
-      const sx = ax + depthA - 16;
-      const sy = ay - 26;
+      const sx = ax + depthA + (proj.ox ?? -16);
+      const sy = ay + (proj.oy ?? -26);
       const midY = proj.target.boss ? 42 : 22;
       const ex = tx + depthT + 6;
       const ey = ty - midY;
@@ -2937,6 +3002,38 @@ export class Renderer {
       const dy = ey - sy;
       const ang = Math.atan2(dy, dx);
       const u = (now - proj.startAt) / proj.duration;
+
+      if (proj.kind === 'windbreaker-arrow' || proj.kind === 'windbreaker-arrow-charged') {
+        if (u <= 1) {
+          const sheet = this.assets.effects[proj.kind];
+          if (sheet) {
+            const px = sx + dx * u;
+            const py = sy + dy * u;
+            const elapsed = (now - proj.startAt) * 1000 * (ACCELERATION[proj.kind] ?? 2);
+            const modElapsed = elapsed % sheet.duration;
+            const frame = sheet.frames.find((part) => modElapsed < part.until) ?? sheet.frames[0];
+            const [pivX, pivY] = sheet.pivot;
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            ctx.translate(Math.round(px), Math.round(py));
+            ctx.rotate(ang - Math.PI);
+            ctx.drawImage(sheet.image, frame.x, frame.y, frame.w, frame.h, -pivX, -pivY, frame.w, frame.h);
+            ctx.restore();
+            if (hd) {
+              const charged = proj.kind === 'windbreaker-arrow-charged';
+              this.actorGlows.push({
+                x: px, y: py,
+                radius: charged ? 32 : 22,
+                rgb: [90, 245, 175],
+                alpha: charged ? 0.42 : 0.28,
+              });
+            }
+          }
+        }
+        continue;
+      }
+
+      const impactDur = bowImpactDur;
 
       if (u <= 1) {
         const px = sx + dx * u;

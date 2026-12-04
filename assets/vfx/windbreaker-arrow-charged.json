@@ -1,0 +1,347 @@
+{
+ "frames": [
+  {
+   "filename": "windbreaker-arrow-charged 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 1",
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 2",
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 3",
+   "frame": {
+    "x": 0,
+    "y": 80,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 4",
+   "frame": {
+    "x": 160,
+    "y": 80,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 5",
+   "frame": {
+    "x": 320,
+    "y": 80,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 6",
+   "frame": {
+    "x": 0,
+    "y": 160,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 7",
+   "frame": {
+    "x": 160,
+    "y": 160,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 8",
+   "frame": {
+    "x": 320,
+    "y": 160,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 9",
+   "frame": {
+    "x": 0,
+    "y": 240,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 10",
+   "frame": {
+    "x": 160,
+    "y": 240,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 11",
+   "frame": {
+    "x": 320,
+    "y": 240,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 12",
+   "frame": {
+    "x": 0,
+    "y": 320,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow-charged 13",
+   "frame": {
+    "x": 160,
+    "y": 320,
+    "w": 160,
+    "h": 80
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 80
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 80
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "windbreaker-arrow-charged.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 480,
+   "h": 400
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "windbreaker-arrow-charged",
+    "from": 0,
+    "to": 13,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/windbreaker-arrow-charged",
+   "name": "Windbreaker arrow charged",
+   "fps": 30,
+   "loop": true,
+   "frames": 14,
+   "frameSize": [
+    160,
+    80
+   ],
+   "pivot": [
+    36,
+    40
+   ],
+   "columns": 3
+  }
+ }
+}

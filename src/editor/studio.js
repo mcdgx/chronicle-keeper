@@ -22,6 +22,7 @@ const heroPoseNames = {
   holy_smite: 'Holy Smite',
   ice_fang: 'Ice Fang',
   pyre_cleave: 'Pyre Cleave',
+  windbreaker: 'Windbreaker',
   cast: 'Before Attack / Cast',
   defend: 'Guard / Parry',
   hurt: 'Hit Flinch',
@@ -858,7 +859,22 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
       actor.actClip = move.clip ?? 'attack';
       actor.actTargetId = target?.id ?? null;
       const moveColor = classificationColor('skill', inferSkillClassification(move), move.color);
-      if (move.effect) painter.handle({ type: 'effect', actor, targets: [target],
+      if (move.clip === 'windbreaker') {
+        if (move.effect) painter.handle({ type: 'effect', actor, targets: [target],
+          effect: move.effect, delay: 1.32 * GAME_TIME_SCALE, waveTimes: move.waveTimes,
+          group: false, color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0 }, active.release, battle);
+        for (const s of [
+          { kind: 'windbreaker-arrow', launch: 0.56, dur: 0.16, ox: -14, oy: -70 },
+          { kind: 'windbreaker-arrow', launch: 0.88, dur: 0.16, ox: -14, oy: -65 },
+          { kind: 'windbreaker-arrow-charged', launch: 1.98, dur: 0.18, ox: -19, oy: -25 },
+        ]) {
+          painter.handle({
+            type: 'projectile', kind: s.kind, actor, target,
+            launchDelay: s.launch * GAME_TIME_SCALE, duration: s.dur * GAME_TIME_SCALE,
+            ox: s.ox, oy: s.oy,
+          }, active.release, battle);
+        }
+      } else if (move.effect) painter.handle({ type: 'effect', actor, targets: [target],
         effect: move.effect, extra: move.extra, delay: move.effectDelay, waveTimes: move.waveTimes,
         group: move.party || ['party', 'allEnemies'].includes(move.target),
         color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0 }, active.release, battle);
@@ -916,6 +932,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     } else {
       painter.actor(actor, battle);
     }
+    painter.paintProjectiles(time, battle, false);
     const front = painter.paintEffects(time, false, 'front');
     if (foreground) {
       const fgCtx = painter.vfxFrontCtx ?? painter.ctx;

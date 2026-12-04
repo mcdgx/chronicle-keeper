@@ -1,0 +1,303 @@
+{
+ "frames": [
+  {
+   "filename": "windbreaker-arrow 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 1",
+   "frame": {
+    "x": 128,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 2",
+   "frame": {
+    "x": 256,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 3",
+   "frame": {
+    "x": 0,
+    "y": 64,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 4",
+   "frame": {
+    "x": 128,
+    "y": 64,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 5",
+   "frame": {
+    "x": 256,
+    "y": 64,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 6",
+   "frame": {
+    "x": 0,
+    "y": 128,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 7",
+   "frame": {
+    "x": 128,
+    "y": 128,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 8",
+   "frame": {
+    "x": 256,
+    "y": 128,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 9",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 10",
+   "frame": {
+    "x": 128,
+    "y": 192,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  },
+  {
+   "filename": "windbreaker-arrow 11",
+   "frame": {
+    "x": 256,
+    "y": 192,
+    "w": 128,
+    "h": 64
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 64
+   },
+   "sourceSize": {
+    "w": 128,
+    "h": 64
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "windbreaker-arrow.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 384,
+   "h": 256
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "windbreaker-arrow",
+    "from": 0,
+    "to": 11,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/windbreaker-arrow",
+   "name": "Windbreaker arrow",
+   "fps": 30,
+   "loop": true,
+   "frames": 12,
+   "frameSize": [
+    128,
+    64
+   ],
+   "pivot": [
+    32,
+    32
+   ],
+   "columns": 3
+  }
+ }
+}

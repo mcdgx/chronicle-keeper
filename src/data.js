@@ -279,6 +279,16 @@ export let ABILITIES = {
     hitFx: ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
     shakes: [[1.25, 2.4], [1.42, 3.2], [1.85, 2.8], [2.38, 4.6]],
   },
+  windbreaker: {
+    name: 'Windbreaker', label: 'Windbreaker', folder: 'Soul Arts',
+    uses: 6, mp: 24, cast: .55, power: 2.70, target: 'enemy',
+    elements: ['Wind'], effect: 'windbreaker-charge', sound: 'slash',
+    clip: 'windbreaker', effectDelay: 0.66, sequentialHitFx: true,
+    waveTimes: [0.72, 1.04, 2.16],
+    waveWeights: [0.22, 0.26, 0.52],
+    hitFx: ['hit-windbreaker-1', 'hit-windbreaker-2', 'hit-windbreaker-3'],
+    shakes: [[0.72, 2.2], [1.04, 2.8], [2.16, 4.8]],
+  },
 };
 
 export const DOLL_CATALOG = {
@@ -779,12 +789,14 @@ export const VFX = [
   'triple-slash-fx',
   'holy-smite-fx',
   'pyre-cleave-fx',
+  'windbreaker-charge', 'windbreaker-arrow', 'windbreaker-arrow-charged',
   'earthsplitter',
   'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
   'hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3',
   'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3',
   'hit-frost-1', 'hit-frost-2', 'hit-frost-3',
   'hit-wind-1', 'hit-wind-2', 'hit-wind-3',
+  'hit-windbreaker-1', 'hit-windbreaker-2', 'hit-windbreaker-3',
   'hit-earth-1', 'hit-earth-2', 'hit-earth-3',
   'hit-dark-1', 'hit-dark-2', 'hit-dark-3',
   'hit-light-1', 'hit-light-2', 'hit-light-3',
