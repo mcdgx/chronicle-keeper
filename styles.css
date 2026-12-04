@@ -1019,15 +1019,24 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font: italic 700 4.8px/1 var(--mono);
+  font: italic 700 10px/1 var(--mono);
   color: #fffef9;
-  text-shadow: var(--ink-outline);
+  text-shadow: 0 0 2px #000, 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000;
   pointer-events: none;
+  white-space: nowrap;
 }
 .h-bar-tag {
-  font-size: 4.4px;
-  opacity: 0.9;
-  letter-spacing: 0.03em;
+  display: inline-block;
+  transform: scale(0.42);
+  transform-origin: left center;
+  opacity: 0.92;
+  letter-spacing: 0.04em;
+}
+.h-hp-val,
+.h-mp-val {
+  display: inline-block;
+  transform: scale(0.44);
+  transform-origin: right center;
 }
 
 /* 5-Segment Dual-Tier Beveled Slanted ARTS Bar */
