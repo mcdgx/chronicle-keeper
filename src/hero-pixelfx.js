@@ -19,6 +19,7 @@ export const HERO_CLIP_DURATIONS = {
   ice_fang: 4.30,
   pyre_cleave: 2.65,
   windbreaker: 2.70,
+  comet_shower: 2.55,
   cast: 1.25,
   defend: 0.90,
   hurt: 0.44,
@@ -130,6 +131,11 @@ const WEAPON_META = {
     kind: 'lunar_staff', part: 'weapon_lunar_staff', bladeLen: 19, pivotX: 30, pivotY: 21, restDeg: 28.9, emissiveOrb: 'lunar',
     core: packRGBA(255, 254, 240), mid: packRGBA(255, 224, 128), outer: packRGBA(232, 158, 56), streak: packRGBA(255, 248, 204),
     glowRGB: [255, 218, 118], coolRGB: [255, 176, 78], sparkA: packRGBA(255, 252, 224), sparkB: packRGBA(255, 204, 96),
+  },
+  astral_staff: {
+    kind: 'arcane_staff', part: 'weapon_astral_staff', bladeLen: 22, pivotX: 34, pivotY: 24, restDeg: 28.9, emissiveOrb: 'astral',
+    core: packRGBA(255, 255, 255), mid: packRGBA(178, 210, 255), outer: packRGBA(114, 102, 214), streak: packRGBA(255, 238, 186),
+    glowRGB: [188, 214, 255], coolRGB: [114, 102, 214], sparkA: packRGBA(255, 246, 204), sparkB: packRGBA(158, 196, 255),
   },
   hunting_bow: {
     kind: 'bow', part: 'weapon_hunting_bow', bladeLen: 18, pivotX: 10, pivotY: 23, restDeg: 0,
@@ -246,9 +252,9 @@ export const POSE_TEMPLATES = {
       farMode: 'high_front', nearMode: 'near_back_down',
     },
     airDraw: {
-      hipDx: 1.4, hipDy: -1.2, torsoRot: 5.0, headRot: -3.0,
-      ffX: OX + 19.0, ffLift: 4.5, bfX: OX + 40.5, bfLift: 3.5,
-      kneeDropF: 1.4, kneeDropB: 1.2,
+      hipDx: 1.4, hipDy: -4.4, torsoRot: 5.0, headRot: -3.0,
+      ffX: OX + 18.0, ffLift: 1.0, bfX: OX + 40.5, bfLift: 6.5,
+      airLegK: 1, airThighRotF: -2, airShinRotF: 24, airThighRotB: -56, airShinRotB: 60,
       cloakRot: -22, ribRot: -28, pauldFarRot: 14, pauldNearRot: -12, pauldDy: -0.7,
       tsubaX: -17.6, tsubaY: -13.6, bladeDeg: 0,
       handUpperOff: 0,
@@ -256,9 +262,9 @@ export const POSE_TEMPLATES = {
       farMode: 'high_front', nearMode: 'near_back_down',
     },
     airLoose1: {
-      hipDx: 1.8, hipDy: -0.9, torsoRot: -3.0, headRot: 2.0,
-      ffX: OX + 19.2, ffLift: 4.2, bfX: OX + 40.8, bfLift: 3.2,
-      kneeDropF: 1.2, kneeDropB: 1.0,
+      hipDx: 2.0, hipDy: -4.0, torsoRot: -3.0, headRot: 2.0,
+      ffX: OX + 18.4, ffLift: 1.0, bfX: OX + 40.8, bfLift: 6.8,
+      airLegK: 1, airThighRotF: 1, airShinRotF: 20, airThighRotB: -60, airShinRotB: 64,
       cloakRot: -28, ribRot: -35, pauldFarRot: -6, pauldNearRot: 7, pauldDy: 0,
       tsubaX: -17.0, tsubaY: -13.2, bladeDeg: 0,
       handUpperOff: 0,
@@ -266,9 +272,9 @@ export const POSE_TEMPLATES = {
       farMode: 'high_front', nearMode: 'near_back_down',
     },
     airDraw2: {
-      hipDx: 1.6, hipDy: -1.1, torsoRot: 6.0, headRot: -3.8,
-      ffX: OX + 19.0, ffLift: 4.6, bfX: OX + 40.6, bfLift: 3.6,
-      kneeDropF: 1.4, kneeDropB: 1.2,
+      hipDx: 1.6, hipDy: -4.2, torsoRot: 6.0, headRot: -3.8,
+      ffX: OX + 18.0, ffLift: 1.0, bfX: OX + 40.6, bfLift: 6.5,
+      airLegK: 1, airThighRotF: -3, airShinRotF: 25, airThighRotB: -57, airShinRotB: 61,
       cloakRot: -22, ribRot: -28, pauldFarRot: 15, pauldNearRot: -13, pauldDy: -0.8,
       tsubaX: -17.8, tsubaY: -13.7, bladeDeg: 0,
       handUpperOff: 0,
@@ -276,9 +282,9 @@ export const POSE_TEMPLATES = {
       farMode: 'high_front', nearMode: 'near_back_down',
     },
     airLoose2: {
-      hipDx: 2.6, hipDy: -0.7, torsoRot: -4.5, headRot: 2.8,
-      ffX: OX + 20.0, ffLift: 4.0, bfX: OX + 41.6, bfLift: 3.0,
-      kneeDropF: 1.2, kneeDropB: 1.0,
+      hipDx: 2.6, hipDy: -3.7, torsoRot: -4.5, headRot: 2.8,
+      ffX: OX + 18.8, ffLift: 1.0, bfX: OX + 41.2, bfLift: 6.8,
+      airLegK: 1, airThighRotF: 1, airShinRotF: 20, airThighRotB: -61, airShinRotB: 65,
       cloakRot: -30, ribRot: -38, pauldFarRot: -8, pauldNearRot: 9, pauldDy: 0,
       tsubaX: -17.0, tsubaY: -13.1, bladeDeg: 0,
       handUpperOff: 0,
@@ -287,7 +293,8 @@ export const POSE_TEMPLATES = {
     },
     descendBrace: {
       hipDx: 1.0, hipDy: 0.4, torsoRot: -1.5, headRot: 1.0,
-      ffX: OX + 18.8, ffLift: 0.8, bfX: OX + 40.0, bfLift: 0.5,
+      ffX: OX + 18.8, ffLift: 0.8, bfX: OX + 40.0, bfLift: 0.8,
+      airLegK: 0,
       cloakRot: -14, ribRot: -18, pauldFarRot: 4, pauldNearRot: -4, pauldDy: 0,
       tsubaX: -16.4, tsubaY: -11.4, bladeDeg: 0,
       handUpperOff: 0,
@@ -387,6 +394,11 @@ export const POSE_TEMPLATES = {
     followHold: { hipDx: -7.6, hipDy: 3.0,  torsoRot: -13.5, headRot: 5.8,  ffX: OX + 10.2, ffLift: 0,   bfX: OX + 35.4, bfLift: 0,   cloakRot: -14, ribRot: -19, pauldFarRot: -13, pauldNearRot: 11,  pauldDy: 0.2,  tsubaX: -13.4, tsubaY: -4.8,  bladeDeg: -21, farMode: 'lunge_below',    nearMode: 'lunge_below' },
     retreatAir: { hipDx: -1.8, hipDy: 0.4,  torsoRot: -3.5,  headRot: 1.8,  ffX: OX + 17.6, ffLift: 2.4, bfX: OX + 37.4, bfLift: 1.5, shinRotF: 5, shinRotB: -6, cloakRot: 9, ribRot: 12, pauldFarRot: -4, pauldNearRot: 4, pauldDy: 0, tsubaX: -6.0, tsubaY: -6.8, bladeDeg: 16, farMode: 'far_outer_down', nearMode: 'near_back_down' },
   },
+  cometShower: {
+    plant:   { hipDx: 1.2, hipDy: 0.4,  torsoRot: 3.5, headRot: -1.8, ffX: OX + 19.6, ffLift: 0, bfX: OX + 39.2, bfLift: 0, cloakRot: -10, ribRot: -14, pauldFarRot: 12, pauldNearRot: -10, pauldDy: -0.6, tsubaX: -5.0, tsubaY: -14.2, bladeDeg: 68, handUpperOff: 3.2, handLowerOff: -4.0, farMode: 'high_front', nearMode: 'near_back_down' },
+    channel: { hipDx: 1.8, hipDy: -0.2, torsoRot: 6.2, headRot: -3.2, ffX: OX + 19.0, ffLift: 0, bfX: OX + 39.8, bfLift: 0, cloakRot: -16, ribRot: -22, pauldFarRot: 22, pauldNearRot: -18, pauldDy: -1.2, tsubaX: -5.4, tsubaY: -20.5, bladeDeg: 86, handUpperOff: 3.4, handLowerOff: -4.2, farMode: 'high_front', nearMode: 'high_front' },
+    pulse:   { hipDx: 1.0, hipDy: 0.5,  torsoRot: 4.5, headRot: -2.2, ffX: OX + 19.2, ffLift: 0, bfX: OX + 39.6, bfLift: 0, cloakRot: -22, ribRot: -28, pauldFarRot: 18, pauldNearRot: -15, pauldDy: -0.9, tsubaX: -6.2, tsubaY: -18.5, bladeDeg: 78, handUpperOff: 3.2, handLowerOff: -4.0, farMode: 'high_front', nearMode: 'high_front' },
+  },
   kneel: {
     hipDx: 1.0, hipDy: 6.2, torsoRot: -9.5, headRot: 5.5,
     ffX: OX + 17.0, ffLift: 0, bfX: OX + 38.5, bfLift: 0,
@@ -436,6 +448,7 @@ const WEAPON_ID_MAP = {
   spear_dragoon_halberd: 'dragoon_halberd',
   spear_frostfang: 'frostfang',
   staff_lunar_crescent: 'lunar_staff',
+  staff_astral: 'astral_staff',
   ronin_katana: 'ronin_katana',
   bow_hunting_longbow: 'hunting_bow',
 };
@@ -914,6 +927,9 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
         if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 18 && ly < 20) {
           addLight(light, cw, ch, sx, sy, 255, 218, 120, 0.48);
         }
+        if (emissiveOrb === 'astral' && light && ((r > 180 && g > 195 && b > 225) || (r > 220 && g > 205 && b > 140)) && lx < 22 && ly < 22) {
+          addLight(light, cw, ch, sx, sy, 188, 214, 255, 0.50);
+        }
         if (glint) {
           const bu = ((glint.pivotX - lx) * (glint.ax ?? 1) + (glint.pivotY - ly) * (glint.ay ?? 0)) / glint.len;
           if (bu >= 0 && bu <= 1.05) {
@@ -992,6 +1008,9 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
       }
       if (emissiveOrb === 'lunar' && light && r > 210 && g > 170 && lx < 18 && ly < 20) {
         addLight(light, cw, ch, sx, sy, 255, 218, 120, 0.48);
+      }
+      if (emissiveOrb === 'astral' && light && ((r > 180 && g > 195 && b > 225) || (r > 220 && g > 205 && b > 140)) && lx < 22 && ly < 22) {
+        addLight(light, cw, ch, sx, sy, 188, 214, 255, 0.50);
       }
       if (glint) {
         const bu = ((glint.pivotX - lx) * (glint.ax ?? 1) + (glint.pivotY - ly) * (glint.ay ?? 0)) / glint.len;
@@ -1107,6 +1126,12 @@ function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash) {
   }
 }
 
+function rotateOffset(ox, oy, dx, dy, rotDeg) {
+  const rad = rotDeg * Math.PI / 180;
+  const c = Math.cos(rad), s = Math.sin(rad);
+  return [ox + dx * c - dy * s, oy + dx * s + dy * c];
+}
+
 function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
   const { color } = buf;
   const frontSoleY = FOOT_Y - (sp.ffLift || 0);
@@ -1129,21 +1154,45 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
   };
   const [sfKey, sbKey, tfKey, tbKey] = legMap[loadout.legs] || legMap.alden_greaves;
   const flash = sp.flash || 0;
-  const shinRotB = sp.lockLegs ? 0 : (sp.shinRotB != null ? sp.shinRotB : -bLean * 1.4);
-  const shinRotF = sp.lockLegs ? 0 : (sp.shinRotF != null ? sp.shinRotF : fLean * 1.1);
+  const gShinRotB = sp.lockLegs ? 0 : (sp.shinRotB != null ? sp.shinRotB : -bLean * 1.4);
+  const gShinRotF = sp.lockLegs ? 0 : (sp.shinRotF != null ? sp.shinRotF : fLean * 1.1);
 
   // Authentic hip-to-knee thigh pivot angles (locked strictly to 0 deg during idle so legs stay 1:1 raw-pixel crisp!)
   const restAngF = Math.atan2(7.0, -5.0) * 180 / Math.PI;
   const restAngB = Math.atan2(7.0,  5.5) * 180 / Math.PI;
   const curAngF = Math.atan2(Math.max(1.5, fKnee[1] - hipY), fKnee[0] - (hipX - 2.5)) * 180 / Math.PI;
   const curAngB = Math.atan2(Math.max(1.5, bKnee[1] - hipY), bKnee[0] - (hipX + 2.0)) * 180 / Math.PI;
-  const thighRotF = sp.lockLegs ? 0 : clamp(curAngF - restAngF, -48, 52);
-  const thighRotB = sp.lockLegs ? 0 : clamp(curAngB - restAngB, -48, 52);
+  const gThighRotF = sp.lockLegs ? 0 : clamp(curAngF - restAngF, -48, 52);
+  const gThighRotB = sp.lockLegs ? 0 : clamp(curAngB - restAngB, -48, 52);
   const thighY = sp.lockLegs ? OY + 33 : hipY;
 
+  const airK = sp.lockLegs ? 0 : clamp(sp.airLegK || 0, 0, 1);
+  let thighRotF = gThighRotF, thighRotB = gThighRotB;
+  let shinRotF = gShinRotF, shinRotB = gShinRotB;
+  let useKneePivot = false;
+  let kneePosF = null, kneePosB = null;
+  if (airK > 0.001) {
+    useKneePivot = true;
+    thighRotF = lerp(gThighRotF, sp.airThighRotF ?? -6, airK);
+    thighRotB = lerp(gThighRotB, sp.airThighRotB ?? -48, airK);
+    shinRotF = lerp(gShinRotF, sp.airShinRotF ?? 17, airK);
+    shinRotB = lerp(gShinRotB, sp.airShinRotB ?? 52, airK);
+    const airKneeF = rotateOffset(hipX - 2.5, thighY, -5.0, 7.0, thighRotF);
+    const airKneeB = rotateOffset(hipX + 2.0, thighY, 5.5, 7.0, thighRotB);
+    const gKneeShinF = rotateOffset(sp.ffX, frontSoleY, 1.5, -10.0, gShinRotF);
+    const gKneeShinB = rotateOffset(sp.bfX, backSoleY, -3.5, -10.0, gShinRotB);
+    kneePosF = [lerp(gKneeShinF[0], airKneeF[0], airK), lerp(gKneeShinF[1], airKneeF[1], airK)];
+    kneePosB = [lerp(gKneeShinB[0], airKneeB[0], airK), lerp(gKneeShinB[1], airKneeB[1], airK)];
+  }
+  const legPad = useKneePivot ? 4 : 2;
+
   // 1. Back leg (authentic shin + authentic thigh)
-  blitPartEpx(color, light, FW, FH, getPart(sbKey), 39, 50, sp.bfX, backSoleY, shinRotB, { flash, extraPad: 2 });
-  blitPartEpx(color, light, FW, FH, getPart(tbKey), 30, 33, hipX + 2.0, thighY, thighRotB, { flash, extraPad: 2 });
+  if (useKneePivot) {
+    blitPartEpx(color, light, FW, FH, getPart(sbKey), 35.5, 40, kneePosB[0], kneePosB[1], shinRotB, { flash, extraPad: legPad });
+  } else {
+    blitPartEpx(color, light, FW, FH, getPart(sbKey), 39, 50, sp.bfX, backSoleY, shinRotB, { flash, extraPad: legPad });
+  }
+  blitPartEpx(color, light, FW, FH, getPart(tbKey), 30, 33, hipX + 2.0, thighY, thighRotB, { flash, extraPad: legPad });
 
   // 2. Inner cloak tail (for armored/cloaked heroes behind front leg)
   const hasFrontSkirt = loadout.armor === 'sera_robes' || loadout.armor === 'lyra_vestments';
@@ -1161,8 +1210,12 @@ function drawGroundedLegs(buf, light, hipX, hipY, sp, loadout, getPart, fxOn) {
   }
 
   // 3. Front leg (authentic shin + authentic thigh with knee-guards!)
-  blitPartEpx(color, light, FW, FH, getPart(sfKey), 19, 50, sp.ffX, frontSoleY, shinRotF, { flash, extraPad: 2 });
-  blitPartEpx(color, light, FW, FH, getPart(tfKey), 25.5, 33, hipX - 2.5, thighY, thighRotF, { flash, extraPad: 2 });
+  if (useKneePivot) {
+    blitPartEpx(color, light, FW, FH, getPart(sfKey), 20.5, 40, kneePosF[0], kneePosF[1], shinRotF, { flash, extraPad: legPad });
+  } else {
+    blitPartEpx(color, light, FW, FH, getPart(sfKey), 19, 50, sp.ffX, frontSoleY, shinRotF, { flash, extraPad: legPad });
+  }
+  blitPartEpx(color, light, FW, FH, getPart(tfKey), 25.5, 33, hipX - 2.5, thighY, thighRotF, { flash, extraPad: legPad });
 
   // 4. Authentic flowing split mage/cleric robe skirts in FRONT of boots (Sera & Lyra!)
   if (hasFrontSkirt) {
@@ -2327,12 +2380,10 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     } else if (realT < 0.50) {
       // 2. Explosive Jump Ascent (0.24s -> 0.50s)
       const t = seg(realT, 0.24, 0.50);
-      const k = smoothstep(0.0, 0.78, t);
+      const k = smoothstep(0.0, 0.82, t);
       p = blendPose(WB.crouch, WB.airDraw, k);
       p = {
         ...p,
-        ffLift: lerp(3.5, 5.0, smoothstep(0.0, 0.55, t)) * smoothstep(0.0, 0.18, t),
-        bfLift: lerp(2.5, 4.0, smoothstep(0.0, 0.55, t)) * smoothstep(0.0, 0.18, t),
         cloakRot: lerp(-18, -24, t),
       };
       bowNocked = true;
@@ -2665,6 +2716,101 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
       ribWave: { amp: 1.6 + gust * 1.9, phase: wallT * 14.5, gustX: -0.45 - gust * 2.8, gustY: -0.2 - gust * 1.2 },
       smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
     };
+  }
+
+  if (clip === 'comet_shower') {
+    const CS = POSE_TEMPLATES.cometShower;
+    const realT = clamp(u * 2.55, 0, 2.55);
+    let p;
+    let gust = 0;
+    let star = 0;
+    let castMotes = false;
+    let glintPhase = -1;
+    let glintBoost = 0.6;
+    let shakeX = 0;
+    let shakeY = 0;
+
+    if (realT < 0.45) {
+      // 0.00–0.45s: Plant stance, raise staff/weapon skyward, cloak/ribbons billow upward
+      const t = seg(realT, 0.00, 0.45);
+      p = t < 0.42
+        ? blendPose(BASE, CS.plant, smoothstep(0, 0.42, t))
+        : blendPose(CS.plant, CS.channel, smoothstep(0.42, 1.0, t));
+      gust = lerp(0.3, 1.35, smoothstep(0.1, 1.0, t));
+      star = smoothstep(0.35, 1.0, t) * 0.75;
+      castMotes = t > 0.35;
+      glintPhase = (realT * 1.4) % 1;
+      glintBoost = lerp(0.5, 1.35, t);
+    } else if (realT < 0.80) {
+      // 0.45–0.80s: Dramatic channeling hold as the celestial rift opens overhead
+      const t = seg(realT, 0.45, 0.80);
+      const breath = Math.sin(t * Math.PI);
+      p = {
+        ...CS.channel,
+        hipDy: CS.channel.hipDy - breath * 0.35,
+        torsoRot: CS.channel.torsoRot + breath * 1.2,
+        cloakRot: CS.channel.cloakRot - breath * 4.0,
+        ribRot: CS.channel.ribRot - breath * 5.5,
+        tsubaY: CS.channel.tsubaY - breath * 0.8,
+      };
+      gust = 1.4 + breath * 0.45;
+      star = 0.75 + 0.35 * breath;
+      castMotes = true;
+      glintPhase = (realT * 2.1) % 1;
+      glintBoost = 1.65;
+      shakeX = Math.sin(u * 460) * 0.35 * t;
+      shakeY = Math.cos(u * 410) * 0.25 * t;
+    } else if (realT < 2.15) {
+      // 0.80–2.15s: Rhythmic channeling pulses as the 5–6 comets rain down
+      const t = seg(realT, 0.80, 2.15);
+      const pulseOsc = 0.5 - 0.5 * Math.cos(t * TAU * 5);
+      p = blendPose(CS.channel, CS.pulse, pulseOsc);
+      gust = 1.35 + pulseOsc * 0.55;
+      star = 0.65 + 0.45 * pulseOsc;
+      castMotes = true;
+      glintPhase = (realT * 2.4) % 1;
+      glintBoost = 1.45 + 0.45 * pulseOsc;
+      shakeX = Math.sin(u * 620) * 0.45 * pulseOsc;
+      shakeY = Math.cos(u * 580) * 0.28 * pulseOsc;
+    } else {
+      // 2.15–2.55s: Smooth recovery back to guard/ready stance
+      const t = seg(realT, 2.15, 2.55);
+      const ease = smoothstep(0, 1, t);
+      p = blendPose(CS.pulse, BASE, ease);
+      gust = 1.2 * (1 - ease);
+      star = 0.55 * (1 - ease);
+      glintPhase = t < 0.6 ? (realT * 1.5) % 1 : -1;
+      glintBoost = lerp(1.1, 0.25, ease);
+    }
+
+    const out = {
+      ...p,
+      wave: {
+        amp: 1.35 + gust * 1.45,
+        phase: wallT * (10.5 + gust * 3.5),
+        gustX: -0.55 - gust * 1.65,
+        gustY: -0.45 - gust * 1.35,
+      },
+      ribWave: {
+        amp: 1.65 + gust * 1.75,
+        phase: wallT * (13.0 + gust * 4.0),
+        gustX: -0.75 - gust * 2.0,
+        gustY: -0.55 - gust * 1.6,
+      },
+      castMotes,
+      star,
+      glintPhase,
+      glintBoost,
+      flash: 0,
+      shakeX,
+      shakeY,
+    };
+    if (isBow) {
+      out.nearHandPos = [p.tsubaX + 4.0, p.tsubaY + 1.5];
+      out.bowDraw = 0;
+      out.bowNocked = false;
+    }
+    return out;
   }
 
   // BEFORE ATTACK / READY-TO-STRIKE ('cast') — Weapon-Specific!

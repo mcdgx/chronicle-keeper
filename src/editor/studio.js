@@ -3,17 +3,17 @@ import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES
   exportGameData, inferMonsterClassification, inferSkillClassification, mergeGameUpdate,
   mergeMobUpdate, moveKind, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
-  readStudioDraft } from '../assets.js?v=10';
+  readStudioDraft } from '../assets.js?v=11';
 import { Hd2dStage } from '../hd2d.js';
-import { Renderer } from '../renderer.js?v=10';
-import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=10';
+import { Renderer } from '../renderer.js?v=11';
+import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=11';
 import { BattleAudio } from '../audio.js';
 import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js';
 import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';
 
 const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library', 'Monster Library', 'Monster Library V2'];
 const slots = { weapon: 'Weapons', outfit: 'Outfits', headgear: 'Headgear', cape: 'Capes', hair: 'Hair' };
-const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)' };
+const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)', material: 'Material / Loot' };
 const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum', mire: 'Mire of Whispers', caverns: 'Glimmerdeep Caverns', classic: 'Classic 2D' };
 const heroPoseNames = {
   idle: 'Idle',
@@ -23,6 +23,7 @@ const heroPoseNames = {
   ice_fang: 'Ice Fang',
   pyre_cleave: 'Pyre Cleave',
   windbreaker: 'Windbreaker',
+  comet_shower: 'Comet Shower',
   cast: 'Before Attack / Cast',
   defend: 'Guard / Parry',
   hurt: 'Hit Flinch',
@@ -839,8 +840,11 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     sequence = {
       move: { ...move }, name, start: elapsed, release, target: supportive ? actor : dummy, supportive,
       castClip: kind === 'guard' ? 'defend' : 'cast', released: false, nextImpact: 0,
+      meteors: move.randomMeteors?.length ? Array.from({ length: move.randomMeteors[1] ?? move.randomMeteors[0] }, (_, i) => (0.66 + i * 0.27) * GAME_TIME_SCALE) : null,
+      nextMeteor: 0,
     };
     sequence.impacts = move.waveTimes?.length ? move.waveTimes.map((time) => time * GAME_TIME_SCALE) :
+      move.randomMeteors?.length ? Array.from({ length: move.randomMeteors[1] ?? move.randomMeteors[0] }, (_, i) => (0.66 + i * 0.27 + 0.30) * GAME_TIME_SCALE) :
       Array.from({ length: move.hits ?? 1 }, (_, i) =>
         (move.hitDelay !== undefined ? move.hitDelay * GAME_TIME_SCALE : move.effectDelay ?? 0) + i * .11);
     sequence.end = release + Math.max(painter.effectDuration(move), sequence.impacts.at(-1) + .35, .75);
@@ -880,6 +884,16 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
         color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0 }, active.release, battle);
       if (move.sound) sound.play(move.sound);
       actionStatus.textContent = active.name + ' / Impact';
+    }
+    while (active.meteors && active.nextMeteor < active.meteors.length && now >= active.release + active.meteors[active.nextMeteor]) {
+      const mi = active.nextMeteor++;
+      const moveColor = classificationColor('skill', inferSkillClassification(move), move.color);
+      const meteorFx = move.meteorFx?.length ? move.meteorFx[mi % move.meteorFx.length] : 'comet-meteor-1';
+      painter.handle({
+        type: 'effect', actor, targets: [target], effect: meteorFx,
+        ox: ((mi % 3) - 1) * 6, oy: ((mi % 2) * 4) - 2, flip: mi % 2 === 1,
+        group: false, color: moveColor, tintStrength: move.tintStrength ?? 0, hueShift: move.hueShift ?? 0,
+      }, now, battle);
     }
     while (active.nextImpact < active.impacts.length && now >= active.release + active.impacts[active.nextImpact]) {
       const hit = active.nextImpact++;

@@ -1,0 +1,633 @@
+{
+ "frames": [
+  {
+   "filename": "comet-meteor-2 0",
+   "frame": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 1",
+   "frame": {
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 2",
+   "frame": {
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 3",
+   "frame": {
+    "x": 480,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 4",
+   "frame": {
+    "x": 640,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 5",
+   "frame": {
+    "x": 800,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 6",
+   "frame": {
+    "x": 0,
+    "y": 192,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 7",
+   "frame": {
+    "x": 160,
+    "y": 192,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 8",
+   "frame": {
+    "x": 320,
+    "y": 192,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 9",
+   "frame": {
+    "x": 480,
+    "y": 192,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 10",
+   "frame": {
+    "x": 640,
+    "y": 192,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 11",
+   "frame": {
+    "x": 800,
+    "y": 192,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 12",
+   "frame": {
+    "x": 0,
+    "y": 384,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 13",
+   "frame": {
+    "x": 160,
+    "y": 384,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 14",
+   "frame": {
+    "x": 320,
+    "y": 384,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 15",
+   "frame": {
+    "x": 480,
+    "y": 384,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 16",
+   "frame": {
+    "x": 640,
+    "y": 384,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 17",
+   "frame": {
+    "x": 800,
+    "y": 384,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 18",
+   "frame": {
+    "x": 0,
+    "y": 576,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 19",
+   "frame": {
+    "x": 160,
+    "y": 576,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 20",
+   "frame": {
+    "x": 320,
+    "y": 576,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 21",
+   "frame": {
+    "x": 480,
+    "y": 576,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 22",
+   "frame": {
+    "x": 640,
+    "y": 576,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 23",
+   "frame": {
+    "x": 800,
+    "y": 576,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 24",
+   "frame": {
+    "x": 0,
+    "y": 768,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 25",
+   "frame": {
+    "x": 160,
+    "y": 768,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  },
+  {
+   "filename": "comet-meteor-2 26",
+   "frame": {
+    "x": 320,
+    "y": 768,
+    "w": 160,
+    "h": 192
+   },
+   "rotated": false,
+   "trimmed": false,
+   "spriteSourceSize": {
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 192
+   },
+   "sourceSize": {
+    "w": 160,
+    "h": 192
+   },
+   "duration": 33
+  }
+ ],
+ "meta": {
+  "app": "https://github.com/patch-gg/pixelfx",
+  "version": "1",
+  "image": "comet-meteor-2.png",
+  "format": "RGBA8888",
+  "size": {
+   "w": 960,
+   "h": 960
+  },
+  "scale": "1",
+  "frameTags": [
+   {
+    "name": "comet-meteor-2",
+    "from": 0,
+    "to": 26,
+    "direction": "forward"
+   }
+  ],
+  "pixelfx": {
+   "id": "skills/comet-meteor-2",
+   "name": "Comet meteor 2",
+   "fps": 30,
+   "loop": false,
+   "frames": 27,
+   "frameSize": [
+    160,
+    192
+   ],
+   "pivot": [
+    80,
+    158
+   ],
+   "columns": 6
+  }
+ }
+}

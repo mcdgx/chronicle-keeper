@@ -1,4 +1,8 @@
-import { ABILITIES, DOLL_CATALOG, ENEMY_MOVES, GAME_TIME_SCALE, HEROES, ITEMS, MAX_BATTLE_HEROES, ROUNDS, SPEEDS, abilityMpCost, moveKind, rateMedals } from './data.js';
+import {
+  ABILITIES, DOLL_CATALOG, ENEMY_MOVES, GAME_TIME_SCALE, HEROES, ITEMS, MAX_BATTLE_HEROES, ROUNDS, SPEEDS,
+  abilityMpCost, expForNextLevel, formatStatDelta, getEnemyDrops, getEnemyExp, getEnemyMastery,
+  getWeaponLabel, masteryForNextRank, moveKind, rateMedals, roleStatGrowth,
+} from './data.js';
 
 const live = (units) => units.filter((unit) => unit.hp > 0);
 const ready = (hero) => hero.hp > 0 && hero.atb >= 1 && !hero.cast;
@@ -23,6 +27,7 @@ const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
   'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95,
+  'comet-shower-cast': 1.50,
   'blossom-canopy': 1.95, 'moonlit-rain': 1.95, 'earthsplitter': 2.45,
   meteor: 1.54, 'heal-aoe': 1.39, 'frost-nova': 1.29, 'double-slash': .83,
 };
@@ -73,9 +78,11 @@ export class Battle {
     this.reset();
   }
 
-  reset() {
+  reset(progression = null, context = null) {
     this.mode = 'title';
     this.customRounds = null;
+    this.progression = progression ?? null;
+    this.battleContext = context ?? {};
     this.round = 0;
     this.paused = false;
     this.now = 0;
@@ -89,6 +96,11 @@ export class Battle {
     this.cutIn = null;
     this.spellFreeze = null;
     this.pendingEvents = [];
+    this.expEarned = 0;
+    this.masteryBaseEarned = 0;
+    this.heroActions = {};
+    this.itemDrops = {};
+    this.victorySummary = null;
     for (const hero of this.heroes ?? []) {
       hero.actClip = null;
       hero.actTargetId = null;
@@ -109,14 +121,29 @@ export class Battle {
     this.items = Object.fromEntries(Object.values(ITEMS).map(({ id, qty }) => [id, qty]));
     this.targetId = null;
     this.allyId = null;
-    this.heroes = HEROES.slice(0, MAX_BATTLE_HEROES).map((spec, index) => ({
-      ...makeUnit(spec, [.62, .65, .72, .55][index % 4]),
-      loadout: { ...spec.loadout },
-      sb: 0,
-      arts: 0,
-      charges: Object.fromEntries(spec.commands.filter((key) => ABILITIES[key].uses !== undefined)
-        .map((key) => [key, ABILITIES[key].uses])),
-    }));
+    this.heroes = HEROES.slice(0, MAX_BATTLE_HEROES).map((spec, index) => {
+      const progHero = this.progression?.heroes?.[spec.id];
+      const lvl = Math.max(1, progHero?.level ?? 1);
+      const bonusLevels = lvl - 1;
+      const g = roleStatGrowth(spec);
+      const scaledSpec = bonusLevels > 0 ? {
+        ...spec,
+        hp: spec.hp + Math.round(g.hp * bonusLevels),
+        attack: spec.attack + Math.round(g.attack * bonusLevels),
+        magic: spec.magic + Math.round(g.magic * bonusLevels),
+        def: Math.min(0.75, spec.def + g.def * bonusLevels),
+        res: Math.min(0.75, spec.res + g.res * bonusLevels),
+      } : spec;
+      return {
+        ...makeUnit(scaledSpec, [.62, .65, .72, .55][index % 4]),
+        level: lvl,
+        loadout: { ...spec.loadout },
+        sb: 0,
+        arts: 0,
+        charges: Object.fromEntries(spec.commands.filter((key) => ABILITIES[key].uses !== undefined)
+          .map((key) => [key, ABILITIES[key].uses])),
+      };
+    });
     this.displayId = this.heroes[0]?.id ?? HEROES[0].id;
     this.enemies = [];
     this.syncAtbPhases();
@@ -156,13 +183,13 @@ export class Battle {
     return this.customRounds ?? ROUNDS;
   }
 
-  startBattle() {
-    this.reset();
+  startBattle(progression = null, context = null) {
+    this.reset(progression, context);
     this.enterRound(1);
   }
 
-  startSingleEncounter(roundConfig, initialVitals = null) {
-    this.reset();
+  startSingleEncounter(roundConfig, initialVitals = null, progression = null, context = null) {
+    this.reset(progression, context);
     this.customRounds = [roundConfig];
     if (initialVitals) {
       for (const hero of this.heroes) {
@@ -317,7 +344,9 @@ export class Battle {
     const base = measured > 0 ? measured : fallbackFreezeDuration(action, move);
     const waveTail = move?.waveTimes?.length
       ? (move.waveTimes[move.waveTimes.length - 1] + .35) * GAME_TIME_SCALE
-      : 0;
+      : move?.randomMeteors?.length
+        ? (0.66 + ((move.randomMeteors[1] ?? move.randomMeteors[0]) - 1) * 0.27 + 0.30 + 0.35) * GAME_TIME_SCALE
+        : 0;
     const duration = Math.min(5, Math.max(.4, base, waveTail));
     const until = this.now + duration;
     if (!this.spellFreeze || until > this.spellFreeze.until) {
@@ -430,6 +459,7 @@ export class Battle {
     const targets = this.itemTargets(item, hero);
     this.items[key]--;
     this.stats.actions++;
+    this.heroActions[hero.id] = (this.heroActions[hero.id] ?? 0) + 1;
     this.allyId = null;
     hero.atb = 0;
     hero.parryLocked = false;
@@ -651,6 +681,11 @@ export class Battle {
     });
 
     this.gold += gold;
+    this.expEarned += getEnemyExp(enemy);
+    this.masteryBaseEarned += getEnemyMastery(enemy);
+    for (const itemId of getEnemyDrops(enemy, () => this.random())) {
+      this.itemDrops[itemId] = (this.itemDrops[itemId] ?? 0) + 1;
+    }
     for (const c of containers) {
       this.lootDrops[c.tier] = (this.lootDrops[c.tier] ?? 0) + 1;
       this.lootDrops.items.push(c.itemIcon);
@@ -911,6 +946,152 @@ export class Battle {
     });
   }
 
+  scheduleRandomMeteorAttack(hero, move, magic) {
+    const [minC, maxC] = move.randomMeteors;
+    const count = minC + Math.floor(this.random() * (maxC - minC + 1));
+    const t0 = this.now;
+    const states = new Map();
+    const meteorPool = move.meteorFx?.length ? move.meteorFx : ['comet-meteor-1', 'comet-meteor-2'];
+    let lastMeteor = null;
+    const flushTotals = () => {
+      for (const st of states.values()) {
+        if (!st.finalized && st.hits >= 2 && st.total > 0) {
+          st.finalized = true;
+          this.emit({ type: 'popup', target: st.enemy, value: st.total, total: true });
+        }
+      }
+    };
+
+    for (let i = 0; i < count; i++) {
+      const isLast = i === count - 1;
+      const launchSec = 0.66 + i * 0.27;
+      const impactSec = launchSec + 0.30;
+      const slot = { target: null, jx: 0, jy: 0, aborted: false };
+
+      this.pendingEvents.push({
+        at: t0 + launchSec * GAME_TIME_SCALE,
+        run: () => {
+          const alive = live(this.enemies);
+          if (!alive.length) {
+            slot.aborted = true;
+            flushTotals();
+            return;
+          }
+          const enemy = alive[Math.floor(this.random() * alive.length)];
+          slot.target = enemy;
+          slot.jx = Math.round((this.random() - 0.5) * 14);
+          slot.jy = Math.round((this.random() - 0.5) * 8);
+          const meteorFx = this.pickRandomHitFx(meteorPool, lastMeteor) ?? meteorPool[0];
+          lastMeteor = meteorFx;
+          this.emit({
+            type: 'effect',
+            actor: hero,
+            targets: [enemy],
+            effect: meteorFx,
+            ox: slot.jx,
+            oy: slot.jy,
+            flip: this.random() < 0.5,
+          });
+        },
+      });
+
+      this.pendingEvents.push({
+        at: t0 + impactSec * GAME_TIME_SCALE,
+        run: () => {
+          if (slot.aborted) return;
+          let target = slot.target;
+          if (!target || target.hp <= 0) {
+            const alive = live(this.enemies);
+            if (!alive.length) {
+              flushTotals();
+              return;
+            }
+            target = alive[Math.floor(this.random() * alive.length)];
+          }
+          const guarded = active(target, 'guard', this.combatTime);
+          const [, multiplier] = affinity(move, target);
+          const critChance = isLast ? .20 : .14;
+          const critical = this.random() < critChance;
+          const pierced = guarded && critical;
+          if (pierced) delete target.status.guard;
+          const blocked = guarded && !pierced;
+          const defense = magic ? target.res : target.def *
+            (active(target, 'armorBreak', this.combatTime) ? .65 : 1);
+          const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
+          const damage = Math.max(1, Math.round(base * (move.power / count) * (1 - defense) * multiplier *
+            (blocked ? .42 : 1) * (active(target, 'aegis', this.combatTime) ? .75 : 1) *
+            (critical ? 1.5 : 1) * (.93 + this.random() * .14)));
+          const popupTag = pierced ? 'PIERCE!'
+            : blocked ? 'GUARD'
+            : critical ? 'CRITICAL!' : '';
+
+          target.hp = Math.max(0, target.hp - damage);
+          target.hitAt = this.now;
+          target.hitDir = -1;
+          target.hitHeavy = isLast || critical;
+          target.hitCrit = critical;
+
+          let st = states.get(target.id);
+          if (!st) {
+            st = { enemy: target, total: 0, hits: 0, finalized: false, lastFx: null };
+            states.set(target.id, st);
+          }
+          st.total += damage;
+          st.hits++;
+
+          this.emit({
+            type: 'popup', target, value: damage, tag: popupTag,
+            offset: (i % 3) * 11, life: .50,
+          });
+
+          const fx = this.pickRandomHitFx(move.hitFx, st.lastFx);
+          if (fx) {
+            st.lastFx = fx;
+            this.emit({
+              type: 'hitEffect', target, effect: fx,
+              ox: slot.jx,
+              oy: slot.jy,
+              flip: this.random() < .5,
+              heavy: isLast,
+            });
+          }
+          if (blocked) this.showEffect(hero, [target], { effect: 'guard-block', sound: 'block' });
+          if (target.hp <= 0) {
+            target.koAt = this.now;
+            target.atb = 0;
+            target.cast = null;
+            this.awardEnemyLoot(target);
+            if (st.hits >= 2 && !st.finalized) {
+              st.finalized = true;
+              this.emit({ type: 'popup', target, value: st.total, total: true, delay: .16 });
+            }
+          }
+          if (isLast || critical || target.hp <= 0) {
+            this.hitStop = target.hp <= 0 ? .085 : critical ? .07 : .05;
+          }
+          this.emit({
+            type: 'shake',
+            strength: isLast ? 4.0 : 2.4,
+            dirX: -1,
+            heavy: isLast || critical || target.hp <= 0,
+            crit: critical,
+            ko: target.hp <= 0,
+            target,
+          });
+          if (move.sound) this.emit({ type: 'sound', name: move.sound });
+          this.updateOutcome();
+          if (this.mode === 'battle') this.checkEnrage();
+        },
+      });
+    }
+
+    const totalAt = t0 + (0.66 + (count - 1) * 0.27 + 0.30 + 0.24) * GAME_TIME_SCALE;
+    this.pendingEvents.push({
+      at: totalAt,
+      run: flushTotals,
+    });
+  }
+
   resolveHero(hero) {
     const { key, targetId } = hero.cast;
     const move = ABILITIES[key];
@@ -929,6 +1110,7 @@ export class Battle {
     hero.jumped = move.jump ?? false;
     hero.parryLocked = false;
     this.stats.actions++;
+    this.heroActions[hero.id] = (this.heroActions[hero.id] ?? 0) + 1;
     this.setBanner(move.name);
     let resolvedAction = move;
     let targets = [];
@@ -1011,7 +1193,9 @@ export class Battle {
           duration: flightSec * GAME_TIME_SCALE,
         });
       }
-      if (move.waveTimes?.length) {
+      if (move.randomMeteors?.length) {
+        this.scheduleRandomMeteorAttack(hero, move, magic);
+      } else if (move.waveTimes?.length) {
         this.scheduleWaveAttack(hero, targets, move, magic);
       } else impact = (impactTargets) => {
         if (!impactTargets.length) return;
@@ -1374,6 +1558,7 @@ export class Battle {
       else {
         this.mode = 'victory';
         this.victoryAt = this.now;
+        this.victorySummary = this.buildVictorySummary();
         this.emit({ type: 'sound', name: 'victory' });
       }
       return;
@@ -1486,7 +1671,4 @@ export class Battle {
       targetId: this.targetId, allyId: this.allyId, banner: this.banner, cutIn: this.cutIn,
       spellFreeze: this.spellFreeze,
       stats: this.stats, loot: this.loot, gold: this.gold, lootDrops: this.lootDrops,
-      items: this.items, medals: rateMedals(this.stats),
-    });
-  }
-}
+      items: thi

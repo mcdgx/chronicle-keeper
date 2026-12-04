@@ -289,6 +289,17 @@ export let ABILITIES = {
     hitFx: ['hit-windbreaker-1', 'hit-windbreaker-2', 'hit-windbreaker-3'],
     shakes: [[0.72, 2.2], [1.04, 2.8], [2.16, 4.8]],
   },
+  comet_shower: {
+    name: 'Comet Shower', label: 'Comet Shower', folder: 'Soul Arts',
+    uses: 5, mp: 26, cast: 0.65, power: 2.95, magic: true, target: 'allEnemies',
+    randomMeteors: [5, 6],
+    elements: [],
+    effect: 'comet-shower-cast',
+    meteorFx: ['comet-meteor-1', 'comet-meteor-2'],
+    hitFx: ['hit-comet-1', 'hit-comet-2', 'hit-comet-3'],
+    sound: 'thunder',
+    clip: 'comet_shower',
+  },
 };
 
 export const DOLL_CATALOG = {
@@ -302,6 +313,7 @@ export const DOLL_CATALOG = {
     { id: 'spear_dragoon_halberd', label: 'Dragoon Spear' },
     { id: 'spear_frostfang', label: 'Frostfang', rigOnly: true },
     { id: 'staff_lunar_crescent', label: 'Lunar Staff' },
+    { id: 'staff_astral', label: 'Astral Staff', rigOnly: true },
   ],
   outfit: [
     { id: 'ronin_haori', label: 'Ronin Haori', rigOnly: true },
@@ -353,7 +365,7 @@ export let HEROES = [
     loadout: { cape: 'cape_crimson', outfit: 'knight_cobalt', hair: 'alden_spiky', headgear: 'none', weapon: 'sword_knight_steel' } },
   { id: 'sera', name: 'Sera', job: 'Black Mage', row: 'Back', hp: 2450, mp: 260, attack: 210,
     magic: 530, def: .12, res: .25, rate: .94, x: 228, y: 262, wideX: 368, wideY: 194, skills: ['blizzara', 'thundara'],
-    loadout: { cape: 'mantle_indigo', outfit: 'archmage_indigo', hair: 'sera_auburn', headgear: 'hat_archmage_indigo', weapon: 'staff_sapphire_orb' } },
+    loadout: { cape: 'mantle_indigo', outfit: 'archmage_indigo', hair: 'sera_auburn', headgear: 'hat_archmage_indigo', weapon: 'staff_astral' } },
   { id: 'kael', name: 'Kael', job: 'Dragoon', row: 'Front', hp: 3100, mp: 170, attack: 450,
     magic: 220, def: .18, res: .15, rate: 1.16, x: 192, y: 300, wideX: 334, wideY: 224, skills: ['frost_jump', 'power_break'],
     loadout: { cape: 'scarf_emerald', outfit: 'dragoon_emerald', hair: 'kael_dark', headgear: 'helm_dragoon_silver', weapon: 'spear_dragoon_halberd' } },
@@ -380,11 +392,14 @@ export let HEROES = [
 });
 
 export let ITEMS = {
-  potion: { id: 'potion', name: 'Potion', qty: 5, kind: 'heal', power: 600, desc: 'Restore 600 HP to one ally.' },
-  hi_potion: { id: 'hi_potion', name: 'Hi-Potion', qty: 3, kind: 'heal', power: 1500, desc: 'Restore 1,500 HP to one ally.' },
-  ether: { id: 'ether', name: 'Ether', qty: 2, kind: 'restore', power: 2, desc: 'Restore 50% MP and up to 2 uses to each skill of one ally.' },
-  phoenix_down: { id: 'phoenix_down', name: 'Phoenix Down', qty: 2, kind: 'revive', power: 30, desc: 'Revive a fallen ally with 30% HP.' },
-  aegis_tonic: { id: 'aegis_tonic', name: 'Aegis Tonic', qty: 2, kind: 'aegis', power: 16, desc: 'Protect the party for 16 seconds.' },
+  potion: { id: 'potion', name: 'Potion', qty: 5, kind: 'heal', power: 600, rarity: 'common', icon: 'potion', desc: 'Restore 600 HP to one ally.' },
+  hi_potion: { id: 'hi_potion', name: 'Hi-Potion', qty: 3, kind: 'heal', power: 1500, rarity: 'common', icon: 'potion', desc: 'Restore 1,500 HP to one ally.' },
+  ether: { id: 'ether', name: 'Ether', qty: 2, kind: 'restore', power: 2, rarity: 'uncommon', icon: 'mana', desc: 'Restore 50% MP and up to 2 uses to each skill.' },
+  phoenix_down: { id: 'phoenix_down', name: 'Phoenix Down', qty: 2, kind: 'revive', power: 30, rarity: 'uncommon', icon: 'scroll', desc: 'Revive a fallen ally with 30% HP.' },
+  aegis_tonic: { id: 'aegis_tonic', name: 'Aegis Tonic', qty: 2, kind: 'aegis', power: 16, rarity: 'uncommon', icon: 'scroll', desc: 'Protect the party for 16 seconds.' },
+  glade_moss_shard: { id: 'glade_moss_shard', name: 'Glade Moss Shard', qty: 0, kind: 'material', power: 1, rarity: 'uncommon', icon: 'relic', desc: 'Refining material for forest gear.' },
+  sunlit_relic: { id: 'sunlit_relic', name: 'Sunlit Relic', qty: 0, kind: 'material', power: 1, rarity: 'rare', icon: 'relic', desc: 'Ancient glade token. High trade value.' },
+  ashen_ember: { id: 'ashen_ember', name: 'Ashen Ember', qty: 0, kind: 'material', power: 1, rarity: 'rare', icon: 'relic', desc: 'Cinder core forged in the Citadel.' },
 };
 
 const imp = {
@@ -789,6 +804,7 @@ export const VFX = [
   'triple-slash-fx',
   'holy-smite-fx',
   'pyre-cleave-fx',
+  'comet-shower-cast', 'comet-meteor-1', 'comet-meteor-2',
   'windbreaker-charge', 'windbreaker-arrow', 'windbreaker-arrow-charged',
   'earthsplitter',
   'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
@@ -804,6 +820,7 @@ export const VFX = [
   'hit-revival-1', 'hit-revival-2', 'hit-revival-3',
   'hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3',
   'hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3',
+  'hit-comet-1', 'hit-comet-2', 'hit-comet-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
 ];
 
@@ -822,7 +839,9 @@ export const ICONS = [
 export const HERO_ART = [...new Set(HEROES.flatMap(({ sprite, portrait }) => [sprite, portrait]))];
 export const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite);
 export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard'];
-export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis'];
+export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis', 'material'];
+export const ITEM_RARITIES = ['common', 'uncommon', 'rare'];
+export const ITEM_ICONS = ['potion', 'mana', 'scroll', 'relic'];
 export const moveKind = (move) => move.kind ?? (move.magic ? 'magic' : 'damage');
 export function abilityMpCost(key, move = ABILITIES[key]) {
   if (!move || key === 'attack' || key === 'defend' || move.cost) return 0;
@@ -1158,6 +1177,8 @@ function checkMove(key, move, enemy) {
     optional(move.duration, (v) => inRange(v, 0, 300)) &&
     optional(move.effect, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) && optional(move.extra, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) &&
     optional(move.hitFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
+    optional(move.meteorFx, (v) => Array.isArray(v) && v.length <= 12 && v.every((id) => VFX.includes(id))) &&
+    optional(move.randomMeteors, (v) => Array.isArray(v) && v.length === 2 && whole(v[0], 1, 20) && whole(v[1], v[0], 20)) &&
     optional(move.hitDelay, (v) => inRange(v, 0, 5)) &&
     optional(move.waveTimes, (v) => Array.isArray(v) && v.length <= 20 && v.every((t) => inRange(t, 0, 15))) &&
     optional(move.waveWeights, (v) => Array.isArray(v) && v.length <= 20 && v.every((w) => inRange(w, 0, 10))) &&
@@ -1306,6 +1327,8 @@ export function validateGameData(overrides = {}) {
   for (const [key, item] of Object.entries(items)) {
     requireData(idValid(key) && isRecord(item) && item.id === key && name(item.name) && words(item.desc, 240) &&
       optional(item.folder, (v) => words(v, 48)) &&
+      optional(item.rarity, (v) => ITEM_RARITIES.includes(v)) &&
+      optional(item.icon, (v) => ITEM_ICONS.includes(v)) &&
       ITEM_KINDS.includes(item.kind) && whole(item.qty, 0, 999) &&
       whole(item.power, 1, item.kind === 'revive' ? 100 : item.kind === 'aegis' ? 300 : 100000), 'Invalid item: ' + key + '.');
   }
@@ -1379,4 +1402,188 @@ export function rateMedals({ actions, damage, bossIce }) {
     { label: 'Damage Taken', value: damage, medals: damage <= Math.round(6500 * scale) ? 3 : damage <= Math.round(10500 * scale) ? 2 : 1 },
     { label: 'Boss Ice Weakness', value: bossIce, medals: Math.min(3, bossIce) },
   ];
+}
+
+export const PROGRESSION_STORAGE_KEY = 'chronicle_keeper_progression_v1';
+
+export function expForNextLevel(level) {
+  const lv = Math.max(1, Math.floor(level || 1));
+  return Math.round(180 + (lv - 1) * 100 + Math.pow(lv - 1, 1.4) * 30);
+}
+
+export function masteryForNextRank(rank) {
+  const r = Math.max(1, Math.floor(rank || 1));
+  return 80 + (r - 1) * 40;
+}
+
+const ROLE_STAT_GROWTH = {
+  Knight: { hp: 160, attack: 18, magic: 6, def: 0.004, res: 0.002 },
+  'Black Mage': { hp: 95, attack: 8, magic: 24, def: 0.002, res: 0.004 },
+  Dragoon: { hp: 135, attack: 22, magic: 10, def: 0.003, res: 0.002 },
+  'White Mage': { hp: 105, attack: 9, magic: 20, def: 0.002, res: 0.004 },
+  Samurai: { hp: 140, attack: 23, magic: 9, def: 0.003, res: 0.002 },
+  Ranger: { hp: 125, attack: 21, magic: 11, def: 0.002, res: 0.003 },
+};
+
+export function roleStatGrowth(hero) {
+  return ROLE_STAT_GROWTH[hero?.job] ?? { hp: 120, attack: 16, magic: 12, def: 0.003, res: 0.003 };
+}
+
+export function formatStatDelta(hero, levelsGained) {
+  if (!levelsGained || levelsGained <= 0) return null;
+  const g = roleStatGrowth(hero);
+  const hp = Math.round(g.hp * levelsGained);
+  const atk = Math.round(g.attack * levelsGained);
+  const mag = Math.round(g.magic * levelsGained);
+  if (mag > atk) return `+${hp} HP · +${mag} MAG`;
+  return `+${hp} HP · +${atk} ATK`;
+}
+
+export function getWeaponLabel(weaponId) {
+  return DOLL_CATALOG.weapon.find((w) => w.id === weaponId)?.label ?? weaponId ?? 'Weapon';
+}
+
+function parseEnemyLevelNum(enemy) {
+  if (typeof enemy?.level === 'string') {
+    const m = enemy.level.match(/\d+/);
+    if (m) return Number(m[0]);
+  }
+  return Math.max(1, Math.round((enemy?.hp ?? 1500) / 380));
+}
+
+export function getEnemyExp(enemy) {
+  const lvl = parseEnemyLevelNum(enemy);
+  const loot = enemy?.loot ?? 1;
+  return Math.round(28 + lvl * 8 + loot * 10 + (enemy?.boss ? 140 : 0));
+}
+
+export function getEnemyMastery(enemy) {
+  const loot = enemy?.loot ?? 1;
+  return Math.round(6 + loot * 3 + (enemy?.boss ? 16 : 0));
+}
+
+export function getEnemyDrops(enemy, random = Math.random) {
+  const drops = [];
+  const lootTier = enemy?.loot ?? 1;
+  const sprite = String(enemy?.sprite ?? '');
+  const isAsh = sprite.includes('imp') || sprite.includes('cinder') || sprite.includes('ignis') || sprite.includes('pyre') || sprite.includes('ashen');
+  if (enemy?.boss) {
+    drops.push(isAsh ? 'ashen_ember' : 'sunlit_relic');
+    drops.push('hi_potion');
+    if (random() < 0.75) drops.push(random() < 0.5 ? 'ether' : 'phoenix_down');
+    return drops;
+  }
+  if (lootTier >= 3) {
+    if (random() < 0.55) drops.push('hi_potion');
+    if (random() < 0.45) drops.push(isAsh ? 'ashen_ember' : 'glade_moss_shard');
+    if (random() < 0.25) drops.push(random() < 0.5 ? 'ether' : 'aegis_tonic');
+  } else if (lootTier === 2) {
+    if (random() < 0.55) drops.push('potion');
+    if (random() < 0.35) drops.push(isAsh ? 'ashen_ember' : 'glade_moss_shard');
+    if (random() < 0.18) drops.push('ether');
+  } else {
+    if (random() < 0.5) drops.push('potion');
+    if (random() < 0.2) drops.push('glade_moss_shard');
+  }
+  return drops;
+}
+
+export function defaultProgression() {
+  const heroes = {};
+  for (const h of HEROES) {
+    const weaponId = h.loadout?.weapon;
+    heroes[h.id] = {
+      level: 1,
+      exp: 0,
+      weaponMastery: weaponId ? { [weaponId]: { rank: 1, xp: 0 } } : {},
+    };
+  }
+  const inventory = {};
+  for (const item of Object.values(ITEMS)) {
+    inventory[item.id] = item.qty ?? 0;
+  }
+  return { gold: 0, inventory, heroes };
+}
+
+export function loadProgression() {
+  const fallback = defaultProgression();
+  if (typeof localStorage === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(PROGRESSION_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!isRecord(parsed)) return fallback;
+    const out = {
+      gold: typeof parsed.gold === 'number' && Number.isFinite(parsed.gold) && parsed.gold >= 0 ? Math.floor(parsed.gold) : 0,
+      inventory: { ...fallback.inventory },
+      heroes: { ...fallback.heroes },
+    };
+    if (isRecord(parsed.inventory)) {
+      for (const [id, qty] of Object.entries(parsed.inventory)) {
+        if (typeof qty === 'number' && Number.isFinite(qty) && qty >= 0) {
+          out.inventory[id] = Math.floor(qty);
+        }
+      }
+    }
+    if (isRecord(parsed.heroes)) {
+      for (const [id, h] of Object.entries(parsed.heroes)) {
+        if (!isRecord(h)) continue;
+        const level = typeof h.level === 'number' && h.level >= 1 ? Math.floor(h.level) : 1;
+        const exp = typeof h.exp === 'number' && h.exp >= 0 ? Math.floor(h.exp) : 0;
+        const weaponMastery = {};
+        if (isRecord(h.weaponMastery)) {
+          for (const [wId, wm] of Object.entries(h.weaponMastery)) {
+            if (isRecord(wm)) {
+              weaponMastery[wId] = {
+                rank: typeof wm.rank === 'number' && wm.rank >= 1 ? Math.floor(wm.rank) : 1,
+                xp: typeof wm.xp === 'number' && wm.xp >= 0 ? Math.floor(wm.xp) : 0,
+              };
+            }
+          }
+        }
+        out.heroes[id] = { level, exp, weaponMastery };
+      }
+    }
+    return out;
+  } catch {
+    return fallback;
+  }
+}
+
+export function saveProgression(prog) {
+  if (typeof localStorage === 'undefined' || !prog) return;
+  try {
+    localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(prog));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
+
+export function resetProgression() {
+  const fresh = defaultProgression();
+  saveProgression(fresh);
+  return fresh;
+}
+
+export function applyVictoryProgression(prog, summary) {
+  const next = prog ? structuredClone(prog) : defaultProgression();
+  if (!summary) return next;
+  next.gold = (next.gold ?? 0) + (summary.goldEarned ?? 0);
+  next.inventory ??= {};
+  for (const drop of summary.items ?? []) {
+    next.inventory[drop.id] = (next.inventory[drop.id] ?? 0) + (drop.qty ?? 1);
+  }
+  next.heroes ??= {};
+  for (const h of summary.heroes ?? []) {
+    const entry = next.heroes[h.id] ?? { level: 1, exp: 0, weaponMastery: {} };
+    entry.level = h.lvlAfter;
+    entry.exp = h.expAfter;
+    if (h.weaponId) {
+      entry.weaponMastery ??= {};
+      entry.weaponMastery[h.weaponId] = { rank: h.rankAfter, xp: h.mastAfter };
+    }
+    next.heroes[h.id] = entry;
+  }
+  saveProgression(next);
+  return next;
 }

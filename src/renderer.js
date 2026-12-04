@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=10';
+import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=11';
 import { createLootSystem } from './loot-pixelfx.js';
 
 const AOE_MOOD = {
@@ -34,6 +34,7 @@ const ACCELERATION = {
   'earthsplitter': 2,
   'triple-slash-fx': 2,
   'holy-smite-fx': 2,
+  'comet-shower-cast': 2, 'comet-meteor-1': 2, 'comet-meteor-2': 2,
   'windbreaker-charge': 2, 'windbreaker-arrow': 2, 'windbreaker-arrow-charged': 2,
   'hit-windbreaker-1': 2, 'hit-windbreaker-2': 2, 'hit-windbreaker-3': 2,
   'hit-fire-1': 2, 'hit-fire-2': 2, 'hit-fire-3': 2,
@@ -48,6 +49,7 @@ const ACCELERATION = {
   'hit-revival-1': 2, 'hit-revival-2': 2, 'hit-revival-3': 2,
   'hit-blossom-1': 2, 'hit-blossom-2': 2, 'hit-blossom-3': 2,
   'hit-moonlit-1': 2, 'hit-moonlit-2': 2, 'hit-moonlit-3': 2,
+  'hit-comet-1': 2, 'hit-comet-2': 2, 'hit-comet-3': 2,
 };
 for (const name of AOE_SPELLS) {
   ACCELERATION[name] = 2;
@@ -103,6 +105,9 @@ const FX_BLOOM = {
   'holy-smite-fx':     { rgb: [1.00, 0.86, 0.36], bloom: 0.92, floor: 0.44, radius: 0.30, peak: 0.48, flare: 0.62, yOff: -34 },
   'ice-fang-fx':       { rgb: [0.34, 0.88, 1.00], bloom: 0.94, floor: 0.62, radius: 0.34, peak: 0.62, flare: 0.68, yOff: -44 },
   'pyre-cleave-fx':    { rgb: [1.00, 0.48, 0.14], bloom: 0.94, floor: 0.64, radius: 0.36, peak: 0.62, flare: 0.68, yOff: -32 },
+  'comet-shower-cast': { rgb: [0.74, 0.84, 1.00], bloom: 0.94, floor: 0.56, radius: 0.34, peak: 0.52, flare: 0.64, yOff: -34 },
+  'comet-meteor-1':    { rgb: [0.78, 0.86, 1.00], bloom: 0.92, floor: 0.50, radius: 0.28, peak: 0.35, flare: 0.58, yOff: -24 },
+  'comet-meteor-2':    { rgb: [0.78, 0.86, 1.00], bloom: 0.92, floor: 0.50, radius: 0.28, peak: 0.35, flare: 0.58, yOff: -24 },
   'windbreaker-charge': { rgb: [0.34, 0.96, 0.68], bloom: 0.90, floor: 0.42, radius: 0.26, peak: 0.38, flare: 0.56, yOff: 0 },
   'hit-windbreaker-1':  { rgb: [0.34, 0.96, 0.68], bloom: 0.84, floor: 0.34, radius: 0.19, peak: 0.18, flare: 0.44, yOff: 0 },
   'hit-windbreaker-2':  { rgb: [0.34, 0.96, 0.68], bloom: 0.86, floor: 0.36, radius: 0.20, peak: 0.18, flare: 0.46, yOff: 0 },
@@ -144,6 +149,9 @@ const FX_BLOOM = {
   'hit-moonlit-1':   { rgb: [0.36, 0.92, 0.86], bloom: 0.78, floor: 0.34, radius: 0.18, peak: 0.26, flare: 0.32, yOff: 0 },
   'hit-moonlit-2':   { rgb: [0.36, 0.92, 0.86], bloom: 0.80, floor: 0.34, radius: 0.18, peak: 0.30, flare: 0.34, yOff: 0 },
   'hit-moonlit-3':   { rgb: [0.36, 0.92, 0.86], bloom: 0.78, floor: 0.34, radius: 0.18, peak: 0.32, flare: 0.30, yOff: 0 },
+  'hit-comet-1':     { rgb: [0.80, 0.88, 1.00], bloom: 0.88, floor: 0.38, radius: 0.21, peak: 0.18, flare: 0.50, yOff: 0 },
+  'hit-comet-2':     { rgb: [0.80, 0.88, 1.00], bloom: 0.88, floor: 0.38, radius: 0.21, peak: 0.18, flare: 0.50, yOff: 0 },
+  'hit-comet-3':     { rgb: [0.84, 0.90, 1.00], bloom: 0.90, floor: 0.40, radius: 0.23, peak: 0.18, flare: 0.54, yOff: 0 },
 };
 const DEFAULT_BLOOM = { rgb: [1.0, 0.92, 0.72], bloom: 0.68, floor: 0.35, radius: 0.2, peak: 0.28, flare: 0.32, yOff: -18 };
 export const getEffectAcceleration = (name) => ACCELERATION[name] ?? 1;
@@ -1024,6 +1032,20 @@ export class Renderer {
 
     const push = (name, x, y, d = 0, flip = false, waveTimes) =>
       this.effects.push({ name, x, y, flip, start: now + d, waveTimes, ...fxTint });
+    if (effect === 'comet-shower-cast') {
+      const [ax, ay] = this.unitPos(actor, battle);
+      this.effects.push({
+        name: effect,
+        x: ax - 16,
+        y: ay - 2,
+        flip: false,
+        unitAnchored: true,
+        start: now + delay,
+        waveTimes: event.waveTimes,
+        ...fxTint,
+      });
+      return;
+    }
     if (effect === 'windbreaker-charge') {
       const [ax, ay] = this.unitPos(actor, battle);
       this.effects.push({
@@ -1056,7 +1078,7 @@ export class Renderer {
       const slash = effect.endsWith('slash');
       const shift = effect === 'double-slash' ? 57 : 45;
       const directed = slash || effect === 'spear-pierce' || effect === 'knife-slice';
-      const flip = effect === 'guard-block' ? ax < tx : (directed && ax > tx);
+      const flip = event.flip ?? (effect === 'guard-block' ? ax < tx : (directed && ax > tx));
       const groundOrigin = new Set([
         'heal', 'ember-snap', 'spark-jolt', 'frost-shard', 'gale-slice',
         'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
@@ -1065,9 +1087,10 @@ export class Renderer {
         'quake-pillar', 'radiant-lance', 'umbral-rend', 'verdant-grace', 'tidal-surge',
         'triple-slash-fx',
         'holy-smite-fx',
+        'comet-meteor-1', 'comet-meteor-2',
       ]);
-      push(effect, tx + (slash ? (flip ? shift : -shift) : 0),
-        ty - (groundOrigin.has(effect) ? 0 : 11), 0, flip, event.waveTimes);
+      push(effect, tx + (event.ox ?? 0) + (slash ? (flip ? shift : -shift) : 0),
+        ty + (event.oy ?? 0) - (groundOrigin.has(effect) ? 0 : 11), delay, flip, event.waveTimes);
       if (extra) push(extra, tx, ty - 13, .17);
     }
   }
