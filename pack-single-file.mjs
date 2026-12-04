@@ -131,6 +131,7 @@ const embedded = {
   stageFxPng: collectDir('assets/stages/fx', '.png'),
   stageFxJson: collectDir('assets/stages/fx', '.json'),
   audio: collectDir('assets/audio', '.mp3'),
+  sfx: collectDir('assets/audio/sfx', '.mp3'),
 };
 
 const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
@@ -142,7 +143,7 @@ const exportsByModule = {
   'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas',
   'webgl-vfx': 'WEBGL_VFX_META, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, createWebglVfxLayer',
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
-  audio: 'BattleAudio, BGM_TRACKS',
+  audio: 'BattleAudio, BGM_TRACKS, SFX_CUES',
   engine: 'Battle',
   hd2d: 'Hd2dStage, wavePulse',
   pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',

@@ -630,13 +630,19 @@ export class Renderer {
     this.shake = { since: -10, strength: 0, dirX: -1, dirY: 0, heavy: false };
     this.cam = {
       zoom: 1, panX: 0, panY: 0,
+      bgZoom: 1, bgPanX: 0, bgPanY: 0,
+      letterbox: 0, letterboxAccent: [228, 201, 142],
+      spotlight: null, spotlightAlpha: 0,
       zoomKick: 0,
       shakeSince: -10, shakeStrength: 0, shakeDirX: -1, shakeDirY: 0, shakeDur: 0.26,
       focus: null,
       impactFlash: null,
       lastMs: null,
+      lastTransitionKey: null,
+      mode: 'neutral',
     };
     this.frameCam = { zoom: 1, panX: 0, panY: 0 };
+    this.bgCam = { zoom: 1, panX: 0, panY: 0 };
     this.targetAnim = { id: null, x: 0, y: 0, topY: 0, ringRx: 18, lastMs: null, switchAt: -10 };
     this.bgDim = 0;
     this._lastDimNow = null;
@@ -844,48 +850,83 @@ export class Renderer {
   worldToScreen(wx, wy) {
     const cam = this.frameCam;
     if (!cam || (cam.zoom === 1 && cam.panX === 0 && cam.panY === 0)) return [wx, wy];
+    const px = Math.round(cam.panX);
+    const py = Math.round(cam.panY);
     return [
-      (wx - 240 - cam.panX) * cam.zoom + 240,
-      (wy - 135 - cam.panY) * cam.zoom + 135,
+      (wx - 240 - px) * cam.zoom + 240,
+      (wy - 135 - py) * cam.zoom + 135,
     ];
+  }
+
+  elementSpotlightRgb(element, colorHex = null) {
+    if (colorHex) return hexToRgb(colorHex);
+    switch (element) {
+      case 'Fire': return [255, 146, 76];
+      case 'Ice': return [134, 224, 255];
+      case 'Lightning': return [176, 152, 255];
+      case 'Wind': return [132, 242, 168];
+      case 'Earth': return [228, 178, 96];
+      case 'Light': return [255, 232, 148];
+      case 'Dark': return [192, 126, 255];
+      case 'Water': return [114, 224, 236];
+      default: return [255, 214, 126];
+    }
+  }
+
+  resolveCameraTarget(unitId, battle, fallbackSide = 'enemy') {
+    if (!battle) return null;
+    const unit = (unitId
+      ? (battle.enemies?.find((e) => e.id === unitId) ?? battle.heroes?.find((h) => h.id === unitId))
+      : null)
+      ?? (fallbackSide === 'ally'
+        ? (battle.heroes?.find((h) => h.hp > 0) ?? battle.heroes?.[0])
+        : (battle.enemies?.find((e) => e.boss && e.hp > 0) ?? battle.enemies?.find((e) => e.hp > 0) ?? battle.enemies?.[0]));
+    if (!unit) return null;
+    const [tx, ty] = this.unitPos(unit, battle);
+    const hd = this.usesHd2d(battle);
+    const sx = hd && this.hd2d ? tx + this.hd2d.spriteShift(ty) : tx;
+    const midY = unit.boss ? 42 : unit.commands ? 22 : 20;
+    return { unit, x: sx, y: ty - midY };
   }
 
   triggerCameraImpact(event, battle) {
     if (this.reduceMotion.matches) return;
     const nowSec = performance.now() * 0.001;
-    const strength = event.strength ?? (event.ko ? 3.4 : event.crit ? 2.6 : event.weakness ? 2.0 : 1.4);
+    const isStagger = Boolean(event.staggerBreak);
+    const strength = event.strength ?? (isStagger ? 4.2 : event.ko ? 3.4 : event.crit ? 2.6 : event.weakness ? 2.0 : 1.4);
     const dirX = event.dirX ?? -1;
     const dirY = event.dirY ?? (event.heavy ? 0.35 : 0.15);
-    const dur = event.ko ? 0.34 : event.heavy || event.crit ? 0.28 : 0.20;
+    const dur = isStagger ? 0.42 : event.ko ? 0.34 : event.heavy || event.crit ? 0.28 : 0.20;
     this.cam.shakeSince = nowSec;
     this.cam.shakeStrength = Math.max(this.cam.shakeStrength * 0.45, strength);
     this.cam.shakeDirX = dirX;
     this.cam.shakeDirY = dirY;
     this.cam.shakeDur = dur;
 
-    // Snappy micro zoom-kick on heavy hits, crits, weaknesses, and KOs
-    const kick = event.ko ? 0.026 : event.crit ? 0.020 : event.heavy ? 0.016 : event.weakness ? 0.014 : 0.007;
+    // Snappy micro zoom-kick on heavy hits, crits, weaknesses, stagger breaks, and KOs
+    const kick = isStagger ? 0.032 : event.ko ? 0.026 : event.crit ? 0.020 : event.heavy ? 0.016 : event.weakness ? 0.014 : 0.007;
     this.cam.zoomKick = Math.min(0.032, Math.max(this.cam.zoomKick, kick));
 
     // Focus tracking onto the hit target + crisp radial impact glint
     if (event.target && battle) {
       const [tx, ty] = this.unitPos(event.target, battle);
       const sx = this.hd2d ? tx + this.hd2d.spriteShift(ty) : tx;
+      const isBossCrit = Boolean(event.target.boss && (event.crit || event.weakness || event.heavy));
       this.cam.focus = {
         x: sx,
-        y: ty - (event.target.boss ? 36 : 18),
-        zoom: event.ko ? 1.060 : event.crit || event.heavy ? 1.050 : 1.036,
-        until: nowSec + (event.ko ? 0.72 : event.heavy ? 0.56 : 0.42),
+        y: ty - (event.target.boss ? 38 : 18),
+        zoom: isStagger ? 1.09 : event.ko || isBossCrit ? 1.07 : event.crit || event.heavy ? 1.05 : 1.036,
+        until: nowSec + (isStagger ? 0.90 : event.ko ? 0.72 : isBossCrit ? 0.64 : event.heavy ? 0.56 : 0.42),
       };
-      if (event.crit || event.weakness || event.ko || event.heavy) {
+      if (isStagger || event.crit || event.weakness || event.ko || event.heavy) {
         this.cam.impactFlash = {
           x: sx,
-          y: ty - (event.target.boss ? 40 : 20),
-          radius: event.ko ? 62 : event.crit ? 48 : 38,
-          rgb: event.ko ? [255, 196, 120] : event.crit ? [255, 224, 122] : event.weakness ? [126, 220, 255] : [255, 186, 118],
+          y: ty - (event.target.boss ? 42 : 20),
+          radius: isStagger ? 78 : event.ko ? 62 : event.crit ? 48 : 38,
+          rgb: isStagger ? [138, 226, 255] : event.ko ? [255, 196, 120] : event.crit ? [255, 224, 122] : event.weakness ? [126, 220, 255] : [255, 186, 118],
           since: nowSec,
-          dur: event.ko ? 0.32 : 0.18,
-          peak: event.ko ? 0.55 : event.crit ? 0.46 : 0.34,
+          dur: isStagger ? 0.38 : event.ko ? 0.32 : 0.18,
+          peak: isStagger ? 0.65 : event.ko ? 0.55 : event.crit ? 0.46 : 0.34,
         };
       }
     }
@@ -902,36 +943,214 @@ export class Renderer {
       cam.zoom = 1;
       cam.panX = 0;
       cam.panY = 0;
+      cam.bgZoom = 1;
+      cam.bgPanX = 0;
+      cam.bgPanY = 0;
+      cam.letterbox = 0;
+      cam.spotlight = null;
+      cam.spotlightAlpha = 0;
       cam.zoomKick = 0;
       cam.impactFlash = null;
+      cam.lastTransitionKey = null;
+      cam.mode = 'neutral';
       this.frameCam = { zoom: 1, panX: 0, panY: 0 };
+      this.bgCam = { zoom: 1, panX: 0, panY: 0 };
       return this.frameCam;
     }
 
-    // Keep pixel-native 1.000x zoom ALWAYS on 480x270 pixel art (fractional ctx.scale tears sprites & damage numbers!)
-    // Use crisp integer-snapped impact shake + subtle tracking pan only!
+    // Keep pixel-native 1.000x scale ALWAYS on the 480x270 battle canvas; drive smooth depth zoom on 960x540 HD-2D backdrop.
     cam.zoom = 1;
     cam.zoomKick = 0;
 
     let targetPanX = 0;
     let targetPanY = 0;
+    let targetBgZoom = 1.0;
+    let targetLetterbox = 0;
+    let targetSpot = null;
+    let accentRgb = [228, 201, 142];
     let rate = 5.5;
+    let mode = 'neutral';
 
-    if (mood && mood.strength > 0.08) {
-      targetPanX = (mood.side === 'ally' ? 5 : -7) * mood.strength;
-      targetPanY = -1 * mood.strength;
-      rate = 4.2;
+    const tr = battle.transition;
+    const cue = battle.cameraCue;
+    const cueActive = Boolean(cue && battle.now >= cue.startedAt && battle.now < cue.startedAt + cue.duration);
+    const activeBossKo = battle.enemies?.find((e) => e.boss && e.hp <= 0 && (battle.now - e.koAt) < 3.7);
+
+    if (battle.mode === 'victory') {
+      const started = tr?.kind === 'victory' ? tr.startedAt : (battle.victoryAt >= 0 ? battle.victoryAt : battle.now);
+      const dur = tr?.kind === 'victory' ? (tr.duration || 0.55) : 0.55;
+      const u = clamp((battle.now - started) / Math.max(0.01, dur), 0, 1);
+      const e = easeOutCubic(u);
+      targetPanX = 16 * e;
+      targetPanY = 2 * e;
+      targetBgZoom = 1.0 + 0.10 * e;
+      targetLetterbox = 0;
+      targetSpot = { x: 350, y: 196, radius: 132, rgb: [255, 224, 148], alpha: 0.26 * e, kind: 'victory' };
+      rate = 5.4;
+      mode = 'victory';
+    } else if (battle.mode === 'wave' && battle.nextWaveCurtain && battle.round < (battle.rounds?.length ?? 1)) {
+      const c = battle.nextWaveCurtain;
+      if (battle.now >= c.startAt && battle.now < c.swapAt) {
+        const cu = easeInOutCubic(clamp((battle.now - c.startAt) / Math.max(0.01, c.swapAt - c.startAt), 0, 1));
+        targetPanX = -15 * cu;
+        targetPanY = -2 * cu;
+        targetBgZoom = 1.0 + 0.10 * cu;
+        rate = 8.5;
+        mode = 'round-anticipate';
+      }
+    } else if (tr && (tr.kind === 'entry' || tr.kind === 'round') && battle.now >= tr.startedAt && battle.now < tr.startedAt + tr.duration) {
+      const trKey = `${tr.kind}:${tr.round}:${tr.startedAt}`;
+      if (cam.lastTransitionKey !== trKey) {
+        cam.lastTransitionKey = trKey;
+        if (tr.kind === 'entry') {
+          cam.panX = -20;
+          cam.panY = -3;
+          cam.bgZoom = 1.13;
+          cam.letterbox = 14;
+        } else {
+          cam.panX = -16;
+          cam.panY = -2;
+          cam.bgZoom = 1.10;
+        }
+      }
+      const u = clamp((battle.now - tr.startedAt) / Math.max(0.01, tr.duration), 0, 1);
+      const e = easeOutCubic(u);
+      targetPanX = (tr.kind === 'entry' ? -20 : -16) * (1 - e);
+      targetPanY = (tr.kind === 'entry' ? -3 : -2) * (1 - e);
+      targetBgZoom = 1.0 + (tr.kind === 'entry' ? 0.13 : 0.10) * (1 - e);
+      targetLetterbox = tr.kind === 'entry' ? 14 * (1 - e) : 0;
+      rate = 14.0;
+      mode = tr.kind;
+    } else if (cueActive && cue.kind === 'stagger-break') {
+      const u = clamp((battle.now - cue.startedAt) / Math.max(0.01, cue.duration), 0, 1);
+      const env = u < 0.12 ? easeOutCubic(u / 0.12) : u > 0.72 ? 1 - easeInOutCubic((u - 0.72) / 0.28) : 1;
+      const pt = this.resolveCameraTarget(cue.targetId, battle, 'enemy');
+      const fx = pt?.x ?? 136;
+      const fy = pt?.y ?? 164;
+      targetPanX = clamp((fx - 240) * 0.20, -22, 18) * env;
+      targetPanY = clamp((fy - 135) * 0.13, -8, 8) * env;
+      targetBgZoom = 1.0 + 0.14 * env;
+      targetLetterbox = 16 * env;
+      accentRgb = [138, 224, 255];
+      targetSpot = {
+        x: fx, y: fy,
+        radius: cue.boss ? 104 : 74,
+        rgb: [132, 224, 255],
+        alpha: 0.44 * env,
+        kind: 'stagger-break',
+        fracture: env,
+      };
+      rate = u < 0.72 ? 15.0 : 7.5;
+      mode = 'stagger-break';
+    } else if (battle.cutIn || (cueActive && cue.kind === 'soul-charge')) {
+      const heroId = battle.cutIn?.heroId ?? cue?.heroId ?? cue?.targetId;
+      const pt = this.resolveCameraTarget(heroId, battle, 'ally');
+      const fx = pt?.x ?? 346;
+      const fy = pt?.y ?? 186;
+      const u = cueActive ? clamp((battle.now - cue.startedAt) / Math.max(0.01, cue.duration), 0, 1) : 0.4;
+      const env = battle.cutIn ? 1 : (u > 0.78 ? 1 - easeInOutCubic((u - 0.78) / 0.22) : 1);
+      targetPanX = clamp((fx - 240) * 0.16, 10, 20) * env;
+      targetPanY = clamp((fy - 135) * 0.10, -7, 7) * env;
+      targetBgZoom = 1.0 + 0.12 * env;
+      targetLetterbox = 16 * env;
+      const spotRgb = this.elementSpotlightRgb(cue?.element, cue?.color);
+      accentRgb = spotRgb;
+      targetSpot = {
+        x: fx, y: fy,
+        radius: 78,
+        rgb: spotRgb,
+        alpha: 0.40 * env,
+        kind: 'soul-charge',
+        pulse: 0.85 + 0.15 * Math.sin(nowSec * 9.5),
+      };
+      rate = battle.cutIn ? 12.5 : 10.0;
+      mode = 'soul-charge';
+    } else if ((cueActive && cue.kind === 'boss-ko') || activeBossKo) {
+      const pt = this.resolveCameraTarget(cue?.targetId ?? activeBossKo?.id, battle, 'enemy');
+      const fx = pt?.x ?? 136;
+      const fy = pt?.y ?? 164;
+      targetPanX = clamp((fx - 240) * 0.16, -20, -10);
+      targetPanY = clamp((fy - 135) * 0.08, -6, 6);
+      targetBgZoom = 1.10;
+      targetLetterbox = 12;
+      accentRgb = [255, 176, 98];
+      targetSpot = { x: fx, y: fy, radius: 102, rgb: [255, 168, 86], alpha: 0.34, kind: 'boss-ko' };
+      rate = 5.5;
+      mode = 'boss-ko';
+    } else if (cueActive && cue.kind === 'boss-telegraph') {
+      const u = clamp((battle.now - cue.startedAt) / Math.max(0.01, cue.duration), 0, 1);
+      const env = u < 0.18 ? easeOutCubic(u / 0.18) : u > 0.75 ? 1 - easeInOutCubic((u - 0.75) / 0.25) : 1;
+      const pt = this.resolveCameraTarget(cue.targetId, battle, 'enemy');
+      const fx = pt?.x ?? 136;
+      const fy = pt?.y ?? 164;
+      targetPanX = clamp((fx - 240) * 0.15, -18, -8) * env;
+      targetPanY = clamp((fy - 135) * 0.09, -6, 6) * env;
+      targetBgZoom = 1.0 + 0.09 * env;
+      targetLetterbox = 10 * env;
+      accentRgb = [232, 112, 82];
+      targetSpot = { x: fx, y: fy, radius: 94, rgb: [255, 118, 64], alpha: 0.34 * env, kind: 'boss-telegraph' };
+      rate = 8.5;
+      mode = 'boss-telegraph';
+    } else if (mood && mood.strength > 0.08) {
+      targetPanX = (mood.side === 'ally' ? 10 : -13) * mood.strength;
+      targetPanY = -2.5 * mood.strength;
+      targetBgZoom = 1.0 + 0.07 * mood.strength;
+      targetLetterbox = 8 * mood.strength;
+      rate = 5.0;
+      mode = 'aoe-mood';
+    } else if (cueActive && cue.kind === 'action-lean') {
+      const u = clamp((battle.now - cue.startedAt) / Math.max(0.01, cue.duration), 0, 1);
+      const env = u > 0.75 ? 1 - easeInOutCubic((u - 0.75) / 0.25) : 1;
+      const pt = this.resolveCameraTarget(cue.targetId, battle, cue.side);
+      if (pt) {
+        targetPanX = clamp((pt.x - 240) * 0.11, -14, 12) * env;
+        targetPanY = clamp((pt.y - 135) * 0.06, -5, 5) * env;
+        targetBgZoom = 1.0 + 0.06 * env;
+        rate = 7.5;
+        mode = 'action-lean';
+      }
     } else if (cam.focus && nowSec < cam.focus.until) {
-      targetPanX = clamp((cam.focus.x - 240) * 0.05, -7, 5);
-      targetPanY = clamp((cam.focus.y - 148) * 0.025, -3, 3);
+      targetPanX = clamp((cam.focus.x - 240) * 0.09, -12, 10);
+      targetPanY = clamp((cam.focus.y - 148) * 0.05, -5, 5);
+      targetBgZoom = clamp(cam.focus.zoom ?? 1.04, 1.0, 1.07);
       rate = 9.5;
+      mode = 'impact-focus';
+    }
+
+    if (Math.abs(targetPanX) > 4 || Math.abs(targetPanY) > 2) {
+      const reqZoom = 1 / Math.max(0.86, 1 - 2 * Math.max(Math.abs(targetPanX * 1.35) / 480, Math.abs(targetPanY * 1.35) / 270));
+      targetBgZoom = clamp(Math.max(targetBgZoom, reqZoom), 1.0, 1.14);
     }
 
     const alpha = 1 - Math.exp(-dt * rate);
+    const zoomAlpha = 1 - Math.exp(-dt * Math.max(5.0, rate * 0.85));
+    const barAlpha = 1 - Math.exp(-dt * 12.0);
     cam.panX += (targetPanX - cam.panX) * alpha;
     cam.panY += (targetPanY - cam.panY) * alpha;
+    cam.bgZoom += (targetBgZoom - cam.bgZoom) * zoomAlpha;
+    cam.letterbox += (targetLetterbox - cam.letterbox) * barAlpha;
+    cam.letterboxAccent = accentRgb;
+    cam.mode = mode;
 
-    // Directional damped world impact shake (120fps smooth, integer-snapped so zero pixel distortion!)
+    const spotTargetAlpha = targetSpot ? targetSpot.alpha : 0;
+    cam.spotlightAlpha += (spotTargetAlpha - cam.spotlightAlpha) * barAlpha;
+    if (targetSpot) {
+      if (!cam.spotlight) {
+        cam.spotlight = { ...targetSpot };
+      } else {
+        cam.spotlight.x += (targetSpot.x - cam.spotlight.x) * alpha;
+        cam.spotlight.y += (targetSpot.y - cam.spotlight.y) * alpha;
+        cam.spotlight.radius += (targetSpot.radius - cam.spotlight.radius) * alpha;
+        cam.spotlight.rgb = targetSpot.rgb;
+        cam.spotlight.kind = targetSpot.kind;
+        cam.spotlight.fracture = targetSpot.fracture ?? 0;
+        cam.spotlight.pulse = targetSpot.pulse ?? 1;
+      }
+    } else if (cam.spotlightAlpha <= 0.01) {
+      cam.spotlight = null;
+    }
+
+    // Directional damped world impact shake (240fps smooth, integer-snapped so zero pixel distortion!)
     let shakeX = 0;
     let shakeY = 0;
     const shakeAge = nowSec - cam.shakeSince;
@@ -945,11 +1164,13 @@ export class Renderer {
       shakeY = cam.shakeDirY * shove * 0.55 + vibY;
     }
 
-    const zoom = 1;
-    const panX = clamp(cam.panX + shakeX, -10, 10);
-    const panY = clamp(cam.panY + shakeY, -6, 6);
+    const panX = clamp(cam.panX + shakeX, -24, 24);
+    const panY = clamp(cam.panY + shakeY, -10, 10);
+    const bgPanX = clamp(panX * 1.35, -30, 30);
+    const bgPanY = clamp(panY * 1.35, -14, 14);
 
-    this.frameCam = { zoom, panX, panY };
+    this.frameCam = { zoom: 1, panX, panY };
+    this.bgCam = { zoom: clamp(cam.bgZoom, 1, 1.14), panX: bgPanX, panY: bgPanY };
     return this.frameCam;
   }
 
@@ -2436,15 +2657,18 @@ export class Renderer {
     if (!alive && !hero && koAge > koDur) return;
     const koDissolve = !alive && !hero ? clamp(koAge / koDur, 0, 1) : 0;
 
-    // Subtle smooth entrance slide & fade when a new wave emerges behind the lifting Dark Curtain
+    // Smooth entrance stride & fade when a new wave emerges or heroes step into formation
     let enterOffsetX = 0;
     let enterAlpha = 1;
-    if (!hero && alive && motion && battle.roundEnteredAt >= 0) {
+    if (alive && motion && battle.roundEnteredAt >= 0) {
       const sinceEnter = now - battle.roundEnteredAt;
-      if (sinceEnter >= 0 && sinceEnter < 0.28) {
-        const eu = easeOutCubic(sinceEnter / 0.28);
-        enterOffsetX = Math.round(-(1 - eu) * 16);
+      if (!hero && sinceEnter >= 0 && sinceEnter < 0.34) {
+        const eu = easeOutCubic(sinceEnter / 0.34);
+        enterOffsetX = Math.round(-(1 - eu) * 20);
         enterAlpha = eu;
+      } else if (hero && battle.transition?.kind === 'entry' && sinceEnter >= 0 && sinceEnter < 0.32) {
+        const eu = easeOutCubic(sinceEnter / 0.32);
+        enterOffsetX = Math.round((1 - eu) * 8);
       }
     }
 
@@ -3403,7 +3627,9 @@ export class Renderer {
   }
 
   cutIn(battle) {
-    const { ctx } = this;
+    const prevCtx = this.ctx;
+    const outCtx = this.vfxFrontCtx ?? prevCtx;
+    this.ctx = outCtx;
     const cut = battle.cutIn;
     const hero = battle.heroes.find((unit) => unit.id === cut.heroId);
     const elapsed = cut.duration - cut.remaining;
@@ -3414,23 +3640,28 @@ export class Renderer {
       : elapsed > .72 ? Math.round(vw * ((elapsed - .72) / .18) ** 3) : 0;
     const bandY = Math.round(vh / 2 - 38);
     const leftPad = this.wide ? 86 : 7;
+    outCtx.save();
+    if (this.vfxFrontCtx) {
+      outCtx.setTransform(1, 0, 0, 1, 0, 0);
+      outCtx.imageSmoothingEnabled = false;
+    }
     this.rect(0, 0, vw, vh, '#05091c89');
-    ctx.save();
-    ctx.translate(slide, 0);
+    outCtx.translate(slide, 0);
     this.rect(0, bandY, vw, 76, '#101d49');
     this.rect(0, bandY, vw, 1, '#fff1bc');
     this.rect(0, bandY + 2, vw, 2, '#749fe3');
     this.rect(0, bandY + 72, vw, 2, '#749fe3');
     this.rect(0, bandY + 75, vw, 1, '#fff1bc');
     this.rect(leftPad, bandY + 5, 66, 66, '#9fb9e7');
-    ctx.drawImage(this.assets.sprites[hero.portrait], leftPad + 1, bandY + 6);
-    drawPixelText(ctx, hero.name.toUpperCase() + ' / SOUL BREAK', leftPad + 76, bandY + 24, {
+    outCtx.drawImage(this.assets.sprites[hero.portrait], leftPad + 1, bandY + 6);
+    drawPixelText(outCtx, hero.name.toUpperCase() + ' / SOUL BREAK', leftPad + 76, bandY + 24, {
       set: 'small', palette: 'gold', align: 'left', scale: 1,
     });
-    drawPixelText(ctx, cut.title.toUpperCase(), leftPad + 76, bandY + 46, {
+    drawPixelText(outCtx, cut.title.toUpperCase(), leftPad + 76, bandY + 46, {
       set: 'small', palette: 'white', align: 'left', scale: cut.title.length > 16 ? 1 : 2,
     });
-    ctx.restore();
+    outCtx.restore();
+    this.ctx = prevCtx;
   }
 
   paintWebglEffects(battle, cam = null) {
@@ -3820,6 +4051,181 @@ export class Renderer {
     }
   }
 
+  paintCinematicOverlay(battle, hd) {
+    const cam = this.cam;
+    const hasBars = cam.letterbox > 0.35;
+    const hasSpot = Boolean(cam.spotlight && cam.spotlightAlpha > 0.01);
+    if (!hasBars && !hasSpot) return;
+    const targetCtx = hd && this.hd2d?.fctx ? this.hd2d.fctx : this.ctx;
+    const w = targetCtx.canvas.width;
+    const h = targetCtx.canvas.height;
+    const scaleX = w / 480;
+    const scaleY = h / 270;
+    const panX = Math.round(this.frameCam?.panX ?? 0);
+    const panY = Math.round(this.frameCam?.panY ?? 0);
+
+    targetCtx.save();
+    targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+
+    if (hasSpot) {
+      const sp = cam.spotlight;
+      const a = clamp(cam.spotlightAlpha, 0, 0.75);
+      const fx = (sp.x - panX) * scaleX;
+      const fy = (sp.y - panY) * scaleY;
+      const rad = Math.max(24, sp.radius * scaleX);
+      const [r, g, b] = sp.rgb ?? [255, 214, 126];
+
+      if (!battle.cutIn) {
+        targetCtx.globalCompositeOperation = 'source-over';
+        const vig = targetCtx.createRadialGradient(fx, fy, rad * 0.55, fx, fy, Math.max(w, h) * 0.85);
+        vig.addColorStop(0, 'rgba(4, 6, 14, 0)');
+        vig.addColorStop(0.52, `rgba(4, 6, 14, ${(0.14 * a).toFixed(3)})`);
+        vig.addColorStop(1, `rgba(4, 6, 14, ${(0.42 * a).toFixed(3)})`);
+        targetCtx.fillStyle = vig;
+        targetCtx.fillRect(0, 0, w, h);
+      }
+
+      targetCtx.globalCompositeOperation = 'lighter';
+      const pulse = sp.pulse ?? 1;
+      const glowA = Math.min(0.30, a * 0.50 * pulse);
+      const spot = targetCtx.createRadialGradient(fx, fy, 0, fx, fy, rad);
+      spot.addColorStop(0, `rgba(255, 250, 232, ${(glowA * 0.72).toFixed(3)})`);
+      spot.addColorStop(0.38, `rgba(${r}, ${g}, ${b}, ${glowA.toFixed(3)})`);
+      spot.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+      targetCtx.fillStyle = spot;
+      targetCtx.fillRect(fx - rad, fy - rad, rad * 2, rad * 2);
+
+      if (sp.kind === 'stagger-break' && (sp.fracture ?? 0) > 0.05) {
+        const fa = clamp(sp.fracture * a * 1.4, 0, 0.55);
+        const rx = rad * 1.15;
+        targetCtx.save();
+        targetCtx.translate(fx, fy);
+        const flare = targetCtx.createLinearGradient(-rx, 0, rx, 0);
+        flare.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
+        flare.addColorStop(0.35, `rgba(${r}, ${g}, ${b}, ${(fa * 0.55).toFixed(3)})`);
+        flare.addColorStop(0.5, `rgba(255, 255, 255, ${fa.toFixed(3)})`);
+        flare.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, ${(fa * 0.55).toFixed(3)})`);
+        flare.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+        targetCtx.fillStyle = flare;
+        targetCtx.fillRect(-rx, -Math.max(1.5, scaleY), rx * 2, Math.max(3, scaleY * 2));
+        targetCtx.restore();
+      }
+    }
+
+    if (hasBars) {
+      const barH = Math.max(1, Math.round(cam.letterbox * scaleY));
+      const lineH = Math.max(1, Math.round(scaleY * 0.75));
+      const [ar, ag, ab] = cam.letterboxAccent ?? [228, 201, 142];
+      const barRatio = clamp(cam.letterbox / 16, 0, 1);
+      targetCtx.globalCompositeOperation = 'source-over';
+      targetCtx.fillStyle = '#06080f';
+      targetCtx.fillRect(0, 0, w, barH);
+      targetCtx.fillRect(0, h - barH, w, barH);
+
+      targetCtx.fillStyle = `rgba(${ar}, ${ag}, ${ab}, ${(0.62 * barRatio).toFixed(3)})`;
+      targetCtx.fillRect(0, barH, w, lineH);
+      targetCtx.fillRect(0, h - barH - lineH, w, lineH);
+    }
+
+    targetCtx.restore();
+  }
+
+  paintTransitionOverlay(battle, hd) {
+    const tr = battle.transition;
+    if (!tr) return;
+    const elapsed = battle.now - tr.startedAt;
+    const dur = Math.max(0.05, tr.duration || 0.35);
+    if (elapsed < 0) return;
+    if (tr.kind !== 'victory' && elapsed >= dur) return;
+
+    const u = clamp(elapsed / dur, 0, 1);
+    const targetCtx = hd && this.hd2d?.fctx ? this.hd2d.fctx : this.ctx;
+    const w = targetCtx.canvas.width;
+    const h = targetCtx.canvas.height;
+    const reduce = this.reduceMotion.matches;
+
+    targetCtx.save();
+    targetCtx.setTransform(1, 0, 0, 1, 0, 0);
+
+    if (tr.kind === 'entry') {
+      if (reduce) {
+        const a = (1 - u) * 0.28;
+        if (a > 0.005) {
+          targetCtx.fillStyle = `rgba(6, 9, 15, ${a.toFixed(3)})`;
+          targetCtx.fillRect(0, 0, w, h);
+        }
+      } else {
+        const sweepA = Math.sin(u * Math.PI) * 0.22;
+        if (sweepA > 0.005) {
+          targetCtx.globalCompositeOperation = 'lighter';
+          const grad = targetCtx.createLinearGradient(0, h * 0.2, w, h * 0.8);
+          grad.addColorStop(0, `rgba(255, 232, 168, ${(sweepA * 0.3).toFixed(3)})`);
+          grad.addColorStop(0.5, `rgba(255, 240, 196, ${sweepA.toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(255, 232, 168, 0)');
+          targetCtx.fillStyle = grad;
+          targetCtx.fillRect(0, 0, w, h);
+        }
+      }
+    } else if (tr.kind === 'round') {
+      if (reduce) {
+        const a = (1 - u) * 0.24;
+        if (a > 0.005) {
+          targetCtx.fillStyle = `rgba(6, 9, 15, ${a.toFixed(3)})`;
+          targetCtx.fillRect(0, 0, w, h);
+        }
+      } else {
+        const e = easeOutCubic(u);
+        const cx = (-0.18 + 1.36 * e) * w;
+        const bandW = w * 0.34;
+        const shear = h * 0.14;
+        const env = Math.sin(u * Math.PI);
+        if (env > 0.01) {
+          targetCtx.globalCompositeOperation = 'source-over';
+          const veil = targetCtx.createLinearGradient(cx - bandW, 0, cx + bandW * 0.5, 0);
+          veil.addColorStop(0, 'rgba(6, 9, 15, 0)');
+          veil.addColorStop(0.45, `rgba(8, 12, 22, ${(0.52 * env).toFixed(3)})`);
+          veil.addColorStop(0.82, `rgba(228, 201, 142, ${(0.24 * env).toFixed(3)})`);
+          veil.addColorStop(1, 'rgba(255, 242, 196, 0)');
+          targetCtx.fillStyle = veil;
+          targetCtx.beginPath();
+          targetCtx.moveTo(cx - bandW, 0);
+          targetCtx.lineTo(cx + bandW * 0.65, 0);
+          targetCtx.lineTo(cx + bandW * 0.65 - shear, h);
+          targetCtx.lineTo(cx - bandW - shear, h);
+          targetCtx.closePath();
+          targetCtx.fill();
+
+          targetCtx.globalCompositeOperation = 'lighter';
+          const rim = targetCtx.createLinearGradient(cx - bandW * 0.1, 0, cx + bandW * 0.4, 0);
+          rim.addColorStop(0, 'rgba(255, 224, 148, 0)');
+          rim.addColorStop(0.55, `rgba(255, 232, 168, ${(0.28 * env).toFixed(3)})`);
+          rim.addColorStop(1, 'rgba(255, 232, 168, 0)');
+          targetCtx.fillStyle = rim;
+          targetCtx.beginPath();
+          targetCtx.moveTo(cx - bandW * 0.1, 0);
+          targetCtx.lineTo(cx + bandW * 0.45, 0);
+          targetCtx.lineTo(cx + bandW * 0.45 - shear, h);
+          targetCtx.lineTo(cx - bandW * 0.1 - shear, h);
+          targetCtx.closePath();
+          targetCtx.fill();
+        }
+      }
+    } else if (tr.kind === 'victory' && battle.mode === 'victory') {
+      const e = reduce ? 1 : easeOutCubic(u);
+      targetCtx.globalCompositeOperation = 'lighter';
+      const sx = w * 0.72;
+      const sy = h * 0.68;
+      const beam = targetCtx.createRadialGradient(sx, sy, w * 0.04, sx, sy, w * 0.56);
+      beam.addColorStop(0, `rgba(255, 234, 170, ${(0.18 * e).toFixed(3)})`);
+      beam.addColorStop(0.45, `rgba(244, 200, 112, ${(0.10 * e).toFixed(3)})`);
+      beam.addColorStop(1, 'rgba(244, 200, 112, 0)');
+      targetCtx.fillStyle = beam;
+      targetCtx.fillRect(0, 0, w, h);
+    }
+
+    targetCtx.restore();
+  }
+
   draw(battle) {
     this._currentBattle = battle;
     const { ctx } = this;
@@ -3851,11 +4257,15 @@ export class Renderer {
     const mood = hd ? this.activeAoEMood(battle.now) : null;
     const bgDim = clamp(this.updateBgDim(battle, mood) + (mood ? mood.dimBoost * mood.strength : 0), 0, 1);
     const cam = this.updateCamera(battle, mood);
+    const bgCam = this.bgCam ?? cam;
+    const panX = Math.round(cam.panX);
+    const panY = Math.round(cam.panY);
+    const snappedCam = { zoom: 1, panX, panY };
     this.frameLights = hd && this.hd2d ? this.collectFloorLights(battle) : [];
     if (hd && this.hd2d) {
-      this.hd2d.draw(battle, this.reduceMotion.matches, this.frameLights, bgDim, cam);
-      this.hd2d.paintAoEMood(mood, cam);
-      this.hd2d.drawGroundEffects(this.sctx, battle, this.reduceMotion.matches, cam);
+      this.hd2d.draw(battle, this.reduceMotion.matches, this.frameLights, bgDim, bgCam);
+      this.hd2d.paintAoEMood(mood, bgCam);
+      this.hd2d.drawGroundEffects(this.sctx, battle, this.reduceMotion.matches, snappedCam);
       ctx.clearRect(0, 0, this.viewW, this.viewH);
     } else if (this.wide) {
       const bg = this.assets.sprites.battle_bg_vertical;
@@ -3875,13 +4285,9 @@ export class Renderer {
     this.bounds.clear();
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    const arenaPanX = Math.round(cam.panX * this.arenaScale) / this.arenaScale;
-    const arenaPanY = Math.round(cam.panY * this.arenaScale) / this.arenaScale;
-    if (arenaPanX !== 0 || arenaPanY !== 0) {
-      ctx.translate(-arenaPanX, -arenaPanY);
+    if (panX !== 0 || panY !== 0) {
+      ctx.translate(-panX, -panY);
     }
-    const panX = Math.round(cam.panX);
-    const panY = Math.round(cam.panY);
     if (this.vfxBackCtx) {
       this.vfxBackCtx.save();
       if (panX !== 0 || panY !== 0) this.vfxBackCtx.translate(-panX, -panY);
@@ -3908,7 +4314,7 @@ export class Renderer {
     this.paintProjectiles(battle.now, battle, hd);
     this.paintSovereignSwordsAndSparks(battle.now, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
-    this.paintWebglEffects(battle, cam);
+    this.paintWebglEffects(battle, snappedCam);
     if (this.lootSystem) {
       const nowMs = performance.now() * 0.001;
       const lootDt = this._lastLootMs === null ? 0.008 : clamp(nowMs - this._lastLootMs, 0.001, 0.05);
@@ -3922,9 +4328,9 @@ export class Renderer {
     if (this.heroCtx) this.heroCtx.restore();
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();
     if (hd && this.hd2d) {
-      this.hd2d.paintActorGlows(this.actorGlows, cam);
-      this.hd2d.paintEffectBloom([...backFx, ...frontFx], cam, this.reduceMotion.matches);
-      if (this.lootSystem) this.hd2d.paintLootBloom(this.lootSystem.getBloomLights(), cam);
+      this.hd2d.paintActorGlows(this.actorGlows, snappedCam);
+      this.hd2d.paintEffectBloom([...backFx, ...frontFx], snappedCam, this.reduceMotion.matches);
+      if (this.lootSystem) this.hd2d.paintLootBloom(this.lootSystem.getBloomLights(), snappedCam);
       if (this.cam.impactFlash) {
         const fl = this.cam.impactFlash;
         const age = performance.now() * 0.001 - fl.since;
@@ -3935,7 +4341,7 @@ export class Renderer {
             radius: fl.radius * (0.75 + u * 0.65),
             rgb: fl.rgb,
             alpha: fl.peak * (1 - u) * (1 - u),
-          }, cam);
+          }, snappedCam);
         } else {
           this.cam.impactFlash = null;
         }
@@ -3963,7 +4369,9 @@ export class Renderer {
     ctx.restore();
     // Draw damage numbers & callout tags strictly at 1:1 integer pixel coordinates outside camera transforms!
     this.paintPopups(battle.now, battle, hd);
+    this.paintCinematicOverlay(battle, hd);
     if (battle.cutIn) this.cutIn(battle);
+    this.paintTransitionOverlay(battle, hd);
     if (curtain) this.paintRoundCurtain(curtain, hd);
   }
 }

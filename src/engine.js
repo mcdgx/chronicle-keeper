@@ -72,10 +72,11 @@ function makeUnit(spec, initialAtb) {
 }
 
 export class Battle {
-  constructor({ random = Math.random, emit = () => {}, effectDuration = null } = {}) {
+  constructor({ random = Math.random, emit = () => {}, effectDuration = null, audio = null } = {}) {
     this.random = random;
     this.emit = emit;
     this.effectDuration = effectDuration;
+    this.audio = audio ?? null;
     this.speed = 1;
     this.auto = false;
     this.reset();
@@ -96,6 +97,8 @@ export class Battle {
     this.roundEnteredAt = -10;
     this.victoryAt = -10;
     this.nextWaveCurtain = null;
+    this.transition = null;
+    this.cameraCue = null;
     this.cutIn = null;
     this.spellFreeze = null;
     this.pendingEvents = [];
@@ -238,6 +241,7 @@ export class Battle {
     this.mode = 'battle';
     this.paused = false;
     this.cutIn = null;
+    this.cameraCue = null;
     this.spellFreeze = null;
     this.hitStop = 0;
     this.nextWave = 0;
@@ -268,22 +272,90 @@ export class Battle {
     const label = this.customRounds
       ? (this.rounds[round - 1].name ?? (isBoss ? 'BOSS ENCOUNTER' : 'ENCOUNTER'))
       : (isBoss ? 'BOSS ROUND' : 'ROUND ' + round + '/' + this.rounds.length);
+    const transitionKind = (fromWave || round > 1) ? 'round' : 'entry';
+    const transitionRealDur = transitionKind === 'entry' ? 0.75 : 0.65;
+    this.transition = {
+      kind: transitionKind,
+      startedAt: this.now,
+      duration: transitionRealDur * GAME_TIME_SCALE,
+      realDuration: transitionRealDur,
+      round,
+      totalRounds: this.rounds.length,
+      isBoss,
+    };
     if (!fromWave) {
       // Crisp brief Dark Curtain lift when starting Round 1 or jumping to a round directly
       this.nextWaveCurtain = {
-        startAt: this.now - 0.16,
-        peakInAt: this.now - 0.02,
+        startAt: this.now - 0.14,
+        peakInAt: this.now - 0.04,
         swapAt: this.now,
-        liftAt: this.now + 0.24,
-        endAt: this.now + 0.44,
+        liftAt: this.now + 0.12,
+        endAt: this.now + 0.34,
         label,
         isBoss,
+        kind: transitionKind,
       };
     }
     this.setBanner(label, 1.25, 'round');
     this.emit({ type: 'round' });
+    this.emit({ type: 'sound', name: 'transition' });
+    this.audio?.play?.('transition');
     this.selectReady();
     this.syncAtbPhases();
+    return true;
+  }
+
+  /** Set a timed cinematic camera cue respecting cue priority (stagger-break > soul-charge > boss-ko > boss-telegraph > action-lean). */
+  setCameraCue(kind, target = null, realDuration = 1.0, extra = {}) {
+    const priority = {
+      'action-lean': 1,
+      'boss-telegraph': 2,
+      'boss-ko': 3,
+      'soul-charge': 4,
+      'stagger-break': 5,
+    };
+    const cur = this.cameraCue;
+    if (cur && this.now < cur.startedAt + cur.duration && !extra.force) {
+      if ((priority[cur.kind] ?? 0) > (priority[kind] ?? 0)) return false;
+    }
+    const unit = typeof target === 'string'
+      ? (this.enemies?.find((e) => e.id === target) ?? this.heroes?.find((h) => h.id === target) ?? null)
+      : target;
+    const durReal = Math.max(0.25, Number(realDuration) || 1.0);
+    this.cameraCue = {
+      kind,
+      targetId: unit?.id ?? null,
+      side: unit?.commands ? 'ally' : 'enemy',
+      startedAt: this.now,
+      duration: durReal * GAME_TIME_SCALE,
+      realDuration: durReal,
+      boss: Boolean(unit?.boss),
+      ...extra,
+    };
+    return true;
+  }
+
+  /** Trigger full cinematic Stagger Break camera framing on a target (reusable for Roadmap #1 Break Bar). */
+  triggerStaggerBreak(target = null, duration = 1.6) {
+    const resolved = typeof target === 'string'
+      ? (this.enemies?.find((e) => e.id === target) ?? this.heroes?.find((h) => h.id === target))
+      : target;
+    const unit = resolved ?? live(this.enemies).find((e) => e.boss) ?? live(this.enemies)[0] ?? this.enemies?.[0];
+    if (!unit) return false;
+    this.setCameraCue('stagger-break', unit, duration, { force: true });
+    this.hitStop = Math.max(this.hitStop, 0.085);
+    this.emit({
+      type: 'shake',
+      strength: unit.boss ? 4.4 : 3.2,
+      dirX: -1,
+      dirY: 0.25,
+      heavy: true,
+      weakness: true,
+      staggerBreak: true,
+      target: unit,
+    });
+    this.emit({ type: 'sound', name: 'warning' });
+    this.audio?.play?.('warning');
     return true;
   }
 
@@ -541,6 +613,21 @@ export class Battle {
     hero.cast = { key, targetId: target?.id, remaining: move.cast, duration: move.cast };
     hero.atb = 0;
     hero.atbPhase = this.computeAtbPhase(hero);
+    if (move.cost > 0) {
+      this.setCameraCue('soul-charge', hero, (move.cast + 0.95) / GAME_TIME_SCALE, {
+        heroId: hero.id,
+        element: move.elements?.[0] ?? null,
+        color: move.color ?? null,
+      });
+      this.emit({ type: 'sound', name: 'soul-charge' });
+      this.audio?.play?.('soul-charge');
+    } else if (move.folder === 'Soul Arts' || move.folder === 'AoE') {
+      this.setCameraCue('action-lean', hero, (move.cast + 0.6) / GAME_TIME_SCALE, {
+        heroId: hero.id,
+        element: move.elements?.[0] ?? null,
+        color: move.color ?? null,
+      });
+    }
     if (hero.id === this.activeId) this.selectReady(hero.id);
     this.emit({ type: 'sound', name: 'select' });
   }
@@ -677,6 +764,7 @@ export class Battle {
     else {
       target.cast = null;
       this.awardEnemyLoot(target);
+      if (target.boss) this.setCameraCue('boss-ko', target, 5.2);
     }
   }
 
@@ -981,6 +1069,7 @@ export class Battle {
               enemy.atb = 0;
               enemy.cast = null;
               this.awardEnemyLoot(enemy);
+              if (enemy.boss) this.setCameraCue('boss-ko', enemy, 5.2);
               if (st.hits >= (area ? 2 : 1) && !st.finalized) {
                 st.finalized = true;
                 this.emit({ type: 'popup', target: enemy, value: st.total, total: true, delay: area ? .16 : 0 });
@@ -1149,6 +1238,7 @@ export class Battle {
             target.atb = 0;
             target.cast = null;
             this.awardEnemyLoot(target);
+            if (target.boss) this.setCameraCue('boss-ko', target, 5.2);
             if (st.hits >= 2 && !st.finalized) {
               st.finalized = true;
               this.emit({ type: 'popup', target, value: st.total, total: true, delay: .16 });
@@ -1188,9 +1278,19 @@ export class Battle {
     if (move.cost && !hero.cast.shown) {
       hero.cast.shown = true;
       this.cutIn = { heroId: hero.id, title: move.name, remaining: .9, duration: .9 };
+      this.setCameraCue('soul-charge', hero, 1.85, {
+        force: true,
+        heroId: hero.id,
+        cutIn: true,
+        element: move.elements?.[0] ?? null,
+        color: move.color ?? null,
+      });
       this.emit({ type: 'sound', name: 'soul' });
+      this.emit({ type: 'sound', name: 'soul-charge' });
+      this.audio?.play?.('soul-charge');
       return;
     }
+    const wasSoulShown = Boolean(hero.cast?.shown);
     hero.cast = null;
     hero.actAt = this.now;
     hero.actClip = move.clip ?? null;
@@ -1362,7 +1462,20 @@ export class Battle {
     } else {
       impact?.(targets);
     }
-    if (isAreaOrSoulMove(move)) this.startSpellFreeze(resolvedAction, move);
+    if (isAreaOrSoulMove(move)) {
+      this.startSpellFreeze(resolvedAction, move);
+      const focusTarget = (kind === 'damage' || magic)
+        ? (targets[0] ?? live(this.enemies)[0] ?? hero)
+        : (targets[0] ?? hero);
+      this.setCameraCue('action-lean', focusTarget, Math.max(1.2, (this.spellFreeze?.duration ?? 0.9) / GAME_TIME_SCALE), {
+        force: wasSoulShown,
+        heroId: hero.id,
+        element: move.elements?.[0] ?? null,
+        color: move.color ?? null,
+      });
+    } else if (wasSoulShown) {
+      this.setCameraCue('action-lean', targets[0] ?? hero, 1.1, { force: true, heroId: hero.id });
+    }
     if (!move.cost) this.gain(hero, kind === 'damage' || magic ? 28 : 25);
     if (!delayed) {
       this.updateOutcome();
@@ -1378,6 +1491,7 @@ export class Battle {
     boss.cast = null;
     boss.atb = 0;
     boss.enrageUntil = this.now + .82;
+    this.setCameraCue('boss-telegraph', boss, 1.65, { enrage: true });
     this.setBanner(boss.name.toUpperCase() + ' ENRAGES!', .82, 'danger');
     this.emit({ type: 'sound', name: 'warning' });
   }
@@ -1396,6 +1510,9 @@ export class Battle {
     const target = choices[Math.floor(this.random() * choices.length)];
     enemy.cast = { key, targetId: target.id, duration, remaining: duration, inferno };
     if (!inferno && enemy.charges[key] !== undefined) enemy.charges[key]--;
+    if (enemy.boss && (inferno || duration >= 1.1 || move.target === 'allEnemies' || move.party || move.waveTimes?.length >= 2)) {
+      this.setCameraCue('boss-telegraph', enemy, Math.min(duration / GAME_TIME_SCALE, 1.9), { inferno: Boolean(inferno) });
+    }
     if (inferno) {
       enemy.breatheNext = false;
       this.emit({ type: 'sound', name: 'warning' });
@@ -1540,6 +1657,9 @@ export class Battle {
     enemy.actLunge = move.lunge ?? (move.waveTimes?.length >= 2 ? 'double' : null);
     enemy.actWaveTimes = move.waveTimes?.length ? move.waveTimes : null;
     const group = move.target === 'allEnemies' || move.party;
+    if (enemy.boss && (group || move.waveTimes?.length || move.power >= 650)) {
+      this.setCameraCue('boss-telegraph', enemy, 1.15);
+    }
     this.setBanner(move.name ?? key, 1.1, group ? 'danger' : '');
     if (['guard', 'heal', 'buff'].includes(kind)) {
       const living = live(this.enemies);
@@ -1654,12 +1774,24 @@ export class Battle {
       else {
         this.mode = 'victory';
         this.victoryAt = this.now;
+        this.cameraCue = null;
+        this.transition = {
+          kind: 'victory',
+          startedAt: this.now,
+          duration: 1.1 * GAME_TIME_SCALE,
+          realDuration: 1.1,
+          round: this.round,
+          totalRounds: this.rounds.length,
+        };
         this.victorySummary = this.buildVictorySummary();
         this.emit({ type: 'sound', name: 'victory' });
       }
       return;
     }
     if (this.mode !== 'battle') return;
+    if (this.cameraCue && this.now >= this.cameraCue.startedAt + this.cameraCue.duration) {
+      this.cameraCue = null;
+    }
     for (const hero of this.heroes) {
       if (hero.parryUntil > 0 && hero.parryUntil < this.now) {
         if (!hero.parryHit && hero.hp > 0) {
@@ -1883,7 +2015,7 @@ export class Battle {
       mode: this.mode, round: this.round, speed: this.speed, paused: this.paused,
       auto: this.auto, heroes: this.heroes, enemies: this.enemies, activeId: this.activeId,
       targetId: this.targetId, allyId: this.allyId, banner: this.banner, cutIn: this.cutIn,
-      spellFreeze: this.spellFreeze,
+      spellFreeze: this.spellFreeze, transition: this.transition, cameraCue: this.cameraCue,
       stats: this.stats, loot: this.loot, gold: this.gold, lootDrops: this.lootDrops,
       items: this.items, medals: rateMedals(this.stats),
       victorySummary: this.victorySummary,

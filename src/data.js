@@ -4,15 +4,15 @@ export const MAX_BATTLE_HEROES = 4;
 
 export let ABILITIES = {
   sb_ronin: { name: 'Iaijutsu Gale', folder: 'Soul Breaks', label: 'Iaijutsu', cost: 100, cast: .9, power: 5.6,
-    hits: 4, elements: ['Wind'], effect: 'double-slash', extra: 'gale-slice', sound: 'slash' },
+    hits: 4, elements: ['Wind'], effect: 'double-slash', extra: 'gale-slice', sound: 'wind' },
   sb_rowan: { name: 'Verdant Volley', folder: 'Soul Breaks', label: 'Volley', cost: 100, cast: .9, power: 5.4,
-    hits: 4, elements: ['Wind'], effect: 'razor-gale', sound: 'slash' },
+    hits: 4, elements: ['Wind'], effect: 'razor-gale', sound: 'wind' },
   sb_vex: {
     name: 'Phantom Twin-Fang', label: 'Twin-Fang', folder: 'Soul Breaks', cost: 100, cast: 0.75, power: 6.2,
     hits: 5, elements: ['Dark', 'Wind'], clip: 'triple_slash', effect: 'umbral-rend',
     waveTimes: [0.32, 0.56, 0.80, 1.06, 1.48], waveWeights: [0.15, 0.16, 0.17, 0.18, 0.34],
     hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
-    shakes: [[0.32, 1.6], [0.56, 1.8], [0.80, 2.2], [1.06, 2.6], [1.48, 4.2]], sound: 'slash',
+    shakes: [[0.32, 1.6], [0.56, 1.8], [0.80, 2.2], [1.06, 2.6], [1.48, 4.2]], sound: 'dark',
   },
   attack: { name: 'Attack', cast: .6, power: 1, effect: 'sword-slash', sound: 'slash' },
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
@@ -50,11 +50,11 @@ export let ABILITIES = {
   },
   sb_alden: {
     folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 5.8,
-    hits: 4, effect: 'double-slash', sound: 'slash',
+    hits: 4, effect: 'double-slash', sound: 'heavy',
   },
   sb_sera: {
     folder: 'Soul Breaks', name: 'Astral Meteor', label: 'Meteor', cost: 100, cast: 1.3, power: 7.8,
-    target: 'allEnemies', magic: true, elements: ['Fire'], effect: 'meteor', sound: 'thunder',
+    target: 'allEnemies', magic: true, elements: ['Fire'], effect: 'meteor', sound: 'fire',
   },
   sb_kael: {
     folder: 'Soul Breaks', name: 'Skybreaker Dive', label: 'Skybreaker', cost: 100, cast: 1.05, power: 5.1, hits: 3,
@@ -66,7 +66,7 @@ export let ABILITIES = {
   },
   ember_snap: {
     name: 'Ember Snap', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Fire'], effect: 'ember-snap', sound: 'thunder', hitDelay: 0.12,
+    elements: ['Fire'], effect: 'ember-snap', sound: 'fire', hitDelay: 0.12,
   },
   spark_jolt: {
     name: 'Spark Jolt', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
@@ -78,20 +78,20 @@ export let ABILITIES = {
   },
   gale_slice: {
     name: 'Gale Slice', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
-    elements: ['Wind'], effect: 'gale-slice', sound: 'slash',
+    elements: ['Wind'], effect: 'gale-slice', sound: 'wind',
     waveTimes: [0.09, 0.22], waveWeights: [0.46, 0.54],
   },
   stone_jab: {
     name: 'Stone Jab', folder: 'Low-Level', uses: 8, mp: 12, cast: .7, power: 1.4, magic: true,
-    elements: ['Earth'], effect: 'stone-jab', sound: 'slash', hitDelay: 0.16,
+    elements: ['Earth'], effect: 'stone-jab', sound: 'earth', hitDelay: 0.16,
   },
   glimmer_ray: {
     name: 'Glimmer Ray', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Light'], effect: 'glimmer-ray', sound: 'heal', hitDelay: 0.21,
+    elements: ['Light'], effect: 'glimmer-ray', sound: 'holy', hitDelay: 0.21,
   },
   shadow_needle: {
     name: 'Shadow Needle', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
-    elements: ['Dark'], effect: 'shadow-needle', sound: 'slash', hitDelay: 0.24,
+    elements: ['Dark'], effect: 'shadow-needle', sound: 'dark', hitDelay: 0.24,
   },
   mend_dew: {
     name: 'Mend Dew', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, kind: 'heal',
@@ -108,11 +108,11 @@ export let ABILITIES = {
   },
   staff_hit: {
     name: 'Staff Hit', folder: 'Weapon', uses: 8, mp: 10, cast: .55, power: .85, magic: true,
-    effect: 'staff-hit', sound: 'buff', hitDelay: 0.02,
+    effect: 'staff-hit', sound: 'heavy', hitDelay: 0.02,
   },
   blunt_strike: {
     name: 'Blunt Strike', folder: 'Weapon', uses: 8, mp: 10, cast: .65, power: 1.3,
-    effect: 'blunt-strike', sound: 'slash', hitDelay: 0.03,
+    effect: 'blunt-strike', sound: 'heavy', hitDelay: 0.03,
   },
   knife_slice: {
     name: 'Knife Slice', folder: 'Weapon', uses: 8, mp: 10, cast: .5, power: 1.15,
@@ -121,7 +121,7 @@ export let ABILITIES = {
   },
   blaze_burst: {
     name: 'Blaze Burst', folder: 'Medium', uses: 6, mp: 24, cast: .85, power: 1.85, magic: true,
-    elements: ['Fire'], effect: 'blaze-burst', sound: 'thunder',
+    elements: ['Fire'], effect: 'blaze-burst', sound: 'fire',
     waveTimes: [0.10, 0.30, 0.54], waveWeights: [0.28, 0.32, 0.40],
   },
   volt_surge: {
@@ -135,21 +135,21 @@ export let ABILITIES = {
   },
   tempest_cyclone: {
     name: 'Tempest Cyclone', folder: 'Medium', uses: 6, mp: 24, cast: .8, power: 1.85, magic: true,
-    elements: ['Wind'], effect: 'tempest-cyclone', sound: 'slash',
+    elements: ['Wind'], effect: 'tempest-cyclone', sound: 'wind',
     waveTimes: [0.16, 0.42, 0.68], waveWeights: [0.28, 0.32, 0.40],
   },
   quake_pillar: {
     name: 'Quake Pillar', folder: 'Medium', uses: 6, mp: 24, cast: .9, power: 1.9, magic: true,
-    elements: ['Earth'], effect: 'quake-pillar', sound: 'thunder',
+    elements: ['Earth'], effect: 'quake-pillar', sound: 'earth',
     waveTimes: [0.08, 0.54, 0.92], waveWeights: [0.26, 0.30, 0.44],
   },
   radiant_lance: {
     name: 'Radiant Lance', folder: 'Medium', uses: 6, mp: 24, cast: .85, power: 1.85, magic: true,
-    elements: ['Light'], effect: 'radiant-lance', sound: 'heal', hitDelay: 0.18,
+    elements: ['Light'], effect: 'radiant-lance', sound: 'holy', hitDelay: 0.18,
   },
   umbral_rend: {
     name: 'Umbral Rend', folder: 'Medium', uses: 6, mp: 24, cast: .8, power: 1.85, magic: true,
-    elements: ['Dark'], effect: 'umbral-rend', sound: 'slash', hitDelay: 0.44,
+    elements: ['Dark'], effect: 'umbral-rend', sound: 'dark', hitDelay: 0.44,
   },
   verdant_grace: {
     name: 'Verdant Grace', folder: 'Medium', uses: 6, mp: 24, cast: .85, kind: 'heal',
@@ -162,7 +162,7 @@ export let ABILITIES = {
   },
   phoenix_sweep: {
     name: 'Phoenix Sweep', folder: 'AoE', uses: 4, mp: 36, cast: 1.05, power: 2.5, magic: true,
-    target: 'allEnemies', elements: ['Fire'], effect: 'phoenix-sweep', sound: 'thunder',
+    target: 'allEnemies', elements: ['Fire'], effect: 'phoenix-sweep', sound: 'fire',
     waveTimes: [2.18, 2.52, 2.86, 3.22],
     waveWeights: [.20, .22, .23, .35],
     hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
@@ -186,7 +186,7 @@ export let ABILITIES = {
   },
   razor_gale: {
     name: 'Razor Gale', folder: 'AoE', uses: 4, mp: 36, cast: 1.0, power: 2.4, magic: true,
-    target: 'allEnemies', elements: ['Wind'], effect: 'razor-gale', sound: 'slash',
+    target: 'allEnemies', elements: ['Wind'], effect: 'razor-gale', sound: 'wind',
     waveTimes: [1.18, 1.56, 1.98, 2.44, 2.96],
     waveWeights: [.15, .16, .17, .18, .34],
     hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'],
@@ -194,7 +194,7 @@ export let ABILITIES = {
   },
   titan_avalanche: {
     name: 'Titan Avalanche', folder: 'AoE', uses: 4, mp: 36, cast: 1.1, power: 2.55, magic: true,
-    target: 'allEnemies', elements: ['Earth'], effect: 'titan-avalanche', sound: 'thunder',
+    target: 'allEnemies', elements: ['Earth'], effect: 'titan-avalanche', sound: 'earth',
     waveTimes: [1.33, 1.72, 2.20, 2.68, 3.16],
     waveWeights: [.15, .16, .17, .18, .34],
     hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'],
@@ -202,7 +202,7 @@ export let ABILITIES = {
   },
   eclipse_cataclysm: {
     name: 'Eclipse Cataclysm', folder: 'AoE', uses: 4, mp: 36, cast: 1.1, power: 2.55, magic: true,
-    target: 'allEnemies', elements: ['Dark'], effect: 'eclipse-cataclysm', sound: 'thunder',
+    target: 'allEnemies', elements: ['Dark'], effect: 'eclipse-cataclysm', sound: 'dark',
     waveTimes: [1.48, 2.05, 2.60, 3.22],
     waveWeights: [.18, .22, .22, .38],
     hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
@@ -210,7 +210,7 @@ export let ABILITIES = {
   },
   seraph_radiance: {
     name: 'Seraph Radiance', folder: 'AoE', uses: 4, mp: 36, cast: 1.05, power: 2.45, magic: true,
-    target: 'allEnemies', elements: ['Light'], effect: 'seraph-radiance', sound: 'heal',
+    target: 'allEnemies', elements: ['Light'], effect: 'seraph-radiance', sound: 'holy',
     waveTimes: [1.66, 2.05, 2.44, 2.92],
     waveWeights: [.20, .22, .24, .34],
     hitFx: ['hit-light-1', 'hit-light-2', 'hit-light-3'],
@@ -218,7 +218,7 @@ export let ABILITIES = {
   },
   soulblade_judgment: {
     name: 'Soulblade Judgment', folder: 'Medium', uses: 5, mp: 28, cast: 0.95, power: 2.75, magic: true,
-    target: 'enemy', elements: ['Light'], effect: 'soulblade-judgment', sound: 'heal',
+    target: 'enemy', elements: ['Light'], effect: 'soulblade-judgment', sound: 'holy',
     waveTimes: [2.30, 2.58, 2.93],
     waveWeights: [.26, .28, .46],
     hitFx: ['hit-soulblade-1', 'hit-soulblade-2', 'hit-soulblade-3'],
@@ -227,7 +227,7 @@ export let ABILITIES = {
   holy_revival: {
     name: 'Holy Revival', folder: 'Medium', uses: 4, mp: 32, cast: 0.95, kind: 'heal',
     target: 'ally', heal: 2200, revive: 70, elements: ['Light'], status: 'regen', duration: 16,
-    effect: 'holy-revival', sound: 'heal',
+    effect: 'holy-revival', sound: 'holy',
     waveTimes: [2.20, 2.62],
     waveWeights: [.76, .24],
     hitFx: ['hit-revival-1', 'hit-revival-2', 'hit-revival-3'],
@@ -250,7 +250,7 @@ export let ABILITIES = {
   shield_of_hope: {
     name: 'Shield of Hope', folder: 'AoE', uses: 3, mp: 34, cast: 1.0, kind: 'buff',
     target: 'party', elements: ['Light'], status: 'aegis', duration: 24,
-    effect: 'shield-of-hope', sound: 'heal',
+    effect: 'shield-of-hope', sound: 'holy',
     waveTimes: [1.75, 2.15],
     hitFx: ['hit-hope-1', 'hit-hope-2', 'hit-hope-3'],
     shakes: [[1.42, 3.2]],
@@ -290,7 +290,7 @@ export let ABILITIES = {
   holy_smite: {
     name: 'Holy Smite', label: 'Holy Smite', folder: 'Soul Arts',
     uses: 6, mp: 24, cast: .55, power: 2.45, target: 'enemy',
-    elements: ['Light'], effect: 'holy-smite-fx', sound: 'slash',
+    elements: ['Light'], effect: 'holy-smite-fx', sound: 'holy',
     clip: 'holy_smite',
     waveTimes: [0.62],
     waveWeights: [1.0],
@@ -309,7 +309,7 @@ export let ABILITIES = {
   pyre_cleave: {
     name: 'Pyre Cleave', label: 'Pyre Cleave', folder: 'Soul Arts',
     uses: 5, mp: 24, cast: .65, power: 2.75, target: 'allEnemies',
-    elements: ['Fire'], effect: 'pyre-cleave-fx', sound: 'slash',
+    elements: ['Fire'], effect: 'pyre-cleave-fx', sound: 'fire',
     clip: 'pyre_cleave', effectDelay: 0.625,
     waveTimes: [1.42, 1.85, 2.38],
     waveWeights: [0.26, 0.30, 0.44],
@@ -319,7 +319,7 @@ export let ABILITIES = {
   windbreaker: {
     name: 'Windbreaker', label: 'Windbreaker', folder: 'Soul Arts',
     uses: 6, mp: 24, cast: .55, power: 2.70, target: 'enemy',
-    elements: ['Wind'], effect: 'windbreaker-charge', sound: 'slash',
+    elements: ['Wind'], effect: 'windbreaker-charge', sound: 'wind',
     clip: 'windbreaker', effectDelay: 0.66, sequentialHitFx: true,
     waveTimes: [0.72, 1.04, 2.16],
     waveWeights: [0.22, 0.26, 0.52],
@@ -343,7 +343,7 @@ export let ABILITIES = {
     elements: [],
     effect: 'ancient-magic',
     hitFx: ['hit-ancient-1', 'hit-ancient-2', 'hit-ancient-3'],
-    sound: 'thunder',
+    sound: 'soul',
     clip: 'ancient_magic',
     waveTimes: [2.28, 2.48, 2.82],
     waveWeights: [0.20, 0.30, 0.50],
@@ -353,7 +353,7 @@ export let ABILITIES = {
     name: 'Sovereign Blade', label: 'Sovereign Blade', folder: 'Soul Arts',
     uses: 5, mp: 32, cast: 0.60, power: 3.15, target: 'enemy',
     elements: ['Light'], effect: 'sovereign-blade-strike', chargeEffect: 'sovereign-blade-charge',
-    sound: 'slash', clip: 'sovereign_blade', effectDelay: 0.62,
+    sound: 'holy', clip: 'sovereign_blade', effectDelay: 0.62,
     waveTimes: [1.34, 1.74],
     waveWeights: [0.32, 0.68],
     hitFx: ['hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3'],
@@ -775,14 +775,14 @@ export let ROUNDS;
 
 export let ENEMY_MOVES = {
   'Claw Swipe': { power: 390, effect: 'sword-slash', sound: 'slash' },
-  'Cinder Flame': { power: 490, magic: true, effect: 'flame-pillar', sound: 'thunder' },
+  'Cinder Flame': { power: 490, magic: true, effect: 'flame-pillar', sound: 'fire' },
   'Magma Fang': { power: 540, effect: 'double-slash', sound: 'slash' },
-  'Cinder Lunge': { power: 620, magic: true, effect: 'ember-snap', sound: 'thunder' },
+  'Cinder Lunge': { power: 620, magic: true, effect: 'ember-snap', sound: 'fire' },
   'Reliquary Chomp': { power: 660, effect: 'double-slash', sound: 'slash' },
-  'Cursed Lash': { power: 610, magic: true, effect: 'umbral-rend', sound: 'slash' },
+  'Cursed Lash': { power: 610, magic: true, effect: 'umbral-rend', sound: 'dark' },
   'Soul Toll': {
     power: 680, magic: true, cast: 1.10, clip: 'soul_toll', lunge: 'heavy',
-    effect: 'shadow-needle', sound: 'ice',
+    effect: 'shadow-needle', sound: 'dark',
   },
   'Lantern Wisp': {
     power: 640, magic: true, cast: 1.05, clip: 'lantern_cast', lunge: 'none',
@@ -795,19 +795,19 @@ export let ENEMY_MOVES = {
   },
   'Censer Pyre': {
     power: 650, magic: true, cast: 1.12, clip: 'censer_pyre', lunge: 'none',
-    effect: 'blaze-burst', sound: 'thunder',
+    effect: 'blaze-burst', sound: 'fire',
   },
   'Iron Cleave': {
     power: 660, cast: 1.05, clip: 'heavy_cleave', lunge: 'heavy',
-    effect: 'sword-slash', sound: 'slash',
+    effect: 'sword-slash', sound: 'heavy',
   },
   'Shield Bash': {
     power: 570, cast: 0.85, clip: 'shield_bash', lunge: 'heavy',
-    effect: 'double-slash', sound: 'slash',
+    effect: 'double-slash', sound: 'heavy',
   },
   'Executioner Slam': {
     power: 740, cast: 1.15, clip: 'heavy_slam', lunge: 'heavy',
-    effect: 'sword-slash', sound: 'slash',
+    effect: 'sword-slash', sound: 'heavy',
   },
   'Twin Halberd': {
     power: 680, cast: 0.72, clip: 'double_strike', lunge: 'double',
@@ -821,16 +821,16 @@ export let ENEMY_MOVES = {
   },
   'Citadel Flame': {
     power: 1110, magic: true, cast: 1.15, clip: 'citadel_flame', lunge: 'none',
-    effect: 'flame-pillar', sound: 'thunder',
+    effect: 'flame-pillar', sound: 'fire',
   },
-  'Inferno Breath': { power: 1420, magic: true, party: true, effect: 'meteor', sound: 'thunder' },
+  'Inferno Breath': { power: 1420, magic: true, party: true, effect: 'meteor', sound: 'fire' },
   'Pyre Cleave': {
     power: 1420, magic: true, party: true, cast: 1.25, clip: 'pyre_cleave', clipSpeed: 2, lunge: 'pyre_cleave',
     effect: 'pyre-cleave-fx', effectDelay: 0.625,
     waveTimes: [1.42, 1.85, 2.38], waveWeights: [0.26, 0.30, 0.44],
     hitFx: ['hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3'],
     shakes: [[1.25, 2.4], [1.42, 3.2], [1.85, 2.8], [2.38, 4.6]],
-    sound: 'slash',
+    sound: 'fire',
   },
   'Leaf Tackle': { power: 240, effect: 'sword-slash', sound: 'slash' },
   'Dew Splash': { power: 280, magic: true, effect: 'frost-nova', sound: 'ice' },
@@ -840,24 +840,24 @@ export let ENEMY_MOVES = {
   'Spore Puff': { power: 380, magic: true, effect: 'thunderclap', sound: 'thunder' },
   'Needle Dive': { power: 370, effect: 'double-slash', sound: 'slash' },
   'Sonic Screech': { power: 390, magic: true, effect: 'thunderclap', sound: 'thunder' },
-  'Lantern Flash': { power: 430, magic: true, effect: 'flame-pillar', sound: 'thunder' },
+  'Lantern Flash': { power: 430, magic: true, effect: 'flame-pillar', sound: 'fire' },
   'Sunburst Spark': { power: 470, magic: true, effect: 'thunderclap', sound: 'thunder' },
   'Rending Fang': { power: 520, effect: 'double-slash', sound: 'slash' },
   'Savage Pounce': { power: 560, effect: 'sword-slash', sound: 'slash' },
   'Leaf Scythe': { power: 550, effect: 'double-slash', sound: 'slash' },
-  'Gale Slash': { power: 590, effect: 'sword-slash', sound: 'slash' },
-  'Root Slam': { power: 610, effect: 'sword-slash', sound: 'slash' },
+  'Gale Slash': { power: 590, effect: 'sword-slash', sound: 'wind' },
+  'Root Slam': { power: 610, effect: 'sword-slash', sound: 'heavy' },
   'Toadstool Mist': { power: 640, magic: true, effect: 'frost-nova', sound: 'ice' },
-  'Boulder Charge': { power: 680, effect: 'double-slash', sound: 'slash' },
-  'Quake Stomp': { power: 620, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Boulder Charge': { power: 680, effect: 'double-slash', sound: 'heavy' },
+  'Quake Stomp': { power: 620, magic: true, effect: 'thunderclap', sound: 'earth' },
   'Thorn Rend': { power: 760, effect: 'double-slash', sound: 'slash' },
   'Bramble Barrage': { power: 790, magic: true, effect: 'flame-pillar', sound: 'slash' },
   'Maw Chomp': { power: 780, effect: 'double-slash', sound: 'slash' },
   'Vine Snare': { power: 720, magic: true, effect: 'thunderclap', sound: 'thunder' },
-  'Granite Crush': { power: 940, effect: 'double-slash', sound: 'slash' },
-  'Runic Tremor': { power: 990, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Granite Crush': { power: 940, effect: 'double-slash', sound: 'heavy' },
+  'Runic Tremor': { power: 990, magic: true, effect: 'thunderclap', sound: 'earth' },
   'Earthsplitter': {
-    power: 1320, magic: true, party: true, effect: 'earthsplitter', sound: 'thunder',
+    power: 1320, magic: true, party: true, effect: 'earthsplitter', sound: 'earth',
     clip: 'special', effectDelay: 0.42,
     waveTimes: [2.29, 2.99, 3.59, 3.79],
     waveWeights: [.18, .22, .24, .36],
@@ -865,12 +865,12 @@ export let ENEMY_MOVES = {
     shakes: [[.88, 3.6], [2.29, 2.2], [2.99, 2.8], [3.59, 3.4], [3.79, 5.2]],
   },
   // Mire of Whispers enemy moves
-  'Blood Siphon': { power: 720, effect: 'umbral-rend', sound: 'slash' },
+  'Blood Siphon': { power: 720, effect: 'umbral-rend', sound: 'dark' },
   'Mire Spit': { power: 680, magic: true, effect: 'frost-nova', sound: 'ice' },
   'Marsh Spark': { power: 710, magic: true, effect: 'spark-jolt', sound: 'thunder' },
-  'Phantom Chill': { power: 750, magic: true, effect: 'shadow-needle', sound: 'ice' },
-  'Cap Slam': { power: 780, effect: 'blunt-strike', sound: 'slash' },
-  'Blight Spore': { power: 820, magic: true, effect: 'umbral-rend', sound: 'ice' },
+  'Phantom Chill': { power: 750, magic: true, effect: 'shadow-needle', sound: 'dark' },
+  'Cap Slam': { power: 780, effect: 'blunt-strike', sound: 'heavy' },
+  'Blight Spore': { power: 820, magic: true, effect: 'umbral-rend', sound: 'dark' },
   'Reed Rend': { power: 860, effect: 'double-slash', sound: 'slash' },
   'Bog Pounce': { power: 890, effect: 'sword-slash', sound: 'slash' },
   'Censer Lash': {
@@ -884,7 +884,7 @@ export let ENEMY_MOVES = {
   'Pincer Crush': { power: 950, effect: 'double-slash', sound: 'slash' },
   'Brine Spray': { power: 910, magic: true, effect: 'frost-shard', sound: 'ice' },
   'Beak Skewer': { power: 970, effect: 'spear-pierce', sound: 'slash' },
-  'Miasma Gust': { power: 940, magic: true, effect: 'tempest-cyclone', sound: 'thunder' },
+  'Miasma Gust': { power: 940, magic: true, effect: 'tempest-cyclone', sound: 'wind' },
   'Rust Cleave': {
     power: 1050, cast: 0.78, clip: 'rust_cleave', clipSpeed: 2, lunge: 'double',
     waveTimes: [0.24, 0.58], waveWeights: [0.44, 0.56],
@@ -892,36 +892,36 @@ export let ENEMY_MOVES = {
   },
   'Dread Bastion': {
     power: 980, magic: true, cast: 1.12, clip: 'dread_bastion', lunge: 'none',
-    effect: 'umbral-rend', sound: 'slash',
+    effect: 'umbral-rend', sound: 'dark',
   },
   // Glimmerdeep Caverns enemy moves
   'Crystal Bite': { power: 1020, effect: 'knife-slice', sound: 'slash' },
   'Shard Scatter': { power: 1060, magic: true, effect: 'frost-shard', sound: 'ice' },
-  'Geode Flare': { power: 1040, magic: true, effect: 'glimmer-ray', sound: 'thunder' },
+  'Geode Flare': { power: 1040, magic: true, effect: 'glimmer-ray', sound: 'holy' },
   'Echo Pulse': { power: 1080, magic: true, effect: 'volt-surge', sound: 'thunder' },
   'Mandible Snap': { power: 1120, effect: 'double-slash', sound: 'slash' },
-  'Slate Tremor': { power: 1150, magic: true, effect: 'quake-pillar', sound: 'thunder' },
-  'Obsidian Swoop': { power: 1140, effect: 'gale-slice', sound: 'slash' },
-  'Ember Screech': { power: 1180, magic: true, effect: 'blaze-burst', sound: 'thunder' },
-  'Pickaxe Swing': { power: 1190, effect: 'blunt-strike', sound: 'slash' },
-  'Blasting Spark': { power: 1220, magic: true, effect: 'ember-snap', sound: 'thunder' },
+  'Slate Tremor': { power: 1150, magic: true, effect: 'quake-pillar', sound: 'earth' },
+  'Obsidian Swoop': { power: 1140, effect: 'gale-slice', sound: 'wind' },
+  'Ember Screech': { power: 1180, magic: true, effect: 'blaze-burst', sound: 'fire' },
+  'Pickaxe Swing': { power: 1190, effect: 'blunt-strike', sound: 'heavy' },
+  'Blasting Spark': { power: 1220, magic: true, effect: 'ember-snap', sound: 'fire' },
   'Quartz Fang': { power: 1230, effect: 'double-slash', sound: 'slash' },
   'Prism Snare': { power: 1260, magic: true, effect: 'glacier-spike', sound: 'ice' },
-  'Spiral Ram': { power: 1290, effect: 'stone-jab', sound: 'slash' },
-  'Gilded Quake': { power: 1320, magic: true, effect: 'quake-pillar', sound: 'thunder' },
+  'Spiral Ram': { power: 1290, effect: 'stone-jab', sound: 'heavy' },
+  'Gilded Quake': { power: 1320, magic: true, effect: 'quake-pillar', sound: 'earth' },
   'Granite Claw': { power: 1340, effect: 'double-slash', sound: 'slash' },
-  'Abyssal Gaze': { power: 1380, magic: true, effect: 'shadow-needle', sound: 'ice' },
+  'Abyssal Gaze': { power: 1380, magic: true, effect: 'shadow-needle', sound: 'dark' },
   'Amethyst Halberd': {
     power: 1420, cast: 1.05, clip: 'amethyst_halberd', lunge: 'heavy',
     effect: 'spear-pierce', sound: 'slash',
   },
   'Prism Aegis': {
     power: 1400, magic: true, cast: 1.08, clip: 'prism_aegis', lunge: 'none',
-    effect: 'radiant-lance', sound: 'thunder',
+    effect: 'radiant-lance', sound: 'holy',
   },
   'Astral Beam': {
     power: 1450, magic: true, cast: 0.95, clip: 'astral_beam', lunge: 'none',
-    effect: 'glimmer-ray', sound: 'thunder',
+    effect: 'glimmer-ray', sound: 'holy',
   },
   'Runic Convergence': {
     power: 1490, magic: true, cast: 1.05, clip: 'runic_convergence', clipSpeed: 2, lunge: 'none',
@@ -981,7 +981,12 @@ export const EFFECT_CHOICES = [
   ...LAYERED_VFX,
 ];
 
-export const SOUND_CUES = ['select', 'slash', 'block', 'ice', 'thunder', 'heal', 'buff', 'soul', 'warning', 'victory', 'defeat'];
+export const SOUND_CUES = [
+  'select', 'cancel', 'slash', 'heavy', 'crit', 'block', 'parry', 'parry-stance', 'parry-miss',
+  'fire', 'ice', 'thunder', 'wind', 'earth', 'holy', 'dark',
+  'heal', 'buff', 'soul', 'soul-charge', 'stagger-break', 'warning', 'transition',
+  'victory', 'defeat', 'coin', 'loot-bag', 'loot-box', 'loot-silver', 'loot-gold',
+];
 export const ICONS = [
   'attack', 'defend', 'armor_break', 'aegis_guard', 'blizzara', 'thundara',
   'frost_jump', 'power_break', 'curaga', 'haste',
