@@ -6,6 +6,7 @@ import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets,
   readStudioDraft } from '../assets.js?v=12';
 import { Hd2dStage } from '../hd2d.js';
 import { Renderer } from '../renderer.js?v=12';
+import { MOB_EMBER_STYLES } from '../mob-ambient-fx.js';
 import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=14';
 import { BattleAudio } from '../audio.js';
 import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js';
@@ -1326,13 +1327,19 @@ function monstersTab() {
     'Move FX': () => [field('Move', select(moveId, moveChoices, editMove)),
       button('\u25b6 Play Selected', () => bench.playMove(catalog[moveId], catalog[moveId].name ?? moveId), 'cue'),
       ...moveInspector(moveId, catalog[moveId], true, null, rig, () => bench.playMove(catalog[moveId], catalog[moveId].name ?? moveId))],
-    Rig: () => [section('Animation', numberField(selected, 'duration', 'Clip duration (s)', .05, 30, .01),
-      check('Show bone pivots', showBones, (value) => { showBones = value; }),
-      check('Show embers', showEmbers, (value) => { showEmbers = value; }),
-      field('Layer', select(bone, rig.layers.map((key) => [key, humanize(key)]), (value) => { bone = value; render(); })),
-      grid(...['X', 'Y'].map((axis, index) => numberField(rig.bones[bone].pivot, index, 'Pivot ' + axis, -256, 512, .1)))),
-    section('Layer visibility', ...rig.layers.map((key) => check(humanize(key), visible[key] !== false,
-      (value) => { visible[key] = value; })))],
+    Rig: () => {
+      const auraSelect = select(rig.emberStyle ?? 'ember', MOB_EMBER_STYLES.map((s) => [s.id, s.label]),
+        (value) => set(rig, 'emberStyle', value));
+      if (!rig.embers?.length) auraSelect.disabled = true;
+      return [section('Animation', numberField(selected, 'duration', 'Clip duration (s)', .05, 30, .01),
+        check('Show bone pivots', showBones, (value) => { showBones = value; }),
+        check('Show embers', showEmbers, (value) => { showEmbers = value; }),
+        field('Aura style', auraSelect),
+        field('Layer', select(bone, rig.layers.map((key) => [key, humanize(key)]), (value) => { bone = value; render(); })),
+        grid(...['X', 'Y'].map((axis, index) => numberField(rig.bones[bone].pivot, index, 'Pivot ' + axis, -256, 512, .1)))),
+      section('Layer visibility', ...rig.layers.map((key) => check(humanize(key), visible[key] !== false,
+        (value) => { visible[key] = value; })))];
+    },
   };
   const controls = toolbar(bench.viewChoices, field('Clip', select(clip, options(Object.keys(rig.clips)), (value) => {
     clip = value; elapsed = 0; render();
@@ -2060,7 +2067,7 @@ function mergeSafeMobDraft(baseManifest, rawDraft) {
         }
       }
     }
-    filtered[id] = { bones, clips };
+    filtered[id] = { bones, clips, ...(typeof changes.emberStyle === 'string' && changes.emberStyle ? { emberStyle: changes.emberStyle } : {}) };
   }
   try {
     return applyMobEdits(baseManifest, filtered);

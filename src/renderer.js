@@ -2,6 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
+import { getMobEmberStyle, paintMobAmbientFx } from './mob-ambient-fx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=14';
 import { createLootSystem } from './loot-pixelfx.js';
 import { renderLivePixelfxCanvas } from './pixelfx-live.js';
@@ -1947,13 +1948,23 @@ export class Renderer {
     if (deferGlow) {
       this.pendingMobGlow = finalLight ? { canvas: finalLight, x: drawX, y: drawY, w: logicalW, h: logicalH } : null;
     }
-    // Live rising PixelFX-style crisp pixel embers spawned directly from bone-tracked weapon/core points!
+    // Live 240fps PixelFX-style ambient particles & bloom spawned directly from bone-tracked weapon/core points!
     if (unit.hp > 0 && cfg.embers?.length && (embers ?? !this.reduceMotion.matches)) {
-      const count = unit.enraged || unit.cast?.inferno ? 5 : clip.name === 'charge' ? 4 : 2;
+      const style = getMobEmberStyle(cfg);
       const [cMain, cBright] = cfg.emberColor ?? ['#ff8833', '#ffe494'];
       const emberRgb = hexToRgb(cMain);
-      const pulse = 0.86 + 0.14 * Math.sin(battle.now * 7.2 + left * 0.13);
-      const tick = battle.now * (unit.boss ? 18 : 14);
+      const drawPx = (x, y, w, h, color, alpha = 1) => {
+        if (alpha <= 0.02) return;
+        if (alpha < 0.99) {
+          ctx.save();
+          ctx.globalAlpha *= alpha;
+          this.rect(x, y, w, h, color);
+          ctx.restore();
+        } else {
+          this.rect(x, y, w, h, color);
+        }
+      };
+      const pushGlow = this.actorGlows ? (glow) => this.actorGlows.push(glow) : undefined;
       for (let ei = 0; ei < cfg.embers.length; ei++) {
         const em = cfg.embers[ei];
         if (visible?.[em.bone] === false) continue;
@@ -1961,21 +1972,21 @@ export class Renderer {
         const m = em.bone && mats[em.bone] ? mats[em.bone] : [1, 0, 0, 1, 0, 0];
         const wx = left + m[0] * ex0 + m[2] * ey0 + m[4];
         const wy = top + m[1] * ex0 + m[3] * ey0 + m[5];
-        if (this.actorGlows) {
-          this.actorGlows.push({
-            x: wx,
-            y: wy - 2,
-            radius: unit.boss ? 15 : 10,
-            rgb: emberRgb,
-            alpha: (unit.enraged || unit.cast?.inferno ? 0.21 : clip.name === 'charge' ? 0.17 : 0.12) * pulse,
-          });
-        }
-        for (let k = 0; k < count; k++) {
-          const life = (tick + ei * 7 + k * 5.3) % 16;
-          const px = Math.round(wx + Math.sin(life * .7 + k * 2.1) * 3);
-          const py = Math.round(wy - life * 1.2);
-          this.rect(px, py, 1, life < 5 ? 2 : 1, life < 6 ? cBright : cMain);
-        }
+        paintMobAmbientFx({
+          style,
+          wx,
+          wy,
+          now: battle.now * 2,
+          ei,
+          boss: !!unit.boss,
+          enraged: !!(unit.enraged || unit.cast?.inferno),
+          charging: clip.name === 'charge',
+          cMain,
+          cBright,
+          emberRgb,
+          rect: drawPx,
+          pushGlow,
+        });
       }
     }
     if (pivots) {

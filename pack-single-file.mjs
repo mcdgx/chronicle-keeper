@@ -138,7 +138,7 @@ const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
 const css = readFileSync(join(root, 'styles.css'), 'utf8');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 
-const modules = ['data', 'pixelfx-live', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'renderer', 'overworld', 'camp-menu', 'main'];
+const modules = ['data', 'pixelfx-live', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'mob-ambient-fx', 'renderer', 'overworld', 'camp-menu', 'main'];
 const exportsByModule = {
   'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas',
   'webgl-vfx': 'WEBGL_VFX_META, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, createWebglVfxLayer',
@@ -150,6 +150,7 @@ const exportsByModule = {
   'mob-pixelfx': 'renderMobPixelFx',
   'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',
   'loot-pixelfx': 'createLootSystem, getLootSprites',
+  'mob-ambient-fx': 'MOB_EMBER_STYLES, getMobEmberStyle, paintMobAmbientFx',
   renderer: 'Renderer, getEffectAcceleration, getEffectBloom',
   overworld: 'OVERWORLD_STORAGE_KEY, OVERWORLD_REGION, NODE_TYPE_META, TOWN_SERVICES, OVERWORLD_AREAS, createFullVitals, createDefaultOverworldState, getArea, getNode, findNodeArea, loadOverworldState, saveOverworldState, resetOverworldState, isNodeCleared, isNodeDiscovered, isNodeInvasion, getNodeCost, canAffordNode, restorePartyHpMp, switchArea, travelToNode, fastTravelToTown, activateShrine, spendNodeEntry, buildEncounterRound, resolveOverworldBattle, OverworldMapRenderer',
   'camp-menu': 'CAMP_STORAGE_KEY, createCampMenu',

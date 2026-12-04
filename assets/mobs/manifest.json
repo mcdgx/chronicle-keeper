@@ -1576,7 +1576,8 @@
     "emberColor": [
       "#ff9b3d",
       "#ffe894"
-    ]
+    ],
+    "emberStyle": "ember"
   },
   "enemy_sentinel": {
     "size": [
@@ -3252,7 +3253,8 @@
     "emberColor": [
       "#ff8833",
       "#ffdc78"
-    ]
+    ],
+    "emberStyle": "flame_lick"
   },
   "boss_ignis_wyrm": {
     "size": [
@@ -5857,7 +5859,8 @@
     "emberColor": [
       "#ff6a26",
       "#ffeb99"
-    ]
+    ],
+    "emberStyle": "flame_lick"
   },
   "enemy_leaf_slime": {
     "size": [
@@ -6849,7 +6852,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "spore"
   },
   "enemy_needle_bat": {
     "size": [
@@ -7869,7 +7873,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "firefly"
   },
   "enemy_forest_wolf": {
     "size": [
@@ -11487,7 +11492,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "firefly"
   },
   "enemy_moss_golem": {
     "size": [
@@ -14126,7 +14132,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "wisp"
   },
   "enemy_cinder_hound": {
     "size": [
@@ -14774,7 +14781,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "flame_lick"
   },
   "enemy_gloom_mimic": {
     "size": [
@@ -15479,7 +15487,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "crackle"
   },
   "enemy_pyre_gargoyle": {
     "size": [
@@ -17694,7 +17703,8 @@
     "emberColor": [
       "#ff7a2b",
       "#ffe082"
-    ]
+    ],
+    "emberStyle": "ember"
   },
   "enemy_bog_leech": {
     "size": [
@@ -18835,7 +18845,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "wisp"
   },
   "enemy_mire_toadstool": {
     "size": [
@@ -20151,7 +20162,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "spore"
   },
   "enemy_fen_stalker": {
     "size": [
@@ -20808,7 +20820,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "drip"
   },
   "enemy_drowned_acolyte": {
     "size": [
@@ -22467,7 +22480,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "drip"
   },
   "enemy_mire_crab": {
     "size": [
@@ -23108,7 +23122,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "ember"
   },
   "enemy_plague_heron": {
     "size": [
@@ -24498,7 +24513,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "spore"
   },
   "enemy_rotting_knight": {
     "size": [
@@ -25885,7 +25901,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "wisp"
   },
   "enemy_crystal_mite": {
     "size": [
@@ -26470,7 +26487,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "crystal"
   },
   "enemy_cave_wisp": {
     "size": [
@@ -27023,7 +27041,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "wisp"
   },
   "enemy_shale_crawler": {
     "size": [
@@ -27592,7 +27611,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "crystal"
   },
   "enemy_obsidian_bat": {
     "size": [
@@ -28868,7 +28888,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "ember"
   },
   "enemy_mine_kobold": {
     "size": [
@@ -30177,7 +30198,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "firefly"
   },
   "enemy_quartz_spider": {
     "size": [
@@ -30802,7 +30824,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "crystal"
   },
   "enemy_fossil_ammonite": {
     "size": [
@@ -31451,7 +31474,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "orbit"
   },
   "enemy_deep_gargoyle": {
     "size": [
@@ -33116,7 +33140,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "vortex"
   },
   "enemy_crystal_knight": {
     "size": [
@@ -34472,7 +34497,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "crystal"
   },
   "enemy_runic_orrery": {
     "size": [
@@ -35863,7 +35889,8 @@
           ]
         }
       }
-    }
+    },
+    "emberStyle": "orbit"
   },
   "enemy_barrow_executioner": {
     "size": [

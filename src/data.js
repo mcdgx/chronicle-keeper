@@ -1326,6 +1326,11 @@ export function mergeMobUpdate(latestManifest, draftManifest, previousManifest) 
         }
       }
     }
+    const de = draftRig.emberStyle;
+    const pe = hasPrev ? prevRig.emberStyle : latestRig.emberStyle;
+    if (typeof de === 'string' && de && de !== pe) {
+      latestRig.emberStyle = de;
+    }
   }
   return { manifest: out, synced: true };
 }
@@ -1589,6 +1594,9 @@ export function applyMobEdits(source, edits) {
     for (const [key, change] of Object.entries(changes.clips)) {
       requireData(known(clips, key) && inRange(change?.duration, .05, 30), 'Invalid clip duration: ' + key + '.');
       clips[key].duration = change.duration;
+    }
+    if (typeof changes.emberStyle === 'string' && changes.emberStyle) {
+      manifest[id].emberStyle = changes.emberStyle;
     }
   }
   return manifest;
