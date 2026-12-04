@@ -1976,7 +1976,6 @@ async function load() {
         return entered;
       },
       setPaused,
-      triggerStaggerBreak: (target = null, duration = 1.6) => battle?.triggerStaggerBreak(target, duration) ?? false,
       ...(sandbox ? {
         maxSoulBreak() { for (const hero of battle.heroes) battle.gain(hero, 300); },
         healParty() {
