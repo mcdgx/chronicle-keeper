@@ -1019,13 +1019,13 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font: italic 700 6px/1 var(--mono);
+  font: italic 700 4.8px/1 var(--mono);
   color: #fffef9;
   text-shadow: var(--ink-outline);
   pointer-events: none;
 }
 .h-bar-tag {
-  font-size: 5.5px;
+  font-size: 4.4px;
   opacity: 0.9;
   letter-spacing: 0.03em;
 }
