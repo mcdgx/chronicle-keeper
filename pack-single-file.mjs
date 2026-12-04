@@ -12,7 +12,10 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 
 function toDataUri(filePath) {
   const ext = extname(filePath).toLowerCase();
-  const mime = ext === '.svg' ? 'image/svg+xml' : (ext === '.jpg' || ext === '.jpeg') ? 'image/jpeg' : 'image/png';
+  const mime = ext === '.svg' ? 'image/svg+xml'
+    : (ext === '.jpg' || ext === '.jpeg') ? 'image/jpeg'
+      : ext === '.mp3' ? 'audio/mpeg'
+        : 'image/png';
   return `data:${mime};base64,${readFileSync(filePath).toString('base64')}`;
 }
 
@@ -98,6 +101,7 @@ const embedded = {
   }])),
   stageFxPng: collectDir('assets/stages/fx', '.png'),
   stageFxJson: collectDir('assets/stages/fx', '.json'),
+  audio: collectDir('assets/audio', '.mp3'),
 };
 
 const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
@@ -107,7 +111,7 @@ const html = readFileSync(join(root, 'index.html'), 'utf8');
 const modules = ['data', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'renderer', 'overworld', 'main'];
 const exportsByModule = {
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
-  audio: 'BattleAudio',
+  audio: 'BattleAudio, BGM_TRACKS',
   engine: 'Battle',
   hd2d: 'Hd2dStage, wavePulse',
   pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',

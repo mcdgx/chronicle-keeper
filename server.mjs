@@ -17,6 +17,7 @@ const mime = {
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
+  '.mp3': 'audio/mpeg',
 };
 const port = Number(process.env.PORT ?? 4173);
 
@@ -28,7 +29,7 @@ const allowedExactFiles = new Set([
   ...['index.html', 'styles.css', 'editor.html', 'editor.css'].map((name) => resolve(rootReal, name)),
   overrideFile,
 ]);
-const allowedDirs = ['src', 'assets', 'studio/skill-library', 'studio/monster-library'].map((dir) => resolve(rootReal, dir) + sep);
+const allowedDirs = ['src', 'assets', 'studio/skill-library', 'studio/monster-library', 'studio/monster-library-v2'].map((dir) => resolve(rootReal, dir) + sep);
 let saveQueue = Promise.resolve();
 
 function isAllowedRealPath(realTarget) {

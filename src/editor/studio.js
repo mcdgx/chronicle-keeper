@@ -44,6 +44,13 @@ const save = byId('save');
 const reset = byId('reset');
 const resetDialog = byId('reset-dialog');
 const themeButton = byId('theme');
+const bgmPreview = byId('bgm-preview');
+if (bgmPreview) {
+  bgmPreview.addEventListener('change', () => {
+    sound.unlock();
+    sound.setTrack(bgmPreview.value || null);
+  });
+}
 const initialTheme = new URLSearchParams(location.search).get('theme') ?? readStudioDraft('ck-studio-theme');
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
@@ -834,6 +841,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     sound.unlock();
     painter.reset();
     actor.actAt = actor.hitAt = dummy.hitAt = -Infinity;
+    actor.actClip = actor.actClipSpeed = actor.actLunge = actor.actWaveTimes = null;
     const kind = moveKind(move);
     const supportive = ['heal', 'buff', 'guard'].includes(kind) || move.target === 'self';
     const release = elapsed + (move.cast ?? (name === 'Inferno Breath' ? 3.2 : .74));
@@ -861,6 +869,9 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
       active.released = true;
       actor.actAt = active.release;
       actor.actClip = move.clip ?? 'attack';
+      actor.actClipSpeed = Number.isFinite(move.clipSpeed) && move.clipSpeed > 0 ? move.clipSpeed : null;
+      actor.actLunge = move.lunge ?? (move.waveTimes?.length >= 2 ? 'double' : null);
+      actor.actWaveTimes = move.waveTimes?.length ? move.waveTimes : null;
       actor.actTargetId = target?.id ?? null;
       const moveColor = classificationColor('skill', inferSkillClassification(move), move.color);
       if (move.clip === 'windbreaker') {
@@ -1453,8 +1464,11 @@ function moveInspector(key, move, enemy, roster, rig, onPreview) {
         numberField(move, 'duration', 'Duration (s)', 0, 300, .01, true))),
     section('Effects', choice(move, 'effect', 'VFX sheet', [['', 'None'], ...options(EFFECT_CHOICES)], ''),
       choice(move, 'extra', 'Extra VFX', [['', 'None'], ...options(EFFECT_CHOICES)], ''),
-      ...(enemy ? [choice(move, 'clip', 'Animation clip', [['', 'Default attack'], ...options(clips)], '')]
-        : [check('Aerial attack', move.jump, (value) => set(move, 'jump', value))]),
+      ...(enemy ? [
+        choice(move, 'clip', 'Animation clip', [['', 'Default attack'], ...options(clips)], ''),
+        grid(numberField(move, 'clipSpeed', 'Clip speed', .1, 10, .05, true),
+          choice(move, 'lunge', 'Lunge profile', [['', 'Auto'], ['none', 'None'], ['heavy', 'Heavy'], ['double', 'Double']], '')),
+      ] : [check('Aerial attack', move.jump, (value) => set(move, 'jump', value))]),
       choice(move, 'icon', 'Icon', [['', 'Automatic'], ...options(ICONS)], ''),
       choice(move, 'sound', 'Sound', [['', 'None'], ...options(SOUND_CUES)], ''), testSound),
     section('Timing & impacts', grid(

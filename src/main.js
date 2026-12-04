@@ -1274,9 +1274,24 @@ function returnToTitle() {
   renderer?.draw(battle);
 }
 
+function desiredMusicTrack() {
+  if (overworldActive || battle.mode === 'title') return 'overworld';
+  if (battle.mode === 'victory') return 'victory';
+  if (battle.mode === 'defeat') return null;
+  if (['battle', 'wave'].includes(battle.mode)) {
+    const roundEnemies = battle.enemies?.length
+      ? battle.enemies
+      : (ROUNDS[Math.max(0, battle.round - 1)]?.enemies ?? []);
+    return roundEnemies.some((unit) => unit.boss) ? 'boss' : 'battle';
+  }
+  return 'overworld';
+}
+
 function updateScreen() {
   const fighting = ['battle', 'wave'].includes(battle.mode);
   gameAudio.setRunning(fighting && !battle.paused);
+  gameAudio.setPaused(fighting && battle.paused);
+  gameAudio.setTrack(desiredMusicTrack());
   if (overworldActive && !fighting && battle.mode === 'title') {
     if (overlay) overlay.hidden = true;
     if (wideHud) {
@@ -1749,6 +1764,15 @@ async function load() {
     window.__GAME__ = Object.freeze({
       get state() { return battle.snapshot(); },
       get overworld() { return structuredClone(overworldState); },
+      get audio() {
+        return {
+          desired: gameAudio.desiredTrack,
+          active: gameAudio.activeTrack,
+          muted: gameAudio.muted,
+          music: gameAudio.music,
+          paused: gameAudio.paused,
+        };
+      },
       openOverworld,
       startBattle: begin,
       parry: (id) => battle.parry(id),
@@ -1801,15 +1825,13 @@ async function load() {
         },
       } : {}),
     });
-    if (sandbox) {
-      const unlockBattleAudio = () => {
-        gameAudio.unlock();
-        document.removeEventListener('pointerdown', unlockBattleAudio);
-        document.removeEventListener('keydown', unlockBattleAudio);
-      };
-      document.addEventListener('pointerdown', unlockBattleAudio);
-      document.addEventListener('keydown', unlockBattleAudio);
-    }
+    const unlockGameAudio = () => {
+      gameAudio.unlock();
+      document.removeEventListener('pointerdown', unlockGameAudio);
+      document.removeEventListener('keydown', unlockGameAudio);
+    };
+    document.addEventListener('pointerdown', unlockGameAudio);
+    document.addEventListener('keydown', unlockGameAudio);
     if (sandbox && parent !== window) parent.postMessage({ type: 'chronicle-ready' }, location.origin);
     requestAnimationFrame(frame);
   } catch (error) {
