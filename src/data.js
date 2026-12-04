@@ -785,8 +785,14 @@ let roundSpecs = structuredClone(ZONES.forest.rounds);
 export let ROUNDS;
 
 export let ENEMY_MOVES = {
-  'Claw Swipe': { power: 390, effect: 'sword-slash', sound: 'slash' },
-  'Cinder Flame': { power: 490, magic: true, effect: 'flame-pillar', sound: 'thunder' },
+  'Claw Swipe': {
+    power: 390, cast: 0.70, clip: 'claw_swipe', clipSpeed: 2, lunge: 'heavy',
+    effect: 'sword-slash', sound: 'slash',
+  },
+  'Cinder Flame': {
+    power: 490, magic: true, cast: 1.04, clip: 'cinder_flame', lunge: 'none',
+    effect: 'flame-pillar', sound: 'thunder',
+  },
   'Magma Fang': { power: 540, effect: 'double-slash', sound: 'slash' },
   'Cinder Lunge': { power: 620, magic: true, effect: 'ember-snap', sound: 'thunder' },
   'Reliquary Chomp': { power: 660, effect: 'double-slash', sound: 'slash' },
@@ -920,8 +926,15 @@ export let ENEMY_MOVES = {
   'Prism Snare': { power: 1260, magic: true, effect: 'glacier-spike', sound: 'ice' },
   'Spiral Ram': { power: 1290, effect: 'stone-jab', sound: 'slash' },
   'Gilded Quake': { power: 1320, magic: true, effect: 'quake-pillar', sound: 'thunder' },
-  'Granite Claw': { power: 1340, effect: 'double-slash', sound: 'slash' },
-  'Abyssal Gaze': { power: 1380, magic: true, effect: 'shadow-needle', sound: 'ice' },
+  'Granite Claw': {
+    power: 1340, cast: 0.86, clip: 'granite_claw', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.27, 0.62], waveWeights: [0.43, 0.57],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Abyssal Gaze': {
+    power: 1380, magic: true, cast: 1.16, clip: 'abyssal_gaze', lunge: 'none',
+    effect: 'shadow-needle', sound: 'ice',
+  },
   'Amethyst Halberd': {
     power: 1420, cast: 1.05, clip: 'amethyst_halberd', lunge: 'heavy',
     effect: 'spear-pierce', sound: 'slash',
