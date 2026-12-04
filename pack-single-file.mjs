@@ -113,7 +113,7 @@ const exportsByModule = {
   pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',
   'mob-pixelfx': 'renderMobPixelFx',
   'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',
-  'loot-pixelfx': 'createLootSystem',
+  'loot-pixelfx': 'createLootSystem, getLootSprites',
   renderer: 'Renderer, getEffectAcceleration, getEffectBloom',
   overworld: 'OVERWORLD_STORAGE_KEY, OVERWORLD_REGION, NODE_TYPE_META, TOWN_SERVICES, OVERWORLD_AREAS, createFullVitals, createDefaultOverworldState, getArea, getNode, findNodeArea, loadOverworldState, saveOverworldState, resetOverworldState, isNodeCleared, isNodeDiscovered, isNodeInvasion, getNodeCost, canAffordNode, restorePartyHpMp, switchArea, travelToNode, fastTravelToTown, activateShrine, spendNodeEntry, buildEncounterRound, resolveOverworldBattle, OverworldMapRenderer',
 };

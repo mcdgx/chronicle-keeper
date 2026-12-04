@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600;700&amp;family=Geist+Serif:wght@400;500;600&amp;display=swap">
   <link rel="stylesheet" href="./styles.css?v=11">
   <script type="module" src="./src/main.js?v=11"></script>
 </head>
@@ -201,6 +201,75 @@
           <button type="button" class="primary" id="return-atlas" hidden>RETURN TO ATLAS</button>
           <button type="button" class="primary" id="play-again">PLAY AGAIN</button>
           <button type="button" class="restart" id="change-zone">Choose another zone</button>
+        </section>
+
+        <section class="victory-ledger" id="victory-ledger" role="dialog" aria-labelledby="vic-title" hidden>
+          <span class="corner-tick tl" aria-hidden="true"></span>
+          <span class="corner-tick tr" aria-hidden="true"></span>
+          <span class="corner-tick bl" aria-hidden="true"></span>
+          <span class="corner-tick br" aria-hidden="true"></span>
+
+          <header class="ledger-header">
+            <div class="header-left">
+              <h1 class="victory-title" id="vic-title">Victory</h1>
+              <span class="victory-subtitle" id="vic-subtitle"></span>
+            </div>
+            <div class="header-right">
+              <div class="medal-group">
+                <div class="medal-pips" id="vic-medal-pips" aria-hidden="true"></div>
+                <span class="medal-label" id="vic-medal-label"></span>
+              </div>
+              <span class="header-sep" aria-hidden="true"></span>
+              <span class="battle-duration" id="vic-duration">0:00</span>
+            </div>
+          </header>
+
+          <div class="ledger-body">
+            <section class="col-party" aria-label="Party growth">
+              <div class="party-col-head">
+                <span>Party</span>
+                <span>Exp</span>
+                <span>Weapon mastery</span>
+              </div>
+              <div class="party-rows" id="vic-party-rows"></div>
+            </section>
+
+            <section class="col-spoils" aria-label="Spoils earned">
+              <div class="gold-block">
+                <div class="gold-top">
+                  <div class="gold-label-wrap">
+                    <canvas class="pixel-icon-16" id="vic-gold-icon" width="16" height="16" aria-hidden="true"></canvas>
+                    <span class="gold-label">Gold earned</span>
+                  </div>
+                  <span class="gold-amount" id="vic-gold-amount">+0 G</span>
+                </div>
+                <div class="gold-sub" id="vic-gold-sub"></div>
+              </div>
+
+              <div class="items-head">
+                <span>Items earned</span>
+                <span class="items-count" id="vic-items-count">0 drops</span>
+              </div>
+
+              <div class="items-list" id="vic-items-list"></div>
+
+              <div class="item-desc-footer" id="vic-item-desc"></div>
+            </section>
+          </div>
+
+          <footer class="ledger-footer">
+            <div class="footer-left">
+              <button type="button" class="vic-btn vic-btn-secondary" id="vic-again">
+                <span>Fight again</span>
+                <span class="keycap">R</span>
+              </button>
+              <button type="button" class="vic-btn vic-btn-secondary" id="vic-zone">Change zone</button>
+            </div>
+            <button type="button" class="vic-btn vic-btn-primary" id="vic-continue">
+              <span>Continue to Atlas</span>
+              <span class="keycap">Enter</span>
+            </button>
+          </footer>
         </section>
       </div>
 

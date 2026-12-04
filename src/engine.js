@@ -1663,6 +1663,124 @@ export class Battle {
     this.syncAtbPhases();
   }
 
+  buildVictorySummary() {
+    const wavesCleared = this.rounds.length;
+    const finalRound = this.rounds[wavesCleared - 1];
+    const bossEnemy = finalRound?.enemies?.find((e) => e.boss);
+    const bossName = bossEnemy
+      ? `${bossEnemy.name.split(',')[0]} defeated`
+      : `${finalRound?.name ?? 'Encounter'} cleared`;
+    const ratings = rateMedals(this.stats);
+    const totalMedalPts = ratings.reduce((sum, r) => sum + r.medals, 0);
+    const medals = Math.min(3, Math.max(1, Math.round(totalMedalPts / 3)));
+    const durationSec = Math.max(1, Math.round(this.now / GAME_TIME_SCALE));
+    const waveBonus = wavesCleared * 40;
+    const goldEarned = this.gold + waveBonus;
+    const treasuryBefore = this.progression?.gold ?? 0;
+    const treasuryTotal = treasuryBefore + goldEarned;
+
+    const rarityRank = { rare: 0, uncommon: 1, common: 2 };
+    const items = Object.entries(this.itemDrops)
+      .filter(([id, qty]) => qty > 0 && ITEMS[id])
+      .map(([id, qty]) => {
+        const spec = ITEMS[id];
+        return {
+          id: spec.id,
+          name: spec.name,
+          qty,
+          rarity: spec.rarity ?? 'common',
+          icon: spec.icon ?? 'potion',
+          desc: spec.desc ?? '',
+        };
+      })
+      .sort((a, b) => (rarityRank[a.rarity] ?? 9) - (rarityRank[b.rarity] ?? 9) || b.qty - a.qty || a.name.localeCompare(b.name));
+
+    if (!items.length && ITEMS.potion) {
+      items.push({
+        id: 'potion',
+        name: ITEMS.potion.name,
+        qty: 1,
+        rarity: ITEMS.potion.rarity ?? 'common',
+        icon: ITEMS.potion.icon ?? 'potion',
+        desc: ITEMS.potion.desc,
+      });
+    }
+
+    const expGain = Math.max(40, this.expEarned);
+    const baseMastery = Math.max(12, this.masteryBaseEarned);
+
+    const heroes = this.heroes.map((hero) => {
+      const progHero = this.progression?.heroes?.[hero.id] ?? { level: 1, exp: 0, weaponMastery: {} };
+      const lvlBefore = Math.max(1, progHero.level ?? 1);
+      const expBefore = Math.max(0, progHero.exp ?? 0);
+      const expMaxBefore = expForNextLevel(lvlBefore);
+
+      let lvlAfter = lvlBefore;
+      let remExp = expBefore + expGain;
+      while (remExp >= expForNextLevel(lvlAfter)) {
+        remExp -= expForNextLevel(lvlAfter);
+        lvlAfter++;
+      }
+      const expAfter = remExp;
+      const expMaxAfter = expForNextLevel(lvlAfter);
+      const statDelta = formatStatDelta(hero, lvlAfter - lvlBefore);
+
+      const weaponId = hero.loadout?.weapon ?? 'sword_knight_steel';
+      const weaponName = getWeaponLabel(weaponId);
+      const progMast = progHero.weaponMastery?.[weaponId] ?? { rank: 1, xp: 0 };
+      const rankBefore = Math.max(1, progMast.rank ?? 1);
+      const mastBefore = Math.max(0, progMast.xp ?? 0);
+      const mastMaxBefore = masteryForNextRank(rankBefore);
+      const mastGain = baseMastery + (this.heroActions[hero.id] ?? 0) * 4;
+
+      let rankAfter = rankBefore;
+      let remMast = mastBefore + mastGain;
+      while (remMast >= masteryForNextRank(rankAfter)) {
+        remMast -= masteryForNextRank(rankAfter);
+        rankAfter++;
+      }
+      const mastAfter = remMast;
+      const mastMaxAfter = masteryForNextRank(rankAfter);
+
+      return {
+        id: hero.id,
+        name: hero.name,
+        role: hero.job,
+        weaponId,
+        weaponName,
+        lvlBefore,
+        lvlAfter,
+        expBefore,
+        expMaxBefore,
+        expAfter,
+        expMaxAfter,
+        expGain,
+        statDelta,
+        rankBefore,
+        rankAfter,
+        mastBefore,
+        mastMaxBefore,
+        mastAfter,
+        mastMaxAfter,
+        mastGain,
+      };
+    });
+
+    return {
+      zoneName: this.battleContext?.zoneTitle ?? 'Sunlit Glade',
+      bossName,
+      wavesCleared,
+      medals,
+      durationSec,
+      goldEarned,
+      waveBonus,
+      treasuryBefore,
+      treasuryTotal,
+      items,
+      heroes,
+    };
+  }
+
   snapshot() {
     this.syncAtbPhases();
     return structuredClone({
@@ -1671,4 +1789,8 @@ export class Battle {
       targetId: this.targetId, allyId: this.allyId, banner: this.banner, cutIn: this.cutIn,
       spellFreeze: this.spellFreeze,
       stats: this.stats, loot: this.loot, gold: this.gold, lootDrops: this.lootDrops,
-      items: thi
+      items: this.items, medals: rateMedals(this.stats),
+      victorySummary: this.victorySummary,
+    });
+  }
+}

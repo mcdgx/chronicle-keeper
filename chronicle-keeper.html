@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600;700&amp;family=Geist+Serif:wght@400;500;600&amp;display=swap">
   <style>
 @font-face {
   font-family: "Geist Serif";
@@ -1830,6 +1830,512 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   cursor: not-allowed;
 }
 
+/* ==========================================================================
+   Battle Victory Ledger — Obsidian & Warm-Brass
+   ========================================================================== */
+.victory-ledger {
+  --vl-panel: rgba(12, 14, 20, 0.94);
+  --vl-well: #07090e;
+  --vl-hairline: rgba(228, 201, 142, 0.22);
+  --vl-divider: rgba(196, 206, 228, 0.11);
+  --vl-specular: rgba(255, 250, 236, 0.08);
+  --vl-brass: #e4c98e;
+  --vl-brass-bright: #f6d671;
+  --vl-ivory: #f6f2e9;
+  --vl-stone: #cbc5b9;
+  --vl-muted: #9b9fa9;
+  --vl-mastery: #7aa8e8;
+  --vl-uncommon: #68c49a;
+  --vl-rare: #e4c98e;
+  --vl-serif: "Geist Serif", Georgia, "Times New Roman", serif;
+  --vl-sans: "Geist", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --vl-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  position: relative;
+  width: min(676px, 92%);
+  max-height: 94%;
+  background: var(--vl-panel);
+  border: 1px solid var(--vl-hairline);
+  box-shadow: inset 0 1px 0 var(--vl-specular), 0 18px 40px rgba(0, 0, 0, 0.65);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  color: var(--vl-ivory);
+  font-family: var(--vl-sans);
+  text-align: left;
+  animation: panel-enter .24s var(--ease);
+}
+.victory-ledger[hidden] { display: none; }
+
+.victory-ledger .corner-tick {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  pointer-events: none;
+  z-index: 3;
+}
+.victory-ledger .corner-tick.tl { top: -1px; left: -1px; border-top: 1px solid var(--vl-brass); border-left: 1px solid var(--vl-brass); }
+.victory-ledger .corner-tick.tr { top: -1px; right: -1px; border-top: 1px solid var(--vl-brass); border-right: 1px solid var(--vl-brass); }
+.victory-ledger .corner-tick.bl { bottom: -1px; left: -1px; border-bottom: 1px solid var(--vl-brass); border-left: 1px solid var(--vl-brass); }
+.victory-ledger .corner-tick.br { bottom: -1px; right: -1px; border-bottom: 1px solid var(--vl-brass); border-right: 1px solid var(--vl-brass); }
+
+.victory-ledger .ledger-header {
+  height: 42px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--vl-divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.victory-ledger .header-left {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+.victory-ledger .victory-title {
+  font-family: var(--vl-serif);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--vl-ivory);
+  letter-spacing: -0.01em;
+  margin: 0;
+}
+.victory-ledger .victory-subtitle {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--vl-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.victory-ledger .header-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.victory-ledger .medal-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.victory-ledger .medal-pips {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.victory-ledger .medal-pip {
+  width: 6px;
+  height: 6px;
+  transform: rotate(45deg);
+  background: var(--vl-brass);
+  border: 1px solid var(--vl-brass-bright);
+}
+.victory-ledger .medal-pip.empty {
+  background: var(--vl-well);
+  border-color: rgba(155, 159, 169, 0.35);
+}
+.victory-ledger .medal-label {
+  font-family: var(--vl-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--vl-stone);
+}
+.victory-ledger .header-sep {
+  width: 1px;
+  height: 12px;
+  background: var(--vl-divider);
+}
+.victory-ledger .battle-duration {
+  font-family: var(--vl-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--vl-muted);
+}
+
+.victory-ledger .ledger-body {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  min-height: 0;
+}
+
+.victory-ledger .col-party {
+  border-right: 1px solid var(--vl-divider);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.victory-ledger .party-col-head {
+  height: 24px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--vl-divider);
+  display: grid;
+  grid-template-columns: 1.28fr 0.92fr 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--vl-muted);
+}
+.victory-ledger .party-rows {
+  display: flex;
+  flex-direction: column;
+}
+.victory-ledger .hero-row {
+  height: 58px;
+  padding: 0 14px;
+  display: grid;
+  grid-template-columns: 1.28fr 0.92fr 1fr;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--vl-divider);
+}
+.victory-ledger .hero-row:last-child { border-bottom: none; }
+
+.victory-ledger .hero-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.victory-ledger .hero-portrait {
+  width: 28px;
+  height: 28px;
+  background: var(--vl-well);
+  border: 1px solid rgba(196, 206, 228, 0.16);
+  border-radius: 2px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  flex-shrink: 0;
+}
+.victory-ledger .hero-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.victory-ledger .hero-name-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.victory-ledger .hero-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--vl-ivory);
+  line-height: 1.15;
+}
+.victory-ledger .hero-lvl {
+  font-family: var(--vl-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  color: var(--vl-stone);
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.victory-ledger .hero-lvl.upgraded { color: var(--vl-brass-bright); }
+.victory-ledger .hero-subline {
+  font-size: 10px;
+  color: var(--vl-muted);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.victory-ledger .bar-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.victory-ledger .bar-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+}
+.victory-ledger .bar-title {
+  font-size: 10.5px;
+  color: var(--vl-stone);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.victory-ledger .bar-gain {
+  font-family: var(--vl-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10.5px;
+  font-weight: 500;
+  flex-shrink: 0;
+}
+.victory-ledger .bar-gain.exp { color: var(--vl-brass); }
+.victory-ledger .bar-gain.mastery { color: var(--vl-mastery); }
+
+.victory-ledger .bar-track {
+  width: 100%;
+  height: 4px;
+  background: var(--vl-well);
+  border-radius: 1px;
+  overflow: hidden;
+  position: relative;
+}
+.victory-ledger .bar-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 1px;
+  will-change: width;
+}
+.victory-ledger .bar-fill.exp { background: var(--vl-brass); }
+.victory-ledger .bar-fill.exp.flash { background: var(--vl-brass-bright); }
+.victory-ledger .bar-fill.mastery { background: var(--vl-mastery); }
+.victory-ledger .bar-fill.mastery.flash { background: #b5d3fa; }
+
+.victory-ledger .bar-nums {
+  font-family: var(--vl-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  color: var(--vl-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.victory-ledger .col-spoils {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.victory-ledger .gold-block {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--vl-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.victory-ledger .gold-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.victory-ledger .gold-label-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.victory-ledger .pixel-icon-16 {
+  width: 16px;
+  height: 16px;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  flex-shrink: 0;
+}
+.victory-ledger .gold-label {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--vl-stone);
+}
+.victory-ledger .gold-amount {
+  font-family: var(--vl-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--vl-brass-bright);
+  line-height: 1.1;
+}
+.victory-ledger .gold-sub {
+  font-family: var(--vl-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 10px;
+  color: var(--vl-muted);
+}
+
+.victory-ledger .items-head {
+  height: 24px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--vl-divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--vl-muted);
+}
+.victory-ledger .items-count {
+  font-family: var(--vl-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--vl-stone);
+}
+.victory-ledger .items-list {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  max-height: 155px;
+}
+.victory-ledger .item-row {
+  height: 31px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border: none;
+  border-bottom: 1px solid var(--vl-divider);
+  cursor: pointer;
+  background: transparent;
+  border-left: 2px solid transparent;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease, background-color 0.12s ease, border-left-color 0.12s ease;
+  text-align: left;
+  width: 100%;
+  color: inherit;
+  font-family: inherit;
+  flex-shrink: 0;
+}
+.victory-ledger .item-row.settled {
+  opacity: 1;
+  transform: translateY(0);
+}
+.victory-ledger .item-row:hover { background: rgba(255, 250, 236, 0.03); }
+.victory-ledger .item-row.selected {
+  background: rgba(228, 201, 142, 0.07);
+  border-left-color: var(--vl-brass);
+}
+.victory-ledger .item-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.victory-ledger .rarity-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.victory-ledger .rarity-dot.common { background: var(--vl-muted); }
+.victory-ledger .rarity-dot.uncommon { background: var(--vl-uncommon); }
+.victory-ledger .rarity-dot.rare { background: var(--vl-rare); }
+.victory-ledger .item-name {
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--vl-ivory);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.victory-ledger .item-qty {
+  font-family: var(--vl-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 11px;
+  color: var(--vl-stone);
+  flex-shrink: 0;
+}
+.victory-ledger .item-desc-footer {
+  height: 28px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  font-size: 10.5px;
+  color: var(--vl-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: auto;
+  border-top: 1px solid var(--vl-divider);
+}
+
+.victory-ledger .ledger-footer {
+  height: 42px;
+  padding: 0 14px;
+  border-top: 1px solid var(--vl-divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-shrink: 0;
+}
+.victory-ledger .footer-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.victory-ledger .vic-btn {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 3px;
+  font-family: var(--vl-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+.victory-ledger .vic-btn-secondary {
+  background: rgba(255, 250, 236, 0.03);
+  border-color: rgba(196, 206, 228, 0.16);
+  color: var(--vl-stone);
+}
+.victory-ledger .vic-btn-secondary:hover {
+  background: rgba(255, 250, 236, 0.07);
+  border-color: rgba(228, 201, 142, 0.3);
+  color: var(--vl-ivory);
+}
+.victory-ledger .vic-btn-primary {
+  background: rgba(228, 201, 142, 0.15);
+  border-color: rgba(228, 201, 142, 0.48);
+  color: var(--vl-ivory);
+}
+.victory-ledger .vic-btn-primary:hover,
+.victory-ledger .vic-btn-primary.pulse {
+  background: rgba(228, 201, 142, 0.24);
+  border-color: var(--vl-brass);
+}
+.victory-ledger .keycap {
+  font-family: var(--vl-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 2px 4px;
+  border-radius: 2px;
+  background: var(--vl-well);
+  border: 1px solid rgba(196, 206, 228, 0.22);
+  color: var(--vl-muted);
+}
+.victory-ledger .vic-btn-primary .keycap {
+  border-color: rgba(228, 201, 142, 0.35);
+  color: var(--vl-brass);
+}
+
+@media (max-height: 460px) {
+  .victory-ledger { width: min(676px, 95%); max-height: 96%; }
+  .victory-ledger .ledger-header { height: 36px; padding: 0 14px; }
+  .victory-ledger .victory-title { font-size: 16px; }
+  .victory-ledger .party-col-head,
+  .victory-ledger .items-head { height: 21px; }
+  .victory-ledger .hero-row { height: 48px; }
+  .victory-ledger .gold-block { padding: 7px 14px; gap: 2px; }
+  .victory-ledger .gold-amount { font-size: 14px; }
+  .victory-ledger .item-row { height: 27px; }
+  .victory-ledger .items-list { max-height: 112px; }
+  .victory-ledger .item-desc-footer { height: 24px; }
+  .victory-ledger .ledger-footer { height: 36px; padding: 0 14px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .stage *, .stage *::before, .stage *::after { animation: none !important; transition: none !important; will-change: auto !important; }
 }
@@ -2025,6 +2531,75 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
           <button type="button" class="primary" id="return-atlas" hidden>RETURN TO ATLAS</button>
           <button type="button" class="primary" id="play-again">PLAY AGAIN</button>
           <button type="button" class="restart" id="change-zone">Choose another zone</button>
+        </section>
+
+        <section class="victory-ledger" id="victory-ledger" role="dialog" aria-labelledby="vic-title" hidden>
+          <span class="corner-tick tl" aria-hidden="true"></span>
+          <span class="corner-tick tr" aria-hidden="true"></span>
+          <span class="corner-tick bl" aria-hidden="true"></span>
+          <span class="corner-tick br" aria-hidden="true"></span>
+
+          <header class="ledger-header">
+            <div class="header-left">
+              <h1 class="victory-title" id="vic-title">Victory</h1>
+              <span class="victory-subtitle" id="vic-subtitle"></span>
+            </div>
+            <div class="header-right">
+              <div class="medal-group">
+                <div class="medal-pips" id="vic-medal-pips" aria-hidden="true"></div>
+                <span class="medal-label" id="vic-medal-label"></span>
+              </div>
+              <span class="header-sep" aria-hidden="true"></span>
+              <span class="battle-duration" id="vic-duration">0:00</span>
+            </div>
+          </header>
+
+          <div class="ledger-body">
+            <section class="col-party" aria-label="Party growth">
+              <div class="party-col-head">
+                <span>Party</span>
+                <span>Exp</span>
+                <span>Weapon mastery</span>
+              </div>
+              <div class="party-rows" id="vic-party-rows"></div>
+            </section>
+
+            <section class="col-spoils" aria-label="Spoils earned">
+              <div class="gold-block">
+                <div class="gold-top">
+                  <div class="gold-label-wrap">
+                    <canvas class="pixel-icon-16" id="vic-gold-icon" width="16" height="16" aria-hidden="true"></canvas>
+                    <span class="gold-label">Gold earned</span>
+                  </div>
+                  <span class="gold-amount" id="vic-gold-amount">+0 G</span>
+                </div>
+                <div class="gold-sub" id="vic-gold-sub"></div>
+              </div>
+
+              <div class="items-head">
+                <span>Items earned</span>
+                <span class="items-count" id="vic-items-count">0 drops</span>
+              </div>
+
+              <div class="items-list" id="vic-items-list"></div>
+
+              <div class="item-desc-footer" id="vic-item-desc"></div>
+            </section>
+          </div>
+
+          <footer class="ledger-footer">
+            <div class="footer-left">
+              <button type="button" class="vic-btn vic-btn-secondary" id="vic-again">
+                <span>Fight again</span>
+                <span class="keycap">R</span>
+              </button>
+              <button type="button" class="vic-btn vic-btn-secondary" id="vic-zone">Change zone</button>
+            </div>
+            <button type="button" class="vic-btn vic-btn-primary" id="vic-continue">
+              <span>Continue to Atlas</span>
+              <span class="keycap">Enter</span>
+            </button>
+          </footer>
         </section>
       </div>
 
@@ -2466,11 +3041,14 @@ let HEROES = [
 });
 
 let ITEMS = {
-  potion: { id: 'potion', name: 'Potion', qty: 5, kind: 'heal', power: 600, desc: 'Restore 600 HP to one ally.' },
-  hi_potion: { id: 'hi_potion', name: 'Hi-Potion', qty: 3, kind: 'heal', power: 1500, desc: 'Restore 1,500 HP to one ally.' },
-  ether: { id: 'ether', name: 'Ether', qty: 2, kind: 'restore', power: 2, desc: 'Restore 50% MP and up to 2 uses to each skill of one ally.' },
-  phoenix_down: { id: 'phoenix_down', name: 'Phoenix Down', qty: 2, kind: 'revive', power: 30, desc: 'Revive a fallen ally with 30% HP.' },
-  aegis_tonic: { id: 'aegis_tonic', name: 'Aegis Tonic', qty: 2, kind: 'aegis', power: 16, desc: 'Protect the party for 16 seconds.' },
+  potion: { id: 'potion', name: 'Potion', qty: 5, kind: 'heal', power: 600, rarity: 'common', icon: 'potion', desc: 'Restore 600 HP to one ally.' },
+  hi_potion: { id: 'hi_potion', name: 'Hi-Potion', qty: 3, kind: 'heal', power: 1500, rarity: 'common', icon: 'potion', desc: 'Restore 1,500 HP to one ally.' },
+  ether: { id: 'ether', name: 'Ether', qty: 2, kind: 'restore', power: 2, rarity: 'uncommon', icon: 'mana', desc: 'Restore 50% MP and up to 2 uses to each skill.' },
+  phoenix_down: { id: 'phoenix_down', name: 'Phoenix Down', qty: 2, kind: 'revive', power: 30, rarity: 'uncommon', icon: 'scroll', desc: 'Revive a fallen ally with 30% HP.' },
+  aegis_tonic: { id: 'aegis_tonic', name: 'Aegis Tonic', qty: 2, kind: 'aegis', power: 16, rarity: 'uncommon', icon: 'scroll', desc: 'Protect the party for 16 seconds.' },
+  glade_moss_shard: { id: 'glade_moss_shard', name: 'Glade Moss Shard', qty: 0, kind: 'material', power: 1, rarity: 'uncommon', icon: 'relic', desc: 'Refining material for forest gear.' },
+  sunlit_relic: { id: 'sunlit_relic', name: 'Sunlit Relic', qty: 0, kind: 'material', power: 1, rarity: 'rare', icon: 'relic', desc: 'Ancient glade token. High trade value.' },
+  ashen_ember: { id: 'ashen_ember', name: 'Ashen Ember', qty: 0, kind: 'material', power: 1, rarity: 'rare', icon: 'relic', desc: 'Cinder core forged in the Citadel.' },
 };
 
 const imp = {
@@ -2910,7 +3488,9 @@ const ICONS = [
 const HERO_ART = [...new Set(HEROES.flatMap(({ sprite, portrait }) => [sprite, portrait]))];
 const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite);
 const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard'];
-const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis'];
+const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis', 'material'];
+const ITEM_RARITIES = ['common', 'uncommon', 'rare'];
+const ITEM_ICONS = ['potion', 'mana', 'scroll', 'relic'];
 const moveKind = (move) => move.kind ?? (move.magic ? 'magic' : 'damage');
 function abilityMpCost(key, move = ABILITIES[key]) {
   if (!move || key === 'attack' || key === 'defend' || move.cost) return 0;
@@ -3396,6 +3976,8 @@ function validateGameData(overrides = {}) {
   for (const [key, item] of Object.entries(items)) {
     requireData(idValid(key) && isRecord(item) && item.id === key && name(item.name) && words(item.desc, 240) &&
       optional(item.folder, (v) => words(v, 48)) &&
+      optional(item.rarity, (v) => ITEM_RARITIES.includes(v)) &&
+      optional(item.icon, (v) => ITEM_ICONS.includes(v)) &&
       ITEM_KINDS.includes(item.kind) && whole(item.qty, 0, 999) &&
       whole(item.power, 1, item.kind === 'revive' ? 100 : item.kind === 'aegis' ? 300 : 100000), 'Invalid item: ' + key + '.');
   }
@@ -3469,6 +4051,190 @@ function rateMedals({ actions, damage, bossIce }) {
     { label: 'Damage Taken', value: damage, medals: damage <= Math.round(6500 * scale) ? 3 : damage <= Math.round(10500 * scale) ? 2 : 1 },
     { label: 'Boss Ice Weakness', value: bossIce, medals: Math.min(3, bossIce) },
   ];
+}
+
+const PROGRESSION_STORAGE_KEY = 'chronicle_keeper_progression_v1';
+
+function expForNextLevel(level) {
+  const lv = Math.max(1, Math.floor(level || 1));
+  return Math.round(180 + (lv - 1) * 100 + Math.pow(lv - 1, 1.4) * 30);
+}
+
+function masteryForNextRank(rank) {
+  const r = Math.max(1, Math.floor(rank || 1));
+  return 80 + (r - 1) * 40;
+}
+
+const ROLE_STAT_GROWTH = {
+  Knight: { hp: 160, attack: 18, magic: 6, def: 0.004, res: 0.002 },
+  'Black Mage': { hp: 95, attack: 8, magic: 24, def: 0.002, res: 0.004 },
+  Dragoon: { hp: 135, attack: 22, magic: 10, def: 0.003, res: 0.002 },
+  'White Mage': { hp: 105, attack: 9, magic: 20, def: 0.002, res: 0.004 },
+  Samurai: { hp: 140, attack: 23, magic: 9, def: 0.003, res: 0.002 },
+  Ranger: { hp: 125, attack: 21, magic: 11, def: 0.002, res: 0.003 },
+};
+
+function roleStatGrowth(hero) {
+  return ROLE_STAT_GROWTH[hero?.job] ?? { hp: 120, attack: 16, magic: 12, def: 0.003, res: 0.003 };
+}
+
+function formatStatDelta(hero, levelsGained) {
+  if (!levelsGained || levelsGained <= 0) return null;
+  const g = roleStatGrowth(hero);
+  const hp = Math.round(g.hp * levelsGained);
+  const atk = Math.round(g.attack * levelsGained);
+  const mag = Math.round(g.magic * levelsGained);
+  if (mag > atk) return `+${hp} HP · +${mag} MAG`;
+  return `+${hp} HP · +${atk} ATK`;
+}
+
+function getWeaponLabel(weaponId) {
+  return DOLL_CATALOG.weapon.find((w) => w.id === weaponId)?.label ?? weaponId ?? 'Weapon';
+}
+
+function parseEnemyLevelNum(enemy) {
+  if (typeof enemy?.level === 'string') {
+    const m = enemy.level.match(/\d+/);
+    if (m) return Number(m[0]);
+  }
+  return Math.max(1, Math.round((enemy?.hp ?? 1500) / 380));
+}
+
+function getEnemyExp(enemy) {
+  const lvl = parseEnemyLevelNum(enemy);
+  const loot = enemy?.loot ?? 1;
+  return Math.round(28 + lvl * 8 + loot * 10 + (enemy?.boss ? 140 : 0));
+}
+
+function getEnemyMastery(enemy) {
+  const loot = enemy?.loot ?? 1;
+  return Math.round(6 + loot * 3 + (enemy?.boss ? 16 : 0));
+}
+
+function getEnemyDrops(enemy, random = Math.random) {
+  const drops = [];
+  const lootTier = enemy?.loot ?? 1;
+  const sprite = String(enemy?.sprite ?? '');
+  const isAsh = sprite.includes('imp') || sprite.includes('cinder') || sprite.includes('ignis') || sprite.includes('pyre') || sprite.includes('ashen');
+  if (enemy?.boss) {
+    drops.push(isAsh ? 'ashen_ember' : 'sunlit_relic');
+    drops.push('hi_potion');
+    if (random() < 0.75) drops.push(random() < 0.5 ? 'ether' : 'phoenix_down');
+    return drops;
+  }
+  if (lootTier >= 3) {
+    if (random() < 0.55) drops.push('hi_potion');
+    if (random() < 0.45) drops.push(isAsh ? 'ashen_ember' : 'glade_moss_shard');
+    if (random() < 0.25) drops.push(random() < 0.5 ? 'ether' : 'aegis_tonic');
+  } else if (lootTier === 2) {
+    if (random() < 0.55) drops.push('potion');
+    if (random() < 0.35) drops.push(isAsh ? 'ashen_ember' : 'glade_moss_shard');
+    if (random() < 0.18) drops.push('ether');
+  } else {
+    if (random() < 0.5) drops.push('potion');
+    if (random() < 0.2) drops.push('glade_moss_shard');
+  }
+  return drops;
+}
+
+function defaultProgression() {
+  const heroes = {};
+  for (const h of HEROES) {
+    const weaponId = h.loadout?.weapon;
+    heroes[h.id] = {
+      level: 1,
+      exp: 0,
+      weaponMastery: weaponId ? { [weaponId]: { rank: 1, xp: 0 } } : {},
+    };
+  }
+  const inventory = {};
+  for (const item of Object.values(ITEMS)) {
+    inventory[item.id] = item.qty ?? 0;
+  }
+  return { gold: 0, inventory, heroes };
+}
+
+function loadProgression() {
+  const fallback = defaultProgression();
+  if (typeof localStorage === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(PROGRESSION_STORAGE_KEY);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (!isRecord(parsed)) return fallback;
+    const out = {
+      gold: typeof parsed.gold === 'number' && Number.isFinite(parsed.gold) && parsed.gold >= 0 ? Math.floor(parsed.gold) : 0,
+      inventory: { ...fallback.inventory },
+      heroes: { ...fallback.heroes },
+    };
+    if (isRecord(parsed.inventory)) {
+      for (const [id, qty] of Object.entries(parsed.inventory)) {
+        if (typeof qty === 'number' && Number.isFinite(qty) && qty >= 0) {
+          out.inventory[id] = Math.floor(qty);
+        }
+      }
+    }
+    if (isRecord(parsed.heroes)) {
+      for (const [id, h] of Object.entries(parsed.heroes)) {
+        if (!isRecord(h)) continue;
+        const level = typeof h.level === 'number' && h.level >= 1 ? Math.floor(h.level) : 1;
+        const exp = typeof h.exp === 'number' && h.exp >= 0 ? Math.floor(h.exp) : 0;
+        const weaponMastery = {};
+        if (isRecord(h.weaponMastery)) {
+          for (const [wId, wm] of Object.entries(h.weaponMastery)) {
+            if (isRecord(wm)) {
+              weaponMastery[wId] = {
+                rank: typeof wm.rank === 'number' && wm.rank >= 1 ? Math.floor(wm.rank) : 1,
+                xp: typeof wm.xp === 'number' && wm.xp >= 0 ? Math.floor(wm.xp) : 0,
+              };
+            }
+          }
+        }
+        out.heroes[id] = { level, exp, weaponMastery };
+      }
+    }
+    return out;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveProgression(prog) {
+  if (typeof localStorage === 'undefined' || !prog) return;
+  try {
+    localStorage.setItem(PROGRESSION_STORAGE_KEY, JSON.stringify(prog));
+  } catch {
+    // Ignore storage quota errors cleanly
+  }
+}
+
+function resetProgression() {
+  const fresh = defaultProgression();
+  saveProgression(fresh);
+  return fresh;
+}
+
+function applyVictoryProgression(prog, summary) {
+  const next = prog ? structuredClone(prog) : defaultProgression();
+  if (!summary) return next;
+  next.gold = (next.gold ?? 0) + (summary.goldEarned ?? 0);
+  next.inventory ??= {};
+  for (const drop of summary.items ?? []) {
+    next.inventory[drop.id] = (next.inventory[drop.id] ?? 0) + (drop.qty ?? 1);
+  }
+  next.heroes ??= {};
+  for (const h of summary.heroes ?? []) {
+    const entry = next.heroes[h.id] ?? { level: 1, exp: 0, weaponMastery: {} };
+    entry.level = h.lvlAfter;
+    entry.exp = h.expAfter;
+    if (h.weaponId) {
+      entry.weaponMastery ??= {};
+      entry.weaponMastery[h.weaponId] = { rank: h.rankAfter, xp: h.mastAfter };
+    }
+    next.heroes[h.id] = entry;
+  }
+  saveProgression(next);
+  return next;
 }
 
 const { loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY } = (() => {
@@ -3865,9 +4631,11 @@ class Battle {
     this.reset();
   }
 
-  reset() {
+  reset(progression = null, context = null) {
     this.mode = 'title';
     this.customRounds = null;
+    this.progression = progression ?? null;
+    this.battleContext = context ?? {};
     this.round = 0;
     this.paused = false;
     this.now = 0;
@@ -3881,6 +4649,11 @@ class Battle {
     this.cutIn = null;
     this.spellFreeze = null;
     this.pendingEvents = [];
+    this.expEarned = 0;
+    this.masteryBaseEarned = 0;
+    this.heroActions = {};
+    this.itemDrops = {};
+    this.victorySummary = null;
     for (const hero of this.heroes ?? []) {
       hero.actClip = null;
       hero.actTargetId = null;
@@ -3901,14 +4674,29 @@ class Battle {
     this.items = Object.fromEntries(Object.values(ITEMS).map(({ id, qty }) => [id, qty]));
     this.targetId = null;
     this.allyId = null;
-    this.heroes = HEROES.slice(0, MAX_BATTLE_HEROES).map((spec, index) => ({
-      ...makeUnit(spec, [.62, .65, .72, .55][index % 4]),
-      loadout: { ...spec.loadout },
-      sb: 0,
-      arts: 0,
-      charges: Object.fromEntries(spec.commands.filter((key) => ABILITIES[key].uses !== undefined)
-        .map((key) => [key, ABILITIES[key].uses])),
-    }));
+    this.heroes = HEROES.slice(0, MAX_BATTLE_HEROES).map((spec, index) => {
+      const progHero = this.progression?.heroes?.[spec.id];
+      const lvl = Math.max(1, progHero?.level ?? 1);
+      const bonusLevels = lvl - 1;
+      const g = roleStatGrowth(spec);
+      const scaledSpec = bonusLevels > 0 ? {
+        ...spec,
+        hp: spec.hp + Math.round(g.hp * bonusLevels),
+        attack: spec.attack + Math.round(g.attack * bonusLevels),
+        magic: spec.magic + Math.round(g.magic * bonusLevels),
+        def: Math.min(0.75, spec.def + g.def * bonusLevels),
+        res: Math.min(0.75, spec.res + g.res * bonusLevels),
+      } : spec;
+      return {
+        ...makeUnit(scaledSpec, [.62, .65, .72, .55][index % 4]),
+        level: lvl,
+        loadout: { ...spec.loadout },
+        sb: 0,
+        arts: 0,
+        charges: Object.fromEntries(spec.commands.filter((key) => ABILITIES[key].uses !== undefined)
+          .map((key) => [key, ABILITIES[key].uses])),
+      };
+    });
     this.displayId = this.heroes[0]?.id ?? HEROES[0].id;
     this.enemies = [];
     this.syncAtbPhases();
@@ -3948,13 +4736,13 @@ class Battle {
     return this.customRounds ?? ROUNDS;
   }
 
-  startBattle() {
-    this.reset();
+  startBattle(progression = null, context = null) {
+    this.reset(progression, context);
     this.enterRound(1);
   }
 
-  startSingleEncounter(roundConfig, initialVitals = null) {
-    this.reset();
+  startSingleEncounter(roundConfig, initialVitals = null, progression = null, context = null) {
+    this.reset(progression, context);
     this.customRounds = [roundConfig];
     if (initialVitals) {
       for (const hero of this.heroes) {
@@ -4224,6 +5012,7 @@ class Battle {
     const targets = this.itemTargets(item, hero);
     this.items[key]--;
     this.stats.actions++;
+    this.heroActions[hero.id] = (this.heroActions[hero.id] ?? 0) + 1;
     this.allyId = null;
     hero.atb = 0;
     hero.parryLocked = false;
@@ -4445,6 +5234,11 @@ class Battle {
     });
 
     this.gold += gold;
+    this.expEarned += getEnemyExp(enemy);
+    this.masteryBaseEarned += getEnemyMastery(enemy);
+    for (const itemId of getEnemyDrops(enemy, () => this.random())) {
+      this.itemDrops[itemId] = (this.itemDrops[itemId] ?? 0) + 1;
+    }
     for (const c of containers) {
       this.lootDrops[c.tier] = (this.lootDrops[c.tier] ?? 0) + 1;
       this.lootDrops.items.push(c.itemIcon);
@@ -4869,6 +5663,7 @@ class Battle {
     hero.jumped = move.jump ?? false;
     hero.parryLocked = false;
     this.stats.actions++;
+    this.heroActions[hero.id] = (this.heroActions[hero.id] ?? 0) + 1;
     this.setBanner(move.name);
     let resolvedAction = move;
     let targets = [];
@@ -5316,6 +6111,7 @@ class Battle {
       else {
         this.mode = 'victory';
         this.victoryAt = this.now;
+        this.victorySummary = this.buildVictorySummary();
         this.emit({ type: 'sound', name: 'victory' });
       }
       return;
@@ -5420,6 +6216,124 @@ class Battle {
     this.syncAtbPhases();
   }
 
+  buildVictorySummary() {
+    const wavesCleared = this.rounds.length;
+    const finalRound = this.rounds[wavesCleared - 1];
+    const bossEnemy = finalRound?.enemies?.find((e) => e.boss);
+    const bossName = bossEnemy
+      ? `${bossEnemy.name.split(',')[0]} defeated`
+      : `${finalRound?.name ?? 'Encounter'} cleared`;
+    const ratings = rateMedals(this.stats);
+    const totalMedalPts = ratings.reduce((sum, r) => sum + r.medals, 0);
+    const medals = Math.min(3, Math.max(1, Math.round(totalMedalPts / 3)));
+    const durationSec = Math.max(1, Math.round(this.now / GAME_TIME_SCALE));
+    const waveBonus = wavesCleared * 40;
+    const goldEarned = this.gold + waveBonus;
+    const treasuryBefore = this.progression?.gold ?? 0;
+    const treasuryTotal = treasuryBefore + goldEarned;
+
+    const rarityRank = { rare: 0, uncommon: 1, common: 2 };
+    const items = Object.entries(this.itemDrops)
+      .filter(([id, qty]) => qty > 0 && ITEMS[id])
+      .map(([id, qty]) => {
+        const spec = ITEMS[id];
+        return {
+          id: spec.id,
+          name: spec.name,
+          qty,
+          rarity: spec.rarity ?? 'common',
+          icon: spec.icon ?? 'potion',
+          desc: spec.desc ?? '',
+        };
+      })
+      .sort((a, b) => (rarityRank[a.rarity] ?? 9) - (rarityRank[b.rarity] ?? 9) || b.qty - a.qty || a.name.localeCompare(b.name));
+
+    if (!items.length && ITEMS.potion) {
+      items.push({
+        id: 'potion',
+        name: ITEMS.potion.name,
+        qty: 1,
+        rarity: ITEMS.potion.rarity ?? 'common',
+        icon: ITEMS.potion.icon ?? 'potion',
+        desc: ITEMS.potion.desc,
+      });
+    }
+
+    const expGain = Math.max(40, this.expEarned);
+    const baseMastery = Math.max(12, this.masteryBaseEarned);
+
+    const heroes = this.heroes.map((hero) => {
+      const progHero = this.progression?.heroes?.[hero.id] ?? { level: 1, exp: 0, weaponMastery: {} };
+      const lvlBefore = Math.max(1, progHero.level ?? 1);
+      const expBefore = Math.max(0, progHero.exp ?? 0);
+      const expMaxBefore = expForNextLevel(lvlBefore);
+
+      let lvlAfter = lvlBefore;
+      let remExp = expBefore + expGain;
+      while (remExp >= expForNextLevel(lvlAfter)) {
+        remExp -= expForNextLevel(lvlAfter);
+        lvlAfter++;
+      }
+      const expAfter = remExp;
+      const expMaxAfter = expForNextLevel(lvlAfter);
+      const statDelta = formatStatDelta(hero, lvlAfter - lvlBefore);
+
+      const weaponId = hero.loadout?.weapon ?? 'sword_knight_steel';
+      const weaponName = getWeaponLabel(weaponId);
+      const progMast = progHero.weaponMastery?.[weaponId] ?? { rank: 1, xp: 0 };
+      const rankBefore = Math.max(1, progMast.rank ?? 1);
+      const mastBefore = Math.max(0, progMast.xp ?? 0);
+      const mastMaxBefore = masteryForNextRank(rankBefore);
+      const mastGain = baseMastery + (this.heroActions[hero.id] ?? 0) * 4;
+
+      let rankAfter = rankBefore;
+      let remMast = mastBefore + mastGain;
+      while (remMast >= masteryForNextRank(rankAfter)) {
+        remMast -= masteryForNextRank(rankAfter);
+        rankAfter++;
+      }
+      const mastAfter = remMast;
+      const mastMaxAfter = masteryForNextRank(rankAfter);
+
+      return {
+        id: hero.id,
+        name: hero.name,
+        role: hero.job,
+        weaponId,
+        weaponName,
+        lvlBefore,
+        lvlAfter,
+        expBefore,
+        expMaxBefore,
+        expAfter,
+        expMaxAfter,
+        expGain,
+        statDelta,
+        rankBefore,
+        rankAfter,
+        mastBefore,
+        mastMaxBefore,
+        mastAfter,
+        mastMaxAfter,
+        mastGain,
+      };
+    });
+
+    return {
+      zoneName: this.battleContext?.zoneTitle ?? 'Sunlit Glade',
+      bossName,
+      wavesCleared,
+      medals,
+      durationSec,
+      goldEarned,
+      waveBonus,
+      treasuryBefore,
+      treasuryTotal,
+      items,
+      heroes,
+    };
+  }
+
   snapshot() {
     this.syncAtbPhases();
     return structuredClone({
@@ -5429,6 +6343,7 @@ class Battle {
       spellFreeze: this.spellFreeze,
       stats: this.stats, loot: this.loot, gold: this.gold, lootDrops: this.lootDrops,
       items: this.items, medals: rateMedals(this.stats),
+      victorySummary: this.victorySummary,
     });
   }
 }
@@ -11060,7 +11975,7 @@ function renderHeroPixelFx({
 
 return { HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx };
 })();
-const { createLootSystem } = (() => {
+const { createLootSystem, getLootSprites } = (() => {
 // Chronicle Keeper — High-Dopamine Loot Drop Pixel FX System (Phase 1)
 // Zero external dependencies. 120fps continuous dt physics + 32-bit Octopath-style pixel art.
 
@@ -12507,7 +13422,7 @@ function createLootSystem(defaults = {}) {
   };
 }
 
-return { createLootSystem };
+return { createLootSystem, getLootSprites };
 })();
 const { Renderer, getEffectAcceleration, getEffectBloom } = (() => {
 
@@ -17028,6 +17943,7 @@ return { OVERWORLD_STORAGE_KEY, OVERWORLD_REGION, NODE_TYPE_META, TOWN_SERVICES,
 
 
 
+
 const byId = (id) => document.getElementById(id);
 const put = (node, value) => {
   if (node.textContent !== value) node.textContent = value;
@@ -17067,6 +17983,9 @@ let overworldState = loadOverworldState();
 let overworldActive = false;
 let activeOverworldNodeId = null;
 let lastOverworldResolution = null;
+let progression = loadProgression();
+let victoryAnimFrameId = null;
+let victorySettleFn = null;
 let lastMode;
 let previousFrame;
 const isWide = true;
@@ -17451,7 +18370,7 @@ function categoryKeys(hero, cat) {
   if (cat === 'main') return ['attack', 'defend'];
   if (cat === 'skills') return hero.commands.filter((k) => k !== 'attack' && k !== 'defend' && !ABILITIES[k]?.cost);
   if (cat === 'sb') return hero.commands.filter((k) => Boolean(ABILITIES[k]?.cost));
-  if (cat === 'items') return Object.keys(ITEMS);
+  if (cat === 'items') return Object.keys(ITEMS).filter((key) => ITEMS[key].kind !== 'material');
   return [];
 }
 
@@ -17673,10 +18592,299 @@ function updateHud() {
   updateWideHud(hero, name, charging, enraging, showAction, canSkip);
 }
 
+function cancelVictoryAnimation() {
+  if (victoryAnimFrameId !== null) {
+    cancelAnimationFrame(victoryAnimFrameId);
+    victoryAnimFrameId = null;
+  }
+  victorySettleFn = null;
+}
+
+function drawLootSprite16(canvas, sprite) {
+  if (!canvas || !sprite) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sprite, 0, 0, canvas.width, canvas.height);
+}
+
+function formatDuration(sec) {
+  const s = Math.max(0, Math.round(sec || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+function renderVictoryLedger(summary, fromAtlas) {
+  cancelVictoryAnimation();
+  const ledger = byId('victory-ledger');
+  if (!ledger || !summary) return;
+
+  const zone = ZONES[activeZoneId] ?? ZONES.citadel;
+  const nodeName = fromAtlas ? (getNode(overworldState.areaId, activeOverworldNodeId)?.name ?? zone.title) : summary.zoneName;
+  put(byId('vic-subtitle'), `${nodeName} \u00b7 ${summary.bossName} \u00b7 ${summary.wavesCleared} ${summary.wavesCleared === 1 ? 'wave' : 'waves'}`);
+
+  const pipsEl = byId('vic-medal-pips');
+  if (pipsEl) {
+    pipsEl.replaceChildren();
+    for (let i = 0; i < 3; i++) {
+      const pip = document.createElement('span');
+      pip.className = 'medal-pip' + (i < summary.medals ? '' : ' empty');
+      pipsEl.appendChild(pip);
+    }
+  }
+  put(byId('vic-medal-label'), `${summary.medals}/3 medals`);
+  put(byId('vic-duration'), formatDuration(summary.durationSec));
+
+  const lootSprites = getLootSprites();
+  drawLootSprite16(byId('vic-gold-icon'), lootSprites.coin?.[0]);
+
+  const goldAmountEl = byId('vic-gold-amount');
+  const goldSubEl = byId('vic-gold-sub');
+  const itemsCountEl = byId('vic-items-count');
+  const itemsListEl = byId('vic-items-list');
+  const itemDescEl = byId('vic-item-desc');
+  const partyRowsEl = byId('vic-party-rows');
+
+  if (goldSubEl) {
+    goldSubEl.textContent = `Treasury ${summary.treasuryTotal.toLocaleString('en-US')} G \u00b7 +${summary.waveBonus} wave bonus`;
+  }
+  if (itemsCountEl) {
+    const n = summary.items.length;
+    itemsCountEl.textContent = `${n} ${n === 1 ? 'drop' : 'drops'}`;
+  }
+
+  // Build Party Rows
+  const rigParts = renderer?.assets?.heroRig?.parts;
+  partyRowsEl.replaceChildren();
+  summary.heroes.forEach((h) => {
+    const row = document.createElement('div');
+    row.className = 'hero-row';
+    row.dataset.heroId = h.id;
+    row.innerHTML = `
+      <div class="hero-id">
+        <canvas class="hero-portrait" width="28" height="28"></canvas>
+        <div class="hero-meta">
+          <div class="hero-name-line">
+            <span class="hero-name"></span>
+            <span class="hero-lvl" data-lvl></span>
+          </div>
+          <div class="hero-subline" data-subline></div>
+        </div>
+      </div>
+      <div class="bar-cell">
+        <div class="bar-top">
+          <span class="bar-title" data-exp-label>Next level</span>
+          <span class="bar-gain exp">+${h.expGain}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill exp" data-exp-fill></div></div>
+        <div class="bar-nums"><span data-exp-text></span></div>
+      </div>
+      <div class="bar-cell">
+        <div class="bar-top">
+          <span class="bar-title" data-mast-title></span>
+          <span class="bar-gain mastery">+${h.mastGain}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill mastery" data-mast-fill></div></div>
+        <div class="bar-nums">
+          <span data-mast-rank></span>
+          <span data-mast-text></span>
+        </div>
+      </div>
+    `;
+    row.querySelector('.hero-name').textContent = h.name;
+    row.querySelector('[data-lvl]').textContent = `Lv ${h.lvlBefore}`;
+    row.querySelector('[data-subline]').textContent = h.role;
+    row.querySelector('[data-exp-text]').textContent = `${h.expBefore} / ${h.expMaxBefore}`;
+    row.querySelector('[data-mast-title]').textContent = h.weaponName;
+    row.querySelector('[data-mast-rank]').textContent = `Rank ${h.rankBefore}`;
+    row.querySelector('[data-mast-text]').textContent = `${h.mastBefore} / ${h.mastMaxBefore}`;
+
+    const portCanvas = row.querySelector('.hero-portrait');
+    const battleUnit = battle.heroes.find((u) => u.id === h.id);
+    if (rigParts && battleUnit && portCanvas) {
+      drawHeroPortrait(portCanvas, rigParts, battleUnit);
+    }
+    partyRowsEl.appendChild(row);
+  });
+
+  // Build Item Rows
+  itemsListEl.replaceChildren();
+  summary.items.forEach((item, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'item-row' + (idx === 0 ? ' selected' : '');
+    btn.innerHTML = `
+      <span class="item-left">
+        <canvas class="pixel-icon-16" width="16" height="16" aria-hidden="true"></canvas>
+        <span class="rarity-dot ${item.rarity}"></span>
+        <span class="item-name"></span>
+      </span>
+      <span class="item-qty"></span>
+    `;
+    btn.querySelector('.item-name').textContent = item.name;
+    btn.querySelector('.item-qty').textContent = `\u00d7${item.qty}`;
+    const sprite = lootSprites.icons?.[item.icon] ?? lootSprites.icons?.potion;
+    drawLootSprite16(btn.querySelector('.pixel-icon-16'), sprite);
+    btn.addEventListener('click', () => {
+      itemsListEl.querySelectorAll('.item-row').forEach((el, i) => el.classList.toggle('selected', i === idx));
+      if (itemDescEl) itemDescEl.textContent = item.desc;
+    });
+    itemsListEl.appendChild(btn);
+  });
+  if (itemDescEl) itemDescEl.textContent = summary.items[0]?.desc ?? '';
+
+  const rowEls = [...partyRowsEl.querySelectorAll('.hero-row')];
+  const itemEls = [...itemsListEl.querySelectorAll('.item-row')];
+
+  const applySettled = () => {
+    cancelVictoryAnimation();
+    if (goldAmountEl) goldAmountEl.textContent = `+${summary.goldEarned.toLocaleString('en-US')} G`;
+    itemEls.forEach((el) => el.classList.add('settled'));
+    rowEls.forEach((row, i) => {
+      const h = summary.heroes[i];
+      if (!h) return;
+      const expFill = row.querySelector('[data-exp-fill]');
+      const expLabel = row.querySelector('[data-exp-label]');
+      const expText = row.querySelector('[data-exp-text]');
+      const lvlEl = row.querySelector('[data-lvl]');
+      const subline = row.querySelector('[data-subline]');
+      const mastFill = row.querySelector('[data-mast-fill]');
+      const mastText = row.querySelector('[data-mast-text]');
+      const rankEl = row.querySelector('[data-mast-rank]');
+
+      expFill.style.width = ((h.expAfter / h.expMaxAfter) * 100).toFixed(2) + '%';
+      expText.textContent = `${h.expAfter} / ${h.expMaxAfter}`;
+      if (h.lvlAfter > h.lvlBefore) {
+        expFill.classList.add('flash');
+        lvlEl.textContent = `Lv ${h.lvlBefore} \u2192 ${h.lvlAfter}`;
+        lvlEl.classList.add('upgraded');
+        expLabel.textContent = 'Level up';
+        expLabel.style.color = 'var(--vl-brass-bright)';
+        expLabel.style.fontWeight = '500';
+        if (h.statDelta) {
+          subline.textContent = h.statDelta;
+          subline.style.color = 'var(--vl-brass)';
+          subline.style.fontFamily = 'var(--vl-mono)';
+        }
+      } else {
+        lvlEl.textContent = `Lv ${h.lvlAfter}`;
+      }
+
+      mastFill.style.width = ((h.mastAfter / h.mastMaxAfter) * 100).toFixed(2) + '%';
+      mastText.textContent = `${h.mastAfter} / ${h.mastMaxAfter}`;
+      if (h.rankAfter > h.rankBefore) {
+        mastFill.classList.add('flash');
+        rankEl.textContent = `Rank ${h.rankBefore} \u2192 ${h.rankAfter}`;
+        rankEl.style.color = '#a8ccf8';
+      } else {
+        rankEl.textContent = `Rank ${h.rankAfter}`;
+      }
+    });
+  };
+
+  victorySettleFn = applySettled;
+
+  const duration = 1050;
+  const startTime = performance.now();
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+  const tick = (now) => {
+    const elapsed = now - startTime;
+    const rawT = Math.min(1, elapsed / duration);
+    const t = easeOutCubic(rawT);
+
+    if (goldAmountEl) {
+      goldAmountEl.textContent = `+${Math.round(summary.goldEarned * t).toLocaleString('en-US')} G`;
+    }
+    itemEls.forEach((el, idx) => {
+      if (elapsed >= 30 + idx * 45) el.classList.add('settled');
+    });
+
+    rowEls.forEach((row, i) => {
+      const h = summary.heroes[i];
+      if (!h) return;
+      const expFill = row.querySelector('[data-exp-fill]');
+      const expLabel = row.querySelector('[data-exp-label]');
+      const expText = row.querySelector('[data-exp-text]');
+      const lvlEl = row.querySelector('[data-lvl]');
+      const subline = row.querySelector('[data-subline]');
+
+      const expStartPct = h.expBefore / h.expMaxBefore;
+      if (h.lvlAfter > h.lvlBefore) {
+        const totalTravel = (1 - expStartPct) + (h.lvlAfter - h.lvlBefore - 1) + (h.expAfter / h.expMaxAfter);
+        const curTravel = totalTravel * t;
+        if (expStartPct + curTravel < 1) {
+          expFill.style.width = ((expStartPct + curTravel) * 100).toFixed(2) + '%';
+          expText.textContent = `${Math.round((expStartPct + curTravel) * h.expMaxBefore)} / ${h.expMaxBefore}`;
+        } else {
+          const wrapped = (expStartPct + curTravel - 1) % 1;
+          expFill.style.width = ((rawT >= 1 ? h.expAfter / h.expMaxAfter : wrapped) * 100).toFixed(2) + '%';
+          expFill.classList.add('flash');
+          lvlEl.textContent = `Lv ${h.lvlBefore} \u2192 ${h.lvlAfter}`;
+          lvlEl.classList.add('upgraded');
+          expLabel.textContent = 'Level up';
+          expLabel.style.color = 'var(--vl-brass-bright)';
+          expLabel.style.fontWeight = '500';
+          if (h.statDelta) {
+            subline.textContent = h.statDelta;
+            subline.style.color = 'var(--vl-brass)';
+            subline.style.fontFamily = 'var(--vl-mono)';
+          }
+          const val = rawT >= 1 ? h.expAfter : Math.round(wrapped * h.expMaxAfter);
+          expText.textContent = `${val} / ${h.expMaxAfter}`;
+        }
+      } else {
+        const expEndPct = h.expAfter / h.expMaxAfter;
+        expFill.style.width = ((expStartPct + (expEndPct - expStartPct) * t) * 100).toFixed(2) + '%';
+        expText.textContent = `${Math.round(h.expBefore + (h.expAfter - h.expBefore) * t)} / ${h.expMaxAfter}`;
+      }
+
+      const mastFill = row.querySelector('[data-mast-fill]');
+      const mastText = row.querySelector('[data-mast-text]');
+      const rankEl = row.querySelector('[data-mast-rank]');
+      const mastStartPct = h.mastBefore / h.mastMaxBefore;
+      if (h.rankAfter > h.rankBefore) {
+        const totalTravel = (1 - mastStartPct) + (h.rankAfter - h.rankBefore - 1) + (h.mastAfter / h.mastMaxAfter);
+        const curTravel = totalTravel * t;
+        if (mastStartPct + curTravel < 1) {
+          mastFill.style.width = ((mastStartPct + curTravel) * 100).toFixed(2) + '%';
+          mastText.textContent = `${Math.round((mastStartPct + curTravel) * h.mastMaxBefore)} / ${h.mastMaxBefore}`;
+        } else {
+          const wrapped = (mastStartPct + curTravel - 1) % 1;
+          mastFill.style.width = ((rawT >= 1 ? h.mastAfter / h.mastMaxAfter : wrapped) * 100).toFixed(2) + '%';
+          mastFill.classList.add('flash');
+          rankEl.textContent = `Rank ${h.rankBefore} \u2192 ${h.rankAfter}`;
+          rankEl.style.color = '#a8ccf8';
+          const val = rawT >= 1 ? h.mastAfter : Math.round(wrapped * h.mastMaxAfter);
+          mastText.textContent = `${val} / ${h.mastMaxAfter}`;
+        }
+      } else {
+        const mastEndPct = h.mastAfter / h.mastMaxAfter;
+        mastFill.style.width = ((mastStartPct + (mastEndPct - mastStartPct) * t) * 100).toFixed(2) + '%';
+        mastText.textContent = `${Math.round(h.mastBefore + (h.mastAfter - h.mastBefore) * t)} / ${h.mastMaxAfter}`;
+      }
+    });
+
+    if (rawT < 1) {
+      victoryAnimFrameId = requestAnimationFrame(tick);
+    } else {
+      victoryAnimFrameId = null;
+    }
+  };
+  victoryAnimFrameId = requestAnimationFrame(tick);
+}
+
 function showResult(won) {
   const medals = byId('medals');
   const zone = ZONES[activeZoneId] ?? ZONES.citadel;
   const fromAtlas = Boolean(activeOverworldNodeId);
+  if (won && battle.victorySummary) {
+    renderVictoryLedger(battle.victorySummary, fromAtlas);
+    return;
+  }
+  cancelVictoryAnimation();
   const returnAtlasBtn = byId('return-atlas');
   const playAgainBtn = byId('play-again');
   const changeZoneBtn = byId('change-zone');
@@ -17959,7 +19167,8 @@ function startOverworldEncounter(node) {
   lastOverworldResolution = null;
   closeOverworld();
   const roundConfig = buildEncounterRound(node);
-  battle.startSingleEncounter(roundConfig, overworldState.vitals);
+  const zone = ZONES[activeZoneId] ?? ZONES.forest;
+  battle.startSingleEncounter(roundConfig, overworldState.vitals, progression, { zoneTitle: zone.title });
   setPaused(false);
   updateScreen();
   canvas.focus({ preventScroll: true });
@@ -18000,20 +19209,28 @@ function updateScreen() {
     canvas.tabIndex = fighting ? 0 : -1;
     overlay.hidden = fighting;
     byId('title-panel').hidden = battle.mode !== 'title';
-    const result = battle.mode === 'victory' || battle.mode === 'defeat';
-    byId('result-panel').hidden = !result;
-    if (result) {
+    const isVictory = battle.mode === 'victory';
+    const isDefeat = battle.mode === 'defeat';
+    byId('result-panel').hidden = !isDefeat;
+    const victoryLedger = byId('victory-ledger');
+    if (victoryLedger) victoryLedger.hidden = !isVictory;
+    if (isVictory || isDefeat) {
+      if (isVictory && battle.victorySummary) {
+        progression = applyVictoryProgression(progression, battle.victorySummary);
+      }
       if (activeOverworldNodeId) {
         lastOverworldResolution = resolveOverworldBattle(
           overworldState,
           activeOverworldNodeId,
-          battle.mode === 'victory',
+          isVictory,
           battle.getVitals(),
           battle.gold
         );
       }
-      showResult(battle.mode === 'victory');
-      const focusTarget = activeOverworldNodeId ? byId('return-atlas') : byId('play-again');
+      showResult(isVictory);
+      const focusTarget = isVictory
+        ? byId('vic-continue')
+        : (activeOverworldNodeId ? byId('return-atlas') : byId('play-again'));
       focusTarget?.focus({ preventScroll: true });
     }
   }
@@ -18029,7 +19246,8 @@ function begin() {
   gameAudio.play('select');
   displayedGold = 0;
   renderer.clearLoot();
-  battle.startBattle();
+  const zone = ZONES[activeZoneId] ?? ZONES.citadel;
+  battle.startBattle(progression, { zoneTitle: zone.title });
   setPaused(false);
   updateScreen();
   canvas.focus({ preventScroll: true });
@@ -18163,6 +19381,16 @@ byId('return-atlas')?.addEventListener('click', () => {
 });
 byId('play-again').addEventListener('click', begin);
 byId('change-zone')?.addEventListener('click', () => { gameAudio.play('select'); returnToTitle(); });
+byId('vic-again')?.addEventListener('click', begin);
+byId('vic-zone')?.addEventListener('click', () => { gameAudio.play('select'); returnToTitle(); });
+byId('vic-continue')?.addEventListener('click', () => {
+  gameAudio.play('select');
+  openOverworld();
+});
+byId('victory-ledger')?.querySelector('.ledger-body')?.addEventListener('click', (event) => {
+  if (event.target.closest('.item-row')) return;
+  victorySettleFn?.();
+});
 byId('restart').addEventListener('click', () => activeOverworldNodeId ? openOverworld() : begin());
 byId('return-title')?.addEventListener('click', () => { gameAudio.play('select'); returnToTitle(); });
 
@@ -18330,6 +19558,19 @@ window.addEventListener('keydown', (event) => {
     }
     return;
   }
+  if (battle?.mode === 'victory') {
+    if (key === ' ') {
+      event.preventDefault();
+      victorySettleFn?.();
+    } else if (key === 'r') {
+      event.preventDefault();
+      begin();
+    } else if (key === 'enter') {
+      event.preventDefault();
+      byId('vic-continue')?.click();
+    }
+    return;
+  }
   if (!battle || !['battle', 'wave'].includes(battle.mode)) return;
   if (key === 't') {
     if (battle.enemies.filter((unit) => unit.hp > 0).length < 2) return;
@@ -18449,7 +19690,8 @@ async function load() {
         if (restart) {
           displayedGold = 0;
           renderer?.clearLoot();
-          battle.reset();
+          const zone = ZONES[activeZoneId] ?? ZONES.citadel;
+          battle.reset(progression, { zoneTitle: zone.title });
         }
         if (navigator.userActivation?.isActive) gameAudio.unlock();
         const entered = battle.triggerRound(round);

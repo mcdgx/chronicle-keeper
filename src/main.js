@@ -1,8 +1,12 @@
 import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=11';
 import { BattleAudio } from './audio.js';
-import { ABILITIES, DOLL_CATALOG, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES, abilityMpCost, activeZoneId, applyGameData, rateMedals, selectZone } from './data.js';
+import {
+  ABILITIES, DOLL_CATALOG, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES,
+  abilityMpCost, activeZoneId, applyGameData, applyVictoryProgression, loadProgression, rateMedals, selectZone,
+} from './data.js';
 import { Battle } from './engine.js';
 import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=11';
+import { getLootSprites } from './loot-pixelfx.js';
 import {
   NODE_TYPE_META,
   OverworldMapRenderer,
@@ -65,6 +69,9 @@ let overworldState = loadOverworldState();
 let overworldActive = false;
 let activeOverworldNodeId = null;
 let lastOverworldResolution = null;
+let progression = loadProgression();
+let victoryAnimFrameId = null;
+let victorySettleFn = null;
 let lastMode;
 let previousFrame;
 const isWide = true;
@@ -449,7 +456,7 @@ function categoryKeys(hero, cat) {
   if (cat === 'main') return ['attack', 'defend'];
   if (cat === 'skills') return hero.commands.filter((k) => k !== 'attack' && k !== 'defend' && !ABILITIES[k]?.cost);
   if (cat === 'sb') return hero.commands.filter((k) => Boolean(ABILITIES[k]?.cost));
-  if (cat === 'items') return Object.keys(ITEMS);
+  if (cat === 'items') return Object.keys(ITEMS).filter((key) => ITEMS[key].kind !== 'material');
   return [];
 }
 
@@ -671,10 +678,299 @@ function updateHud() {
   updateWideHud(hero, name, charging, enraging, showAction, canSkip);
 }
 
+function cancelVictoryAnimation() {
+  if (victoryAnimFrameId !== null) {
+    cancelAnimationFrame(victoryAnimFrameId);
+    victoryAnimFrameId = null;
+  }
+  victorySettleFn = null;
+}
+
+function drawLootSprite16(canvas, sprite) {
+  if (!canvas || !sprite) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(sprite, 0, 0, canvas.width, canvas.height);
+}
+
+function formatDuration(sec) {
+  const s = Math.max(0, Math.round(sec || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+function renderVictoryLedger(summary, fromAtlas) {
+  cancelVictoryAnimation();
+  const ledger = byId('victory-ledger');
+  if (!ledger || !summary) return;
+
+  const zone = ZONES[activeZoneId] ?? ZONES.citadel;
+  const nodeName = fromAtlas ? (getNode(overworldState.areaId, activeOverworldNodeId)?.name ?? zone.title) : summary.zoneName;
+  put(byId('vic-subtitle'), `${nodeName} \u00b7 ${summary.bossName} \u00b7 ${summary.wavesCleared} ${summary.wavesCleared === 1 ? 'wave' : 'waves'}`);
+
+  const pipsEl = byId('vic-medal-pips');
+  if (pipsEl) {
+    pipsEl.replaceChildren();
+    for (let i = 0; i < 3; i++) {
+      const pip = document.createElement('span');
+      pip.className = 'medal-pip' + (i < summary.medals ? '' : ' empty');
+      pipsEl.appendChild(pip);
+    }
+  }
+  put(byId('vic-medal-label'), `${summary.medals}/3 medals`);
+  put(byId('vic-duration'), formatDuration(summary.durationSec));
+
+  const lootSprites = getLootSprites();
+  drawLootSprite16(byId('vic-gold-icon'), lootSprites.coin?.[0]);
+
+  const goldAmountEl = byId('vic-gold-amount');
+  const goldSubEl = byId('vic-gold-sub');
+  const itemsCountEl = byId('vic-items-count');
+  const itemsListEl = byId('vic-items-list');
+  const itemDescEl = byId('vic-item-desc');
+  const partyRowsEl = byId('vic-party-rows');
+
+  if (goldSubEl) {
+    goldSubEl.textContent = `Treasury ${summary.treasuryTotal.toLocaleString('en-US')} G \u00b7 +${summary.waveBonus} wave bonus`;
+  }
+  if (itemsCountEl) {
+    const n = summary.items.length;
+    itemsCountEl.textContent = `${n} ${n === 1 ? 'drop' : 'drops'}`;
+  }
+
+  // Build Party Rows
+  const rigParts = renderer?.assets?.heroRig?.parts;
+  partyRowsEl.replaceChildren();
+  summary.heroes.forEach((h) => {
+    const row = document.createElement('div');
+    row.className = 'hero-row';
+    row.dataset.heroId = h.id;
+    row.innerHTML = `
+      <div class="hero-id">
+        <canvas class="hero-portrait" width="28" height="28"></canvas>
+        <div class="hero-meta">
+          <div class="hero-name-line">
+            <span class="hero-name"></span>
+            <span class="hero-lvl" data-lvl></span>
+          </div>
+          <div class="hero-subline" data-subline></div>
+        </div>
+      </div>
+      <div class="bar-cell">
+        <div class="bar-top">
+          <span class="bar-title" data-exp-label>Next level</span>
+          <span class="bar-gain exp">+${h.expGain}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill exp" data-exp-fill></div></div>
+        <div class="bar-nums"><span data-exp-text></span></div>
+      </div>
+      <div class="bar-cell">
+        <div class="bar-top">
+          <span class="bar-title" data-mast-title></span>
+          <span class="bar-gain mastery">+${h.mastGain}</span>
+        </div>
+        <div class="bar-track"><div class="bar-fill mastery" data-mast-fill></div></div>
+        <div class="bar-nums">
+          <span data-mast-rank></span>
+          <span data-mast-text></span>
+        </div>
+      </div>
+    `;
+    row.querySelector('.hero-name').textContent = h.name;
+    row.querySelector('[data-lvl]').textContent = `Lv ${h.lvlBefore}`;
+    row.querySelector('[data-subline]').textContent = h.role;
+    row.querySelector('[data-exp-text]').textContent = `${h.expBefore} / ${h.expMaxBefore}`;
+    row.querySelector('[data-mast-title]').textContent = h.weaponName;
+    row.querySelector('[data-mast-rank]').textContent = `Rank ${h.rankBefore}`;
+    row.querySelector('[data-mast-text]').textContent = `${h.mastBefore} / ${h.mastMaxBefore}`;
+
+    const portCanvas = row.querySelector('.hero-portrait');
+    const battleUnit = battle.heroes.find((u) => u.id === h.id);
+    if (rigParts && battleUnit && portCanvas) {
+      drawHeroPortrait(portCanvas, rigParts, battleUnit);
+    }
+    partyRowsEl.appendChild(row);
+  });
+
+  // Build Item Rows
+  itemsListEl.replaceChildren();
+  summary.items.forEach((item, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'item-row' + (idx === 0 ? ' selected' : '');
+    btn.innerHTML = `
+      <span class="item-left">
+        <canvas class="pixel-icon-16" width="16" height="16" aria-hidden="true"></canvas>
+        <span class="rarity-dot ${item.rarity}"></span>
+        <span class="item-name"></span>
+      </span>
+      <span class="item-qty"></span>
+    `;
+    btn.querySelector('.item-name').textContent = item.name;
+    btn.querySelector('.item-qty').textContent = `\u00d7${item.qty}`;
+    const sprite = lootSprites.icons?.[item.icon] ?? lootSprites.icons?.potion;
+    drawLootSprite16(btn.querySelector('.pixel-icon-16'), sprite);
+    btn.addEventListener('click', () => {
+      itemsListEl.querySelectorAll('.item-row').forEach((el, i) => el.classList.toggle('selected', i === idx));
+      if (itemDescEl) itemDescEl.textContent = item.desc;
+    });
+    itemsListEl.appendChild(btn);
+  });
+  if (itemDescEl) itemDescEl.textContent = summary.items[0]?.desc ?? '';
+
+  const rowEls = [...partyRowsEl.querySelectorAll('.hero-row')];
+  const itemEls = [...itemsListEl.querySelectorAll('.item-row')];
+
+  const applySettled = () => {
+    cancelVictoryAnimation();
+    if (goldAmountEl) goldAmountEl.textContent = `+${summary.goldEarned.toLocaleString('en-US')} G`;
+    itemEls.forEach((el) => el.classList.add('settled'));
+    rowEls.forEach((row, i) => {
+      const h = summary.heroes[i];
+      if (!h) return;
+      const expFill = row.querySelector('[data-exp-fill]');
+      const expLabel = row.querySelector('[data-exp-label]');
+      const expText = row.querySelector('[data-exp-text]');
+      const lvlEl = row.querySelector('[data-lvl]');
+      const subline = row.querySelector('[data-subline]');
+      const mastFill = row.querySelector('[data-mast-fill]');
+      const mastText = row.querySelector('[data-mast-text]');
+      const rankEl = row.querySelector('[data-mast-rank]');
+
+      expFill.style.width = ((h.expAfter / h.expMaxAfter) * 100).toFixed(2) + '%';
+      expText.textContent = `${h.expAfter} / ${h.expMaxAfter}`;
+      if (h.lvlAfter > h.lvlBefore) {
+        expFill.classList.add('flash');
+        lvlEl.textContent = `Lv ${h.lvlBefore} \u2192 ${h.lvlAfter}`;
+        lvlEl.classList.add('upgraded');
+        expLabel.textContent = 'Level up';
+        expLabel.style.color = 'var(--vl-brass-bright)';
+        expLabel.style.fontWeight = '500';
+        if (h.statDelta) {
+          subline.textContent = h.statDelta;
+          subline.style.color = 'var(--vl-brass)';
+          subline.style.fontFamily = 'var(--vl-mono)';
+        }
+      } else {
+        lvlEl.textContent = `Lv ${h.lvlAfter}`;
+      }
+
+      mastFill.style.width = ((h.mastAfter / h.mastMaxAfter) * 100).toFixed(2) + '%';
+      mastText.textContent = `${h.mastAfter} / ${h.mastMaxAfter}`;
+      if (h.rankAfter > h.rankBefore) {
+        mastFill.classList.add('flash');
+        rankEl.textContent = `Rank ${h.rankBefore} \u2192 ${h.rankAfter}`;
+        rankEl.style.color = '#a8ccf8';
+      } else {
+        rankEl.textContent = `Rank ${h.rankAfter}`;
+      }
+    });
+  };
+
+  victorySettleFn = applySettled;
+
+  const duration = 1050;
+  const startTime = performance.now();
+  const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+  const tick = (now) => {
+    const elapsed = now - startTime;
+    const rawT = Math.min(1, elapsed / duration);
+    const t = easeOutCubic(rawT);
+
+    if (goldAmountEl) {
+      goldAmountEl.textContent = `+${Math.round(summary.goldEarned * t).toLocaleString('en-US')} G`;
+    }
+    itemEls.forEach((el, idx) => {
+      if (elapsed >= 30 + idx * 45) el.classList.add('settled');
+    });
+
+    rowEls.forEach((row, i) => {
+      const h = summary.heroes[i];
+      if (!h) return;
+      const expFill = row.querySelector('[data-exp-fill]');
+      const expLabel = row.querySelector('[data-exp-label]');
+      const expText = row.querySelector('[data-exp-text]');
+      const lvlEl = row.querySelector('[data-lvl]');
+      const subline = row.querySelector('[data-subline]');
+
+      const expStartPct = h.expBefore / h.expMaxBefore;
+      if (h.lvlAfter > h.lvlBefore) {
+        const totalTravel = (1 - expStartPct) + (h.lvlAfter - h.lvlBefore - 1) + (h.expAfter / h.expMaxAfter);
+        const curTravel = totalTravel * t;
+        if (expStartPct + curTravel < 1) {
+          expFill.style.width = ((expStartPct + curTravel) * 100).toFixed(2) + '%';
+          expText.textContent = `${Math.round((expStartPct + curTravel) * h.expMaxBefore)} / ${h.expMaxBefore}`;
+        } else {
+          const wrapped = (expStartPct + curTravel - 1) % 1;
+          expFill.style.width = ((rawT >= 1 ? h.expAfter / h.expMaxAfter : wrapped) * 100).toFixed(2) + '%';
+          expFill.classList.add('flash');
+          lvlEl.textContent = `Lv ${h.lvlBefore} \u2192 ${h.lvlAfter}`;
+          lvlEl.classList.add('upgraded');
+          expLabel.textContent = 'Level up';
+          expLabel.style.color = 'var(--vl-brass-bright)';
+          expLabel.style.fontWeight = '500';
+          if (h.statDelta) {
+            subline.textContent = h.statDelta;
+            subline.style.color = 'var(--vl-brass)';
+            subline.style.fontFamily = 'var(--vl-mono)';
+          }
+          const val = rawT >= 1 ? h.expAfter : Math.round(wrapped * h.expMaxAfter);
+          expText.textContent = `${val} / ${h.expMaxAfter}`;
+        }
+      } else {
+        const expEndPct = h.expAfter / h.expMaxAfter;
+        expFill.style.width = ((expStartPct + (expEndPct - expStartPct) * t) * 100).toFixed(2) + '%';
+        expText.textContent = `${Math.round(h.expBefore + (h.expAfter - h.expBefore) * t)} / ${h.expMaxAfter}`;
+      }
+
+      const mastFill = row.querySelector('[data-mast-fill]');
+      const mastText = row.querySelector('[data-mast-text]');
+      const rankEl = row.querySelector('[data-mast-rank]');
+      const mastStartPct = h.mastBefore / h.mastMaxBefore;
+      if (h.rankAfter > h.rankBefore) {
+        const totalTravel = (1 - mastStartPct) + (h.rankAfter - h.rankBefore - 1) + (h.mastAfter / h.mastMaxAfter);
+        const curTravel = totalTravel * t;
+        if (mastStartPct + curTravel < 1) {
+          mastFill.style.width = ((mastStartPct + curTravel) * 100).toFixed(2) + '%';
+          mastText.textContent = `${Math.round((mastStartPct + curTravel) * h.mastMaxBefore)} / ${h.mastMaxBefore}`;
+        } else {
+          const wrapped = (mastStartPct + curTravel - 1) % 1;
+          mastFill.style.width = ((rawT >= 1 ? h.mastAfter / h.mastMaxAfter : wrapped) * 100).toFixed(2) + '%';
+          mastFill.classList.add('flash');
+          rankEl.textContent = `Rank ${h.rankBefore} \u2192 ${h.rankAfter}`;
+          rankEl.style.color = '#a8ccf8';
+          const val = rawT >= 1 ? h.mastAfter : Math.round(wrapped * h.mastMaxAfter);
+          mastText.textContent = `${val} / ${h.mastMaxAfter}`;
+        }
+      } else {
+        const mastEndPct = h.mastAfter / h.mastMaxAfter;
+        mastFill.style.width = ((mastStartPct + (mastEndPct - mastStartPct) * t) * 100).toFixed(2) + '%';
+        mastText.textContent = `${Math.round(h.mastBefore + (h.mastAfter - h.mastBefore) * t)} / ${h.mastMaxAfter}`;
+      }
+    });
+
+    if (rawT < 1) {
+      victoryAnimFrameId = requestAnimationFrame(tick);
+    } else {
+      victoryAnimFrameId = null;
+    }
+  };
+  victoryAnimFrameId = requestAnimationFrame(tick);
+}
+
 function showResult(won) {
   const medals = byId('medals');
   const zone = ZONES[activeZoneId] ?? ZONES.citadel;
   const fromAtlas = Boolean(activeOverworldNodeId);
+  if (won && battle.victorySummary) {
+    renderVictoryLedger(battle.victorySummary, fromAtlas);
+    return;
+  }
+  cancelVictoryAnimation();
   const returnAtlasBtn = byId('return-atlas');
   const playAgainBtn = byId('play-again');
   const changeZoneBtn = byId('change-zone');
@@ -957,7 +1253,8 @@ function startOverworldEncounter(node) {
   lastOverworldResolution = null;
   closeOverworld();
   const roundConfig = buildEncounterRound(node);
-  battle.startSingleEncounter(roundConfig, overworldState.vitals);
+  const zone = ZONES[activeZoneId] ?? ZONES.forest;
+  battle.startSingleEncounter(roundConfig, overworldState.vitals, progression, { zoneTitle: zone.title });
   setPaused(false);
   updateScreen();
   canvas.focus({ preventScroll: true });
@@ -998,20 +1295,28 @@ function updateScreen() {
     canvas.tabIndex = fighting ? 0 : -1;
     overlay.hidden = fighting;
     byId('title-panel').hidden = battle.mode !== 'title';
-    const result = battle.mode === 'victory' || battle.mode === 'defeat';
-    byId('result-panel').hidden = !result;
-    if (result) {
+    const isVictory = battle.mode === 'victory';
+    const isDefeat = battle.mode === 'defeat';
+    byId('result-panel').hidden = !isDefeat;
+    const victoryLedger = byId('victory-ledger');
+    if (victoryLedger) victoryLedger.hidden = !isVictory;
+    if (isVictory || isDefeat) {
+      if (isVictory && battle.victorySummary) {
+        progression = applyVictoryProgression(progression, battle.victorySummary);
+      }
       if (activeOverworldNodeId) {
         lastOverworldResolution = resolveOverworldBattle(
           overworldState,
           activeOverworldNodeId,
-          battle.mode === 'victory',
+          isVictory,
           battle.getVitals(),
           battle.gold
         );
       }
-      showResult(battle.mode === 'victory');
-      const focusTarget = activeOverworldNodeId ? byId('return-atlas') : byId('play-again');
+      showResult(isVictory);
+      const focusTarget = isVictory
+        ? byId('vic-continue')
+        : (activeOverworldNodeId ? byId('return-atlas') : byId('play-again'));
       focusTarget?.focus({ preventScroll: true });
     }
   }
@@ -1027,7 +1332,8 @@ function begin() {
   gameAudio.play('select');
   displayedGold = 0;
   renderer.clearLoot();
-  battle.startBattle();
+  const zone = ZONES[activeZoneId] ?? ZONES.citadel;
+  battle.startBattle(progression, { zoneTitle: zone.title });
   setPaused(false);
   updateScreen();
   canvas.focus({ preventScroll: true });
@@ -1161,6 +1467,16 @@ byId('return-atlas')?.addEventListener('click', () => {
 });
 byId('play-again').addEventListener('click', begin);
 byId('change-zone')?.addEventListener('click', () => { gameAudio.play('select'); returnToTitle(); });
+byId('vic-again')?.addEventListener('click', begin);
+byId('vic-zone')?.addEventListener('click', () => { gameAudio.play('select'); returnToTitle(); });
+byId('vic-continue')?.addEventListener('click', () => {
+  gameAudio.play('select');
+  openOverworld();
+});
+byId('victory-ledger')?.querySelector('.ledger-body')?.addEventListener('click', (event) => {
+  if (event.target.closest('.item-row')) return;
+  victorySettleFn?.();
+});
 byId('restart').addEventListener('click', () => activeOverworldNodeId ? openOverworld() : begin());
 byId('return-title')?.addEventListener('click', () => { gameAudio.play('select'); returnToTitle(); });
 
@@ -1328,6 +1644,19 @@ window.addEventListener('keydown', (event) => {
     }
     return;
   }
+  if (battle?.mode === 'victory') {
+    if (key === ' ') {
+      event.preventDefault();
+      victorySettleFn?.();
+    } else if (key === 'r') {
+      event.preventDefault();
+      begin();
+    } else if (key === 'enter') {
+      event.preventDefault();
+      byId('vic-continue')?.click();
+    }
+    return;
+  }
   if (!battle || !['battle', 'wave'].includes(battle.mode)) return;
   if (key === 't') {
     if (battle.enemies.filter((unit) => unit.hp > 0).length < 2) return;
@@ -1447,7 +1776,8 @@ async function load() {
         if (restart) {
           displayedGold = 0;
           renderer?.clearLoot();
-          battle.reset();
+          const zone = ZONES[activeZoneId] ?? ZONES.citadel;
+          battle.reset(progression, { zoneTitle: zone.title });
         }
         if (navigator.userActivation?.isActive) gameAudio.unlock();
         const entered = battle.triggerRound(round);
