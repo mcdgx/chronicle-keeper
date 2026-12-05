@@ -605,7 +605,7 @@ const elder_rootling = {
 };
 const stoneback_tortoise = {
   name: 'Stoneback Tortoise', level: 'Lv. 8', sprite: 'enemy_stoneback_tortoise', hp: 3400, def: .48, res: .18, rate: .62,
-  weak: ['Lightning', 'Ice'], resist: [], loot: 3, ai: ['Boulder Charge', 'Quake Stomp'],
+  weak: ['Lightning', 'Ice'], resist: [], loot: 3, ai: ['Boulder Charge', 'Shell Fortress'],
 };
 const thorn_treant = {
   name: 'Thorn Treant', level: 'Lv. 9', sprite: 'enemy_thorn_treant', hp: 3600, def: .22, res: .16, rate: .76,
@@ -921,8 +921,8 @@ export let ENEMY_MOVES = {
   'Dew Splash': { power: 280, magic: true, effect: 'frost-nova', sound: 'ice' },
   'Shell Ram': { power: 320, effect: 'sword-slash', sound: 'slash' },
   'Mud Spit': { power: 300, magic: true, effect: 'frost-nova', sound: 'ice' },
-  'Tongue Lash': { power: 340, effect: 'sword-slash', sound: 'slash' },
-  'Spore Puff': { power: 380, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Tongue Lash': { power: 340, cast: 0.68, clip: 'tongue_lash', clipSpeed: 2, lunge: 'heavy', effect: 'sword-slash', sound: 'slash' },
+  'Spore Puff': { power: 380, magic: true, cast: 0.68, clip: 'tongue_lash', clipSpeed: 2, lunge: 'none', effect: 'thunderclap', sound: 'thunder' },
   'Needle Dive': { power: 370, effect: 'double-slash', sound: 'slash' },
   'Sonic Screech': { power: 390, magic: true, effect: 'thunderclap', sound: 'thunder' },
   'Lantern Flash': { power: 430, magic: true, effect: 'flame-pillar', sound: 'fire' },
@@ -931,14 +931,14 @@ export let ENEMY_MOVES = {
   'Savage Pounce': { power: 560, effect: 'sword-slash', sound: 'slash' },
   'Leaf Scythe': { power: 550, cast: 0.72, clip: 'leaf_scythe', clipSpeed: 2, lunge: 'double', waveTimes: [0.22, 0.52], waveWeights: [0.46, 0.54], effect: 'double-slash', sound: 'slash' },
   'Gale Slash': { power: 590, cast: 0.96, clip: 'gale_slash', lunge: 'heavy', effect: 'sword-slash', sound: 'wind' },
-  'Root Slam': { power: 610, effect: 'sword-slash', sound: 'heavy' },
-  'Toadstool Mist': { power: 640, magic: true, effect: 'frost-nova', sound: 'ice' },
-  'Boulder Charge': { power: 680, effect: 'double-slash', sound: 'heavy' },
-  'Quake Stomp': { power: 620, magic: true, effect: 'thunderclap', sound: 'earth' },
-  'Thorn Rend': { power: 760, effect: 'double-slash', sound: 'slash' },
-  'Bramble Barrage': { power: 790, magic: true, effect: 'flame-pillar', sound: 'slash' },
-  'Maw Chomp': { power: 780, effect: 'double-slash', sound: 'slash' },
-  'Vine Snare': { power: 720, magic: true, effect: 'thunderclap', sound: 'thunder' },
+  'Root Slam': { power: 610, cast: 0.88, clip: 'root_slam', clipSpeed: 2, lunge: 'heavy', effect: 'sword-slash', sound: 'heavy' },
+  'Toadstool Mist': { power: 640, magic: true, cast: 0.88, clip: 'root_slam', clipSpeed: 2, lunge: 'none', effect: 'frost-nova', sound: 'ice' },
+  'Boulder Charge': { power: 680, cast: 1.38, clip: 'boulder_charge', clipSpeed: 2, lunge: 'heavy', hit: 0.565, effect: 'double-slash', sound: 'heavy' },
+  'Shell Fortress': { kind: 'guard', target: 'self', status: 'aegis', duration: 18, cast: 1.12, clip: 'shell_fortress', clipSpeed: 2, lunge: 'none', effect: 'guard-block', sound: 'block', hit: 0.5 },
+  'Thorn Rend': { power: 760, cast: 1.18, clip: 'thorn_rend', clipSpeed: 2, lunge: 'double', waveTimes: [0.24, 0.44, 0.84], waveWeights: [0.25, 0.25, 0.5], effect: 'double-slash', sound: 'slash' },
+  'Bramble Barrage': { power: 790, magic: true, cast: 0.96, clip: 'bramble_barrage', clipSpeed: 2, lunge: 'none', effect: 'flame-pillar', sound: 'slash' },
+  'Maw Chomp': { power: 780, cast: 0.94, clip: 'maw_chomp', clipSpeed: 2, lunge: 'heavy', effect: 'double-slash', sound: 'slash' },
+  'Vine Snare': { power: 220, magic: true, status: 'armorBreak', duration: 16, cast: 1.08, clip: 'vine_snare', clipSpeed: 2, lunge: 'none', effect: 'shadow-needle', sound: 'dark', hit: 0.56 },
   'Granite Crush': { power: 940, effect: 'double-slash', sound: 'heavy' },
   'Runic Tremor': { power: 990, magic: true, effect: 'thunderclap', sound: 'earth' },
   'Earthsplitter': {
