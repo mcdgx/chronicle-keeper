@@ -92,8 +92,8 @@ export let ABILITIES = {
     target: 'party', heal: 1400, status: 'regen', duration: 16, effect: 'heal-aoe', sound: 'heal', hitDelay: 0.68,
   },
   ember_snap: {
-    name: 'Ember Snap', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Fire'], effect: 'ember-snap', sound: 'fire', hitDelay: 0.24,
+    name: 'Fireball', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
+    elements: ['Fire'], effect: 'ember-snap', sound: 'fire', hitDelay: 0.90, hitFx: [],
   },
   spark_jolt: {
     name: 'Spark Jolt', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
@@ -1152,7 +1152,7 @@ export const VFX_IMPACT_TIMES = {
   'moss-rune-circle': { hitDelay: 0.55 },
   'moss-granite-cleave': { hitDelay: 0.35 },
   'moss-leaf-storm': { hitDelay: 0.60 },
-  'ember-snap': { hitDelay: 0.24, hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'] },
+  'ember-snap': { hitDelay: 0.90, hitFx: [] },
   'spark-jolt': { hitDelay: 0.04, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'] },
   'frost-shard': { hitDelay: 0.23, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
   'gale-slice': { waveTimes: [0.09, 0.22], waveWeights: [0.46, 0.54], hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },

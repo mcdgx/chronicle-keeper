@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b142b">
   <title>Chronicle Keeper: Citadel of Ash</title>
-  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+DQogIDxyZWN0IHdpZHRoPSI2NCIgaGVpZ2h0PSI2NCIgcng9IjE0IiBmaWxsPSIjMGQ5NDg4Ii8+DQogIDx0ZXh0IHg9IjMyIiB5PSIzMiIgZHk9IjAuMzVlbSIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9InVpLXNhbnMtc2VyaWYsIHN5c3RlbS11aSwgLWFwcGxlLXN5c3RlbSwgc2Fucy1zZXJpZiIgZm9udC1zaXplPSIzMiIgZm9udC13ZWlnaHQ9IjYwMCIgZmlsbD0iI2ZmZmZmZiI+RzwvdGV4dD4NCjwvc3ZnPg0K" type="image/svg+xml">
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZDk0ODgiLz4KICA8dGV4dCB4PSIzMiIgeT0iMzIiIGR5PSIwLjM1ZW0iIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLCBzeXN0ZW0tdWksIC1hcHBsZS1zeXN0ZW0sIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzIiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiNmZmZmZmYiPkc8L3RleHQ+Cjwvc3ZnPgo=" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -5328,8 +5328,8 @@ let ABILITIES = {
     target: 'party', heal: 1400, status: 'regen', duration: 16, effect: 'heal-aoe', sound: 'heal', hitDelay: 0.68,
   },
   ember_snap: {
-    name: 'Ember Snap', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Fire'], effect: 'ember-snap', sound: 'fire', hitDelay: 0.24,
+    name: 'Fireball', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
+    elements: ['Fire'], effect: 'ember-snap', sound: 'fire', hitDelay: 0.90, hitFx: [],
   },
   spark_jolt: {
     name: 'Spark Jolt', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
@@ -6388,7 +6388,7 @@ const VFX_IMPACT_TIMES = {
   'moss-rune-circle': { hitDelay: 0.55 },
   'moss-granite-cleave': { hitDelay: 0.35 },
   'moss-leaf-storm': { hitDelay: 0.60 },
-  'ember-snap': { hitDelay: 0.24, hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'] },
+  'ember-snap': { hitDelay: 0.90, hitFx: [] },
   'spark-jolt': { hitDelay: 0.04, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'] },
   'frost-shard': { hitDelay: 0.23, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
   'gale-slice': { waveTimes: [0.09, 0.22], waveWeights: [0.46, 0.54], hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },
@@ -6715,6 +6715,77 @@ function mergeHeroes3Way(latestList, draftList, prevList) {
   return [...ordered, ...out.filter((hero) => !draftById.has(hero.id))];
 }
 
+const REPLACED_ENEMY_TEMPLATES = {
+  leaf_slime: 'meadow_hornet',
+  mud_snail: 'woodland_badger',
+  needle_bat: 'canopy_hawk',
+  forest_wolf: 'briarhorn_moose',
+};
+
+function pruneReplacedEnemyTemplates(mergedTemplates, latestTemplates) {
+  for (const [key, tpl] of Object.entries(mergedTemplates)) {
+    if (!Object.hasOwn(latestTemplates, key) &&
+        (Object.hasOwn(REPLACED_ENEMY_TEMPLATES, key) || !MOB_ART.includes(tpl?.sprite))) {
+      delete mergedTemplates[key];
+    }
+  }
+}
+
+function migrateReplacedRoundEnemies(rounds, latestRounds, mergedTemplates, draftTemplates, prevTemplates) {
+  if (!Array.isArray(rounds)) return;
+  const fallbackTemplate = Object.keys(mergedTemplates)[0];
+  rounds.forEach((round, roundIndex) => {
+    if (!Array.isArray(round?.enemies)) return;
+    const latestRound = Array.isArray(latestRounds)
+      ? (latestRounds.find((r) => r?.name === round.name) ?? latestRounds[roundIndex])
+      : null;
+    round.enemies.forEach((enemy, enemyIndex) => {
+      if (!isRecord(enemy) || Object.hasOwn(mergedTemplates, enemy.template)) return;
+      const oldTemplate = enemy.template;
+      const oldDefaultHp = draftTemplates?.[oldTemplate]?.hp ?? prevTemplates?.[oldTemplate]?.hp;
+      const mapped = REPLACED_ENEMY_TEMPLATES[oldTemplate];
+      const latestSlotTemplate = latestRound?.enemies?.[enemyIndex]?.template;
+      if (mapped && Object.hasOwn(mergedTemplates, mapped)) {
+        enemy.template = mapped;
+      } else if (latestSlotTemplate && Object.hasOwn(mergedTemplates, latestSlotTemplate)) {
+        enemy.template = latestSlotTemplate;
+      } else if (fallbackTemplate) {
+        enemy.template = fallbackTemplate;
+      }
+      if (enemy.hp !== undefined && oldDefaultHp !== undefined && enemy.hp === oldDefaultHp) {
+        delete enemy.hp;
+      }
+    });
+  });
+}
+
+function migrateMergedZonesAndRounds(merged, latestBase, draftData, previousBase) {
+  pruneReplacedEnemyTemplates(merged.ENEMY_TEMPLATES, latestBase.ENEMY_TEMPLATES);
+  const draftTemplates = draftData?.ENEMY_TEMPLATES;
+  const prevTemplates = previousBase?.ENEMY_TEMPLATES;
+  if (isRecord(merged.ZONES)) {
+    for (const [zoneId, zone] of Object.entries(merged.ZONES)) {
+      migrateReplacedRoundEnemies(
+        zone?.rounds,
+        latestBase.ZONES?.[zoneId]?.rounds,
+        merged.ENEMY_TEMPLATES,
+        draftTemplates,
+        prevTemplates,
+      );
+    }
+  }
+  migrateReplacedRoundEnemies(
+    merged.ROUNDS,
+    latestBase.ROUNDS,
+    merged.ENEMY_TEMPLATES,
+    draftTemplates,
+    prevTemplates,
+  );
+  if (merged.ZONES?.[activeZoneId]?.rounds && Array.isArray(merged.ROUNDS)) {
+    merged.ZONES[activeZoneId].rounds = structuredClone(merged.ROUNDS);
+  }
+}
+
 function mergeGameUpdate(latestBase, draftData, previousBase) {
   if (!isRecord(draftData)) {
     return { data: structuredClone(latestBase), synced: false, resetLegacy: false };
@@ -6739,6 +6810,7 @@ function mergeGameUpdate(latestBase, draftData, previousBase) {
       STUDIO_REMOVED: mergeMap3Way(latestBase.STUDIO_REMOVED ?? {}, draftData.STUDIO_REMOVED ?? {}, null),
       GEAR_FOLDERS: mergeMap3Way(latestBase.GEAR_FOLDERS ?? {}, draftData.GEAR_FOLDERS ?? {}, null),
     };
+    migrateMergedZonesAndRounds(merged, latestBase, draftData, null);
     return { data: merged, synced: true, resetLegacy: true };
   }
   if (sameValue(latestBase, previousBase)) {
@@ -6761,6 +6833,7 @@ function mergeGameUpdate(latestBase, draftData, previousBase) {
     STUDIO_REMOVED: mergeMap3Way(latestBase.STUDIO_REMOVED ?? {}, draftData.STUDIO_REMOVED ?? {}, previousBase.STUDIO_REMOVED ?? {}),
     GEAR_FOLDERS: mergeMap3Way(latestBase.GEAR_FOLDERS ?? {}, draftData.GEAR_FOLDERS ?? {}, previousBase.GEAR_FOLDERS ?? {}),
   };
+  migrateMergedZonesAndRounds(merged, latestBase, draftData, previousBase);
   return { data: merged, synced: true, resetLegacy: false };
 }
 
@@ -16990,12 +17063,13 @@ function clearOuterBorder(frame) {
   }
 }
 
-function drawSafeSparkNeedle(p, hexColor, x0, y0, x1, y1, lightCol = null) {
-  p.line(
-    clamp(x0, 2, 477), clamp(y0, 2, 267),
-    clamp(x1, 2, 477), clamp(y1, 2, 267),
-    hexColor, lightCol,
-  );
+function drawSafeSparkNeedle(p, colInt, x0, y0, x1, y1, lightColInt = null, glowStr = 0.38) {
+  const cx0 = clamp(x0, 2, 477), cy0 = clamp(y0, 2, 267);
+  const cx1 = clamp(x1, 2, 477), cy1 = clamp(y1, 2, 267);
+  p.line(cx0, cy0, cx1, cy1, colInt, 1);
+  if (lightColInt && glowStr > 0.01) {
+    p.glowLine(cx0, cy0, cx1, cy1, 2.4, lightColInt, glowStr);
+  }
 }
 
 function resolveFireLayout(fx, cam = null) {
@@ -17048,364 +17122,966 @@ function resolveFireLayout(fx, cam = null) {
 }
 
 // ============================================================================
-// 1. EMBER SNAP — "Kindle Ignition Snap" (1.35s, Single-Target Fire)
+// 1. FIREBALL (key: 'ember-snap') — "Molten Swirling Fireball & Brazier Cinder Dust" (2.38s)
+//    Authored directly for Octopath II x Citadel Brazier fire craft (ZERO smoke / ZERO vector spokes):
+//      Beat 1 (0.00-0.66s): Rich swirling arcane ignition from 0px -> 7.8px + anticipation pullback
+//      Beat 2 (0.66-0.90s): Dead-straight level fireball flight with buoyant tearing flame wake (arcH = 0)
+//      Beat 3 (0.885-1.68s): Kinetic squash-slam -> sustained roaring molten fire vortex -> hollow-out licks
+//      Beat 4 (0.89-2.38s): Lush luminous brazier-speed 1px cinder dust (136 motes) + radiant HDR bloom
 // ============================================================================
-const EMBER_SNAP_DUR = 1.35;
+const FIREBALL_DUR = 2.38;
+const FIREBALL_CAST_END = 0.66;
+const FIREBALL_IMPACT_T = 0.90;
 
-function evalEmberSnapEnvelope(t) {
-  const pinch = smoothstep(0.00, 0.06, t) * (1 - smoothstep(0.20, 0.27, t));
-  const snapDt = t - 0.24;
-  const snapPulse = snapDt >= -0.02 && snapDt < 0.14
-    ? Math.sin(clamp((snapDt + 0.02) / 0.16, 0, 1) * Math.PI)
-    : 0;
-  const whipIn = smoothstep(0.22, 0.30, t);
-  const whipOut = 1 - smoothstep(1.10, 1.32, t);
-  const flameEnv = whipIn * whipOut;
-  const dissolve = smoothstep(0.88, 1.24, t);
-  const groundFade = smoothstep(0.02, 0.18, t) * (1 - smoothstep(0.95, 1.32, t));
-  return { pinch, snapPulse, flameEnv, dissolve, groundFade };
+// 6-tone molten Citadel Brazier x Octopath II fire ramp (rich fiery orange-red body, tight hot core, ZERO smoke)
+const EMBER_FIRE_HEX = {
+  core: '#fffef8',
+  cream: '#fff2b0',
+  gold: '#ffc93c',
+  amber: '#ff6e12',
+  orange: '#dc2e0a',
+  crimson: '#981208',
+  sparkHot: '#fffef8',
+  sparkGold: '#ffc93c',
+  sparkOrange: '#ff6e12',
+  sparkDeep: '#981208',
+};
+
+const EMBER_LUT_N = 4096;
+const EMBER_LUT_MASK = EMBER_LUT_N - 1;
+const EMBER_LUT_K = EMBER_LUT_N / (Math.PI * 2);
+const EMBER_LUT_BIAS = 67108864;
+const EMBER_SIN_LUT = new Float32Array(EMBER_LUT_N);
+for (let i = 0; i < EMBER_LUT_N; i++) EMBER_SIN_LUT[i] = Math.sin((i / EMBER_LUT_N) * Math.PI * 2);
+const fsin = (x) => EMBER_SIN_LUT[((x * EMBER_LUT_K + EMBER_LUT_BIAS) | 0) & EMBER_LUT_MASK];
+const fcos = (x) => EMBER_SIN_LUT[((x * EMBER_LUT_K + 1024 + EMBER_LUT_BIAS) | 0) & EMBER_LUT_MASK];
+
+const EMBER_GLOW_LUT = new Float32Array(257);
+for (let i = 0; i <= 256; i++) {
+  const f = 1 - Math.sqrt(i / 256);
+  EMBER_GLOW_LUT[i] = f * f;
+}
+
+const EMBER_ATTEN_LUT = new Float32Array(30);
+for (let i = 0; i < 30; i++) EMBER_ATTEN_LUT[i] = smoothstep(0, 14, i * 0.5);
+
+let _emberLut = null;
+function getEmberLut(PIXELFX_CORE) {
+  if (_emberLut) return _emberLut;
+  const { hex } = PIXELFX_CORE;
+  _emberLut = {
+    core: hex(EMBER_FIRE_HEX.core),
+    cream: hex(EMBER_FIRE_HEX.cream),
+    gold: hex(EMBER_FIRE_HEX.gold),
+    amber: hex(EMBER_FIRE_HEX.amber),
+    orange: hex(EMBER_FIRE_HEX.orange),
+    crimson: hex(EMBER_FIRE_HEX.crimson),
+    sparkHot: hex(EMBER_FIRE_HEX.sparkHot),
+    sparkGold: hex(EMBER_FIRE_HEX.sparkGold),
+    sparkOrange: hex(EMBER_FIRE_HEX.sparkOrange),
+    sparkDeep: hex(EMBER_FIRE_HEX.sparkDeep),
+  };
+  return _emberLut;
+}
+
+function evalFireballEnvelope(t) {
+  const castEnv = smoothstep(0.00, 0.22, t) * (1 - smoothstep(0.64, 0.68, t));
+  const flightEnv = smoothstep(0.64, 0.68, t) * (1 - smoothstep(0.89, 0.92, t));
+  const impactFlash = (t < 0.885 || t > 1.18) ? 0
+    : t <= 0.912 ? smoothstep(0.885, 0.912, t)
+    : Math.pow(1 - smoothstep(0.912, 1.18, t), 1.55);
+  const crownEnv = smoothstep(0.885, 0.93, t) * (1 - smoothstep(1.38, 1.68, t));
+  const emberEnv = smoothstep(1.10, 1.35, t) * (1 - smoothstep(1.88, 2.36, t));
+  return { castEnv, flightEnv, impactFlash, crownEnv, emberEnv };
+}
+
+function evalFireballPos(L, realT) {
+  const launchX = L.sx - 18;
+  const launchY = L.sy - 20;
+  const impactX = L.tx;
+  const impactY = L.tcY - 4;
+  const dx = impactX - launchX;
+  const dy = impactY - launchY;
+  const fullDist = Math.hypot(dx, dy);
+  const inv = 1 / (fullDist || 1);
+  const dirX = dx * inv;
+  const dirY = dy * inv;
+
+  if (realT < FIREBALL_CAST_END) {
+    // Organic anticipation pullback right before release (0.56-0.66s)
+    const pull = realT > 0.56 ? Math.sin(clamp((realT - 0.56) / 0.10, 0, 1) * Math.PI) * 2.6 : 0;
+    const x = launchX - dirX * pull;
+    const y = launchY - dirY * pull;
+    return { x, y, dirX, dirY, u: 0, distTraveled: 0, phase: 'cast', launchX, launchY, impactX, impactY };
+  }
+  if (realT < FIREBALL_IMPACT_T) {
+    const u = clamp((realT - FIREBALL_CAST_END) / (FIREBALL_IMPACT_T - FIREBALL_CAST_END), 0, 1);
+    // Dead-straight level shot (arcH = 0) with snappy ease-in acceleration
+    const uMove = Math.pow(u, 1.36);
+    const x = lerp(launchX, impactX, uMove);
+    const y = lerp(launchY, impactY, uMove);
+    const distTraveled = Math.hypot(x - launchX, y - launchY);
+    return { x, y, dirX, dirY, u, distTraveled, phase: 'flight', launchX, launchY, impactX, impactY };
+  }
+  // Smooth kinetic carry-through into target torso (0.90-0.935s)
+  const carry = clamp((realT - FIREBALL_IMPACT_T) / 0.035, 0, 1);
+  const x = impactX + dirX * (carry * 2.2);
+  const y = impactY + dirY * (carry * 2.2);
+  return { x, y, dirX, dirY, u: 1, distTraveled: fullDist, phase: 'impact', launchX, launchY, impactX, impactY };
 }
 
 function getEmberSnapLighting(_fx, realT, L) {
-  if (realT < 0 || realT >= EMBER_SNAP_DUR) return null;
-  const { pinch, snapPulse, flameEnv, groundFade } = evalEmberSnapEnvelope(realT);
+  if (realT < 0 || realT >= FIREBALL_DUR) return null;
+  const { castEnv, flightEnv, impactFlash, crownEnv, emberEnv } = evalFireballEnvelope(realT);
+  const pos = evalFireballPos(L, realT);
 
-  const dimIn = smoothstep(0.02, 0.14, realT);
-  const dimOut = 1 - smoothstep(0.96, 1.32, realT);
-  const strength = clamp((0.46 * dimIn + 0.22 * snapPulse) * dimOut, 0, 0.72);
-  const skyFlash = snapPulse * 0.26;
+  const startIn = smoothstep(0.00, 0.22, realT);
+  const endOut = 1 - smoothstep(1.88, 2.36, realT);
+  const skyFlashRaw = (realT < 0.885 || realT > 1.00) ? 0
+    : realT <= 0.908 ? smoothstep(0.885, 0.908, realT)
+    : Math.pow(1 - smoothstep(0.908, 1.00, realT), 1.80);
+  const skyFlash = clamp(skyFlashRaw * 0.25, 0, 0.25);
 
-  const flicker = 0.86 + 0.14 * Math.sin(realT * 42.0 + L.seed * 1.7);
-  const intensity = clamp(pinch * 0.35 + snapPulse * 0.95 + flameEnv * 0.82, 0, 1.15);
+  const dimBoost = 0.30 * startIn * endOut;
+  const strength = clamp((0.22 * castEnv + 0.30 * flightEnv + 0.40 * impactFlash + 0.32 * crownEnv + 0.16 * emberEnv) * startIn * endOut, 0, 0.40);
+
+  const flicker = 0.92 + 0.05 * fsin(realT * 24.0 + L.seed * 1.7) + 0.03 * fcos(realT * 36.0 - L.seed * 1.3);
+  const intensity = clamp(castEnv * 0.82 + flightEnv * 1.04 + impactFlash * 1.38 + crownEnv * 0.96 + emberEnv * 0.42, 0, 1.38);
 
   const floorLights = [];
-  if (groundFade > 0.02 || snapPulse > 0.02) {
+  const flFlick = 0.92 + 0.08 * fsin(realT * 18.0 + L.seed * 2.1);
+  if (castEnv > 0.02 && realT < 0.68) {
+    floorLights.push({
+      x: pos.launchX,
+      y: L.sy + 2,
+      radius: 0.17,
+      r: 1.0,
+      g: 0.32,
+      b: 0.02,
+      power: clamp(castEnv * 0.44 * flFlick, 0, 0.44),
+    });
+  }
+  if (flightEnv > 0.02) {
+    floorLights.push({
+      x: pos.x,
+      y: lerp(L.sy, L.ty, pos.u) + 2,
+      radius: 0.19,
+      r: 1.0,
+      g: 0.32,
+      b: 0.02,
+      power: clamp(flightEnv * 0.64 * flFlick, 0, 0.64),
+    });
+  }
+  if (impactFlash > 0.02 || crownEnv > 0.02 || emberEnv > 0.02) {
     floorLights.push({
       x: L.tx,
       y: L.ty + 2,
-      radius: 0.22 + snapPulse * 0.08,
+      radius: 0.26,
       r: 1.0,
-      g: 0.44 + snapPulse * 0.18,
-      b: 0.12,
-      power: clamp(groundFade * 0.62 + snapPulse * 0.45, 0, 1.0),
+      g: 0.32,
+      b: 0.02,
+      power: clamp((impactFlash * 0.86 + crownEnv * 0.64 + emberEnv * 0.30) * endOut * flFlick, 0, 0.86),
     });
   }
 
   return {
-    dimBoost: 0.24,
+    dimBoost,
     mood: {
-      tint: [0.42, 0.24, 0.20],
-      dimBoost: 0.24,
+      tint: [0.60, 0.19, 0.03],
+      dimBoost,
       side: 'enemy',
+      x: pos.x,
+      y: clamp(pos.y * (214 / 270), 64, 165),
+      radius: 138,
       strength,
       skyFlash,
     },
     floorLights,
     elementLight: {
-      x: L.tx,
-      radius: 170,
+      x: pos.x,
+      y: pos.y,
+      radius: 155,
       intensity,
-      flash: snapPulse * 0.95,
+      flash: skyFlash * 1.25,
       flicker,
-      rimColor: [255, 186, 72],
-      coreColor: [255, 96, 26],
-      tintColor: [255, 130, 44],
+      rimColor: [255, 200, 88],
+      coreColor: [255, 112, 18],
+      tintColor: [255, 122, 24],
     },
   };
 }
 
-function renderEmberSnapBack(ctx, L, realT) {
-  const { passes, pixFrame, pixPainter, PIXELFX_CORE } = ctx;
-  const { pinch, snapPulse, flameEnv, dissolve, groundFade } = evalEmberSnapEnvelope(realT);
-  const s = L.seed * 13.7;
-
-  // 1) Tilted glowing scorch rune & hairline magma fissure under target feet
-  if (groundFade > 0.01) {
-    passes.drawPerspectiveGroundSeal(ctx.st, {
-      x: L.tx2,
-      y: L.ty2 + 4,
-      z: -36,
-      rx: 1.04,
-      radius: lerp(62, 84, smoothstep(0.00, 0.26, realT)),
-      rotOuter: realT * 0.9 + s,
-      rotInner: -realT * 1.4 - s,
-      reveal: smoothstep(0.00, 0.20, realT),
-      erode: smoothstep(0.92, 1.32, realT),
-      alpha: groundFade * 0.72,
-      outerCol: [1.85, 0.48, 0.12],
-      innerCol: [2.4, 1.18, 0.26],
-      nodeCol: [3.0, 2.0, 0.72],
-      pulse: snapPulse,
-    });
-
-    passes.drawMagmaFissures(ctx.st, {
-      cx: L.tx2,
-      cy: L.ty2 + 6,
-      amt: clamp(pinch * 0.36 + snapPulse * 0.65 + groundFade * 0.45, 0, 0.95),
-      color: [1.65, 0.48, 0.11],
-      time: realT,
-    });
-  }
-
-  // 2) Chiaroscuro billowing dark charcoal smoke behind target
-  const smokePre = smoothstep(0.03, 0.18, realT) * (1 - smoothstep(0.22, 0.34, realT)) * 0.36;
-  const smokeBloom = smoothstep(0.23, 0.34, realT) * (1 - smoothstep(0.94, 1.32, realT));
-  const smokeAlpha = Math.max(smokePre, smokeBloom * 0.88);
-  if (smokeAlpha > 0.01) {
-    passes.drawVolumetricSmokeOrMist(ctx.st, {
-      cx: L.tx2 + 12,
-      cy: L.tcY2 - 14,
-      hw: lerp(78, 148, smoothstep(0.22, 0.62, realT)),
-      hh: lerp(56, 118, smoothstep(0.22, 0.62, realT)),
-      rot: -0.18,
-      time: realT * 1.25,
-      alpha: smokeAlpha,
-      seed: 2.3 + L.seed * 0.41,
-      darkCol: [0.05, 0.03, 0.04],
-      rimCol: [0.55, 0.14, 0.03],
-      riseSpeed: -0.48,
-      erode: smoothstep(0.92, 1.32, realT),
-    });
-    if (smokeBloom > 0.05) {
-      passes.drawVolumetricSmokeOrMist(ctx.st, {
-        cx: L.tx2 - 18,
-        cy: L.tcY2 + 6,
-        hw: 108,
-        hh: 82,
-        rot: 0.24,
-        time: realT * 1.1,
-        alpha: smokeBloom * 0.68,
-        seed: 5.9 + L.seed * 0.37,
-        darkCol: [0.05, 0.03, 0.04],
-        rimCol: [0.55, 0.14, 0.03],
-        riseSpeed: -0.38,
-        erode: smoothstep(0.94, 1.32, realT),
-      });
-    }
-  }
-
-  // 3) Back-wrap billowing fire plume & crooked flame lick behind target silhouette for 3D depth
-  if (flameEnv > 0.02 && dissolve < 0.98) {
-    const { sculptedFlameRibbon, volumetricFirePlume } = PIXELFX_CORE;
-    const grow = easeOutCubic(smoothstep(0.22, 0.42, realT));
-    const lift = smoothstep(0.24, 1.24, realT) * 14;
-    volumetricFirePlume(pixPainter, L.tx - 8, L.ty - 4 - lift * 0.25, 34 * grow * flameEnv, 46 * grow * flameEnv, {
-      time: realT * 2.8,
-      seed: L.seed + 3,
-      dir: -Math.PI / 2 + 0.22,
-      tilt: 0.28,
-      dissolve,
-      pal: FIRE_TONGUE_PAL,
-      emit: 0.72 * flameEnv,
-      curl: 0.34,
-      lobes: 4,
-    });
-    const backPts = [
-      [L.tx - 16, L.ty - 4 - lift * 0.2, 13.5 * flameEnv],
-      [L.tx - 22, L.tcY + 4 - lift * 0.5, 11.0 * flameEnv],
-      [L.tx - 6, L.tcY - 18 * grow - lift * 0.8, 7.5 * flameEnv],
-      [L.tx + 14, L.tcY - 34 * grow - lift, 3.2 * flameEnv],
-    ];
-    sculptedFlameRibbon(pixPainter, backPts, {
-      width: 13.0,
-      taper: 0.80,
-      curl: 3.4,
-      time: realT * 2.9,
-      seed: L.seed + 7,
-      dissolve,
-      pal: FIRE_TONGUE_PAL,
-      emit: 0.75 * flameEnv,
-      asym: -0.38,
-    });
-    clearOuterBorder(pixFrame);
-    ctx.uploadPixelfxFrame(pixFrame);
+function setEmberPx(frame, x, y, col, emitCol = 0, emitK = 0) {
+  const ix = Math.round(x);
+  const iy = Math.round(y);
+  if (ix < 2 || ix > 477 || iy < 2 || iy > 267) return;
+  const idx = iy * 480 + ix;
+  frame.color[idx] = col;
+  if (emitCol && emitK > 0.004) {
+    const er = Math.min(255, ((emitCol & 255) * emitK) | 0);
+    const eg = Math.min(255, (((emitCol >>> 8) & 255) * emitK) | 0);
+    const eb = Math.min(255, (((emitCol >>> 16) & 255) * emitK) | 0);
+    frame.light[idx] = -16777216 | (eb << 16) | (eg << 8) | er;
+  } else {
+    frame.light[idx] = 0;
   }
 }
 
-function renderEmberSnapFront(ctx, L, realT) {
-  const { passes, pixFrame, pixPainter, PIXELFX_CORE } = ctx;
-  const { sculptedFlameRibbon, volumetricFirePlume, specularShardPane } = PIXELFX_CORE;
-  const { pinch, snapPulse, flameEnv, dissolve } = evalEmberSnapEnvelope(realT);
+function drawEmberPxLine(frame, x0, y0, x1, y1, col, emitCol = 0, emitK = 0) {
+  let sx = Math.round(x0);
+  let sy = Math.round(y0);
+  const ex = Math.round(x1);
+  const ey = Math.round(y1);
+  const dx = Math.abs(ex - sx);
+  const dy = -Math.abs(ey - sy);
+  const stepx = sx < ex ? 1 : -1;
+  const stepy = sy < ey ? 1 : -1;
+  let err = dx + dy;
+  for (;;) {
+    setEmberPx(frame, sx, sy, col, emitCol, emitK);
+    if (sx === ex && sy === ey) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; sx += stepx; }
+    if (e2 <= dx) { err += dx; sy += stepy; }
+  }
+}
 
-  let drewPix = false;
+function addEmberGlow(frame, cx, cy, r, c, k, skipOpaque = false) {
+  if (r < 1 || k <= 0.004) return;
+  const x0 = Math.max(2, Math.floor(cx - r));
+  const x1 = Math.min(477, Math.ceil(cx + r));
+  const y0 = Math.max(2, Math.floor(cy - r));
+  const y1 = Math.min(267, Math.ceil(cy + r));
+  if (x1 < x0 || y1 < y0) return;
 
-  // Beat 1 (0.00-0.25s): Vacuum Pinch — 3 smooth, thick-to-tapered curling ember wisps spiraling cleanly into a tight pinch star
-  if (realT < 0.26 && pinch > 0.01) {
-    drewPix = true;
-    const u = clamp(realT / 0.23, 0, 1);
-    const pull = easeInOutQuad(u);
-    const origins = [
-      [-38, -26, -18, -26, -6, -12],
-      [36, 12, 22, 18, 8, 10],
-      [-26, 20, -18, 4, -8, -6],
-    ];
-    for (let i = 0; i < origins.length; i++) {
-      const [ox, oy, c1x, c1y, c2x, c2y] = origins[i];
-      const sc = 1 - pull * 0.84;
-      const sx = L.tx + ox * sc;
-      const sy = L.tcY + oy * sc;
-      const m1x = L.tx + c1x * sc;
-      const m1y = L.tcY + c1y * sc;
-      const m2x = L.tx + c2x * sc;
-      const m2y = L.tcY + c2y * sc;
-      sculptedFlameRibbon(pixPainter, [
-        [sx, sy, 6.8 * (1 - pull * 0.35)],
-        [m1x, m1y, 5.4 * (1 - pull * 0.25)],
-        [m2x, m2y, 3.8],
-        [L.tx, L.tcY, 1.8],
-      ], {
-        width: 6.4,
-        taper: 0.78,
-        curl: 1.5 * (1 - pull * 0.6),
-        time: realT * 3.0 + i,
-        seed: L.seed + i * 11,
-        pal: FIRE_HOT_PAL,
-        emit: 0.82,
-        asym: i % 2 ? 0.32 : -0.32,
-      });
+  const invR = 1 / r;
+  const cr = c & 255;
+  const cg = (c >>> 8) & 255;
+  const cb = (c >>> 16) & 255;
+  const L = frame.light;
+  const C = frame.color;
+
+  for (let sy = y0; sy <= y1; sy++) {
+    const dy = (sy + 0.5 - cy) * invR;
+    const dy2 = dy * dy;
+    const iy = Math.min(sy - 1.5, 268.5 - sy);
+    if (iy <= 0) continue;
+    const my = iy >= 14 ? 1 : EMBER_ATTEN_LUT[(iy * 2 + 0.5) | 0];
+    const rowOff = sy * 480;
+    for (let sx = x0; sx <= x1; sx++) {
+      const idx = rowOff + sx;
+      if (skipOpaque && C[idx] !== 0) continue;
+      const dx = (sx + 0.5 - cx) * invR;
+      const d2 = dx * dx + dy2;
+      if (d2 >= 1) continue;
+      let kk = EMBER_GLOW_LUT[(d2 * 256) | 0] * k * my;
+      const ix = Math.min(sx - 1.5, 478.5 - sx);
+      if (ix <= 0) continue;
+      if (ix < 14) kk *= EMBER_ATTEN_LUT[(ix * 2 + 0.5) | 0];
+      if (kk <= 0.004) continue;
+      const d = L[idx];
+      const lr = Math.min(255, (d & 255) + cr * kk) | 0;
+      const lg = Math.min(255, ((d >>> 8) & 255) + cg * kk) | 0;
+      const lb = Math.min(255, ((d >>> 16) & 255) + cb * kk) | 0;
+      L[idx] = -16777216 | (lb << 16) | (lg << 8) | lr;
     }
-    // Tight blazing white-gold pinch star at convergence
-    const needleLen = lerp(5, 16, pull);
-    drawSafeSparkNeedle(pixPainter, '#fff4b0', L.tx - needleLen, L.tcY + 2, L.tx + needleLen, L.tcY - 2, '#ffffff');
-    drawSafeSparkNeedle(pixPainter, '#ffffff', L.tx - 2, L.tcY - needleLen * 0.55, L.tx + 2, L.tcY + needleLen * 0.55, '#fff4b0');
+  }
+}
+
+function addEmberGlowLine(frame, ax, ay, bx, by, r, c, k, skipOpaque = false) {
+  if (r < 1 || k <= 0.004) return;
+  const dx = bx - ax;
+  const dy = by - ay;
+  const L2 = dx * dx + dy * dy || 1e-9;
+  const invL2 = 1 / L2;
+  const invR2 = 1 / (r * r);
+  const x0 = Math.max(2, Math.floor(Math.min(ax, bx) - r));
+  const x1 = Math.min(477, Math.ceil(Math.max(ax, bx) + r));
+  const y0 = Math.max(2, Math.floor(Math.min(ay, by) - r));
+  const y1 = Math.min(267, Math.ceil(Math.max(ay, by) + r));
+  if (x1 < x0 || y1 < y0) return;
+
+  const cr = c & 255;
+  const cg = (c >>> 8) & 255;
+  const cb = (c >>> 16) & 255;
+  const L = frame.light;
+  const C = frame.color;
+
+  for (let sy = y0; sy <= y1; sy++) {
+    const py = sy + 0.5;
+    const pay = (py - ay) * dy;
+    const iy = Math.min(sy - 1.5, 268.5 - sy);
+    if (iy <= 0) continue;
+    const my = iy >= 14 ? 1 : EMBER_ATTEN_LUT[(iy * 2 + 0.5) | 0];
+    const rowOff = sy * 480;
+    for (let sx = x0; sx <= x1; sx++) {
+      const idx = rowOff + sx;
+      if (skipOpaque && C[idx] !== 0) continue;
+      const px = sx + 0.5;
+      let u = ((px - ax) * dx + pay) * invL2;
+      if (u < 0) u = 0;
+      else if (u > 1) u = 1;
+      const ex = ax + dx * u - px;
+      const ey = ay + dy * u - py;
+      const d2Norm = (ex * ex + ey * ey) * invR2;
+      if (d2Norm >= 1) continue;
+      let kk = EMBER_GLOW_LUT[(d2Norm * 256) | 0] * k * my;
+      const ix = Math.min(sx - 1.5, 478.5 - sx);
+      if (ix <= 0) continue;
+      if (ix < 14) kk *= EMBER_ATTEN_LUT[(ix * 2 + 0.5) | 0];
+      if (kk <= 0.004) continue;
+      const d = L[idx];
+      const lr = Math.min(255, (d & 255) + cr * kk) | 0;
+      const lg = Math.min(255, ((d >>> 8) & 255) + cg * kk) | 0;
+      const lb = Math.min(255, ((d >>> 16) & 255) + cb * kk) | 0;
+      L[idx] = -16777216 | (lb << 16) | (lg << 8) | lr;
+    }
+  }
+}
+
+function sparkCoolColor(lut, cool) {
+  if (cool < 0.24) return lut.sparkHot;
+  if (cool < 0.54) return lut.sparkGold;
+  if (cool < 0.82) return lut.sparkOrange;
+  return lut.sparkDeep;
+}
+
+function drawEmberSparkStreak(frame, lut, hx, hy, ux, uy, lenPx, cool, tw, eCol, glowK) {
+  const steps = Math.max(2, Math.round(lenPx));
+  const invSteps = 1 / steps;
+  const twBias = cool - tw * 0.14;
+  for (let s = 0; s <= steps; s++) {
+    const f = s * invSteps;
+    const localCool = clamp(twBias + f * 0.58, 0, 1);
+    const col = sparkCoolColor(lut, localCool);
+    const k = glowK * (1 - f * 0.65);
+    setEmberPx(frame, hx - ux * s, hy - uy * s, col, eCol, k);
+  }
+}
+
+// Reusable arrays for jagged S-curving flame tongues (flame-pillar.js craft)
+const EMBER_TONGUE_X = new Float32Array(17);
+const EMBER_TONGUE_Y = new Float32Array(17);
+const EMBER_TONGUE_HW = new Float32Array(17);
+const EMBER_TONGUE_F = new Float32Array(17);
+
+function drawJaggedFlameTongue(frame, lut, steps, showCream, emitScale = 1.0) {
+  if (steps < 1) return;
+
+  let minX = 480, maxX = -1, minY = 270, maxY = -1;
+  let maxHw = 0;
+  for (let s = 0; s <= steps; s++) {
+    const x = EMBER_TONGUE_X[s];
+    const y = EMBER_TONGUE_Y[s];
+    const hw = EMBER_TONGUE_HW[s];
+    if (x < minX) minX = x;
+    if (x > maxX) maxX = x;
+    if (y < minY) minY = y;
+    if (y > maxY) maxY = y;
+    if (hw > maxHw) maxHw = hw;
   }
 
-  // Beat 3 & 4 (0.22-1.35s): Lush Whipping Flame Crown (volumetric billows + 3 broad S-curving painterly fire tongues)
-  if (flameEnv > 0.01 && dissolve < 0.99) {
-    drewPix = true;
-    const grow = easeOutCubic(smoothstep(0.22, 0.38, realT));
-    const lift = smoothstep(0.24, 1.28, realT) * 16;
-    const sw = Math.sin(realT * 9.5 + L.seed) * 3.0;
+  const pad = Math.ceil(maxHw + 2);
+  const sx0 = Math.max(2, Math.floor(minX - pad));
+  const sx1 = Math.min(477, Math.ceil(maxX + pad));
+  const sy0 = Math.max(2, Math.floor(minY - pad));
+  const sy1 = Math.min(267, Math.ceil(maxY + pad));
+  if (sx1 < sx0 || sy1 < sy0) return;
 
-    // Central asymmetric billowing flame crown base
-    volumetricFirePlume(pixPainter, L.tx + 2, L.ty - 4 - lift * 0.25, 42 * grow * flameEnv, 58 * grow * flameEnv, {
-      time: realT * 3.1,
-      seed: L.seed + 13,
-      dir: -Math.PI / 2 + 0.28,
-      tilt: 0.32,
-      dissolve,
-      pal: FIRE_TONGUE_PAL,
-      emit: 0.90 * flameEnv,
-      curl: 0.36,
-      lobes: 4,
-    });
+  const C = frame.color;
+  const L = frame.light;
+  const ar = lut.amber & 255, ag = (lut.amber >>> 8) & 255, ab = (lut.amber >>> 16) & 255;
+  const or = lut.orange & 255, og = (lut.orange >>> 8) & 255, ob = (lut.orange >>> 16) & 255;
 
-    // Tongue 1 (Primary broad S-curving diagonal whip upward-right)
-    const t1 = [
-      [L.tx - 16, L.ty - 4 - lift * 0.15, 17.5 * flameEnv],
-      [L.tx - 4 + sw * 0.4, L.tcY + 10 - lift * 0.4, 14.5 * flameEnv],
-      [L.tx + 14 * grow - sw * 0.3, L.tcY - 12 * grow - lift * 0.7, 10.2 * flameEnv],
-      [L.tx + 36 * grow + sw * 0.6, L.tcY - 46 * grow - lift, 3.8 * flameEnv],
-    ];
-    sculptedFlameRibbon(pixPainter, t1, {
-      width: 16.5,
-      taper: 0.80,
-      curl: 3.6,
-      time: realT * 3.2,
-      seed: L.seed + 19,
-      dissolve,
-      pal: FIRE_TONGUE_PAL,
-      emit: 0.92 * flameEnv,
-      asym: 0.44,
-    });
+  for (let sy = sy0; sy <= sy1; sy++) {
+    const py = sy + 0.5;
+    const rowOff = sy * 480;
+    for (let sx = sx0; sx <= sx1; sx++) {
+      const px = sx + 0.5;
+      let bestQ = 99.0;
+      let bestF = 1.0;
 
-    // Tongue 2 (Counter-curling inner hot whip)
-    const t2 = [
-      [L.tx + 12, L.ty - 8 - lift * 0.2, 13.5 * flameEnv],
-      [L.tx - 10 * grow - sw * 0.4, L.tcY + 2 - lift * 0.5, 11.0 * flameEnv],
-      [L.tx + 8 * grow, L.tcY - 22 * grow - lift * 0.8, 7.2 * flameEnv],
-      [L.tx + 26 * grow - sw * 0.4, L.tcY - 40 * grow - lift, 3.0 * flameEnv],
-    ];
-    sculptedFlameRibbon(pixPainter, t2, {
-      width: 13.0,
-      taper: 0.82,
-      curl: 3.2,
-      time: realT * 3.5,
-      seed: L.seed + 37,
-      dissolve: clamp(dissolve * 1.06, 0, 1),
-      pal: FIRE_HOT_PAL,
-      emit: 0.88 * flameEnv,
-      asym: -0.36,
-    });
+      for (let s = 0; s < steps; s++) {
+        const x0 = EMBER_TONGUE_X[s];
+        const y0 = EMBER_TONGUE_Y[s];
+        const x1 = EMBER_TONGUE_X[s + 1];
+        const y1 = EMBER_TONGUE_Y[s + 1];
+        const dx = x1 - x0;
+        const dy = y1 - y0;
+        const len2 = dx * dx + dy * dy;
+        let tSeg = 0;
+        if (len2 > 1e-5) {
+          tSeg = ((px - x0) * dx + (py - y0) * dy) / len2;
+          if (tSeg < 0) tSeg = 0;
+          else if (tSeg > 1) tSeg = 1;
+        }
+        const hwSeg = EMBER_TONGUE_HW[s] + (EMBER_TONGUE_HW[s + 1] - EMBER_TONGUE_HW[s]) * tSeg;
+        if (hwSeg < 0.30) continue;
+        const cx = x0 + dx * tSeg;
+        const cy = y0 + dy * tSeg;
+        const ddx = px - cx;
+        const ddy = py - cy;
+        const d2 = ddx * ddx + ddy * ddy;
+        const qBound = hwSeg * 1.18;
+        if (d2 > qBound * qBound) continue;
+        const q = Math.sqrt(d2) / hwSeg;
+        if (q < bestQ) {
+          bestQ = q;
+          bestF = EMBER_TONGUE_F[s] + (EMBER_TONGUE_F[s + 1] - EMBER_TONGUE_F[s]) * tSeg;
+        }
+      }
 
-    // Tongue 3 (Low ground-hugging lick)
-    const t3 = [
-      [L.tx - 24 * grow, L.ty - 2, 11.5 * flameEnv],
-      [L.tx + 2, L.ty - 9 - lift * 0.2, 9.6 * flameEnv],
-      [L.tx + 26 * grow, L.tcY - 6 * grow - lift * 0.45, 6.4 * flameEnv],
-      [L.tx + 42 * grow, L.tcY - 18 * grow - lift * 0.6, 2.8 * flameEnv],
-    ];
-    sculptedFlameRibbon(pixPainter, t3, {
-      width: 11.0,
-      taper: 0.80,
-      curl: 2.8,
-      time: realT * 2.9,
-      seed: L.seed + 61,
-      dissolve: clamp(dissolve * 1.12, 0, 1),
-      pal: FIRE_TONGUE_PAL,
-      emit: 0.82 * flameEnv,
-      asym: 0.30,
-    });
-  }
+      if (bestQ > 1.14 || bestF > 0.98) continue;
+      const edgeWobble = 0.12 * fsin(px * 0.92 + py * 0.74) * (0.35 + 0.65 * bestF);
+      const qEff = bestQ + edgeWobble;
+      if (qEff > 1.0) continue;
 
-  // Beat 4 (0.72-1.35s): Spinning pixel ember flakes & rising cinders cooling white -> gold -> crimson -> vanish
-  if (realT >= 0.30 && realT < 1.33) {
-    drewPix = true;
-    const rng = mulberry32((L.seed * 997) ^ 0x517cc1b7);
-    const count = 22;
-    for (let i = 0; i < count; i++) {
-      const birth = 0.28 + rng() * 0.62;
-      const life = 0.36 + rng() * 0.38;
-      const u = (realT - birth) / life;
-      if (u <= 0 || u >= 1) continue;
-
-      const ang = -Math.PI * 0.35 + (rng() - 0.5) * 1.45;
-      const spd = 22 + rng() * 44;
-      const px = L.tx + (rng() - 0.5) * 28 + Math.cos(ang) * spd * u + Math.sin(realT * 7 + i) * 4.5;
-      const py = L.tcY + 8 - Math.abs(Math.sin(ang)) * spd * u - u * 28;
-      const sz = (3.4 - u * 2.1) * (0.75 + rng() * 0.5);
-      const spin = realT * (9 + rng() * 7) + i * 1.1;
-      const pal = u < 0.45 ? FIRE_FEATHER_PAL : FIRE_EMBER_COOL_PAL;
-
-      if (sz >= 1.6) {
-        specularShardPane(pixPainter, px, py, ang + u * 0.8, spin, sz, pal, (1 - u) * 0.90);
+      let col, lr, lg, lb, lk;
+      if (showCream && qEff <= 0.22 && bestF <= 0.36) {
+        col = lut.cream; lr = ar; lg = ag; lb = ab; lk = 0.28 * emitScale;
+      } else if (qEff <= 0.40 && bestF <= 0.56) {
+        col = lut.gold; lr = ar; lg = ag; lb = ab; lk = 0.24 * emitScale;
+      } else if (qEff <= 0.60 && bestF <= 0.76) {
+        col = lut.amber; lr = or; lg = og; lb = ob; lk = 0.19 * emitScale;
+      } else if (qEff <= 0.80 && bestF <= 0.90) {
+        col = lut.orange; lr = or; lg = og; lb = ob; lk = 0.13 * emitScale;
       } else {
-        const col = u < 0.35 ? '#fff4b0' : u < 0.7 ? '#ffb01c' : '#b21c10';
-        pixPainter.dot(clamp(px, 2, 477), clamp(py, 2, 267), col, u < 0.6 ? '#ffb01c' : null);
+        col = lut.crimson; lr = or; lg = og; lb = ob; lk = 0.07 * emitScale;
+      }
+
+      const idx = rowOff + sx;
+      C[idx] = col;
+      if (lk > 0.004) {
+        L[idx] = -16777216 | (((Math.min(255, lb * lk)) | 0) << 16) | (((Math.min(255, lg * lk)) | 0) << 8) | ((Math.min(255, lr * lk)) | 0);
       }
     }
+  }
+}
+
+// Beat 1 & 2 (0.00-0.935s): Neon-Authored Swirling Molten Fireball (Rich Forming -> Buoyant Tearing Wake -> Kinetic Squash)
+function drawUnifiedFireball(frame, lut, pos, realT, seed, isBack) {
+  const { x: bx, y: by, dirX, dirY, distTraveled } = pos;
+  const glowIn = smoothstep(0.00, 0.16, realT);
+  const orbFade = realT < (FIREBALL_IMPACT_T - 0.01) ? 1.0 : 1.0 - smoothstep(FIREBALL_IMPACT_T - 0.01, FIREBALL_IMPACT_T + 0.035, realT);
+  if (glowIn <= 0.01 || orbFade <= 0.01) return;
+
+  const orbU = clamp((realT - 0.08) / 0.48, 0, 1);
+  const castPulse = realT >= 0.46 && realT < FIREBALL_CAST_END
+    ? 0.35 * fsin((realT - 0.46) * 20.0)
+    : 0;
+  const castR = realT < 0.08 ? 0 : lerp(0.5, isBack ? 7.0 : 7.8, easeOutCubic(orbU)) + castPulse;
+  const flightR = lerp(isBack ? 7.0 : 7.8, isBack ? 7.5 : 8.5, smoothstep(FIREBALL_CAST_END, FIREBALL_CAST_END + 0.08, realT));
+  const headR = realT < FIREBALL_CAST_END ? castR : flightR;
+
+  // Kinetic impact squash right as it hits target (0.885-0.93s)
+  const sqU = smoothstep(FIREBALL_IMPACT_T - 0.015, FIREBALL_IMPACT_T + 0.025, realT);
+  const invSqX = 1 / lerp(1.0, 0.76, sqU);
+  const invSqY = 1 / lerp(1.0, 1.24, sqU);
+
+  const maxWake = isBack ? 28 : 36;
+  const wakeLen = realT < FIREBALL_CAST_END ? 0 : Math.min(maxWake, distTraveled * 0.80);
+  const glowTail = realT < FIREBALL_CAST_END ? 0 : Math.min(28, distTraveled * 0.62);
+
+  if (glowTail > 1.2) {
+    addEmberGlowLine(frame, bx, by, bx - dirX * glowTail, by - dirY * glowTail - glowTail * 0.12, isBack ? 18 : 23, lut.orange, (isBack ? 0.28 : 0.42) * glowIn * orbFade, true);
+  } else {
+    const haloR = Math.max(8.0, headR * 2.8 + 6.0);
+    addEmberGlow(frame, bx, by, haloR, lut.orange, (isBack ? 0.28 : 0.40) * glowIn * orbFade, true);
+    addEmberGlow(frame, bx, by, Math.max(5.0, headR * 1.5 + 3.0), lut.gold, (isBack ? 0.16 : 0.26) * glowIn * orbFade, true);
+  }
+  if (headR < 0.45) return;
+
+  const perpX = -dirY;
+  const perpY = dirX;
+  const extrudeU = smoothstep(0, headR * 1.45, wakeLen);
+  const tailReach = Math.max(headR * 1.30, wakeLen);
+  const tailX = bx - dirX * tailReach;
+  const tailY = by - dirY * tailReach - tailReach * 0.16;
+  const pad = 16;
+  const sx0 = Math.max(2, Math.floor(Math.min(bx, tailX) - pad));
+  const sx1 = Math.min(477, Math.ceil(Math.max(bx, tailX) + pad));
+  const sy0 = Math.max(2, Math.floor(Math.min(by, tailY) - pad));
+  const sy1 = Math.min(267, Math.ceil(Math.max(by, tailY) + pad));
+  if (sx1 < sx0 || sy1 < sy0) return;
+
+  const C = frame.color;
+  const L = frame.light;
+  const ar = lut.amber & 255, ag = (lut.amber >>> 8) & 255, ab = (lut.amber >>> 16) & 255;
+  const or = lut.orange & 255, og = (lut.orange >>> 8) & 255, ob = (lut.orange >>> 16) & 255;
+  const tFlow = realT * 26.0 + seed * 1.3;
+  const tSwirl = realT * 11.0 + seed * 0.7;
+  const tLick = realT * 34.0;
+  const orbRamp = smoothstep(0.6, 2.8, headR);
+  const castHeatBoost = realT > 0.56 && realT < 0.67 ? Math.sin(clamp((realT - 0.56) / 0.11, 0, 1) * Math.PI) * 0.16 : 0;
+
+  for (let sy = sy0; sy <= sy1; sy++) {
+    const rawPy = sy + 0.5 - by;
+    const rowOff = sy * 480;
+    for (let sx = sx0; sx <= sx1; sx++) {
+      const rawPx = sx + 0.5 - bx;
+      const rawAlong = -(rawPx * dirX + rawPy * dirY);
+      const along = rawAlong * invSqX;
+
+      if (along < -headR * 1.35 || along > tailReach + 4) continue;
+
+      const wf = wakeLen > 0.5 ? clamp(along / wakeLen, 0, 1) : 0;
+      const whip = along > 0 && extrudeU > 0.01
+        ? extrudeU * smoothstep(0, 10, along) * (fsin(along * 0.17 - tFlow) * (0.9 + wf * 2.6) + fcos(along * 0.31 + tLick * 0.6) * 0.8)
+        : 0;
+      const pyAdj = rawPy + (along > 0 ? along * 0.14 * extrudeU : 0);
+      const latB = (rawPx * perpX + pyAdj * perpY) * invSqY - whip;
+
+      const dHead = Math.hypot(along + 1.2 * extrudeU, latB);
+      const angHead = Math.atan2(latB, -along);
+
+      let hw, baseHeat;
+      if (along < 0) {
+        const na = clamp(-along / (headR * 1.08), 0, 1);
+        const noseLick = 1.0 + 0.12 * fsin(angHead * 3.0 - tSwirl) * orbRamp;
+        hw = headR * Math.sqrt(Math.max(0, 1 - na * na)) * noseLick;
+        baseHeat = (1.04 - na * 0.22);
+      } else {
+        const naBack = clamp(along / (headR * 1.10), 0, 1);
+        const crownLick = 1.0 + (rawPy < 0 ? 0.24 * (1 - extrudeU) * (0.5 + 0.5 * fsin(rawPx * 0.65 - tFlow * 0.8)) : 0);
+        const hwOrb = headR * Math.sqrt(Math.max(0, 1 - naBack * naBack)) * crownLick;
+        const heatOrb = 1.04 - naBack * 0.28;
+
+        let hwWake = 0;
+        let heatWake = 0;
+        if (wakeLen > 0.5 && along <= wakeLen) {
+          const taper = Math.pow(Math.max(0, 1 - wf), 0.72);
+          const jagged = 0.82 + 0.32 * fsin(along * 0.28 - tFlow) + 0.16 * fcos(along * 0.52 - tLick);
+          hwWake = headR * 1.06 * taper * jagged;
+          heatWake = 0.96 * Math.pow(Math.max(0, 1 - wf), 0.88);
+        }
+        hw = lerp(hwOrb, hwWake, extrudeU);
+        baseHeat = lerp(heatOrb, heatWake, extrudeU);
+      }
+      if (hw < 0.45) continue;
+
+      const norm = Math.abs(latB) / (hw + 0.45);
+      if (norm > 1.32) continue;
+
+      const warpA = along + fsin(latB * 0.42 - tFlow * 0.7) * 2.4;
+      const turb1 = fsin(warpA * 0.26 - tFlow) * fcos(latB * 0.48 + tSwirl);
+      const turb2 = fsin(warpA * 0.52 + latB * 0.58 - tLick) * 0.52;
+      const swirlBand = dHead < headR * 1.25
+        ? fsin(angHead * 3.0 + dHead * 0.46 - tSwirl * 1.2) * 0.20 * (1 - dHead / (headR * 1.3))
+        : 0;
+
+      const rearTear = extrudeU > 0.30 && along > wakeLen * 0.36
+        ? extrudeU * smoothstep(wakeLen * 0.36, wakeLen, along) * (0.36 + 0.44 * fsin(warpA * 0.38 - tLick + latB * 0.45))
+        : 0;
+
+      const dCore = Math.hypot(along + 1.4 * extrudeU, latB * 1.12) / Math.max(1.8, headR * 0.52);
+      const corePeak = dCore < 1.0 ? (1.0 - dCore * dCore) * (0.48 + castHeatBoost) : 0;
+
+      const heat = (0.72 - norm * norm * 0.74 + turb1 * 0.24 + turb2 * 0.14 + swirlBand + corePeak - rearTear) * baseHeat * orbFade;
+      if (heat <= 0.14) continue;
+
+      let col, lr, lg, lb, lk;
+      if (isBack) {
+        if (heat > 0.68) { col = lut.amber; lr = or; lg = og; lb = ob; lk = 0.26 * orbFade; }
+        else if (heat > 0.38) { col = lut.orange; lr = or; lg = og; lb = ob; lk = 0.17 * orbFade; }
+        else { col = lut.crimson; lr = or; lg = og; lb = ob; lk = 0.09 * orbFade; }
+      } else {
+        if (heat > 1.06 && headR > 2.2) { col = lut.core; lr = ar; lg = ag; lb = ab; lk = 0.42 * orbFade; }
+        else if (heat > 0.90 && headR > 1.8) { col = lut.cream; lr = ar; lg = ag; lb = ab; lk = 0.36 * orbFade; }
+        else if (heat > 0.68) { col = lut.gold; lr = ar; lg = ag; lb = ab; lk = 0.31 * orbFade; }
+        else if (heat > 0.46) { col = lut.amber; lr = or; lg = og; lb = ob; lk = 0.25 * orbFade; }
+        else if (heat > 0.27) { col = lut.orange; lr = or; lg = og; lb = ob; lk = 0.17 * orbFade; }
+        else { col = lut.crimson; lr = or; lg = og; lb = ob; lk = 0.08 * orbFade; }
+      }
+
+      const idx = rowOff + sx;
+      C[idx] = col;
+      L[idx] = -16777216 | (((lb * lk) | 0) << 16) | (((lg * lk) | 0) << 8) | ((lr * lk) | 0);
+    }
+  }
+}
+
+// Reusable sub-pixel GPU HDR particle array (zero per-frame GC churn, 240fps smooth glide on 960x540 HDR layer)
+const FIREBALL_GPU_PARTS = [];
+
+function fireballHdrColor(cool) {
+  if (cool < 0.24) return [3.05, 2.25, 0.90];
+  if (cool < 0.54) return [2.75, 1.42, 0.22];
+  if (cool < 0.82) return [2.30, 0.60, 0.08];
+  return [1.60, 0.22, 0.04];
+}
+
+function pushCometGpuCinders(gpuParts, pos, realT, seed) {
+  const { dirX, launchX, launchY, impactX, impactY } = pos;
+
+  // 38 silky 240fps sub-pixel glowing cinder-dust motes shed along the fireball's passed flight path
+  const rng = mulberry32((seed * 733) ^ 0x9e3779b9);
+  for (let i = 0; i < 38; i++) {
+    const uSpawn = clamp(0.04 + (i / 38) * 0.92 + (rng() - 0.5) * 0.04, 0.02, 0.97);
+    const tSpawn = FIREBALL_CAST_END + uSpawn * (FIREBALL_IMPACT_T - FIREBALL_CAST_END);
+    const age = realT - tSpawn;
+    const life = 0.52 + rng() * 0.34;
+    if (age <= 0 || age >= life) continue;
+
+    const uMoveSpawn = Math.pow(uSpawn, 1.36);
+    const sx0 = lerp(launchX, impactX, uMoveSpawn);
+    const sy0 = lerp(launchY, impactY, uMoveSpawn) + (rng() - 0.5) * 8.0;
+
+    const upSpeed = 14 + rng() * 12; // exact Citadel Brazier float speed (14-26 px/s)
+    const backDrift = 4 + rng() * 6;
+    const swayFreq = 2.1 + rng() * 1.5;
+    const swayX = fsin(realT * swayFreq + i * 2.1) * (1.2 + age * 3.4);
+    const px = clamp(sx0 - dirX * (age * backDrift) + swayX, 3, 476);
+    const py = clamp(sy0 - age * upSpeed, 3, 265);
+
+    const u = age / life;
+    const tw = 0.5 + 0.5 * fsin(realT * (4.2 + rng() * 2.8) + i * 1.9);
+    const fadeK = smoothstep(0.0, 0.10, u) * (1 - smoothstep(0.48, 1.0, u)) * (0.60 + 0.40 * tw);
+    if (fadeK <= 0.02) continue;
+
+    const cool = clamp(0.08 + u * 0.85 - tw * 0.10, 0, 1);
+    const sz = (3.4 + rng() * 2.2) * (0.82 + 0.28 * tw) * (1 - u * 0.32);
+    gpuParts.push({
+      x: px * 2,
+      y: py * 2,
+      size: sz,
+      rot: 0,
+      stretch: 1.0,
+      kind: 2,
+      seed: i * 1.37,
+      alpha: fadeK * 0.92,
+      col: fireballHdrColor(cool),
+    });
+  }
+}
+
+// Beat 3 (0.885-1.68s): Sustained Rich Molten Swirling Fire Vortex (+0.40s longer roaring on-hit!)
+function drawFireballDetonationVolume(frame, lut, cx, cy, realT, seed, isBack) {
+  if (realT < 0.885 || realT > 1.68) return;
+
+  const erupt = easeOutCubic(clamp((realT - 0.885) / 0.115, 0, 1));
+  const swell = Math.sin(clamp((realT - 0.90) / 0.42, 0, 1) * Math.PI) * 1.8;
+  const hollowK = smoothstep(1.22, 1.64, realT);
+  const fadeIn = smoothstep(0.885, 0.91, realT);
+  const fadeOut = 1 - smoothstep(1.44, 1.68, realT);
+  const env = fadeIn * fadeOut;
+  if (env <= 0.02) return;
+
+  const liftY = -lerp(0, 10.5, smoothstep(1.06, 1.66, realT));
+  const detY = cy + liftY;
+  const baseR = (lerp(8.2, 21.5, erupt) + swell) * (1 - hollowK * 0.12) * (isBack ? 0.94 : 1.0);
+  const maxBound = baseR * 1.54 + 4;
+
+  const sx0 = Math.max(2, Math.floor(cx - maxBound));
+  const sx1 = Math.min(477, Math.ceil(cx + maxBound));
+  const sy0 = Math.max(2, Math.floor(detY - maxBound));
+  const sy1 = Math.min(267, Math.ceil(detY + maxBound));
+  if (sx1 < sx0 || sy1 < sy0) return;
+
+  // Lush radiant HDR fire bloom halo around the vortex (warm orange + inner gold glow)
+  const haloFade = fadeIn * (1 - hollowK * 0.55) * fadeOut;
+  addEmberGlow(frame, cx, detY, isBack ? 32 : 44, lut.orange, (isBack ? 0.30 : 0.46) * haloFade, true);
+  if (!isBack) {
+    addEmberGlow(frame, cx, detY, 24, lut.gold, 0.28 * haloFade, true);
+  }
+
+  const C = frame.color;
+  const L = frame.light;
+  const ar = lut.amber & 255, ag = (lut.amber >>> 8) & 255, ab = (lut.amber >>> 16) & 255;
+  const or = lut.orange & 255, og = (lut.orange >>> 8) & 255, ob = (lut.orange >>> 16) & 255;
+
+  const ph1 = realT * 20.0 + seed * 1.3;
+  const ph2 = realT * 29.0 - seed * 0.9;
+  const ph3 = realT * 14.0 + seed * 2.1;
+  const invBaseR = 1 / Math.max(1.5, baseR);
+
+  const hollowBaseR = hollowK > 0.01 ? baseR * lerp(0.06, 0.90, Math.pow(hollowK, 0.80)) : 0;
+  // Molten white-gold core flash sustains cleanly across the initial slam & roar (0.885-1.14s)
+  const coreFlash = (1 - smoothstep(0.95, 1.16, realT)) * fadeIn;
+
+  for (let sy = sy0; sy <= sy1; sy++) {
+    const py = sy + 0.5;
+    const dy = py - detY;
+    const dy2 = dy * dy;
+    const rowOff = sy * 480;
+
+    for (let sx = sx0; sx <= sx1; sx++) {
+      const px = sx + 0.5;
+      const dx = px - cx;
+      const d2 = dx * dx + dy2;
+      if (d2 > maxBound * maxBound) continue;
+
+      const d = Math.sqrt(d2);
+      const ang = Math.atan2(dy, dx);
+
+      const swirlAng = ang + 0.34 * fsin(d * 0.24 - ph1 * 0.65) + (dy < 0 ? 0.14 * fcos(ang * 2 - ph3) : 0);
+      const lobe5 = fsin(swirlAng * 5.0 - ph1 * 0.85 + 0.55 * fsin(swirlAng * 2.0));
+      const lobe7 = fcos(swirlAng * 7.0 + ph2 * 0.85);
+      const lobe3 = fsin(swirlAng * 3.0 - ph3);
+      const upLick = dy < 0 ? (-dy * invBaseR) * (0.22 + 0.16 * fsin(ang * 4.0 + ph1)) : 0;
+      const radialMod = 1.0 + 0.18 * lobe5 + 0.13 * lobe7 + 0.09 * lobe3 + upLick;
+      const rOuter = baseR * radialMod;
+      if (d > rOuter) continue;
+
+      let rimBoost = 0;
+      if (hollowK > 0.01) {
+        const hLobe = 1.0 + 0.22 * fsin(ang * 4.0 + ph2 * 0.75) + 0.16 * fcos(ang * 6.0 - ph1 * 0.8);
+        const hR = hollowBaseR * hLobe;
+        if (d < hR) continue;
+        if (hollowK > 0.20) {
+          const arcMask = fsin(ang * 3.0 + 0.7 * fsin(ang * 2.0 - ph3) + 0.9) + 0.38 * fcos(ang * 4.0 - ph1 * 0.45);
+          const cutThresh = lerp(-0.82, 0.26, smoothstep(0.20, 0.88, hollowK));
+          if (arcMask < cutThresh) continue;
+        }
+        const rimDist = (d - hR) * invBaseR;
+        if (rimDist < 0.18) rimBoost = 0.16 * (1 - rimDist / 0.18) * (1 - hollowK * 0.5);
+      }
+
+      const normR = d / Math.max(1.2, rOuter);
+      const warpX = dx + fsin(dy * 0.26 + ph1 * 0.85) * 4.2;
+      const warpY = dy + fcos(dx * 0.26 - ph2 * 0.65) * 4.2;
+      const spiralFilament = fsin(ang * 4.0 - d * 0.34 - ph1 * 0.75 + fsin(warpX * 0.22) * 1.4);
+      const boil = fsin(warpX * 0.30 + warpY * 0.22 - ph1 * 0.80) * fcos(warpY * 0.32 - warpX * 0.24 + ph3 * 0.65);
+      const filamentBoost = spiralFilament > 0.15 ? spiralFilament * spiralFilament * 0.30 * (1 - normR * 0.45) : -0.14 * (1 - normR * 0.35);
+
+      const coreHot = coreFlash * Math.max(0, 1 - normR * 2.10) * 0.54;
+      const coolFactor = lerp(1.0, 0.58, hollowK);
+      const heat = (0.74 - normR * normR * 0.74 + boil * 0.26 + filamentBoost + coreHot + rimBoost) * coolFactor * env;
+      if (heat <= 0.14) continue;
+
+      let col, lr, lg, lb, lk;
+      if (isBack) {
+        if (heat > 0.68) { col = lut.amber; lr = or; lg = og; lb = ob; lk = 0.27; }
+        else if (heat > 0.38) { col = lut.orange; lr = or; lg = og; lb = ob; lk = 0.18; }
+        else { col = lut.crimson; lr = or; lg = og; lb = ob; lk = 0.09; }
+      } else {
+        if (heat > 1.06 && hollowK < 0.20) { col = lut.core; lr = ar; lg = ag; lb = ab; lk = 0.44; }
+        else if (heat > 0.88 && hollowK < 0.38) { col = lut.cream; lr = ar; lg = ag; lb = ab; lk = 0.38; }
+        else if (heat > 0.66 && hollowK < 0.72) { col = lut.gold; lr = ar; lg = ag; lb = ab; lk = 0.33; }
+        else if (heat > 0.44) { col = lut.amber; lr = or; lg = og; lb = ob; lk = 0.26; }
+        else if (heat > 0.26) { col = lut.orange; lr = or; lg = og; lb = ob; lk = 0.18; }
+        else { col = lut.crimson; lr = or; lg = og; lb = ob; lk = 0.09; }
+      }
+
+      const idx = rowOff + sx;
+      C[idx] = col;
+      L[idx] = -16777216 | (((lb * lk) | 0) << 16) | (((lg * lk) | 0) << 8) | ((lr * lk) | 0);
+    }
+  }
+}
+
+function renderEmberSnapBack(ctx, L, realT) {
+  if (realT < 0 || realT >= FIREBALL_DUR) return;
+  const { pixFrame, PIXELFX_CORE } = ctx;
+  const lut = getEmberLut(PIXELFX_CORE);
+  let drewPix = false;
+  const pos = evalFireballPos(L, realT);
+
+  // Beat 1 & 2 (0.00-0.935s): Unified Swirling Fireball back volume
+  if (realT < FIREBALL_IMPACT_T + 0.035) {
+    drewPix = true;
+    drawUnifiedFireball(pixFrame, lut, pos, realT, L.seed + 29, true);
+  }
+
+  // Beat 3 (0.885-1.68s): Back Molten Vortex Detonation (ZERO smoke!)
+  if (realT >= 0.885 && realT < 1.68) {
+    drewPix = true;
+    const driftX = -4.5 * smoothstep(0.89, 1.18, realT);
+    const detX = L.tx - 2 + driftX;
+    const detY = L.tcY - 4;
+    drawFireballDetonationVolume(pixFrame, lut, detX, detY, realT, L.seed + 101, true);
   }
 
   if (drewPix) {
     clearOuterBorder(pixFrame);
     ctx.uploadPixelfxFrame(pixFrame);
   }
+}
 
-  // Beat 2 (0.22-0.42s): Razor-sharp white-gold anamorphic cross-flare + tight crisp heat shockwave ring (zero beach-ball!)
-  if (snapPulse > 0.01 || (realT >= 0.22 && realT <= 0.42)) {
-    const ringU = clamp((realT - 0.22) / 0.20, 0, 1);
-    const ringAlpha = (1 - ringU) * (1 - ringU) * 0.85;
-    passes.drawShockwaveAndFlares(ctx.st, {
-      cx: L.tx2,
-      cy: L.tcY2,
-      rot: -0.18,
-      flareSize: 225 * snapPulse,
-      flareHeight: 11 * snapPulse,
-      flareAlpha: snapPulse * 1.05,
-      anamorphic: 6.4,
-      flareCore: [3.4, 2.8, 1.7],
-      flareRay: [2.2, 0.85, 0.22],
-      ringSize: lerp(24, 165, easeOutCubic(ringU)),
-      ringPos: 0.54,
-      ringWidth: 0.042,
-      ringAlpha,
-      ringCore: [3.2, 2.4, 1.2],
-      ringEdge: [2.1, 0.62, 0.16],
-    });
+function renderEmberSnapFront(ctx, L, realT) {
+  if (realT < 0 || realT >= FIREBALL_DUR) return;
+  const { passes, pixFrame, PIXELFX_CORE } = ctx;
+  const lut = getEmberLut(PIXELFX_CORE);
+  let drewPix = false;
+  const pos = evalFireballPos(L, realT);
+
+  const gpuParts = FIREBALL_GPU_PARTS;
+  gpuParts.length = 0;
+
+  // Beat 1 (0.00-0.65s): 28 silky 240fps sub-pixel glowing cinder-dust motes spiraling into caster's palm
+  if (realT < FIREBALL_CAST_END - 0.01) {
+    const rngCast = mulberry32((L.seed * 389) ^ 0x51f1);
+    for (let i = 0; i < 28; i++) {
+      const baseAng = (i / 28) * Math.PI * 2 + rngCast() * 0.50;
+      const tStart = rngCast() * 0.36;
+      const dur = 0.24 + rngCast() * 0.12;
+      const su = clamp((realT - tStart) / dur, 0, 1);
+      if (su <= 0 || su >= 1) continue;
+      const dist = lerp(22 + rngCast() * 6, 2.0, easeOutCubic(su));
+      const ang = baseAng + su * 2.4;
+      const mx = pos.x + Math.cos(ang) * dist;
+      const my = pos.y + Math.sin(ang) * dist * 0.82;
+      const mFade = Math.sin(su * Math.PI);
+      const cool = clamp(0.70 - su * 0.62, 0, 1);
+      gpuParts.push({
+        x: mx * 2,
+        y: my * 2,
+        size: (3.6 + rngCast() * 2.0) * (0.75 + 0.35 * mFade),
+        rot: 0,
+        stretch: 1.0,
+        kind: 2,
+        seed: i * 1.13,
+        alpha: mFade * 0.90,
+        col: fireballHdrColor(cool),
+      });
+    }
+  }
+
+  // Beat 1 & 2 (0.00-0.935s): Unified Swirling Pixel Fireball (Forming -> Anticipation -> Straight Flight -> Squash)
+  if (realT < FIREBALL_IMPACT_T + 0.035) {
+    drewPix = true;
+    drawUnifiedFireball(pixFrame, lut, pos, realT, L.seed + 53, false);
+  }
+  // Flight wake cinder dust glides smoothly on GPU even after impact (0.66-1.76s)
+  if (realT >= FIREBALL_CAST_END && realT < 1.76) {
+    pushCometGpuCinders(gpuParts, pos, realT, L.seed + 53);
+  }
+
+  // Beat 3 & 4 (0.885-2.38s): Sustained Swirling Molten Pixel Impact + Silky 240fps GPU Cinder Dust & Bloom
+  if (realT >= 0.885) {
+    const driftX = -4.5 * smoothstep(0.89, 1.18, realT);
+    const detX = L.tx - 2 + driftX;
+    const detY = L.tcY - 4;
+
+    // Layer A: Sustained Swirling Molten Pixel Fire Vortex & Hollow-Out (0.885-1.68s)
+    if (realT < 1.68) {
+      drewPix = true;
+      drawFireballDetonationVolume(pixFrame, lut, detX, detY, realT, L.seed + 307, false);
+
+      // 8 Staggered Rising Curling Flame Tongues peeling organically off the roaring vortex & hollow-out (0.94-1.64s)
+      if (realT >= 0.94 && realT <= 1.64) {
+        const stepsP = 12;
+        const arcAngs = [-2.60, -1.85, -1.15, -0.45, 0.30, -2.25, -0.80, 0.10];
+        for (let tIdx = 0; tIdx < 8; tIdx++) {
+          const birth = 0.94 + tIdx * 0.055;
+          const age = realT - birth;
+          const life = 0.34;
+          if (age <= 0 || age >= life) continue;
+          const u = age / life;
+          const a0 = arcAngs[tIdx] + fsin(L.seed + tIdx * 1.7) * 0.16;
+          const rStart = 12 + u * 7.5;
+          const bx0 = detX + Math.cos(a0) * rStart;
+          const by0 = detY + Math.sin(a0) * rStart - u * 7.0;
+          const len = 12 + (tIdx % 3) * 2.5;
+          const shrink = 1 - smoothstep(0.32, 1.0, u);
+          if (shrink <= 0.08) continue;
+          const side = (tIdx % 2 === 0) ? -1 : 1;
+          for (let s = 0; s <= stepsP; s++) {
+            const f = s / stepsP;
+            const outX = side * fsin(f * Math.PI * 0.68) * (3.8 + u * 4.4) + fsin(f * 6.5 - u * 12 + tIdx) * 1.3;
+            const upY = -len * f - u * 8.5 * f;
+            EMBER_TONGUE_X[s] = bx0 + outX;
+            EMBER_TONGUE_Y[s] = by0 + upY;
+            EMBER_TONGUE_HW[s] = 2.8 * Math.pow(1 - f, 0.82) * shrink;
+            EMBER_TONGUE_F[s] = f;
+          }
+          drawJaggedFlameTongue(pixFrame, lut, stepsP, u < 0.30, 0.92 * shrink);
+        }
+      }
+    }
+
+    // Layer B: 16 Silky Sub-Pixel Kinetic Contact Sparks flicking off impact rim (0.89-1.10s, kind 0 streaks)
+    if (realT >= 0.89 && realT <= 1.11) {
+      const rngK = mulberry32((L.seed * 521) ^ 0x7a31);
+      for (let i = 0; i < 16; i++) {
+        const age = realT - (0.89 + rngK() * 0.03);
+        const life = 0.15 + rngK() * 0.05;
+        if (age <= 0 || age >= life) continue;
+        const u = age / life;
+        const ang = (i / 16) * Math.PI * 2 + (rngK() - 0.5) * 0.35;
+        const maxR = 28 + rngK() * 12;
+        const dist = lerp(9, maxR, easeOutCubic(u));
+        const px = clamp(detX + Math.cos(ang) * dist, 3, 476);
+        const py = clamp(detY + Math.sin(ang) * dist * 0.82 - age * 14, 3, 265);
+        const fade = smoothstep(0.0, 0.08, u) * (1 - smoothstep(0.35, 1.0, u));
+        if (fade <= 0.02) continue;
+        const vx = Math.cos(ang) * maxR;
+        const vy = Math.sin(ang) * maxR * 0.82 - 14;
+        gpuParts.push({
+          x: px * 2,
+          y: py * 2,
+          size: (4.4 + rngK() * 1.8) * (1 - u * 0.35),
+          rot: Math.atan2(vy, vx),
+          stretch: 2.6 - u * 0.9,
+          kind: 0,
+          seed: i * 1.71,
+          alpha: fade * 0.95,
+          col: fireballHdrColor(0.12 + u * 0.65),
+        });
+      }
+    }
+
+    // Layer C: 148 Butter-Smooth 240fps Sub-Pixel Brazier-Speed CINDER DUST Motes (0.89-2.38s, GPU instanced!)
+    //   - Floating-point 960x540 positions (ZERO integer grid snapping, ZERO CPU glow loops!)
+    //   - Exact Citadel Brazier float speed (14-28 px/s rise), lazy sway (2.0-3.6 rad/s), calm breath (4.2-7.6 rad/s)
+    const rngD = mulberry32((L.seed * 613) ^ 0x2c1b3c6d);
+    for (let i = 0; i < 148; i++) {
+      const birth = FIREBALL_IMPACT_T - 0.01 + rngD() * 0.45;
+      const maxLife = 0.88 + rngD() * 0.44;
+      const life = Math.min(maxLife, FIREBALL_DUR - 0.02 - birth);
+      if (life <= 0.12) continue;
+      const age = realT - birth;
+      if (age <= 0 || age >= life) continue;
+
+      const u = age / life;
+      const ang = (i / 148) * Math.PI * 2 + (rngD() - 0.5) * 0.55;
+      const maxSpread = 12 + rngD() * 28; // r: 4 -> 16..44px
+      const rDist = 4 + maxSpread * (1 - Math.exp(-1.75 * age));
+
+      const upSpeed = 14 + rngD() * 14; // exact Citadel Brazier rise (14-28 px/s)
+      const liftUp = -upSpeed * age;
+      const swayFreq = 2.0 + rngD() * 1.6;
+      const swayAmp = (2.6 + rngD() * 2.8) * smoothstep(0.0, 0.35, u);
+      const swayX = fsin(realT * swayFreq + i * 2.13) * swayAmp;
+      const swayY = fcos(realT * (swayFreq * 0.8) + i * 1.57) * (swayAmp * 0.35);
+
+      const px = clamp(detX + Math.cos(ang) * rDist + swayX, 4, 475);
+      const py = clamp(detY + Math.sin(ang) * rDist * 0.80 + liftUp + swayY, 4, 264);
+
+      const twFreq = 4.2 + rngD() * 3.4; // 4.2-7.6 rad/s calm brazier breath
+      const tw = 0.5 + 0.5 * fsin(realT * twFreq + i * 1.93);
+      const fadeK = smoothstep(0.0, 0.10, u) * (1 - smoothstep(0.56, 1.0, u)) * (0.58 + 0.42 * tw);
+      if (fadeK <= 0.02) continue;
+
+      const cool = clamp(0.04 + u * 0.88 - tw * 0.10, 0, 1);
+      const baseSz = 3.2 + (i % 7) * 0.44; // fine jewel-like 3.2..5.8px on 960x540 HDR layer
+      const sz = baseSz * (0.80 + 0.30 * tw) * (1 - u * 0.25);
+
+      gpuParts.push({
+        x: px * 2,
+        y: py * 2,
+        size: sz,
+        rot: 0,
+        stretch: 1.0,
+        kind: 2,
+        seed: i * 1.93,
+        alpha: fadeK * 0.96,
+        col: fireballHdrColor(cool),
+      });
+    }
+  }
+
+  // Upload sculpted pixel fire layer ONLY when active (0.00-1.68s) — skips texture upload completely during pure cinder fade!
+  if (drewPix) {
+    clearOuterBorder(pixFrame);
+    ctx.uploadPixelfxFrame(pixFrame);
+  }
+
+  // Render all sub-pixel 240fps cinder dust & sparks in 1 hardware-instanced GPU draw call into HDR bloom buffer!
+  if (gpuParts.length > 0 && typeof passes.drawInstancedParticles === 'function') {
+    passes.drawInstancedParticles(ctx.st, gpuParts, 'add');
   }
 }
 
-// ============================================================================
 // 2. PHOENIX SWEEP — "Sovereign Ash-Wing Inferno" (4.20s, Flagship AoE Fire)
 //    Synced waveTimes: [2.18, 2.52, 2.86, 3.22]
 // ============================================================================
@@ -18011,15 +18687,15 @@ function renderPhoenixSweepFront(ctx, L, realT) {
 // ============================================================================
 function registerFireHybridVfx(registerHybridVfx) {
   registerHybridVfx('ember-snap', {
-    name: 'Ember Snap',
-    duration: EMBER_SNAP_DUR,
+    name: 'Fireball',
+    duration: FIREBALL_DUR,
     side: 'enemy',
-    bloomWide: 0.48,
-    bloomTight: 0.24,
-    backBloomWide: 0.52,
-    backBloomTight: 0.20,
-    brightThresh: 0.90,
-    brightKnee: 0.38,
+    bloomWide: 0.96,
+    bloomTight: 0.36,
+    backBloomWide: 0.76,
+    backBloomTight: 0.28,
+    brightThresh: 0.56,
+    brightKnee: 0.46,
     resolveLayout: resolveFireLayout,
     getLighting: getEmberSnapLighting,
     renderBack: renderEmberSnapBack,
@@ -19298,6 +19974,97 @@ void main() {
   fragColor = vec4(col * density * 0.88, 1.0);
 }`,
 
+  // 4-octave ridged/billowed photographic blackbody combustion shader with built-in soot & HD-2D pixel grain
+  volFirePlumeFS: `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+
+uniform sampler2D u_noiseTex;
+uniform float u_time;
+uniform float u_alpha;
+uniform float u_seed;
+uniform float u_erode;
+uniform float u_bend;
+uniform float u_whip;
+uniform float u_flicker;
+uniform vec3 u_hotCol;
+uniform vec3 u_midCol;
+uniform vec3 u_deepCol;
+
+void main() {
+  float y = v_uv.y;
+  float xRaw = v_uv.x * 2.0 - 1.0;
+
+  // 480x270 native HD-2D pixel coordinate for subtle crisp heat-grain integration
+  vec2 pixXY = floor(gl_FragCoord.xy * 0.5);
+
+  // Crooked asymmetric torch-blast spine + traveling wave
+  float bendOff = u_bend * pow(y, 1.24)
+                + u_whip * sin(y * 5.8 - u_time * 10.6 + u_seed) * (0.14 + 0.72 * y);
+  float x = xRaw - bendOff;
+
+  float halfW = mix(0.66, 0.30, pow(y, 0.74))
+              * (0.94 + 0.22 * sin(y * 6.6 - u_time * 9.8 + u_seed * 1.3));
+
+  // 2-level domain warp scrolling rapidly upward (u_time * 3.8..7.2)
+  vec2 wUV1 = vec2(x * 1.15 + u_seed, y * 1.12 - u_time * 3.8);
+  vec2 w1 = texture(u_noiseTex, wUV1).rg - 0.5;
+  vec2 w2 = texture(u_noiseTex, wUV1 * 2.35 + w1 * 0.38 + vec2(0.0, -u_time * 2.2)).ba - 0.5;
+  float wx = (w1.r * 0.65 + w2.r * 0.35) * (0.34 + 0.92 * y);
+  float wy = (w1.g * 0.55 + w2.g * 0.45) * (0.20 + 0.40 * y);
+
+  // 4-octave ridged/billowed turbulence: wispy shredded filaments + crisp pixel heat grain
+  float o1 = texture(u_noiseTex, vec2(x * 1.08 + u_seed, y * 1.06 - u_time * 3.8) + vec2(wx * 0.72, wy * 0.52)).g;
+  float o2 = texture(u_noiseTex, vec2(x * 2.35 - u_seed * 0.63, y * 2.15 - u_time * 5.1) + vec2(-wx * 0.85, wy * 0.65)).r;
+  float n3 = texture(u_noiseTex, vec2(x * 4.45 + u_seed * 1.31, y * 3.70 - u_time * 6.4) + vec2(wx * 0.58, -wy * 0.48)).g;
+  float r3 = 1.0 - abs(n3 * 2.0 - 1.0);
+  float n4 = texture(u_noiseTex, vec2(pixXY.x * 0.024 + wx * 0.28 + u_seed * 0.71, pixXY.y * 0.014 - u_time * 7.2)).r;
+  float r4 = 1.0 - abs(n4 * 2.0 - 1.0);
+
+  float billow = o1 * 0.42 + o2 * 0.34 + r3 * 0.24;
+  float shred = pow(r3, 1.45) * 0.60 + pow(r4, 1.75) * 0.40;
+  float comb = clamp(billow * 0.62 + shred * 0.50, 0.0, 1.35);
+
+  float radial = abs(x + wx * 0.28) / max(0.08, halfW);
+  float radialEnv = exp(-radial * radial * 1.85) * (1.0 - smoothstep(0.84, 1.44, radial));
+  float vertEnv = smoothstep(0.0, 0.08, y) * (1.0 - smoothstep(0.38, 0.98, y));
+  float fuel = comb * (0.28 + 1.15 * radialEnv) * (0.42 + 0.68 * vertEnv);
+
+  // Built-in dark charcoal smoke integration along cooling upper/outer combustion edges
+  float smokeNoise = o1 * 0.56 + o2 * 0.44;
+  float smokeEnv = exp(-radial * radial * 1.08) * (1.0 - smoothstep(0.95, 1.52, radial))
+                 * smoothstep(0.03, 0.20, y) * (1.0 - smoothstep(0.56, 1.0, y));
+  float smokeFuel = smokeNoise * (0.38 + 0.90 * smokeEnv);
+  float smokeThresh = 0.26 + u_erode * 0.54;
+  float smokeMask = smoothstep(smokeThresh - 0.12, smokeThresh + 0.20, smokeFuel) * u_alpha;
+
+  float fireThresh = mix(0.26, 0.68, pow(y, 0.84)) + u_erode * 0.58;
+  float fireMask = smoothstep(fireThresh - 0.06, fireThresh + 0.12, fuel) * u_alpha;
+  if (max(smokeMask, fireMask) < 0.004) discard;
+
+  float fl = u_flicker * (0.85 + 0.15 * sin(u_time * 22.0 + u_seed * 2.7 + y * 4.2 + r4 * 1.6));
+  float temp = clamp((fuel - fireThresh) * 1.38 + shred * 0.28 + (1.0 - y) * 0.16 * radialEnv - u_erode * 0.30, 0.0, 1.30);
+
+  // Continuous blackbody photographic ramp: dark charcoal soot -> charred crimson -> burnt copper -> molten orange -> tight cream-white core
+  vec3 sootCol = vec3(0.048, 0.018, 0.018) * (0.65 + 0.35 * (1.0 - y));
+  vec3 emberCol = u_deepCol;
+  vec3 copperCol = u_midCol;
+  vec3 moltenCol = mix(u_midCol, u_hotCol, 0.32) * vec3(1.08, 0.72, 0.36);
+  vec3 coreCol = u_hotCol;
+
+  vec3 fireCol = mix(emberCol, copperCol, smoothstep(0.05, 0.34, temp));
+  fireCol = mix(fireCol, moltenCol, smoothstep(0.34, 0.74, temp));
+  fireCol = mix(fireCol, coreCol, smoothstep(0.84, 1.18, temp));
+  fireCol *= fl;
+
+  float sA = clamp(smokeMask * 0.78, 0.0, 0.84);
+  float fA = clamp(fireMask, 0.0, 1.0);
+  float outA = clamp(sA * (1.0 - fA * 0.85) + fA * 0.74, 0.0, 1.0);
+  vec3 outRgb = sootCol * sA * (1.0 - fA * 0.92) + fireCol * fA * 0.82;
+  fragColor = vec4(outRgb, outA);
+}`,
+
   iceVS: `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 a_pos;
@@ -19600,7 +20367,7 @@ void main() {
   vec4 col = texture(u_pixColorTex, v_uv);
   if (col.a < 0.02) discard;
   float emitNorm = texture(u_pixEmitTex, v_uv).r;
-  float boost = max(1.0, emitNorm * 4.5);
+  float boost = max(1.0, emitNorm * 5.5);
   fragColor = vec4(col.rgb * boost, col.a);
 }`,
 
@@ -20090,6 +20857,7 @@ function initContextState(canvas, withDepth) {
     circle: makeProgram(SHADERS.magicCircleVS, SHADERS.magicCircleFS),
     smoke: makeProgram(SHADERS.volQuadVS, SHADERS.smokeFS),
     fire: makeProgram(SHADERS.volQuadVS, SHADERS.fireFS),
+    volFirePlume: makeProgram(SHADERS.volQuadVS, SHADERS.volFirePlumeFS),
     ice: makeProgram(SHADERS.iceVS, SHADERS.iceFS),
     bolt: makeProgram(SHADERS.boltVS, SHADERS.boltFS),
     particle: makeProgram(SHADERS.particleVS, SHADERS.particleFS),
@@ -20444,6 +21212,29 @@ function drawFireColumn(st, cx, cy, hw, hh, rot, time, alpha, seed, erode, hotCo
   gl.uniform1f(p.u.u_alpha, alpha);
   gl.uniform1f(p.u.u_seed, seed);
   gl.uniform1f(p.u.u_erode, erode);
+  gl.uniform3fv(p.u.u_hotCol, hotCol);
+  gl.uniform3fv(p.u.u_midCol, midCol);
+  gl.uniform3fv(p.u.u_deepCol, deepCol);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+function drawVolFirePlumeRaw(st, cx, cy, hw, hh, rot, time, alpha, seed, erode, bend, whip, flicker, hotCol, midCol, deepCol) {
+  if (alpha <= 0.005) return;
+  const { gl, progs, quadVAO } = st;
+  const p = progs.volFirePlume;
+  gl.useProgram(p.prog);
+  bindCommonTex(st, p, 0, -1);
+  gl.uniform4f(p.u.u_rect, cx, cy, hw, hh);
+  gl.uniform1f(p.u.u_rot, rot);
+  gl.uniform2f(p.u.u_res, W, H);
+  gl.uniform1f(p.u.u_time, time);
+  gl.uniform1f(p.u.u_alpha, alpha);
+  gl.uniform1f(p.u.u_seed, seed);
+  gl.uniform1f(p.u.u_erode, erode);
+  gl.uniform1f(p.u.u_bend, bend);
+  gl.uniform1f(p.u.u_whip, whip);
+  gl.uniform1f(p.u.u_flicker, flicker);
   gl.uniform3fv(p.u.u_hotCol, hotCol);
   gl.uniform3fv(p.u.u_midCol, midCol);
   gl.uniform3fv(p.u.u_deepCol, deepCol);
@@ -21808,13 +22599,77 @@ function drawShockwaveAndFlares(st, opts = {}) {
   }
 }
 
+function drawVolumetricFirePlume(st, opts = {}) {
+  const {
+    cx = W * 0.5,
+    cy = H * 0.5,
+    hw = 90,
+    hh = 140,
+    rot = 0,
+    time = 0,
+    alpha = 0,
+    seed = 1.0,
+    erode = 0,
+    bend = 0.22,
+    whip = 0.16,
+    flicker = 1.0,
+    hotCol = [3.6, 3.0, 2.0],
+    midCol = [1.55, 0.38, 0.05],
+    deepCol = [0.55, 0.08, 0.02],
+    blend = 'premul',
+  } = opts;
+  if (alpha <= 0.005) return;
+  const { gl } = st;
+  if (blend === 'add') gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  else if (blend === 'alpha') gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  else gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  drawVolFirePlumeRaw(st, cx, cy, hw, hh, rot, time, alpha, seed, erode, bend, whip, flicker, hotCol, midCol, deepCol);
+}
+
+function drawInstancedParticles(st, particles, blend = 'add') {
+  if (!st || !particles || !particles.length) return;
+  const { gl, progs, partVAO, partInstBuf, partInstData, MAX_PARTS } = st;
+  const count = Math.min(particles.length, MAX_PARTS);
+  let n = 0;
+  for (let i = 0; i < count; i++) {
+    const pt = particles[i];
+    if (!pt || pt.alpha <= 0.004 || pt.size <= 0.05) continue;
+    const base = n * 11;
+    partInstData[base + 0] = pt.x;
+    partInstData[base + 1] = pt.y;
+    partInstData[base + 2] = pt.size;
+    partInstData[base + 3] = pt.rot ?? 0;
+    partInstData[base + 4] = pt.stretch ?? 1.0;
+    partInstData[base + 5] = pt.kind ?? 2;
+    partInstData[base + 6] = pt.seed ?? 0;
+    partInstData[base + 7] = pt.alpha;
+    const col = pt.col;
+    partInstData[base + 8] = col ? col[0] : 2.6;
+    partInstData[base + 9] = col ? col[1] : 1.3;
+    partInstData[base + 10] = col ? col[2] : 0.24;
+    n++;
+  }
+  if (n === 0) return;
+  if (blend === 'alpha') gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  else gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  const p = progs.particle;
+  gl.useProgram(p.prog);
+  gl.uniform2f(p.u.u_res, W, H);
+  gl.bindVertexArray(partVAO);
+  gl.bindBuffer(gl.ARRAY_BUFFER, partInstBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, partInstData.subarray(0, n * 11));
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
+}
+
 const HYBRID_PASSES = {
   drawPerspectiveGroundSeal,
   drawMagmaFissures,
   drawFrostCarpet,
   drawVolumetricSmokeOrMist,
+  drawVolumetricFirePlume,
   drawPixelFxHdrLayer,
   drawShockwaveAndFlares,
+  drawInstancedParticles,
 };
 
 function resolveDefaultHybridLayout(fx, cam = null) {
@@ -42144,28 +42999,35 @@ function countSocketsLong(sockets) {
   return `${m}/3 Magic · ${open}/4 Slots`;
 }
 
-// Capture immutable base snapshots of HEROES and formation slots on module load
-const BASE_FORMATION = HEROES.slice(0, MAX_BATTLE_HEROES).map((h) => ({
-  x: h.x,
-  y: h.y,
-  wideX: h.wideX,
-  wideY: h.wideY,
-}));
+// Capture base snapshots of HEROES and formation slots (refreshed on createCampMenu after applyGameData)
+let BASE_FORMATION = [];
+let BASE_HERO_SPECS = new Map();
 
-const BASE_HERO_SPECS = new Map(HEROES.map((h) => [
-  h.id,
-  {
-    hp: h.hp,
-    mp: h.mp ?? 180,
-    attack: h.attack,
-    magic: h.magic,
-    def: h.def,
-    res: h.res,
-    rate: h.rate,
-    skills: [...h.skills],
-    loadout: { ...h.loadout },
-  },
-]));
+function captureBaseHeroSnapshots() {
+  BASE_FORMATION = HEROES.slice(0, MAX_BATTLE_HEROES).map((h) => ({
+    x: h.x,
+    y: h.y,
+    wideX: h.wideX,
+    wideY: h.wideY,
+  }));
+
+  BASE_HERO_SPECS = new Map(HEROES.map((h) => [
+    h.id,
+    {
+      hp: h.hp,
+      mp: h.mp ?? 180,
+      attack: h.attack,
+      magic: h.magic,
+      def: h.def,
+      res: h.res,
+      rate: h.rate,
+      skills: [...h.skills],
+      loadout: { ...h.loadout },
+    },
+  ]));
+}
+
+captureBaseHeroSnapshots();
 
 const CAMP_SLOT_TO_DOLL = {
   Weapon: 'weapon',
@@ -42672,6 +43534,15 @@ function createCampMenu(deps = {}) {
   const overlay = document.getElementById('camp-menu-overlay');
   if (!overlay) return null;
 
+  captureBaseHeroSnapshots();
+  const isSandbox = Boolean(deps.studioSandbox);
+  const persistCamp = (data) => {
+    if (!isSandbox) saveCampPersistence(data);
+  };
+  const persistOverworld = (ow) => {
+    if (!isSandbox && ow) saveOverworldState(ow);
+  };
+
   const stageEl = document.getElementById('camp-stage');
   const bgCanvas = document.getElementById('cm-bg-canvas');
   const bgCtx = bgCanvas.getContext('2d', { alpha: false });
@@ -42682,7 +43553,7 @@ function createCampMenu(deps = {}) {
   const wsStageEl = document.getElementById('cm-workspace-stage');
   const dragGhostEl = document.getElementById('cm-drag-ghost');
 
-  const persist = loadCampPersistence();
+  const persist = isSandbox ? createDefaultCampPersistence() : loadCampPersistence();
   const state = {
     open: false,
     view: 'party',
@@ -42985,8 +43856,8 @@ function createCampMenu(deps = {}) {
       }
     });
 
-    if (ow) saveOverworldState(ow);
-    saveCampPersistence(persist);
+    if (ow) persistOverworld(ow);
+    persistCamp(persist);
   }
 
   function getGil() {
@@ -42996,7 +43867,7 @@ function createCampMenu(deps = {}) {
     const ow = deps.getOverworldState?.();
     if (!ow) return;
     ow.gold = Math.max(0, (ow.gold || 0) + delta);
-    saveOverworldState(ow);
+    persistOverworld(ow);
   }
 
   function getHeroViewModel(idx) {
@@ -44810,7 +45681,7 @@ function createCampMenu(deps = {}) {
           source: 'Camp Craft',
           desc: cg.desc,
         });
-        saveCampPersistence(persist);
+        persistCamp(persist);
         playUiSound('flourish');
         state.toast = `Crafted ${cg.name} Lv.1 +0`;
         updateHeaderCounts();
@@ -44846,7 +45717,7 @@ function createCampMenu(deps = {}) {
         if (ow?.vitals?.[heroId]) {
           const v = ow.vitals[heroId];
           v.hp = Math.min(v.maxHp, v.hp + (cur.power || 600));
-          saveOverworldState(ow);
+          persistOverworld(ow);
         }
         playUiSound('flourish');
         state.toast = `Used ${cur.name} on ${HEROES.find((h) => h.id === heroId)?.name || heroId}`;
@@ -44880,7 +45751,7 @@ function createCampMenu(deps = {}) {
         const was = cur.tracked;
         persist.quests.forEach((q) => { q.tracked = false; });
         cur.tracked = !was;
-        saveCampPersistence(persist);
+        persistCamp(persist);
         playUiSound('confirm');
         renderWorkspaceImmediate();
       };
@@ -44933,7 +45804,7 @@ function createCampMenu(deps = {}) {
       sfxBtn.onclick = () => {
         if (deps.gameAudio) deps.gameAudio.setMuted(!deps.gameAudio.muted);
         persist.settings.uiAudio = !(deps.gameAudio ? deps.gameAudio.muted : !persist.settings.uiAudio);
-        saveCampPersistence(persist);
+        persistCamp(persist);
         updateHeaderCounts();
         playUiSound('confirm');
         renderWorkspaceImmediate();
@@ -44961,7 +45832,7 @@ function createCampMenu(deps = {}) {
       motBtn.onclick = () => {
         persist.settings.reducedMotion = !persist.settings.reducedMotion;
         syncReducedMotionClass();
-        saveCampPersistence(persist);
+        persistCamp(persist);
         playUiSound('confirm');
         renderWorkspaceImmediate();
       };
@@ -45449,7 +46320,7 @@ function createCampMenu(deps = {}) {
   document.getElementById('cm-btn-audio-pill')?.addEventListener('click', () => {
     if (deps.gameAudio) deps.gameAudio.setMuted(!deps.gameAudio.muted);
     persist.settings.uiAudio = !persist.settings.uiAudio;
-    saveCampPersistence(persist);
+    persistCamp(persist);
     updateHeaderCounts();
     if (isSoundEnabled()) playUiSound('confirm');
     if (state.view === 'settings') renderWorkspaceImmediate();
@@ -45528,8 +46399,8 @@ function createCampMenu(deps = {}) {
     if (state.open) paintWorkspaceCanvases(performance.now());
   }
 
-  // Apply persisted camp loadout & party order immediately on startup
-  applyCampToLiveGame();
+  // Apply persisted camp loadout & party order immediately on startup (skipped in Studio Battle Test sandbox)
+  if (!isSandbox) applyCampToLiveGame();
 
   return {
     open,
@@ -45992,7 +46863,8 @@ const PARRY_KEYS = ['Q', 'W', 'E', 'R'];
 
 function ensureWideParty() {
   if (!widePartyEl || !battle.heroes.length) return;
-  if (widePartyNodes.size === battle.heroes.length && battle.heroes.every((h) => widePartyNodes.has(h.id))) return;
+  const existingIds = [...widePartyNodes.keys()];
+  if (existingIds.length === battle.heroes.length && battle.heroes.every((h, i) => existingIds[i] === h.id)) return;
   widePartyEl.replaceChildren();
   widePartyNodes.clear();
   battle.heroes.forEach((hero, heroIndex) => {
@@ -47457,6 +48329,7 @@ async function load() {
     campMenu = createCampMenu({
       assets,
       gameAudio,
+      studioSandbox: sandbox,
       getBattle: () => battle,
       getRenderer: () => renderer,
       getOverworldState: () => overworldState,

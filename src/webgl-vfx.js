@@ -371,6 +371,97 @@ void main() {
   fragColor = vec4(col * density * 0.88, 1.0);
 }`,
 
+  // 4-octave ridged/billowed photographic blackbody combustion shader with built-in soot & HD-2D pixel grain
+  volFirePlumeFS: `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+
+uniform sampler2D u_noiseTex;
+uniform float u_time;
+uniform float u_alpha;
+uniform float u_seed;
+uniform float u_erode;
+uniform float u_bend;
+uniform float u_whip;
+uniform float u_flicker;
+uniform vec3 u_hotCol;
+uniform vec3 u_midCol;
+uniform vec3 u_deepCol;
+
+void main() {
+  float y = v_uv.y;
+  float xRaw = v_uv.x * 2.0 - 1.0;
+
+  // 480x270 native HD-2D pixel coordinate for subtle crisp heat-grain integration
+  vec2 pixXY = floor(gl_FragCoord.xy * 0.5);
+
+  // Crooked asymmetric torch-blast spine + traveling wave
+  float bendOff = u_bend * pow(y, 1.24)
+                + u_whip * sin(y * 5.8 - u_time * 10.6 + u_seed) * (0.14 + 0.72 * y);
+  float x = xRaw - bendOff;
+
+  float halfW = mix(0.66, 0.30, pow(y, 0.74))
+              * (0.94 + 0.22 * sin(y * 6.6 - u_time * 9.8 + u_seed * 1.3));
+
+  // 2-level domain warp scrolling rapidly upward (u_time * 3.8..7.2)
+  vec2 wUV1 = vec2(x * 1.15 + u_seed, y * 1.12 - u_time * 3.8);
+  vec2 w1 = texture(u_noiseTex, wUV1).rg - 0.5;
+  vec2 w2 = texture(u_noiseTex, wUV1 * 2.35 + w1 * 0.38 + vec2(0.0, -u_time * 2.2)).ba - 0.5;
+  float wx = (w1.r * 0.65 + w2.r * 0.35) * (0.34 + 0.92 * y);
+  float wy = (w1.g * 0.55 + w2.g * 0.45) * (0.20 + 0.40 * y);
+
+  // 4-octave ridged/billowed turbulence: wispy shredded filaments + crisp pixel heat grain
+  float o1 = texture(u_noiseTex, vec2(x * 1.08 + u_seed, y * 1.06 - u_time * 3.8) + vec2(wx * 0.72, wy * 0.52)).g;
+  float o2 = texture(u_noiseTex, vec2(x * 2.35 - u_seed * 0.63, y * 2.15 - u_time * 5.1) + vec2(-wx * 0.85, wy * 0.65)).r;
+  float n3 = texture(u_noiseTex, vec2(x * 4.45 + u_seed * 1.31, y * 3.70 - u_time * 6.4) + vec2(wx * 0.58, -wy * 0.48)).g;
+  float r3 = 1.0 - abs(n3 * 2.0 - 1.0);
+  float n4 = texture(u_noiseTex, vec2(pixXY.x * 0.024 + wx * 0.28 + u_seed * 0.71, pixXY.y * 0.014 - u_time * 7.2)).r;
+  float r4 = 1.0 - abs(n4 * 2.0 - 1.0);
+
+  float billow = o1 * 0.42 + o2 * 0.34 + r3 * 0.24;
+  float shred = pow(r3, 1.45) * 0.60 + pow(r4, 1.75) * 0.40;
+  float comb = clamp(billow * 0.62 + shred * 0.50, 0.0, 1.35);
+
+  float radial = abs(x + wx * 0.28) / max(0.08, halfW);
+  float radialEnv = exp(-radial * radial * 1.85) * (1.0 - smoothstep(0.84, 1.44, radial));
+  float vertEnv = smoothstep(0.0, 0.08, y) * (1.0 - smoothstep(0.38, 0.98, y));
+  float fuel = comb * (0.28 + 1.15 * radialEnv) * (0.42 + 0.68 * vertEnv);
+
+  // Built-in dark charcoal smoke integration along cooling upper/outer combustion edges
+  float smokeNoise = o1 * 0.56 + o2 * 0.44;
+  float smokeEnv = exp(-radial * radial * 1.08) * (1.0 - smoothstep(0.95, 1.52, radial))
+                 * smoothstep(0.03, 0.20, y) * (1.0 - smoothstep(0.56, 1.0, y));
+  float smokeFuel = smokeNoise * (0.38 + 0.90 * smokeEnv);
+  float smokeThresh = 0.26 + u_erode * 0.54;
+  float smokeMask = smoothstep(smokeThresh - 0.12, smokeThresh + 0.20, smokeFuel) * u_alpha;
+
+  float fireThresh = mix(0.26, 0.68, pow(y, 0.84)) + u_erode * 0.58;
+  float fireMask = smoothstep(fireThresh - 0.06, fireThresh + 0.12, fuel) * u_alpha;
+  if (max(smokeMask, fireMask) < 0.004) discard;
+
+  float fl = u_flicker * (0.85 + 0.15 * sin(u_time * 22.0 + u_seed * 2.7 + y * 4.2 + r4 * 1.6));
+  float temp = clamp((fuel - fireThresh) * 1.38 + shred * 0.28 + (1.0 - y) * 0.16 * radialEnv - u_erode * 0.30, 0.0, 1.30);
+
+  // Continuous blackbody photographic ramp: dark charcoal soot -> charred crimson -> burnt copper -> molten orange -> tight cream-white core
+  vec3 sootCol = vec3(0.048, 0.018, 0.018) * (0.65 + 0.35 * (1.0 - y));
+  vec3 emberCol = u_deepCol;
+  vec3 copperCol = u_midCol;
+  vec3 moltenCol = mix(u_midCol, u_hotCol, 0.32) * vec3(1.08, 0.72, 0.36);
+  vec3 coreCol = u_hotCol;
+
+  vec3 fireCol = mix(emberCol, copperCol, smoothstep(0.05, 0.34, temp));
+  fireCol = mix(fireCol, moltenCol, smoothstep(0.34, 0.74, temp));
+  fireCol = mix(fireCol, coreCol, smoothstep(0.84, 1.18, temp));
+  fireCol *= fl;
+
+  float sA = clamp(smokeMask * 0.78, 0.0, 0.84);
+  float fA = clamp(fireMask, 0.0, 1.0);
+  float outA = clamp(sA * (1.0 - fA * 0.85) + fA * 0.74, 0.0, 1.0);
+  vec3 outRgb = sootCol * sA * (1.0 - fA * 0.92) + fireCol * fA * 0.82;
+  fragColor = vec4(outRgb, outA);
+}`,
+
   iceVS: `#version 300 es
 precision highp float;
 layout(location = 0) in vec3 a_pos;
@@ -673,7 +764,7 @@ void main() {
   vec4 col = texture(u_pixColorTex, v_uv);
   if (col.a < 0.02) discard;
   float emitNorm = texture(u_pixEmitTex, v_uv).r;
-  float boost = max(1.0, emitNorm * 4.5);
+  float boost = max(1.0, emitNorm * 5.5);
   fragColor = vec4(col.rgb * boost, col.a);
 }`,
 
@@ -1163,6 +1254,7 @@ function initContextState(canvas, withDepth) {
     circle: makeProgram(SHADERS.magicCircleVS, SHADERS.magicCircleFS),
     smoke: makeProgram(SHADERS.volQuadVS, SHADERS.smokeFS),
     fire: makeProgram(SHADERS.volQuadVS, SHADERS.fireFS),
+    volFirePlume: makeProgram(SHADERS.volQuadVS, SHADERS.volFirePlumeFS),
     ice: makeProgram(SHADERS.iceVS, SHADERS.iceFS),
     bolt: makeProgram(SHADERS.boltVS, SHADERS.boltFS),
     particle: makeProgram(SHADERS.particleVS, SHADERS.particleFS),
@@ -1517,6 +1609,29 @@ function drawFireColumn(st, cx, cy, hw, hh, rot, time, alpha, seed, erode, hotCo
   gl.uniform1f(p.u.u_alpha, alpha);
   gl.uniform1f(p.u.u_seed, seed);
   gl.uniform1f(p.u.u_erode, erode);
+  gl.uniform3fv(p.u.u_hotCol, hotCol);
+  gl.uniform3fv(p.u.u_midCol, midCol);
+  gl.uniform3fv(p.u.u_deepCol, deepCol);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
+function drawVolFirePlumeRaw(st, cx, cy, hw, hh, rot, time, alpha, seed, erode, bend, whip, flicker, hotCol, midCol, deepCol) {
+  if (alpha <= 0.005) return;
+  const { gl, progs, quadVAO } = st;
+  const p = progs.volFirePlume;
+  gl.useProgram(p.prog);
+  bindCommonTex(st, p, 0, -1);
+  gl.uniform4f(p.u.u_rect, cx, cy, hw, hh);
+  gl.uniform1f(p.u.u_rot, rot);
+  gl.uniform2f(p.u.u_res, W, H);
+  gl.uniform1f(p.u.u_time, time);
+  gl.uniform1f(p.u.u_alpha, alpha);
+  gl.uniform1f(p.u.u_seed, seed);
+  gl.uniform1f(p.u.u_erode, erode);
+  gl.uniform1f(p.u.u_bend, bend);
+  gl.uniform1f(p.u.u_whip, whip);
+  gl.uniform1f(p.u.u_flicker, flicker);
   gl.uniform3fv(p.u.u_hotCol, hotCol);
   gl.uniform3fv(p.u.u_midCol, midCol);
   gl.uniform3fv(p.u.u_deepCol, deepCol);
@@ -2881,13 +2996,77 @@ export function drawShockwaveAndFlares(st, opts = {}) {
   }
 }
 
+export function drawVolumetricFirePlume(st, opts = {}) {
+  const {
+    cx = W * 0.5,
+    cy = H * 0.5,
+    hw = 90,
+    hh = 140,
+    rot = 0,
+    time = 0,
+    alpha = 0,
+    seed = 1.0,
+    erode = 0,
+    bend = 0.22,
+    whip = 0.16,
+    flicker = 1.0,
+    hotCol = [3.6, 3.0, 2.0],
+    midCol = [1.55, 0.38, 0.05],
+    deepCol = [0.55, 0.08, 0.02],
+    blend = 'premul',
+  } = opts;
+  if (alpha <= 0.005) return;
+  const { gl } = st;
+  if (blend === 'add') gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  else if (blend === 'alpha') gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  else gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  drawVolFirePlumeRaw(st, cx, cy, hw, hh, rot, time, alpha, seed, erode, bend, whip, flicker, hotCol, midCol, deepCol);
+}
+
+export function drawInstancedParticles(st, particles, blend = 'add') {
+  if (!st || !particles || !particles.length) return;
+  const { gl, progs, partVAO, partInstBuf, partInstData, MAX_PARTS } = st;
+  const count = Math.min(particles.length, MAX_PARTS);
+  let n = 0;
+  for (let i = 0; i < count; i++) {
+    const pt = particles[i];
+    if (!pt || pt.alpha <= 0.004 || pt.size <= 0.05) continue;
+    const base = n * 11;
+    partInstData[base + 0] = pt.x;
+    partInstData[base + 1] = pt.y;
+    partInstData[base + 2] = pt.size;
+    partInstData[base + 3] = pt.rot ?? 0;
+    partInstData[base + 4] = pt.stretch ?? 1.0;
+    partInstData[base + 5] = pt.kind ?? 2;
+    partInstData[base + 6] = pt.seed ?? 0;
+    partInstData[base + 7] = pt.alpha;
+    const col = pt.col;
+    partInstData[base + 8] = col ? col[0] : 2.6;
+    partInstData[base + 9] = col ? col[1] : 1.3;
+    partInstData[base + 10] = col ? col[2] : 0.24;
+    n++;
+  }
+  if (n === 0) return;
+  if (blend === 'alpha') gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  else gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  const p = progs.particle;
+  gl.useProgram(p.prog);
+  gl.uniform2f(p.u.u_res, W, H);
+  gl.bindVertexArray(partVAO);
+  gl.bindBuffer(gl.ARRAY_BUFFER, partInstBuf);
+  gl.bufferSubData(gl.ARRAY_BUFFER, 0, partInstData.subarray(0, n * 11));
+  gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
+}
+
 export const HYBRID_PASSES = {
   drawPerspectiveGroundSeal,
   drawMagmaFissures,
   drawFrostCarpet,
   drawVolumetricSmokeOrMist,
+  drawVolumetricFirePlume,
   drawPixelFxHdrLayer,
   drawShockwaveAndFlares,
+  drawInstancedParticles,
 };
 
 function resolveDefaultHybridLayout(fx, cam = null) {
