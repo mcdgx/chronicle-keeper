@@ -575,9 +575,9 @@ const meadow_hornet = {
   name: 'Meadow Hornet', level: 'Lv. 1', sprite: 'enemy_meadow_hornet', hp: 1150, def: .08, res: .08, rate: .78,
   weak: ['Fire', 'Ice'], resist: [], loot: 1, ai: ['Stinger Dart', 'Pollen Buzz'],
 };
-const mud_snail = {
-  name: 'Mud Snail', level: 'Lv. 2', sprite: 'enemy_mud_snail', hp: 1450, def: .42, res: .08, rate: .60,
-  weak: ['Lightning', 'Ice'], resist: [], loot: 1, ai: ['Shell Ram', 'Mud Spit'],
+const woodland_badger = {
+  name: 'Woodland Badger', level: 'Lv. 2', sprite: 'enemy_woodland_badger', hp: 1450, def: .34, res: .12, rate: .72,
+  weak: ['Fire', 'Ice'], resist: [], loot: 1, ai: ['Badger Swipe', 'Bristle Guard'],
 };
 const spore_toad = {
   name: 'Spore Toad', level: 'Lv. 3', sprite: 'enemy_spore_toad', hp: 1650, def: .14, res: .18, rate: .74,
@@ -696,7 +696,7 @@ const runic_orrery = {
 
 export let ENEMY_TEMPLATES = {
   imp, cinder_hound, gloom_mimic, ashen_wraith, pyre_gargoyle, sentinel, barrow_executioner, boss,
-  meadow_hornet, mud_snail, spore_toad, canopy_hawk, lantern_firefly,
+  meadow_hornet, woodland_badger, spore_toad, canopy_hawk, lantern_firefly,
   briarhorn_moose, leaf_mantis, elder_rootling, stoneback_tortoise,
   thorn_treant, creeping_root, moss_golem,
   bog_leech, will_o_wisp, mire_toadstool, fen_stalker,
@@ -719,7 +719,7 @@ export let ZONES = {
     rounds: [
       { name: 'Dewy Meadow', stage: 'forest', enemies: [
         { template: 'meadow_hornet', x: 52, y: 244, wideX: 98, wideY: 162 },
-        { template: 'mud_snail', x: 102, y: 288, wideX: 172, wideY: 186 },
+        { template: 'woodland_badger', x: 102, y: 288, wideX: 172, wideY: 186 },
         { template: 'spore_toad', x: 56, y: 342, wideX: 112, wideY: 214 },
       ] },
       { name: 'Canopy Trail', stage: 'forest', enemies: [
@@ -919,8 +919,8 @@ export let ENEMY_MOVES = {
   },
   'Stinger Dart': { power: 240, cast: 0.62, clip: 'stinger_dart', clipSpeed: 2, lunge: 'heavy', hit: 0.42, effect: 'sword-slash', sound: 'slash' },
   'Pollen Buzz': { power: 260, magic: true, cast: 0.62, clip: 'stinger_dart', clipSpeed: 2, lunge: 'none', hit: 0.42, effect: 'gale-slice', sound: 'wind' },
-  'Shell Ram': { power: 320, effect: 'sword-slash', sound: 'slash' },
-  'Mud Spit': { power: 300, magic: true, effect: 'frost-nova', sound: 'ice' },
+  'Badger Swipe': { power: 310, cast: 0.82, clip: 'badger_swipe', clipSpeed: 2, lunge: 'heavy', effect: 'sword-slash', sound: 'slash', hit: 0.49 },
+  'Bristle Guard': { kind: 'guard', target: 'self', status: 'aegis', duration: 14, cast: 0.96, clip: 'bristle_guard', clipSpeed: 2, lunge: 'none', effect: 'guard-block', sound: 'block', hit: 0.48 },
   'Tongue Lash': { power: 340, cast: 0.68, clip: 'tongue_lash', clipSpeed: 2, lunge: 'heavy', effect: 'sword-slash', sound: 'slash' },
   'Spore Puff': { power: 380, magic: true, cast: 0.68, clip: 'tongue_lash', clipSpeed: 2, lunge: 'none', effect: 'thunderclap', sound: 'thunder' },
   'Talon Swoop': { power: 380, cast: 0.78, clip: 'talon_swoop', clipSpeed: 2, lunge: 'heavy', hit: 0.49, effect: 'double-slash', sound: 'slash' },

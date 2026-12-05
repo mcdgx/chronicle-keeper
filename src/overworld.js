@@ -65,7 +65,7 @@ export const OVERWORLD_AREAS = {
         connections: ['oakhaven', 'mossy_wayfarer', 'sunlit_shrine'],
         enemies: [
           { template: 'meadow_hornet', x: 52, y: 244, wideX: 98, wideY: 162 },
-          { template: 'mud_snail', x: 102, y: 288, wideX: 172, wideY: 186 },
+          { template: 'woodland_badger', x: 102, y: 288, wideX: 172, wideY: 186 },
           { template: 'spore_toad', x: 56, y: 342, wideX: 112, wideY: 214 },
         ],
         rewardGold: 120,
