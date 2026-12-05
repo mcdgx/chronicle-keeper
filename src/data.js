@@ -571,9 +571,9 @@ const boss = {
   ai: ['Ashen Cleave', 'Citadel Flame', 'Ashen Cleave'],
 };
 
-const leaf_slime = {
-  name: 'Leaf Slime', level: 'Lv. 1', sprite: 'enemy_leaf_slime', hp: 1150, def: .08, res: .08, rate: .72,
-  weak: ['Fire', 'Ice'], resist: [], loot: 1, ai: ['Leaf Tackle', 'Dew Splash'],
+const meadow_hornet = {
+  name: 'Meadow Hornet', level: 'Lv. 1', sprite: 'enemy_meadow_hornet', hp: 1150, def: .08, res: .08, rate: .78,
+  weak: ['Fire', 'Ice'], resist: [], loot: 1, ai: ['Stinger Dart', 'Pollen Buzz'],
 };
 const mud_snail = {
   name: 'Mud Snail', level: 'Lv. 2', sprite: 'enemy_mud_snail', hp: 1450, def: .42, res: .08, rate: .60,
@@ -583,17 +583,17 @@ const spore_toad = {
   name: 'Spore Toad', level: 'Lv. 3', sprite: 'enemy_spore_toad', hp: 1650, def: .14, res: .18, rate: .74,
   weak: ['Ice', 'Fire'], resist: [], loot: 1, ai: ['Tongue Lash', 'Spore Puff'],
 };
-const needle_bat = {
-  name: 'Needle Bat', level: 'Lv. 4', sprite: 'enemy_needle_bat', hp: 1700, def: .10, res: .12, rate: .94,
-  weak: ['Ice', 'Lightning'], resist: [], loot: 1, ai: ['Needle Dive', 'Sonic Screech'],
+const canopy_hawk = {
+  name: 'Canopy Hawk', level: 'Lv. 4', sprite: 'enemy_canopy_hawk', hp: 1700, def: .10, res: .12, rate: .96,
+  weak: ['Ice', 'Lightning'], resist: [], loot: 1, ai: ['Talon Swoop', 'Hunting Screech'],
 };
 const lantern_firefly = {
   name: 'Lantern Firefly', level: 'Lv. 5', sprite: 'enemy_lantern_firefly', hp: 1800, def: .10, res: .24, rate: .90,
   weak: ['Ice', 'Wind'], resist: ['Fire'], loot: 2, ai: ['Lantern Flash', 'Sunburst Spark'],
 };
-const forest_wolf = {
-  name: 'Forest Wolf', level: 'Lv. 6', sprite: 'enemy_forest_wolf', hp: 2350, def: .16, res: .12, rate: .95,
-  weak: ['Fire', 'Ice'], resist: [], loot: 2, ai: ['Rending Fang', 'Savage Pounce'],
+const briarhorn_moose = {
+  name: 'Briarhorn Moose', level: 'Lv. 6', sprite: 'enemy_briarhorn_moose', hp: 2500, def: .18, res: .14, rate: .92,
+  weak: ['Fire', 'Ice'], resist: [], loot: 2, ai: ['Antler Gore', 'Grove Bellow'],
 };
 const leaf_mantis = {
   name: 'Leaf Mantis', level: 'Lv. 7', sprite: 'enemy_leaf_mantis', hp: 2450, def: .15, res: .14, rate: .98,
@@ -696,8 +696,8 @@ const runic_orrery = {
 
 export let ENEMY_TEMPLATES = {
   imp, cinder_hound, gloom_mimic, ashen_wraith, pyre_gargoyle, sentinel, barrow_executioner, boss,
-  leaf_slime, mud_snail, spore_toad, needle_bat, lantern_firefly,
-  forest_wolf, leaf_mantis, elder_rootling, stoneback_tortoise,
+  meadow_hornet, mud_snail, spore_toad, canopy_hawk, lantern_firefly,
+  briarhorn_moose, leaf_mantis, elder_rootling, stoneback_tortoise,
   thorn_treant, creeping_root, moss_golem,
   bog_leech, will_o_wisp, mire_toadstool, fen_stalker,
   drowned_acolyte, mire_crab, plague_heron, rotting_knight,
@@ -718,16 +718,16 @@ export let ZONES = {
     defeatSummary: 'The Sunlit Glade endures. Regroup and try again.',
     rounds: [
       { name: 'Dewy Meadow', stage: 'forest', enemies: [
-        { template: 'leaf_slime', x: 52, y: 244, wideX: 98, wideY: 162 },
+        { template: 'meadow_hornet', x: 52, y: 244, wideX: 98, wideY: 162 },
         { template: 'mud_snail', x: 102, y: 288, wideX: 172, wideY: 186 },
         { template: 'spore_toad', x: 56, y: 342, wideX: 112, wideY: 214 },
       ] },
       { name: 'Canopy Trail', stage: 'forest', enemies: [
-        { template: 'needle_bat', x: 62, y: 256, wideX: 112, wideY: 168 },
+        { template: 'canopy_hawk', x: 62, y: 256, wideX: 112, wideY: 168 },
         { template: 'lantern_firefly', x: 96, y: 318, wideX: 176, wideY: 204 },
       ] },
       { name: 'Bramble Clearing', stage: 'forest', enemies: [
-        { template: 'forest_wolf', x: 64, y: 258, wideX: 112, wideY: 174 },
+        { template: 'briarhorn_moose', x: 64, y: 258, wideX: 112, wideY: 174 },
         { template: 'leaf_mantis', x: 94, y: 332, wideX: 178, wideY: 208 },
       ] },
       { name: 'Ancient Hollow', stage: 'forest', enemies: [
@@ -917,18 +917,18 @@ export let ENEMY_MOVES = {
     shakes: [[1.25, 2.4], [1.42, 3.2], [1.85, 2.8], [2.38, 4.6]],
     sound: 'fire',
   },
-  'Leaf Tackle': { power: 240, effect: 'sword-slash', sound: 'slash' },
-  'Dew Splash': { power: 280, magic: true, effect: 'frost-nova', sound: 'ice' },
+  'Stinger Dart': { power: 240, cast: 0.62, clip: 'stinger_dart', clipSpeed: 2, lunge: 'heavy', hit: 0.42, effect: 'sword-slash', sound: 'slash' },
+  'Pollen Buzz': { power: 260, magic: true, cast: 0.62, clip: 'stinger_dart', clipSpeed: 2, lunge: 'none', hit: 0.42, effect: 'gale-slice', sound: 'wind' },
   'Shell Ram': { power: 320, effect: 'sword-slash', sound: 'slash' },
   'Mud Spit': { power: 300, magic: true, effect: 'frost-nova', sound: 'ice' },
   'Tongue Lash': { power: 340, cast: 0.68, clip: 'tongue_lash', clipSpeed: 2, lunge: 'heavy', effect: 'sword-slash', sound: 'slash' },
   'Spore Puff': { power: 380, magic: true, cast: 0.68, clip: 'tongue_lash', clipSpeed: 2, lunge: 'none', effect: 'thunderclap', sound: 'thunder' },
-  'Needle Dive': { power: 370, effect: 'double-slash', sound: 'slash' },
-  'Sonic Screech': { power: 390, magic: true, effect: 'thunderclap', sound: 'thunder' },
-  'Lantern Flash': { power: 430, magic: true, effect: 'flame-pillar', sound: 'fire' },
-  'Sunburst Spark': { power: 470, magic: true, effect: 'thunderclap', sound: 'thunder' },
-  'Rending Fang': { power: 520, effect: 'double-slash', sound: 'slash' },
-  'Savage Pounce': { power: 560, effect: 'sword-slash', sound: 'slash' },
+  'Talon Swoop': { power: 380, cast: 0.78, clip: 'talon_swoop', clipSpeed: 2, lunge: 'heavy', hit: 0.49, effect: 'double-slash', sound: 'slash' },
+  'Hunting Screech': { power: 150, magic: true, status: 'armorBreak', duration: 14, cast: 1.04, clip: 'hunting_screech', clipSpeed: 2, lunge: 'none', hit: 0.52, effect: 'thunderclap', sound: 'wind' },
+  'Lantern Flash': { power: 430, magic: true, status: 'armorBreak', duration: 12, cast: 0.86, clip: 'lantern_flash', clipSpeed: 2, lunge: 'none', hit: 0.52, effect: 'flame-pillar', sound: 'fire' },
+  'Sunburst Spark': { kind: 'buff', target: 'party', status: 'haste', duration: 14, cast: 1.06, clip: 'sunburst_buff', clipSpeed: 2, lunge: 'none', hit: 0.50, effect: 'heal-aoe', sound: 'buff' },
+  'Antler Gore': { power: 560, cast: 1.34, clip: 'antler_gore', clipSpeed: 2, lunge: 'heavy', hit: 0.56, effect: 'double-slash', sound: 'heavy' },
+  'Grove Bellow': { kind: 'buff', target: 'party', status: 'aegis', duration: 16, cast: 1.22, clip: 'grove_bellow', clipSpeed: 2, lunge: 'none', hit: 0.52, effect: 'heal-aoe', sound: 'buff' },
   'Leaf Scythe': { power: 550, cast: 0.72, clip: 'leaf_scythe', clipSpeed: 2, lunge: 'double', waveTimes: [0.22, 0.52], waveWeights: [0.46, 0.54], effect: 'double-slash', sound: 'slash' },
   'Gale Slash': { power: 590, cast: 0.96, clip: 'gale_slash', lunge: 'heavy', effect: 'sword-slash', sound: 'wind' },
   'Root Slam': { power: 610, cast: 0.88, clip: 'root_slam', clipSpeed: 2, lunge: 'heavy', effect: 'sword-slash', sound: 'heavy' },

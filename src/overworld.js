@@ -64,7 +64,7 @@ export const OVERWORLD_AREAS = {
         y: 240,
         connections: ['oakhaven', 'mossy_wayfarer', 'sunlit_shrine'],
         enemies: [
-          { template: 'leaf_slime', x: 52, y: 244, wideX: 98, wideY: 162 },
+          { template: 'meadow_hornet', x: 52, y: 244, wideX: 98, wideY: 162 },
           { template: 'mud_snail', x: 102, y: 288, wideX: 172, wideY: 186 },
           { template: 'spore_toad', x: 56, y: 342, wideX: 112, wideY: 214 },
         ],
@@ -91,9 +91,9 @@ export const OVERWORLD_AREAS = {
         y: 419,
         connections: ['oakhaven', 'canopy_crossing'],
         enemies: [
-          { template: 'needle_bat', x: 62, y: 256, wideX: 112, wideY: 168 },
+          { template: 'canopy_hawk', x: 62, y: 256, wideX: 112, wideY: 168 },
           { template: 'lantern_firefly', x: 96, y: 318, wideX: 176, wideY: 204 },
-          { template: 'forest_wolf', x: 58, y: 346, wideX: 106, wideY: 216 },
+          { template: 'briarhorn_moose', x: 58, y: 346, wideX: 106, wideY: 216 },
         ],
         rewardGold: 160,
         rewardSeals: 1,
@@ -108,7 +108,7 @@ export const OVERWORLD_AREAS = {
         y: 151,
         connections: ['dewy_meadow', 'ancient_hollow'],
         enemies: [
-          { template: 'forest_wolf', x: 64, y: 258, wideX: 112, wideY: 174 },
+          { template: 'briarhorn_moose', x: 64, y: 258, wideX: 112, wideY: 174 },
           { template: 'leaf_mantis', x: 94, y: 332, wideX: 178, wideY: 208 },
         ],
         rewardGold: 220,
