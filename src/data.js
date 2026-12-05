@@ -39,7 +39,9 @@ export let ABILITIES = {
   },
   blizzara: {
     name: 'Blizzara', uses: 6, mp: 24, cast: 1, power: 1.9, magic: true, elements: ['Ice'],
-    effect: 'frost-nova', sound: 'ice', hitDelay: 0.34, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
+    effect: 'frost-nova', sound: 'ice',
+    waveTimes: [0.56, 1.04], waveWeights: [0.42, 0.58],
+    shakes: [[0.56, 2.4], [1.04, 3.8]], hitFx: [],
   },
   thundara: {
     name: 'Thundara', uses: 6, mp: 22, cast: .9, power: 1.9, magic: true, elements: ['Lightning'],
@@ -47,7 +49,9 @@ export let ABILITIES = {
   },
   frost_jump: {
     name: 'Frost Jump', uses: 6, mp: 20, cast: .85, power: 1.85, elements: ['Ice'], jump: true,
-    effect: 'frost-nova', sound: 'ice', hitDelay: 0.34, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'],
+    effect: 'frost-nova', sound: 'ice',
+    waveTimes: [0.56, 1.04], waveWeights: [0.42, 0.58],
+    shakes: [[0.56, 2.4], [1.04, 3.8]], hitFx: [],
   },
   power_break: {
     name: 'Power Break', uses: 4, mp: 18, cast: .75, power: 1.4, status: 'powerBreak', duration: 15,
@@ -154,6 +158,14 @@ export let ABILITIES = {
   volt_surge: {
     name: 'Volt Surge', folder: 'Medium', uses: 6, mp: 24, cast: .8, power: 1.85, magic: true,
     elements: ['Lightning'], effect: 'volt-surge', sound: 'thunder', hitDelay: 0.08,
+  },
+  sky_judgment: {
+    name: 'Sky Judgment', folder: 'Medium', uses: 5, mp: 28, cast: 0.90, power: 2.65, magic: true,
+    target: 'enemy', elements: ['Lightning'], effect: 'sky-judgment', sound: 'thunder',
+    waveTimes: [0.50, 0.84, 1.18],
+    waveWeights: [0.30, 0.30, 0.40],
+    hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    shakes: [[0.50, 3.6], [0.84, 2.8], [1.18, 4.4]],
   },
   glacier_spike: {
     name: 'Glacier Spike', folder: 'Medium', uses: 6, mp: 24, cast: .85, power: 1.85, magic: true,
@@ -1090,7 +1102,7 @@ export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning', 'ember-snap', 'pho
 export const VFX = [
   ...WEBGL_VFX,
   'sword-slash', 'double-slash', 'thunderclap',
-  'heal', 'heal-aoe', 'meteor', 'flame-pillar',
+  'heal', 'heal-aoe', 'meteor', 'flame-pillar', 'sky-judgment',
   'spark-jolt', 'frost-shard', 'gale-slice',
   'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
   'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
@@ -1141,9 +1153,20 @@ export const VFX_IMPACT_TIMES = {
     hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
     shakes: [[0.38, 2.6], [0.64, 3.6]],
   },
+  'sky-judgment': {
+    waveTimes: [0.50, 0.84, 1.18],
+    waveWeights: [0.30, 0.30, 0.40],
+    hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    shakes: [[0.50, 3.6], [0.84, 2.8], [1.18, 4.4]],
+  },
   'sword-slash': { hitDelay: 0.14, shakes: [[0.14, 1.8]] },
   'double-slash': { waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55], shakes: [[0.22, 2.0], [0.56, 3.0]] },
-  'frost-nova': { hitDelay: 0.34, hitFx: ['hit-frost-1', 'hit-frost-2', 'hit-frost-3'] },
+  'frost-nova': {
+    waveTimes: [0.56, 1.04],
+    waveWeights: [0.42, 0.58],
+    shakes: [[0.56, 2.4], [1.04, 3.8]],
+    hitFx: [],
+  },
   thunderclap: { hitDelay: 0.21, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'] },
   heal: { hitDelay: 0.65 },
   'heal-aoe': { hitDelay: 0.68 },
@@ -1479,6 +1502,77 @@ function mergeHeroes3Way(latestList, draftList, prevList) {
   return [...ordered, ...out.filter((hero) => !draftById.has(hero.id))];
 }
 
+const REPLACED_ENEMY_TEMPLATES = {
+  leaf_slime: 'meadow_hornet',
+  mud_snail: 'woodland_badger',
+  needle_bat: 'canopy_hawk',
+  forest_wolf: 'briarhorn_moose',
+};
+
+function pruneReplacedEnemyTemplates(mergedTemplates, latestTemplates) {
+  for (const [key, tpl] of Object.entries(mergedTemplates)) {
+    if (!Object.hasOwn(latestTemplates, key) &&
+        (Object.hasOwn(REPLACED_ENEMY_TEMPLATES, key) || !MOB_ART.includes(tpl?.sprite))) {
+      delete mergedTemplates[key];
+    }
+  }
+}
+
+function migrateReplacedRoundEnemies(rounds, latestRounds, mergedTemplates, draftTemplates, prevTemplates) {
+  if (!Array.isArray(rounds)) return;
+  const fallbackTemplate = Object.keys(mergedTemplates)[0];
+  rounds.forEach((round, roundIndex) => {
+    if (!Array.isArray(round?.enemies)) return;
+    const latestRound = Array.isArray(latestRounds)
+      ? (latestRounds.find((r) => r?.name === round.name) ?? latestRounds[roundIndex])
+      : null;
+    round.enemies.forEach((enemy, enemyIndex) => {
+      if (!isRecord(enemy) || Object.hasOwn(mergedTemplates, enemy.template)) return;
+      const oldTemplate = enemy.template;
+      const oldDefaultHp = draftTemplates?.[oldTemplate]?.hp ?? prevTemplates?.[oldTemplate]?.hp;
+      const mapped = REPLACED_ENEMY_TEMPLATES[oldTemplate];
+      const latestSlotTemplate = latestRound?.enemies?.[enemyIndex]?.template;
+      if (mapped && Object.hasOwn(mergedTemplates, mapped)) {
+        enemy.template = mapped;
+      } else if (latestSlotTemplate && Object.hasOwn(mergedTemplates, latestSlotTemplate)) {
+        enemy.template = latestSlotTemplate;
+      } else if (fallbackTemplate) {
+        enemy.template = fallbackTemplate;
+      }
+      if (enemy.hp !== undefined && oldDefaultHp !== undefined && enemy.hp === oldDefaultHp) {
+        delete enemy.hp;
+      }
+    });
+  });
+}
+
+function migrateMergedZonesAndRounds(merged, latestBase, draftData, previousBase) {
+  pruneReplacedEnemyTemplates(merged.ENEMY_TEMPLATES, latestBase.ENEMY_TEMPLATES);
+  const draftTemplates = draftData?.ENEMY_TEMPLATES;
+  const prevTemplates = previousBase?.ENEMY_TEMPLATES;
+  if (isRecord(merged.ZONES)) {
+    for (const [zoneId, zone] of Object.entries(merged.ZONES)) {
+      migrateReplacedRoundEnemies(
+        zone?.rounds,
+        latestBase.ZONES?.[zoneId]?.rounds,
+        merged.ENEMY_TEMPLATES,
+        draftTemplates,
+        prevTemplates,
+      );
+    }
+  }
+  migrateReplacedRoundEnemies(
+    merged.ROUNDS,
+    latestBase.ROUNDS,
+    merged.ENEMY_TEMPLATES,
+    draftTemplates,
+    prevTemplates,
+  );
+  if (merged.ZONES?.[activeZoneId]?.rounds && Array.isArray(merged.ROUNDS)) {
+    merged.ZONES[activeZoneId].rounds = structuredClone(merged.ROUNDS);
+  }
+}
+
 export function mergeGameUpdate(latestBase, draftData, previousBase) {
   if (!isRecord(draftData)) {
     return { data: structuredClone(latestBase), synced: false, resetLegacy: false };
@@ -1503,6 +1597,7 @@ export function mergeGameUpdate(latestBase, draftData, previousBase) {
       STUDIO_REMOVED: mergeMap3Way(latestBase.STUDIO_REMOVED ?? {}, draftData.STUDIO_REMOVED ?? {}, null),
       GEAR_FOLDERS: mergeMap3Way(latestBase.GEAR_FOLDERS ?? {}, draftData.GEAR_FOLDERS ?? {}, null),
     };
+    migrateMergedZonesAndRounds(merged, latestBase, draftData, null);
     return { data: merged, synced: true, resetLegacy: true };
   }
   if (sameValue(latestBase, previousBase)) {
@@ -1525,6 +1620,7 @@ export function mergeGameUpdate(latestBase, draftData, previousBase) {
     STUDIO_REMOVED: mergeMap3Way(latestBase.STUDIO_REMOVED ?? {}, draftData.STUDIO_REMOVED ?? {}, previousBase.STUDIO_REMOVED ?? {}),
     GEAR_FOLDERS: mergeMap3Way(latestBase.GEAR_FOLDERS ?? {}, draftData.GEAR_FOLDERS ?? {}, previousBase.GEAR_FOLDERS ?? {}),
   };
+  migrateMergedZonesAndRounds(merged, latestBase, draftData, previousBase);
   return { data: merged, synced: true, resetLegacy: false };
 }
 

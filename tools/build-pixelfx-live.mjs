@@ -51,6 +51,18 @@ const HELPER_LIBS = [
     exports: ['FIRE_HIT_PAL', 'makeFireHitEffect'],
   },
   {
+    name: 'CK_LIGHTNING_LIB',
+    file: 'ck-lightning/_lib.js',
+    exports: [
+      'CK_LIGHTNING_PALETTE', 'buildVoltRamp', 'ckVoltFlicker', 'ckVoltLoopFlicker',
+      'plasmaTurbulence', 'plasmaTurbulenceLoop', 'voltToRampIndex',
+      'drawPlasmaField', 'drawVoltBloom', 'drawGroundArcPool',
+      'makeBoltTree', 'writheBoltTree', 'inkBoltTree',
+      'drawCrackleArc', 'drawVoltSpark', 'drawAnamorphicCross',
+      'makeLichtenbergCracks', 'drawLichtenbergCracks', 'loopedParticles',
+    ],
+  },
+  {
     name: 'BATTLE_MARGIN_LIB',
     custom: () => {
       const src = readFileSync(join(FX_DIR, 'skills/blossom-canopy.js'), 'utf8');
@@ -142,6 +154,19 @@ const EFFECT_SPECS = [
   { id: 'hit-fire-3', file: 'skills/hit-fire-3.js', deps: { FIRE_HITS_LIB: ['makeFireHitEffect'] }, splitBloom: true },
   { id: 'sword-slash', file: 'skills/sword-slash.js', splitBloom: true },
   { id: 'double-slash', file: 'skills/double-slash.js', splitBloom: true },
+  {
+    id: 'sky-judgment',
+    file: 'ck-lightning/sky-judgment.js',
+    deps: {
+      CK_LIGHTNING_LIB: [
+        'CK_LIGHTNING_PALETTE', 'buildVoltRamp', 'ckVoltFlicker', 'plasmaTurbulence',
+        'drawPlasmaField', 'drawGroundArcPool', 'makeBoltTree', 'writheBoltTree', 'inkBoltTree',
+        'drawCrackleArc', 'drawVoltSpark', 'drawAnamorphicCross',
+        'makeLichtenbergCracks', 'drawLichtenbergCracks',
+      ],
+    },
+    splitBloom: true,
+  },
 ];
 
 function stripModule(code) {

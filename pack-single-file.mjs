@@ -147,7 +147,7 @@ const exportsByModule = {
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
   audio: 'BattleAudio, BGM_TRACKS, SFX_CUES',
   engine: 'Battle',
-  hd2d: 'Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere',
+  hd2d: 'Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere',
   pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',
   'mob-pixelfx': 'renderMobPixelFx',
   'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',

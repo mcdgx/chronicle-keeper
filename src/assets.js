@@ -8,7 +8,7 @@ export const spritePath = (name) => embedded?.sprites[name] ?? './assets/sprites
 export const iconPath = (name) => embedded?.icons[name] ?? './assets/icons/' + name + '.png';
 export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin' ? 'sb_kael' : key === 'sb_vex' ? 'armor_break' : key === 'sb_lucian' ? 'aegis_guard' : ICONS.includes(key) ? key :
   ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara', 'glacial-hailstorm': 'blizzara',
-    thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara',
+    thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara', 'sky-judgment': 'thundara',
     meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'pyre-cleave-fx': 'sb_sera', 'comet-shower-cast': 'sb_sera', 'ancient-magic': 'sb_sera', 'grand-trinity': 'sb_sera',
     'double-slash': 'armor_break', 'triple-slash-fx': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael', 'razor-gale': 'sb_kael', 'windbreaker-charge': 'sb_kael',
     'stone-jab': 'power_break', 'quake-pillar': 'power_break', 'titan-avalanche': 'power_break', earthsplitter: 'power_break',
@@ -148,8 +148,8 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
     stages: Object.fromEntries(STAGE_IDS.map((id) => [id, { parts: {} }])),
   };
   const [mobManifest, heroRigManifest, ...stageRigs] = await Promise.all([
-    embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json'),
-    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=12'),
+    embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json?v=17'),
+    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=17'),
     ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
   ]);
   results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);

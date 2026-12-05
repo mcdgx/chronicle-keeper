@@ -1,11 +1,11 @@
-import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js?v=12';
+import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js';
 import { BattleAudio } from './audio.js';
 import {
   ABILITIES, DOLL_CATALOG, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES,
   abilityMpCost, activeZoneId, applyGameData, applyVictoryProgression, isArtAbility, loadProgression, rateMedals, selectZone,
 } from './data.js';
 import { Battle } from './engine.js';
-import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=14';
+import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=17';
 import { getLootSprites } from './loot-pixelfx.js';
 import {
   NODE_TYPE_META,
@@ -28,7 +28,7 @@ import {
   switchArea,
   travelToNode,
 } from './overworld.js';
-import { Renderer } from './renderer.js?v=12';
+import { Renderer } from './renderer.js';
 import { createCampMenu } from './camp-menu.js';
 
 const byId = (id) => document.getElementById(id);
@@ -458,7 +458,8 @@ const PARRY_KEYS = ['Q', 'W', 'E', 'R'];
 
 function ensureWideParty() {
   if (!widePartyEl || !battle.heroes.length) return;
-  if (widePartyNodes.size === battle.heroes.length && battle.heroes.every((h) => widePartyNodes.has(h.id))) return;
+  const existingIds = [...widePartyNodes.keys()];
+  if (existingIds.length === battle.heroes.length && battle.heroes.every((h, i) => existingIds[i] === h.id)) return;
   widePartyEl.replaceChildren();
   widePartyNodes.clear();
   battle.heroes.forEach((hero, heroIndex) => {
@@ -1923,6 +1924,7 @@ async function load() {
     campMenu = createCampMenu({
       assets,
       gameAudio,
+      studioSandbox: sandbox,
       getBattle: () => battle,
       getRenderer: () => renderer,
       getOverworldState: () => overworldState,

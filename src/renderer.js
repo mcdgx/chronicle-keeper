@@ -1,9 +1,9 @@
 import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
-import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere } from './hd2d.js';
+import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
 import { getMobEmberStyle, paintMobAmbientFx } from './mob-ambient-fx.js';
-import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=14';
+import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=17';
 import { createLootSystem } from './loot-pixelfx.js';
 import { renderLivePixelfxCanvas, renderLivePixelfxSplit, renderPilferLive, samplePilferActorState } from './pixelfx-live.js';
 import { createWebglVfxLayer, getWebglVfxDuration, getWebglVfxLighting, isWebglVfx } from './webgl-vfx.js';
@@ -41,7 +41,7 @@ const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
 const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
 const ACCELERATION = {
   'sword-slash': 2, 'double-slash': 2, 'frost-nova': 2.65, thunderclap: 1.55,
-  heal: 1.55, 'heal-aoe': 2.1, meteor: 3.25, 'flame-pillar': 2,
+  heal: 1.55, 'heal-aoe': 2.1, meteor: 3.25, 'flame-pillar': 2, 'sky-judgment': 2,
   // Offset the half-speed battle clock for these sheets.
   'ember-snap': 2, 'spark-jolt': 2, 'frost-shard': 2, 'gale-slice': 2, 'stone-jab': 2,
   'glimmer-ray': 2, 'shadow-needle': 2, 'mend-dew': 2, 'spring-mist': 2,
@@ -106,6 +106,7 @@ const FX_BLOOM = {
   'guard-block':     { rgb: [1.0, 0.86, 0.44], bloom: 0.76, floor: 0.36, radius: 0.19, peak: 0.08, flare: 0.48, yOff: -22 },
   'blaze-burst':     { rgb: [1.0, 0.44, 0.12], bloom: 0.86, floor: 0.54, radius: 0.28, peak: 0.20, flare: 0.52, yOff: -28 },
   'volt-surge':      { rgb: [0.36, 0.74, 1.0], bloom: 0.88, floor: 0.56, radius: 0.28, peak: 0.16, flare: 0.58, yOff: -24 },
+  'sky-judgment':    { rgb: [0.32, 0.78, 1.0], bloom: 0.96, floor: 0.66, radius: 0.32, peak: 0.20, flare: 0.68, yOff: -42 },
   'glacier-spike':   { rgb: [0.42, 0.88, 1.0], bloom: 0.84, floor: 0.50, radius: 0.27, peak: 0.34, flare: 0.50, yOff: -28 },
   'tempest-cyclone': { rgb: [0.30, 0.94, 0.66], bloom: 0.80, floor: 0.48, radius: 0.27, peak: 0.28, flare: 0.46, yOff: -30 },
   'quake-pillar':    { rgb: [0.96, 0.66, 0.28], bloom: 0.78, floor: 0.52, radius: 0.29, peak: 0.18, flare: 0.42, yOff: -18 },
@@ -1257,7 +1258,7 @@ export class Renderer {
       const directed = slash || effect === 'spear-pierce' || effect === 'knife-slice';
       const flip = event.flip ?? (effect === 'guard-block' ? ax < tx : (directed && ax > tx));
       const groundOrigin = new Set([
-        'heal', 'flame-pillar', 'ember-snap', 'spark-jolt', 'frost-shard', 'gale-slice',
+        'heal', 'flame-pillar', 'sky-judgment', 'ember-snap', 'spark-jolt', 'frost-shard', 'gale-slice',
         'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
         'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
         'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
@@ -3759,11 +3760,13 @@ export class Renderer {
   paintSpellStageAtmosphere(now, battle, hd, targetCtx = null) {
     const ctx = targetCtx ?? this.vfxBackCtx ?? this.ctx;
     const flameItems = [];
+    const lightningItems = [];
     const slashItems = [];
     for (const effect of this.effects) {
       const isFlame = effect.name === 'flame-pillar';
+      const isLightning = effect.name === 'sky-judgment';
       const isSlash = effect.name === 'sword-slash' || effect.name === 'double-slash';
-      if (!isFlame && !isSlash) continue;
+      if (!isFlame && !isLightning && !isSlash) continue;
       const sheet = this.assets.effects[effect.name];
       if (!sheet) continue;
       const elapsedSec = ((now - effect.start) * (ACCELERATION[effect.name] ?? 1));
@@ -3772,18 +3775,24 @@ export class Renderer {
       const drawX = effect.x + ((!effect.mood || effect.unitAnchored) && hd && this.hd2d ? this.hd2d.spriteShift(effect.y) : 0);
       const item = { name: effect.name, x: drawX, y: effect.y, footY: effect.footY, elapsed: elapsedSec, waveTimes: effect.waveTimes };
       if (isFlame) flameItems.push(item);
+      else if (isLightning) lightningItems.push(item);
       else slashItems.push(item);
     }
     const stageId = battle?.stage ?? 'citadel';
     const flameLight = flameItems.length
       ? paintFlameStageAtmosphere(ctx, flameItems, performance.now() * 0.001, stageId)
       : null;
+    const lightningLight = lightningItems.length
+      ? paintLightningStageAtmosphere(ctx, lightningItems, performance.now() * 0.001, stageId)
+      : null;
     const slashLight = slashItems.length
       ? paintSlashStageAtmosphere(ctx, slashItems, stageId)
       : null;
-    let bestLight = flameLight && slashLight
-      ? (flameLight.heat >= slashLight.heat ? flameLight : slashLight)
-      : (flameLight ?? slashLight);
+    let bestLight = null;
+    for (const cand of [flameLight, lightningLight, slashLight]) {
+      if (!cand) continue;
+      if (!bestLight || cand.heat > bestLight.heat) bestLight = cand;
+    }
     for (const effect of this.effects) {
       if (!effect.webglVfx) continue;
       const realT = (now - effect.start) / GAME_TIME_SCALE;
@@ -4230,6 +4239,9 @@ export class Renderer {
       if (effect.name === 'flame-pillar') {
         const m = computeFlameAtmoMetrics(elapsed / 1000, performance.now() * 0.001, effect.waveTimes);
         env = Math.min(1.25, (m.fireHeat * 0.85 + m.skyFlash * 0.45) * m.fireFlicker);
+      } else if (effect.name === 'sky-judgment') {
+        const m = computeLightningAtmoMetrics(elapsed / 1000, performance.now() * 0.001, effect.waveTimes);
+        env = Math.min(1.30, (m.voltHeat * 0.85 + m.skyFlash * 0.50) * m.voltFlicker);
       } else if (effect.name === 'sword-slash' || effect.name === 'double-slash') {
         const m = computeSlashAtmoMetrics(effect.name, elapsed / 1000, effect.waveTimes);
         env = m.impactEnv * 1.15;

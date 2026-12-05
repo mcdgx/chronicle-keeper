@@ -3,16 +3,16 @@ import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES
   exportGameData, inferMonsterClassification, inferSkillClassification, isArtAbility, mergeGameUpdate,
   mergeMobUpdate, moveKind, resolveMoveTiming, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
-  readStudioDraft } from '../assets.js?v=12';
+  readStudioDraft } from '../assets.js';
 import { Hd2dStage } from '../hd2d.js';
-import { Renderer } from '../renderer.js?v=12';
+import { Renderer } from '../renderer.js';
 import { MOB_EMBER_STYLES } from '../mob-ambient-fx.js';
-import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=14';
+import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=17';
 import { BattleAudio } from '../audio.js';
-import { renderSkillLibraryTab, stopSkillLibraryLoop } from './skill-library.js';
+import { renderSkillLibraryFxTab, stopSkillLibraryFxLoop } from './skill-library-fx.js';
 import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';
 
-const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library', 'Monster Library', 'Monster Library V2'];
+const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library FX', 'Monster Library', 'Monster Library V2'];
 const slots = { weapon: 'Weapons', outfit: 'Outfits', gloves: 'Gloves', shoes: 'Shoes', headgear: 'Headgear', cape: 'Capes', hair: 'Hair (Cosmetic)' };
 const slotLabels = { weapon: 'Weapon', outfit: 'Outfit', gloves: 'Gloves', shoes: 'Shoes', headgear: 'Headgear', cape: 'Cape', hair: 'Hair (Cosmetic)' };
 const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)', material: 'Material / Loot' };
@@ -397,6 +397,18 @@ function updateSaveControls() {
   save.disabled = !changed || saving;
   reset.disabled = saving || !draft;
 }
+function syncPartyFormation(heroes) {
+  const slots = savedData?.HEROES?.slice(0, MAX_BATTLE_HEROES) ?? [];
+  for (let i = 0; i < Math.min(MAX_BATTLE_HEROES, heroes.length); i++) {
+    const slot = slots[i];
+    if (!slot) continue;
+    heroes[i].x = slot.x;
+    heroes[i].y = slot.y;
+    heroes[i].wideX = slot.wideX;
+    heroes[i].wideY = slot.wideY;
+  }
+}
+
 function commit() {
   if (draft?.ZONES?.[zoneId]?.rounds) {
     draft.ROUNDS = clone(draft.ZONES[Object.keys(draft.ZONES)[0]].rounds);
@@ -1089,6 +1101,7 @@ function heroesTab() {
     compare: (mode, a, b) => mode === 'hp' ? b.unit.hp - a.unit.hp : byText(a.unit.name, b.unit.name),
     onReorder: (from, to, after) => {
       reorder(heroes, from.index, to.index, after);
+      syncPartyFormation(heroes);
       heroIndex = heroes.indexOf(hero);
       commit();
       render();
@@ -1861,13 +1874,27 @@ function roundsTab() {
 
   const center = preview(() => round.name, () => zone.title + ' / Round ' + (roundIndex + 1),
     stage, button('\u25b6 Battle Test', () => {
+      commit();
+      try { localStorage.setItem(GAME_DRAFT_KEY, JSON.stringify(draft)); } catch {}
       battleTesting = true;
       render();
     }, 'primary'), [liveText('span', 'note', () => templates[placement.template].name), xy], 'stage-preview');
+  const slotCount = Math.min(MAX_BATTLE_HEROES, draft.HEROES.length);
+  const heroChoices = draft.HEROES.map((hero) => [hero.id, hero.name]);
+  const partySlots = Array.from({ length: slotCount }, (_, slotIndex) =>
+    field('Slot ' + (slotIndex + 1), select(draft.HEROES[slotIndex].id, heroChoices, (selectedId) => {
+      const targetIndex = draft.HEROES.findIndex((hero) => hero.id === selectedId);
+      if (targetIndex < 0 || targetIndex === slotIndex) return;
+      [draft.HEROES[slotIndex], draft.HEROES[targetIndex]] = [draft.HEROES[targetIndex], draft.HEROES[slotIndex]];
+      syncPartyFormation(draft.HEROES);
+      commit();
+      render();
+    })));
   const tray = el('section', 'dock', el('header', 'dock-head', el('h2', '', 'Monster palette'), paletteSearch), palette);
   return workbench(roster.aside, el('div', 'center-column', center, tray), inspector(
     section('Round', textField(round, 'name', 'Name'), folderField(round, 'folder', roster.datalistId, roster.refresh),
       field('Stage backdrop', select(round.stage, options(stageNames), (value) => { set(round, 'stage', value); render(); }))),
+    section('Party lineup', ...partySlots),
     section('Enemy placement', field('Enemy', select(String(placementIndex), round.enemies.map((unit, index) =>
       [String(index), (index + 1) + ' / ' + templates[unit.template].name]), (index) => selectPlacement(Number(index)))),
     field('Monster template', select(placement.template, Object.entries(templates).map(([key, unit]) => [key, unit.name]),
@@ -1899,6 +1926,7 @@ function battleTestTab(round, zone) {
   const reload = () => {
     try { validateGameData(draft); }
     catch (error) { frameStatus.textContent = error.message; return; }
+    try { localStorage.setItem(GAME_DRAFT_KEY, JSON.stringify(draft)); } catch {}
     iframe.src = './index.html?studio=1';
   };
   const fit = () => {
@@ -1957,13 +1985,13 @@ window.addEventListener('message', (event) => {
 
 const renderers = { 'Heroes & Skills': heroesTab, Monsters: monstersTab,
   'Gear & Items': gearTab, 'Rounds & Battle': roundsTab,
-  'Skill Library': () => renderSkillLibraryTab(report),
+  'Skill Library FX': () => renderSkillLibraryFxTab(),
   'Monster Library': () => renderMonsterLibraryTab(report),
   'Monster Library V2': () => renderMonsterLibraryTab(report, true) };
 
 function render() {
   cancelAnimationFrame(frameId);
-  stopSkillLibraryLoop();
+  stopSkillLibraryFxLoop();
   stopMonsterLibraryLoop();
   observer?.disconnect();
   const previousGame = sandbox?.iframe.contentWindow?.__GAME__;

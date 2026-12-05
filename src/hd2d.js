@@ -474,6 +474,69 @@ function getFireStamps() {
   return _fireStamps;
 }
 
+let _lightningStamps = null;
+function getLightningStamps() {
+  if (_lightningStamps) return _lightningStamps;
+  _lightningStamps = {
+    sparkGlowCyan: makeSparkStamp(36, [
+      [0.00, 'rgba(230, 251, 255, 0.92)'],
+      [0.20, 'rgba(76, 224, 255, 0.64)'],
+      [0.48, 'rgba(40, 110, 240, 0.26)'],
+      [0.78, 'rgba(36, 27, 122, 0.08)'],
+      [1.00, 'rgba(20, 11, 66, 0.00)'],
+    ]),
+    sparkGlowIndigo: makeSparkStamp(36, [
+      [0.00, 'rgba(164, 244, 255, 0.72)'],
+      [0.26, 'rgba(38, 168, 255, 0.36)'],
+      [0.60, 'rgba(46, 59, 196, 0.12)'],
+      [1.00, 'rgba(20, 11, 66, 0.00)'],
+    ]),
+    spellSkyTintStamp: makeLinearVStamp(4, 185, [
+      [0.00, 'rgba(20, 26, 98, 0.24)'],
+      [1.00, 'rgba(20, 26, 98, 0.00)'],
+    ]),
+    spellFloorBounceStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(164, 244, 255, 1.00)'],
+      [0.38, 'rgba(46, 168, 255, 0.64)'],
+      [0.72, 'rgba(36, 48, 176, 0.28)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    spellHeroRefStamp: makeSparkStamp(128, [
+      [0.00, 'rgba(76, 200, 255, 1.00)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    spellColumnAuraStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(186, 248, 255, 1.00)'],
+      [0.36, 'rgba(46, 186, 255, 0.72)'],
+      [0.72, 'rgba(38, 62, 208, 0.28)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    spellBaseArcStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(180, 246, 255, 1.00)'],
+      [0.45, 'rgba(38, 148, 255, 0.60)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+    spellWideWashCobaltStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(40, 128, 248, 1.00)'],
+      [0.38, 'rgba(40, 128, 248, 0.64)'],
+      [0.72, 'rgba(40, 128, 248, 0.22)'],
+      [1.00, 'rgba(40, 128, 248, 0.00)'],
+    ]),
+    spellWideWashHotStamp: makeSparkStamp(256, [
+      [0.00, 'rgba(218, 250, 255, 1.00)'],
+      [0.38, 'rgba(218, 250, 255, 0.64)'],
+      [0.72, 'rgba(218, 250, 255, 0.22)'],
+      [1.00, 'rgba(218, 250, 255, 0.00)'],
+    ]),
+    spellSkyFlashStamp: makeLinearVStamp(4, 440, [
+      [0.00, 'rgba(212, 248, 255, 0.34)'],
+      [0.55, 'rgba(56, 168, 255, 0.16)'],
+      [1.00, 'rgba(0, 0, 0, 0.00)'],
+    ]),
+  };
+  return _lightningStamps;
+}
+
 const hash01 = (i, salt) => {
   const s = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
   return s - Math.floor(s);
@@ -553,6 +616,157 @@ export function paintFlameStageAtmosphere(sCtx, flameItems, wallClock, stageId) 
     sCtx.restore();
   }
   return strongest;
+}
+
+export function computeLightningAtmoMetrics(t, wallClock, waveTimes = [0.50, 0.84, 1.18]) {
+  const moodStrength = t < 0.45
+    ? (t / 0.45) * 0.68
+    : t < 1.65
+      ? 1.0
+      : Math.max(0, 1 - (t - 1.65) / 1.05);
+  const voltHeat = t < 0.50
+    ? 0.22 + (t / 0.50) * 0.28
+    : t < 1.55
+      ? 1.0
+      : Math.max(0, 1 - (t - 1.55) / 1.05);
+  const voltFlicker = 0.86 + 0.14 * Math.sin(wallClock * 31.0) * Math.cos(wallClock * 19.0 + 0.7);
+  let skyFlash = 0;
+  const peaks = [0.74, 0.64, 0.96];
+  const durs = [0.18, 0.17, 0.24];
+  for (let i = 0; i < 3; i++) {
+    const wt = waveTimes?.[i] ?? (i === 0 ? 0.50 : i === 1 ? 0.84 : 1.18);
+    const dt = t - wt;
+    if (dt >= 0 && dt < durs[i]) {
+      skyFlash = Math.max(skyFlash, Math.pow(1 - dt / durs[i], 1.35) * peaks[i]);
+    }
+  }
+  return { moodStrength, voltHeat, voltFlicker, skyFlash };
+}
+
+export function paintLightningStageAtmosphere(sCtx, lightningItems, wallClock, stageId) {
+  if (!sCtx || !lightningItems?.length) return null;
+  const stamps = getLightningStamps();
+  const isGlade = stageId === 'forest';
+  let strongest = null;
+  for (const item of lightningItems) {
+    const t = item.elapsed;
+    const waveTimes = item.waveTimes?.length ? item.waveTimes : [0.50, 0.84, 1.18];
+    const m = computeLightningAtmoMetrics(t, wallClock, waveTimes);
+    if (!strongest || m.voltHeat > strongest.heat) {
+      strongest = { x: item.x, y: item.y, heat: m.voltHeat, flicker: m.voltFlicker, flash: m.skyFlash };
+    }
+    if (m.moodStrength <= 0.02) continue;
+    sCtx.save();
+    sCtx.globalAlpha = (isGlade ? 0.26 : 0.22) * m.moodStrength;
+    sCtx.fillStyle = '#070a1c';
+    sCtx.fillRect(-16, -16, 512, 302);
+
+    sCtx.globalAlpha = m.moodStrength;
+    sCtx.drawImage(stamps.spellSkyTintStamp, -16, 0, 512, 185);
+
+    sCtx.globalCompositeOperation = 'lighter';
+    const rad = (72 + 52 * m.voltHeat + m.skyFlash * 34) * (0.94 + 0.06 * m.voltFlicker);
+    const radY = rad * 0.35;
+    sCtx.globalAlpha = Math.min(0.80, (0.56 * m.voltHeat + m.skyFlash * 0.30) * m.voltFlicker);
+    sCtx.drawImage(stamps.spellFloorBounceStamp, item.x - rad, item.y - radY, rad * 2, radY * 2);
+
+    if (m.voltHeat > 0.35) {
+      sCtx.globalAlpha = 0.12 * m.voltHeat * m.voltFlicker;
+      const rx = item.x < 240 ? 135 : 105;
+      sCtx.drawImage(stamps.spellHeroRefStamp, rx, 130, 240, 120);
+    }
+
+    sCtx.strokeStyle = '#9ceeff';
+    sCtx.lineWidth = 1.6;
+    for (let w = 0; w < waveTimes.length; w++) {
+      const dt = t - waveTimes[w];
+      if (dt >= 0 && dt < 0.26) {
+        const u = dt / 0.26;
+        const ringR = 16 + u * (w === 2 ? 92 : 70);
+        sCtx.globalAlpha = (1 - u) * 0.52;
+        sCtx.beginPath();
+        sCtx.ellipse(item.x, item.y + 1, ringR, ringR * 0.31, 0, 0, Math.PI * 2);
+        sCtx.stroke();
+      }
+    }
+    sCtx.restore();
+  }
+  return strongest;
+}
+
+function renderOctopathLightningParticles(ctx, t, targetX, targetY, stageMode) {
+  const stamps = getLightningStamps();
+  const isGlade = stageMode === 'forest' || stageMode === 'glade';
+  const bx = targetX * 2;
+  const by = targetY * 2;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+
+  // 1. Converging floor static motes during build-up (0.00 - 0.52s)
+  if (t >= 0.0 && t <= 0.52) {
+    for (let i = 0; i < 34; i++) {
+      const delay = hash01(i, 31.3) * 0.22;
+      const age = t - delay;
+      if (age <= 0) continue;
+      const life = 0.20 + hash01(i, 32.7) * 0.18;
+      if (age >= life) continue;
+      const u = age / life;
+      const env = Math.sin(u * Math.PI);
+      const tw = 0.45 + 0.55 * Math.sin(t * (28 + hash01(i, 33.1) * 24) + i * 2.1);
+      const a0 = hash01(i, 34.2) * Math.PI * 2;
+      const r0 = 24 + hash01(i, 35.1) * 86;
+      const rad = r0 * (1 - u * 0.48);
+      const ang = a0 + u * 1.4;
+      const px = bx + Math.cos(ang) * rad;
+      const py = by + Math.sin(ang) * rad * 0.32 - age * (70 + hash01(i, 37.8) * 80);
+      const hot = tw > 0.62 || i % 3 === 0;
+      const haloSize = (8 + hash01(i, 38.3) * 8) * (0.75 + 0.45 * tw);
+      const haloAlpha = (isGlade ? 0.46 : 0.38) * env * (0.55 + 0.45 * tw);
+      const coreSize = 1.2 + hash01(i, 39.1) * 0.7;
+      ctx.globalAlpha = clamp01(haloAlpha);
+      ctx.drawImage(hot ? stamps.sparkGlowCyan : stamps.sparkGlowIndigo, px - haloSize * 0.5, py - haloSize * 0.5, haloSize, haloSize);
+      ctx.globalAlpha = clamp01(0.9 * env * tw);
+      ctx.fillStyle = hot ? '#e6fbff' : '#4ce0ff';
+      ctx.fillRect(px - coreSize * 0.5, py - coreSize * 0.5, coreSize, coreSize);
+    }
+  }
+
+  // 2. Triple re-strike high-voltage atmospheric spark cascade (0.50 - 2.25s)
+  if (t >= 0.50 && t <= 2.25) {
+    const strikes = [0.50, 0.84, 1.18];
+    for (let si = 0; si < strikes.length; si++) {
+      const t0 = strikes[si];
+      if (t < t0) continue;
+      const count = si === 2 ? 44 : 28;
+      for (let i = 0; i < count; i++) {
+        const age = t - (t0 + hash01(i + si * 50, 41.7) * 0.08);
+        if (age <= 0) continue;
+        const life = 0.36 + hash01(i + si * 50, 42.9) * 0.42;
+        if (age >= life) continue;
+        const u = age / life;
+        const env = Math.min(1, u * 10.0) * (1 - Math.pow(u, 1.45));
+        const tw = 0.48 + 0.52 * Math.sin(t * (32 + hash01(i, 44.2) * 28) + i * 2.3);
+        const ang = -Math.PI * 0.5 + (hash01(i + si * 37, 45.1) - 0.5) * 2.5;
+        const spd = 95 + hash01(i + si * 37, 46.3) * 220;
+        const drag = 2.6;
+        const f = (1 - Math.exp(-drag * age)) / drag;
+        const px = bx + Math.cos(ang) * spd * f;
+        let py = by - 12 + Math.sin(ang) * spd * f + 120 * age * age;
+        if (py > by + 4) py = by + 4 - Math.abs(py - (by + 4)) * 0.42;
+        const haloSize = (10 + hash01(i, 47.5) * 11) * (0.72 + 0.40 * tw) * (1 - u * 0.25);
+        const haloAlpha = (isGlade ? 0.56 : 0.48) * env * (0.5 + 0.5 * tw);
+        const coreSize = (1.3 + hash01(i, 48.1) * 1.1) * (1 - u * 0.25);
+        const hot = u < 0.45;
+        ctx.globalAlpha = clamp01(haloAlpha);
+        ctx.drawImage(hot ? stamps.sparkGlowCyan : stamps.sparkGlowIndigo, px - haloSize * 0.5, py - haloSize * 0.5, haloSize, haloSize);
+        ctx.globalAlpha = clamp01(0.94 * env * (0.5 + 0.5 * tw));
+        ctx.fillStyle = hot ? '#ffffff' : '#4ce0ff';
+        ctx.fillRect(px - coreSize * 0.5, py - coreSize * 0.5, coreSize, coreSize);
+      }
+    }
+  }
+  ctx.restore();
 }
 
 function drawSparkParticle(ctx, stamps, px, py, haloSize, haloAlpha, coreSize, coreColor, coreAlpha, useHot) {
@@ -1714,12 +1928,14 @@ export class Hd2dStage {
       pyr.wide.ctx.drawImage(pyr.wideS.c, 0, 0, pyr.wide.w, pyr.wide.h);
 
       const stamps = getFireStamps();
+      const lightningStamps = getLightningStamps();
       const slashStamps = getSlashStamps();
       const wallClock = performance.now() * 0.001;
       let maxSkyFlash = 0;
       let maxFlicker = 1.0;
       let maxSlashPulse = 0;
       let hasFlame = false;
+      let hasLightning = false;
 
       fctx.save();
       this.applyCamTransform(fctx, fw, fh, cam);
@@ -1760,6 +1976,40 @@ export class Hd2dStage {
             fctx.globalAlpha = clamp01(m.skyFlash);
             fctx.drawImage(stamps.spellSkyFlashStamp, -40, 0, fw + 80, 440);
           }
+        } else if (fx.name === 'sky-judgment') {
+          hasLightning = true;
+          const m = computeLightningAtmoMetrics(fx.elapsed, wallClock, fx.waveTimes);
+          maxSkyFlash = Math.max(maxSkyFlash, m.skyFlash);
+          maxFlicker = m.voltFlicker;
+
+          const pxCenter = fx.x * scaleX;
+          const pyFloor = fx.y * scaleY;
+          const pyMid = (fx.y - 84) * scaleY;
+
+          if (m.voltHeat > 0.02) {
+            const auraR = (154 + m.skyFlash * 46) * (0.94 + 0.06 * m.voltFlicker);
+            const aPeak = (0.28 * m.voltHeat + m.skyFlash * 0.18) * m.voltFlicker;
+            fctx.globalAlpha = clamp01(aPeak);
+            fctx.drawImage(lightningStamps.spellColumnAuraStamp, pxCenter - auraR * 0.68, pyMid - auraR * 1.42, auraR * 1.36, auraR * 2.84);
+
+            const baseR = (128 + m.skyFlash * 34) * m.voltFlicker;
+            fctx.globalAlpha = clamp01(0.32 * m.voltHeat * m.voltFlicker);
+            fctx.drawImage(lightningStamps.spellBaseArcStamp, pxCenter - baseR * 1.45, pyFloor - 6 - baseR * 0.56, baseR * 2.90, baseR * 1.12);
+          }
+
+          const washAlpha = (m.moodStrength * 0.26 + m.skyFlash * 0.24) * (0.94 + 0.06 * m.voltFlicker);
+          const wr = 400;
+          const hotBlend = m.skyFlash * 0.58;
+          fctx.globalAlpha = clamp01(washAlpha * (1 - hotBlend * 0.45));
+          fctx.drawImage(lightningStamps.spellWideWashCobaltStamp, pxCenter - wr, pyMid + 20 - wr, wr * 2, wr * 2);
+          if (hotBlend > 0.02) {
+            fctx.globalAlpha = clamp01(washAlpha * hotBlend);
+            fctx.drawImage(lightningStamps.spellWideWashHotStamp, pxCenter - wr, pyMid + 20 - wr, wr * 2, wr * 2);
+          }
+          if (m.skyFlash > 0.02) {
+            fctx.globalAlpha = clamp01(m.skyFlash);
+            fctx.drawImage(lightningStamps.spellSkyFlashStamp, -40, 0, fw + 80, 440);
+          }
         } else if (fx.name === 'sword-slash' || fx.name === 'double-slash') {
           const m = computeSlashAtmoMetrics(fx.name, fx.elapsed, fx.waveTimes);
           maxSlashPulse = Math.max(maxSlashPulse, m.impactEnv);
@@ -1788,7 +2038,7 @@ export class Hd2dStage {
         }
       }
 
-      if (hasFlame) {
+      if (hasFlame || hasLightning) {
         const pulse = (1.0 + maxSkyFlash * 0.26) * (0.95 + 0.05 * maxFlicker);
         fctx.globalAlpha = clamp01(0.48 * pulse);
         fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
@@ -1810,6 +2060,8 @@ export class Hd2dStage {
         for (const fx of splitFx) {
           if (fx.name === 'flame-pillar') {
             renderOctopathFirePillarParticles(fctx, fx.elapsed, fx.x, fx.y, fx.stage);
+          } else if (fx.name === 'sky-judgment') {
+            renderOctopathLightningParticles(fctx, fx.elapsed, fx.x, fx.y, fx.stage);
           } else if (fx.name.startsWith('hit-fire-')) {
             const v = parseInt(fx.name.slice(-1), 10) || 1;
             renderOctopathFireHitSparks(fctx, v, fx.elapsed, fx.x, fx.y, fx.stage, fx.flip, fx.seed ?? 1);
