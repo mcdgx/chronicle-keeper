@@ -791,19 +791,19 @@ const STAGE_LIGHT = {
     depthStrength: 0.16,
   },
   caverns: {
-    shadowColor: '#060512',
-    shadowAlpha: 0.60,
-    contactAlpha: 0.64,
-    shadowShear: 0.18,
-    shadowSquash: 0.30,
-    ambientTop: 'rgb(234, 242, 255)',
-    ambientBot: 'rgb(196, 206, 232)',
-    keyColor: 'rgba(148, 222, 255, 0.24)',
-    warmColor: 'rgba(204, 128, 255, 0.16)',
-    shadeColor: 'rgba(14, 18, 42, 0.22)',
+    shadowColor: '#050410',
+    shadowAlpha: 0.66,
+    contactAlpha: 0.72,
+    shadowShear: 0.20,
+    shadowSquash: 0.31,
+    ambientTop: 'rgb(228, 240, 255)',
+    ambientBot: 'rgb(188, 198, 224)',
+    keyColor: 'rgba(148, 226, 255, 0.28)',
+    warmColor: 'rgba(255, 178, 92, 0.20)',
+    shadeColor: 'rgba(12, 16, 40, 0.26)',
     keyDir: [0, -1],
-    depthTint: 'rgb(184, 196, 230)',
-    depthStrength: 0.16,
+    depthTint: 'rgb(176, 192, 228)',
+    depthStrength: 0.18,
   },
 };
 const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.combatTime;
@@ -2647,23 +2647,23 @@ export class Renderer {
       }
       if (stageId === 'caverns') {
         const crystals = [
-          { x: 168, y: 90, rgb: [198, 108, 255] },
-          { x: 452, y: 92, rgb: [88, 226, 255] },
+          { x: 168, y: 90, rgb: [212, 108, 255] },
+          { x: 452, y: 92, rgb: [78, 232, 255] },
         ];
         for (const cr of crystals) {
           const dx = cr.x - x;
           const dy = cr.y - midY;
           const dist = Math.hypot(dx, dy) || 1;
-          const atten = 0.34 * clamp(1 - dist / 260, 0.08, 1.0);
+          const atten = 0.44 * clamp(1 - dist / 285, 0.10, 1.0);
           vecX += (dx / dist) * atten;
           vecY += (dy / dist) * atten;
           colR += cr.rgb[0] * atten;
           colG += cr.rgb[1] * atten;
           colB += cr.rgb[2] * atten;
           colW += atten;
-          const awayShear = clamp(((x - cr.x) / Math.max(42, Math.abs(groundY - cr.y) + 52)) * 0.85, -0.85, 0.85);
-          shShearSum += awayShear * atten * 0.58;
-          shW += atten * 0.58;
+          const awayShear = clamp(((x - cr.x) / Math.max(40, Math.abs(groundY - cr.y) + 48)) * 0.90, -0.90, 0.90);
+          shShearSum += awayShear * atten * 0.64;
+          shW += atten * 0.64;
         }
       }
     }

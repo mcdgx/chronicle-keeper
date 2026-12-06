@@ -32,6 +32,7 @@ uniform float u_mode;
 uniform float u_dim;
 uniform vec2 u_texSize;
 uniform vec2 u_camPan;
+uniform vec3 u_camPos;
 uniform vec3 u_lanL;
 uniform vec3 u_lanR;
 uniform vec3 u_crysL;
@@ -55,13 +56,20 @@ vec3 dynLightAt(vec2 suv, vec4 fl, vec4 fc) {
 
 float contactShadowBlob(vec2 p, vec2 c, vec2 r, float strength) {
   vec2 d = (p - c) / max(vec2(0.05), r);
-  return exp(-dot(d, d) * 1.55) * strength;
+  return exp(-dot(d, d) * 1.45) * strength;
+}
+
+vec3 octoTonemap(vec3 c) {
+  // Soft cinematic Octopath highlight shoulder — keeps dark shadows rich & incandescent cores creamy
+  vec3 mapped = (c * (1.85 * c + 0.24)) / (c * (1.65 * c + 0.62) + 0.10);
+  return clamp(mix(c, mapped, smoothstep(0.42, 1.35, max(c.r, max(c.g, c.b)))), 0.0, 1.0);
 }
 
 void main() {
   vec4 smp = texture2D(u_map, v_uv);
   if (u_mode >= 0.5 && (u_mode <= 4.5 || u_mode >= 5.5) && smp.a < 0.5) discard;
-  vec3 col = smp.rgb;
+  vec3 albedo = smp.rgb;
+  vec3 col = albedo;
 
   // Screen UV in Chronicle Keeper's 480x270 top-down coordinates synced with battle camera pan
   vec2 suv = vec2(gl_FragCoord.x / 480.0, 1.0 - gl_FragCoord.y / 270.0) + u_camPan;
@@ -73,126 +81,159 @@ void main() {
                   + dynLightAt(suv, u_fl5, u_fc5);
 
   if (u_fx > 0.5) {
-    float flickL = 0.86 + 0.14 * sin(u_time * 7.8 + sin(u_time * 14.5));
-    float flickR = 0.86 + 0.14 * cos(u_time * 7.1 + sin(u_time * 13.0));
-    float pulseL = 0.88 + 0.12 * sin(u_time * 2.3);
-    float pulseR = 0.88 + 0.12 * cos(u_time * 2.1);
+    float flickL = 0.84 + 0.16 * sin(u_time * 7.6 + sin(u_time * 14.2));
+    float flickR = 0.84 + 0.16 * cos(u_time * 6.9 + sin(u_time * 12.8));
+    float pulseL = 0.86 + 0.14 * sin(u_time * 2.1);
+    float pulseR = 0.86 + 0.14 * cos(u_time * 1.9);
+
+    vec3 colLan   = vec3(1.00, 0.58, 0.16);
+    vec3 colAmeth = vec3(0.76, 0.26, 1.00);
+    vec3 colCyan  = vec3(0.18, 0.90, 1.00);
+    vec3 colSky   = vec3(0.42, 0.82, 0.98);
+    vec3 skyPos   = vec3(0.15, 6.4, -3.6);
 
     if (u_mode < 0.5) {
-      // FAR CAVERN ABYSS: atmospheric subterranean depth mist + gentle chasm drift
-      float mist = smoothstep(0.08, 0.58, 1.0 - v_uv.y) * smoothstep(0.95, 0.45, 1.0 - v_uv.y);
-      float drift = sin(floor(v_uv.x * 72.0 - u_time * 1.8) * 0.24) * 0.5 + 0.5;
-      col = mix(col, vec3(0.08, 0.18, 0.28), 0.12);
-      col += vec3(0.10, 0.30, 0.42) * mist * drift * 0.12;
+      // FAR CAVERN ABYSS: lush Octopath aerial scattering + luminous fissure haze
+      float fissure = exp(-pow((v_uv.x - 0.50) / 0.22, 2.0)) * smoothstep(0.95, 0.08, v_uv.y);
+      float lowMist = smoothstep(0.28, 0.88, v_uv.y);
+      float drift = sin(floor(v_uv.x * 64.0 - u_time * 1.5) * 0.26) * 0.5 + 0.5;
+      col = albedo * vec3(0.72, 0.84, 0.98);
+      col = mix(col, vec3(0.09, 0.22, 0.34), lowMist * 0.32);
+      col += colSky * fissure * (0.20 + 0.08 * drift);
     } else if (u_mode > 0.5 && u_mode < 1.5) {
-      // DISTANT TRESTLE BRIDGE: soft lower chasm mist + tiny distant mining lantern flicker
-      float lowMist = smoothstep(0.56, 1.0, v_uv.y);
-      col = mix(col, vec3(0.14, 0.30, 0.42), lowMist * 0.24);
-      float isDistLamp = smoothstep(0.52, 0.82, col.r) * smoothstep(0.32, 0.62, col.g) * smoothstep(0.42, 0.14, col.b);
-      col += vec3(1.0, 0.64, 0.22) * isDistLamp * (0.78 + 0.22 * sin(u_time * 6.4 + v_uv.x * 31.0)) * 0.28;
+      // DISTANT TRESTLE BRIDGE: crisp silhouette against luminous misty abyss + warm pinpoint mining lamps
+      float lowMist = smoothstep(0.45, 1.0, v_uv.y);
+      float isDistLamp = smoothstep(0.50, 0.82, albedo.r) * smoothstep(0.30, 0.60, albedo.g) * smoothstep(0.44, 0.14, albedo.b);
+      col = albedo * vec3(0.62, 0.74, 0.88);
+      col = mix(col, vec3(0.16, 0.36, 0.48), lowMist * 0.36);
+      col += vec3(1.00, 0.70, 0.24) * isDistLamp * (0.85 + 0.25 * sin(u_time * 6.8 + v_uv.x * 29.0)) * 0.85;
     } else if (u_mode > 1.5 && u_mode < 2.5) {
-      // LEFT AMETHYST CRYSTAL PROP: restrained violet shimmer + 1px facet glints + warm left lantern rim
-      float isCrys = smoothstep(0.10, 0.34, col.b - col.g) * smoothstep(0.18, 0.44, col.r);
-      float wave = 0.5 + 0.5 * sin(u_time * 2.3 - (1.0 - v_uv.y) * 18.0 + v_uv.x * 10.0);
-      float glint = step(0.987, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.8))));
-      col += vec3(0.66, 0.26, 0.98) * isCrys * (0.04 + 0.11 * wave + glint * 0.24);
+      // LEFT AMETHYST CRYSTAL CLUSTER: deep rock shadow base + glowing translucent amethyst core + warm lantern rim
+      float isCrys = smoothstep(0.08, 0.30, albedo.b - albedo.g) * smoothstep(0.16, 0.42, albedo.r);
+      float lum = dot(albedo, vec3(0.3, 0.5, 0.2));
+      float wave = 0.5 + 0.5 * sin(u_time * 2.2 - (1.0 - v_uv.y) * 18.0 + v_uv.x * 10.0);
+      float glint = step(0.985, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.6))));
       float dLan = length(v_worldPos - u_lanL);
-      col += vec3(1.0, 0.56, 0.18) * exp(-dLan * 0.55) * flickL * 0.10 * (1.0 - isCrys * 0.6);
+      float dCrys = length(v_worldPos - u_crysL);
+      vec3 rockLit = albedo * (vec3(0.36, 0.40, 0.56) + colAmeth * (0.95 / (1.0 + dCrys * dCrys * 0.35)) * pulseL + colLan * (0.85 / (1.0 + dLan * dLan * 0.30)) * flickL);
+      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colAmeth * (0.24 + 0.22 * lum * pulseL) + vec3(1.0, 0.86, 1.0) * glint * 0.42;
+      col = mix(rockLit, crysLit, isCrys);
     } else if (u_mode > 2.5 && u_mode < 3.5) {
-      // RIGHT ICE-CYAN CRYSTAL PROP: restrained cyan shimmer + 1px facet glints + warm right lantern rim
-      float isCrys = smoothstep(0.10, 0.32, col.b - col.r) * smoothstep(0.22, 0.50, col.g);
-      float wave = 0.5 + 0.5 * cos(u_time * 2.1 - (1.0 - v_uv.y) * 16.0 - v_uv.x * 10.0);
-      float glint = step(0.987, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.8))));
-      col += vec3(0.22, 0.88, 1.0) * isCrys * (0.04 + 0.11 * wave + glint * 0.24);
+      // RIGHT ICE-CYAN CRYSTAL CLUSTER: deep rock shadow base + glowing translucent glacial-cyan core + lantern rim
+      float isCrys = smoothstep(0.08, 0.30, albedo.b - albedo.r) * smoothstep(0.20, 0.48, albedo.g);
+      float lum = dot(albedo, vec3(0.3, 0.5, 0.2));
+      float wave = 0.5 + 0.5 * cos(u_time * 2.0 - (1.0 - v_uv.y) * 16.0 - v_uv.x * 10.0);
+      float glint = step(0.985, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.6))));
       float dLan = length(v_worldPos - u_lanR);
-      col += vec3(1.0, 0.56, 0.18) * exp(-dLan * 0.55) * flickR * 0.10 * (1.0 - isCrys * 0.6);
+      float dCrys = length(v_worldPos - u_crysR);
+      vec3 rockLit = albedo * (vec3(0.34, 0.42, 0.56) + colCyan * (0.95 / (1.0 + dCrys * dCrys * 0.35)) * pulseR + colLan * (0.80 / (1.0 + dLan * dLan * 0.28)) * flickR);
+      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colCyan * (0.24 + 0.22 * lum * pulseR) + vec3(0.86, 1.0, 1.0) * glint * 0.42;
+      col = mix(rockLit, crysLit, isCrys);
     } else if (u_mode > 3.5 && u_mode < 4.5) {
-      // TIMBER MINE TUNNEL / HOIST SCAFFOLDING: warm lantern flicker + crystal cross-rim
-      float isLamp = smoothstep(0.55, 0.85, col.r) * smoothstep(0.35, 0.65, col.g) * smoothstep(0.45, 0.15, col.b);
+      // TIMBER MINE TUNNEL & HOIST: dramatic Octopath chiaroscuro — dark recesses carved by blazing amber lanterns + crystal rims
+      float isLamp = smoothstep(0.52, 0.84, albedo.r) * smoothstep(0.34, 0.64, albedo.g) * smoothstep(0.46, 0.14, albedo.b);
       bool isLeft = v_worldPos.x < 0.0;
       float fl = isLeft ? flickL : flickR;
       vec3 lanP = isLeft ? u_lanL : u_lanR;
       vec3 crysP = isLeft ? u_crysL : u_crysR;
-      vec3 crysC = isLeft ? vec3(0.64, 0.24, 0.98) : vec3(0.22, 0.86, 1.0);
+      vec3 crysC = isLeft ? colAmeth : colCyan;
       float dLan = length(v_worldPos - lanP);
       float dCrys = length(v_worldPos - crysP);
-      col += vec3(1.0, 0.64, 0.20) * isLamp * fl * 0.30;
-      col += vec3(1.0, 0.56, 0.18) * exp(-dLan * 0.58) * fl * 0.14 * (1.0 - col * 0.45);
-      col += crysC * exp(-dCrys * 0.52) * (isLeft ? pulseL : pulseR) * 0.11 * (1.0 - col * 0.45);
+      float lanPool = (2.15 / (1.0 + dLan * dLan * 0.38)) * fl;
+      float crysPool = (0.88 / (1.0 + dCrys * dCrys * 0.24)) * (isLeft ? pulseL : pulseR);
+      vec3 litWood = albedo * (vec3(0.36, 0.42, 0.56) + colLan * lanPool + crysC * crysPool);
+      vec3 lampCore = albedo * 1.25 + vec3(1.0, 0.76, 0.30) * fl * 0.72;
+      col = mix(litWood, lampCore, isLamp);
     } else if (u_mode > 5.5) {
-      // FOREGROUND ORE MINECART: glowing cyan crystal ore shimmer + warm right lantern bounce
-      float isOre = smoothstep(0.10, 0.30, col.b - col.r) * smoothstep(0.22, 0.48, col.g);
-      float glint = step(0.985, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.5))));
-      col += vec3(0.24, 0.90, 1.0) * isOre * (0.06 + 0.12 * pulseR + glint * 0.26);
+      // FOREGROUND ORE MINECART: dark timber & iron rim-lit by right lantern + radiant crystal ore chunks
+      float isOre = smoothstep(0.08, 0.28, albedo.b - albedo.r) * smoothstep(0.20, 0.46, albedo.g);
+      float glint = step(0.984, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.5))));
       float dLan = length(v_worldPos - u_lanR);
-      col += vec3(1.0, 0.58, 0.20) * exp(-dLan * 0.48) * flickR * 0.12 * (1.0 - isOre * 0.5);
+      float dCrys = length(v_worldPos - u_crysR);
+      vec3 cartLit = albedo * (vec3(0.40, 0.46, 0.60) + colLan * (1.25 / (1.0 + dLan * dLan * 0.26)) * flickR + colCyan * (0.95 / (1.0 + dCrys * dCrys * 0.22)) * pulseR);
+      vec3 oreLit = albedo * 1.15 + colCyan * (0.28 + 0.18 * pulseR) + vec3(0.90, 1.0, 1.0) * glint * 0.40;
+      col = mix(cartLit, oreLit, isOre);
     } else if (u_mode > 4.5 && u_mode < 5.5) {
-      // 3D TILTED MINE FLOOR: true normal-mapped 3D point lights + grounded prop contact shadows + wet puddles
+      // 3D TILTED MINE FLOOR: TRUE OCTOPATH CHIAROSCURO + BLINN-PHONG SPECULAR + GROUNDED 3D PROP SHADOWS
       vec3 N = vec3(0.0, 1.0, 0.0);
-      float gloss = 0.12;
+      float gloss = 0.08;
       if (u_hasNorm > 0.5) {
         vec4 ns = texture2D(u_normMap, v_uv);
-        N = normalize(vec3((ns.r - 0.5) * 2.2, 1.0, (ns.g - 0.5) * 2.2));
+        N = normalize(vec3((ns.r - 0.5) * 2.6, 1.0, (ns.g - 0.5) * 2.6));
         gloss = ns.b;
-      } else {
-        vec2 px = 1.0 / max(vec2(1.0), u_texSize);
-        float lC = dot(col, vec3(0.299, 0.587, 0.114));
-        float lR = dot(texture2D(u_map, v_uv + vec2(px.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
-        float lU = dot(texture2D(u_map, v_uv - vec2(0.0, px.y)).rgb, vec3(0.299, 0.587, 0.114));
-        N = normalize(vec3((lC - lR) * 2.4, 1.0, (lC - lU) * 2.4));
       }
+      vec3 V = normalize(u_camPos - v_worldPos);
 
-      // 1. Grounded 3D contact shadows & ambient occlusion beneath every standing prop
-      float sh = 0.0;
-      sh = max(sh, contactShadowBlob(v_worldPos.xz, vec2(-5.4, -2.0), vec2(2.6, 1.5), 0.42)); // Left timber tunnel & crates
-      sh = max(sh, contactShadowBlob(v_worldPos.xz, vec2(-2.9, -3.4), vec2(2.1, 1.2), 0.36)); // Left amethyst cliff base
-      sh = max(sh, contactShadowBlob(v_worldPos.xz, vec2(4.2, -2.9),  vec2(2.4, 1.3), 0.38)); // Right hoist & cliff base
-      sh = max(sh, contactShadowBlob(v_worldPos.xz, vec2(4.75, -1.65), vec2(1.25, 0.65), 0.48)); // Right ore minecart shadow
-      float chasmEdge = smoothstep(0.18, 0.0, v_uv.y) * 0.24;
-      float nearVig = smoothstep(0.76, 1.0, v_uv.y) * 0.20;
-      col *= (1.0 - clamp(sh + chasmEdge + nearVig, 0.0, 0.62));
+      // 1. Deep grounded 3D prop contact shadows & cast shadows directly on the rock floor
+      float occ = 0.0;
+      occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-5.4, -2.0), vec2(2.8, 1.6), 0.58)); // Left timber tunnel & crates
+      occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-2.9, -3.4), vec2(2.2, 1.3), 0.48)); // Left amethyst cliff overhang
+      occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.2, -2.9),  vec2(2.5, 1.4), 0.50)); // Right hoist & cliff base
+      occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.85, -1.55), vec2(1.35, 0.72), 0.64)); // Right ore minecart cast shadow
+      float chasmLip = smoothstep(0.18, 0.0, v_uv.y) * 0.34;
+      float nearDark = smoothstep(0.72, 1.0, v_uv.y) * 0.36;
+      float shadowMul = 1.0 - clamp(occ + chasmLip + nearDark, 0.0, 0.74);
 
-      // 2. True 3D point-light shading from left/right lanterns, crystals & central chasm fissure
-      vec3 dLanL = u_lanL - v_worldPos;
-      vec3 dLanR = u_lanR - v_worldPos;
-      vec3 dCryL = u_crysL - v_worldPos;
-      vec3 dCryR = u_crysR - v_worldPos;
-      vec3 dSky  = vec3(0.1, 6.2, -3.8) - v_worldPos;
+      // 2. True 3D point lights (diffuse + Blinn-Phong specular glints on rails, wet stone & puddles!)
+      vec3 dLanL = u_lanL - v_worldPos; vec3 lLanL = normalize(dLanL);
+      vec3 dLanR = u_lanR - v_worldPos; vec3 lLanR = normalize(dLanR);
+      vec3 dCryL = u_crysL - v_worldPos; vec3 lCryL = normalize(dCryL);
+      vec3 dCryR = u_crysR - v_worldPos; vec3 lCryR = normalize(dCryR);
+      vec3 dSky  = skyPos - v_worldPos;  vec3 lSky  = normalize(dSky);
 
-      float attLanL = (1.0 / (1.0 + dot(dLanL, dLanL) * 0.14)) * max(0.25, dot(N, normalize(dLanL))) * flickL;
-      float attLanR = (1.0 / (1.0 + dot(dLanR, dLanR) * 0.14)) * max(0.25, dot(N, normalize(dLanR))) * flickR;
-      float attCryL = (1.0 / (1.0 + dot(dCryL, dCryL) * 0.10)) * max(0.25, dot(N, normalize(dCryL))) * pulseL;
-      float attCryR = (1.0 / (1.0 + dot(dCryR, dCryR) * 0.10)) * max(0.25, dot(N, normalize(dCryR))) * pulseR;
-      float attSky  = (1.0 / (1.0 + dot(dSky, dSky)   * 0.032)) * max(0.30, dot(N, normalize(dSky)));
+      float attLanL = (1.95 / (1.0 + dot(dLanL, dLanL) * 0.11)) * flickL;
+      float attLanR = (1.95 / (1.0 + dot(dLanR, dLanR) * 0.11)) * flickR;
+      float attCryL = (1.55 / (1.0 + dot(dCryL, dCryL) * 0.075)) * pulseL;
+      float attCryR = (1.55 / (1.0 + dot(dCryR, dCryR) * 0.075)) * pulseR;
+      float attSky  = (1.35 / (1.0 + dot(dSky, dSky)   * 0.028)) * exp(-pow(v_worldPos.x / 5.4, 2.0));
 
-      float dampSpec = 0.72 + gloss * 0.55;
-      col += vec3(1.0, 0.56, 0.18) * (attLanL + attLanR) * 0.24 * dampSpec;
-      col += vec3(0.64, 0.24, 0.98) * attCryL * 0.22 * dampSpec;
-      col += vec3(0.20, 0.86, 1.00) * attCryR * 0.22 * dampSpec;
-      col += vec3(0.42, 0.78, 0.94) * attSky  * 0.14 * dampSpec;
+      vec3 diff = vec3(0.32, 0.38, 0.54); // Moody indigo-slate cavern shadow base
+      diff += colLan   * attLanL * (0.45 + 0.75 * max(0.0, dot(N, lLanL)));
+      diff += colLan   * attLanR * (0.45 + 0.75 * max(0.0, dot(N, lLanR)));
+      diff += colAmeth * attCryL * (0.42 + 0.72 * max(0.0, dot(N, lCryL)));
+      diff += colCyan  * attCryR * (0.42 + 0.72 * max(0.0, dot(N, lCryR)));
+      diff += colSky   * attSky  * (0.50 + 0.65 * max(0.0, dot(N, lSky)));
 
-      // 3. Subtle animated wet puddle shimmer strictly inside dark water pools
+      // Crisp Octopath Blinn-Phong wet specular reflections (rails + wet stone bevels + jagged puddles)
+      float specPow = mix(18.0, 38.0, smoothstep(0.10, 0.70, gloss));
+      float specGain = 0.08 + gloss * 0.72;
+      vec3 spec = vec3(0.0);
+      spec += colLan   * attLanL * pow(max(0.0, dot(N, normalize(lLanL + V))), specPow) * 0.55;
+      spec += colLan   * attLanR * pow(max(0.0, dot(N, normalize(lLanR + V))), specPow) * 0.55;
+      spec += colAmeth * attCryL * pow(max(0.0, dot(N, normalize(lCryL + V))), specPow) * 0.45;
+      spec += colCyan  * attCryR * pow(max(0.0, dot(N, normalize(lCryR + V))), specPow) * 0.45;
+      spec += colSky   * attSky  * pow(max(0.0, dot(N, normalize(lSky  + V))), specPow) * 0.48;
+
+      col = albedo * diff * shadowMul + spec * specGain * (0.45 + 0.55 * shadowMul);
+
+      // 3. Subtle shimmering puddle mirror reflection strictly inside the 3 jagged puddles
       if (gloss > 0.45) {
         float pMask = smoothstep(0.45, 0.85, gloss);
-        float rip = 0.5 + 0.5 * sin(u_time * 3.8 + v_worldPos.z * 11.0 + v_worldPos.x * 2.4);
-        vec3 pTint = mix(vec3(0.56, 0.26, 0.94), vec3(0.24, 0.86, 1.00), smoothstep(-3.6, 3.6, v_worldPos.x));
-        pTint = mix(pTint, vec3(1.0, 0.62, 0.22), clamp((attLanL + attLanR) * 1.1, 0.0, 0.65));
-        col += pTint * pMask * (0.05 + 0.05 * rip);
+        float rip = 0.5 + 0.5 * sin(u_time * 3.6 + v_worldPos.z * 12.0 + v_worldPos.x * 2.5);
+        vec3 pTint = mix(colAmeth, colCyan, smoothstep(-3.4, 3.4, v_worldPos.x));
+        pTint = mix(pTint, colSky, exp(-pow(v_worldPos.x / 2.2, 2.0)) * 0.72);
+        pTint = mix(pTint, colLan, clamp((attLanL + attLanR) * 0.45, 0.0, 0.55));
+        col += pTint * pMask * (0.09 + 0.08 * rip);
       }
 
-      // 4. Live dynamic battle spell lights illuminating rough stone & rails
-      col += spellLight * (0.42 + gloss * 0.45);
-      // Soft highlight shoulder so pools never bleach dark cavern stone to flat white
-      vec3 over = max(vec3(0.0), col - vec3(0.84));
-      col = min(col, vec3(0.84)) + over / (vec3(1.0) + over * 2.4);
+      // 4. Live dynamic battle spell lights illuminating damp rock & iron rails
+      col += (albedo * 0.65 + vec3(0.35)) * spellLight * (0.55 + gloss * 0.55);
     }
+
+    // Soft Octopath theater vignette framing the lit cavern stage
+    vec2 screenUV = vec2(gl_FragCoord.x / 480.0, 1.0 - gl_FragCoord.y / 270.0);
+    vec2 vigD = (screenUV - vec2(0.50, 0.48)) * vec2(1.18, 1.16);
+    float vig = smoothstep(0.36, 1.05, dot(vigD, vigD));
+    col *= (1.0 - vig * 0.34);
+
+    col = octoTonemap(col);
   }
 
   if (u_mode < 4.5 || u_mode > 5.5) {
-    col += spellLight * (u_mode < 1.5 ? 0.14 : 0.24);
+    col += spellLight * (u_mode < 1.5 ? 0.16 : 0.28);
   }
   col *= (1.0 - clamp(u_dim, 0.0, 0.72) * 0.68);
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `;
 
@@ -1635,7 +1676,7 @@ export class Hd2dStage {
 
     const uNames = [
       'u_mvp', 'u_map', 'u_normMap', 'u_hasNorm', 'u_time', 'u_fx', 'u_mode', 'u_dim', 'u_texSize',
-      'u_camPan', 'u_lanL', 'u_lanR', 'u_crysL', 'u_crysR',
+      'u_camPan', 'u_camPos', 'u_lanL', 'u_lanR', 'u_crysL', 'u_crysR',
       'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
       'u_fl3', 'u_fc3', 'u_fl4', 'u_fc4', 'u_fl5', 'u_fc5',
     ];
@@ -1769,6 +1810,7 @@ export class Hd2dStage {
     gl.uniform1f(p3.u_fx, this.layers.effects ? 1.0 : 0.0);
     gl.uniform1f(p3.u_dim, bgDim);
     gl.uniform2f(p3.u_camPan, camPanX / 480, camPanY / 270);
+    gl.uniform3f(p3.u_camPos, eye[0], eye[1], eye[2]);
 
     const lights = cfg.lights ?? {};
     const lanL = lights.lanternL ?? [-4.05, 2.35, -3.4];
@@ -2397,27 +2439,47 @@ export class Hd2dStage {
           skyTopX = 480 + shiftX * 0.5;
         }
 
-        // 1. Soft misty skylight shaft pouring down through the upper cavern fissure
-        const archRay = fctx.createLinearGradient(skyTopX + rayDrift, 0, skyTopX - rayDrift * 0.5, 430);
-        archRay.addColorStop(0, `rgba(136, 218, 255, ${(0.12 * dimMul).toFixed(3)})`);
-        archRay.addColorStop(0.55, `rgba(104, 192, 245, ${(0.065 * dimMul).toFixed(3)})`);
-        archRay.addColorStop(1, 'rgba(64, 148, 220, 0)');
-        fctx.fillStyle = archRay;
-        fctx.beginPath();
-        fctx.moveTo(skyTopX - 75 + rayDrift, 0);
-        fctx.lineTo(skyTopX + 75 + rayDrift, 0);
-        fctx.lineTo(skyTopX + 132 - rayDrift * 0.4, 435);
-        fctx.lineTo(skyTopX - 132 - rayDrift * 0.4, 435);
-        fctx.closePath();
-        fctx.fill();
+        // 1. Multi-shaft Octopath volumetric Tyndall god-rays pouring through the misty cavern fissure
+        const shafts = [
+          { off: -54, topW: 48, botW: 96, slant: -18, a: 0.13 },
+          { off: 4,   topW: 72, botW: 146, slant: 6,  a: 0.17 },
+          { off: 64,  topW: 44, botW: 88, slant: 24,  a: 0.11 },
+        ];
+        for (let si = 0; si < shafts.length; si++) {
+          const sh = shafts[si];
+          const drift = rayDrift * (si === 1 ? 1.0 : si === 0 ? 0.7 : -0.8);
+          const xTop = skyTopX + sh.off + drift;
+          const xBot = xTop + sh.slant - drift * 0.4;
+          const breath = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * (0.75 + si * 0.22) + si * 1.9));
+          const a0 = sh.a * breath * dimMul;
+          const grad = fctx.createLinearGradient(xTop, 0, xBot, 455);
+          grad.addColorStop(0, `rgba(176, 236, 255, ${a0.toFixed(3)})`);
+          grad.addColorStop(0.45, `rgba(112, 206, 248, ${(a0 * 0.56).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(56, 144, 212, 0)');
+          fctx.fillStyle = grad;
+          fctx.beginPath();
+          fctx.moveTo(xTop - sh.topW * 0.5, 0);
+          fctx.lineTo(xTop + sh.topW * 0.5, 0);
+          fctx.lineTo(xBot + sh.botW * 0.5, 455);
+          fctx.lineTo(xBot - sh.botW * 0.5, 455);
+          fctx.closePath();
+          fctx.fill();
+        }
 
-        // 2. Warm flickering hanging mine lantern halos
-        glow(lanLPt[0], lanLPt[1], 104 * flickL, `rgba(255, 196, 98, ${(0.34 * flickL * dimMul).toFixed(3)})`, `rgba(255, 128, 36, ${(0.12 * flickL * dimMul).toFixed(3)})`);
-        glow(lanRPt[0], lanRPt[1], 104 * flickR, `rgba(255, 196, 98, ${(0.34 * flickR * dimMul).toFixed(3)})`, `rgba(255, 128, 36, ${(0.12 * flickR * dimMul).toFixed(3)})`);
+        // 2. Octopath 3-tier optical bloom on hanging oil lanterns (incandescent core + warm amber + wide scatter veil)
+        const paintLanternBloom = (pt, fl) => {
+          glow(pt[0], pt[1], 188 * fl, `rgba(255, 142, 40, ${(0.18 * fl * dimMul).toFixed(3)})`, `rgba(210, 86, 18, ${(0.055 * fl * dimMul).toFixed(3)})`);
+          glow(pt[0], pt[1], 88 * fl,  `rgba(255, 204, 102, ${(0.44 * fl * dimMul).toFixed(3)})`, `rgba(255, 134, 34, ${(0.16 * fl * dimMul).toFixed(3)})`);
+          glow(pt[0], pt[1], 28 * fl,  `rgba(255, 248, 214, ${(0.62 * fl * dimMul).toFixed(3)})`, `rgba(255, 212, 118, ${(0.24 * fl * dimMul).toFixed(3)})`);
+        };
+        paintLanternBloom(lanLPt, flickL);
+        paintLanternBloom(lanRPt, flickR);
 
-        // 3. Restrained amethyst (left) & ice-cyan (right) crystal atmospheric halos
-        glow(crysLPt[0], crysLPt[1], 138, `rgba(182, 82, 255, ${(0.17 * pCrys * dimMul).toFixed(3)})`, `rgba(116, 40, 210, ${(0.055 * pCrys * dimMul).toFixed(3)})`);
-        glow(crysRPt[0], crysRPt[1], 138, `rgba(74, 224, 255, ${(0.17 * cCrys * dimMul).toFixed(3)})`, `rgba(34, 150, 220, ${(0.055 * cCrys * dimMul).toFixed(3)})`);
+        // 3. Octopath 2-tier atmospheric radiance on amethyst (left) & ice-cyan (right) crystals
+        glow(crysLPt[0], crysLPt[1], 210, `rgba(164, 62, 255, ${(0.16 * pCrys * dimMul).toFixed(3)})`, `rgba(104, 30, 198, ${(0.05 * pCrys * dimMul).toFixed(3)})`);
+        glow(crysLPt[0], crysLPt[1], 92,  `rgba(228, 132, 255, ${(0.28 * pCrys * dimMul).toFixed(3)})`, `rgba(154, 54, 240, ${(0.10 * pCrys * dimMul).toFixed(3)})`);
+        glow(crysRPt[0], crysRPt[1], 210, `rgba(52, 214, 255, ${(0.16 * cCrys * dimMul).toFixed(3)})`, `rgba(24, 136, 214, ${(0.05 * cCrys * dimMul).toFixed(3)})`);
+        glow(crysRPt[0], crysRPt[1], 92,  `rgba(148, 244, 255, ${(0.28 * cCrys * dimMul).toFixed(3)})`, `rgba(48, 198, 246, ${(0.10 * cCrys * dimMul).toFixed(3)})`);
 
         fctx.restore();
       }
