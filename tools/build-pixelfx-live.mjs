@@ -63,6 +63,26 @@ const HELPER_LIBS = [
     ],
   },
   {
+    name: 'CK_HOLY_RADIANCE_LIB',
+    file: 'ck-holy/_radiance.js',
+    exports: [
+      'RADIANCE_PALETTE', 'buildRadianceRamp', 'radIdx', 'radianceBreath', 'radianceLoopBreath',
+      'silkyLightWave', 'silkyLightWaveLoop', 'drawRadiantField', 'drawRadiantHaze', 'drawRadiantHazeLoop',
+      'drawConsecratedPool', 'drawSculptedHaloRing', 'drawLightFeather', 'drawSeraphicWingPlume',
+      'drawRadiantRibbon', 'drawCelestialFlare', 'drawBenedictionMote', 'loopedParticles',
+    ],
+  },
+  {
+    name: 'CK_WIND_SET_LIB',
+    file: 'ck-wind-set/_lib.js',
+    exports: [
+      'CK_WIND_PALETTE', 'buildWindRamp', 'windIdx', 'windBreath', 'windLoopBreath',
+      'anisoWindNoise', 'anisoWindNoiseLoop', 'drawAeroMistField', 'drawAeroMistLoop',
+      'drawSculptedAirRibbon', 'drawWindShearSlash', 'drawWindNeedle', 'drawWindMote',
+      'drawNaturalLeaf', 'drawBarometricFlash', 'loopedParticles',
+    ],
+  },
+  {
     name: 'BATTLE_MARGIN_LIB',
     custom: () => {
       const src = readFileSync(join(FX_DIR, 'skills/blossom-canopy.js'), 'utf8');
@@ -141,6 +161,20 @@ function drawFirePhoenixSprite(p, which, cx, cy, opts = {}) {
   },
 ];
 
+const CK_HOLY_RADIANCE_EXPORTS = [
+  'RADIANCE_PALETTE', 'buildRadianceRamp', 'radIdx', 'radianceBreath', 'radianceLoopBreath',
+  'silkyLightWave', 'silkyLightWaveLoop', 'drawRadiantField', 'drawRadiantHaze', 'drawRadiantHazeLoop',
+  'drawConsecratedPool', 'drawSculptedHaloRing', 'drawLightFeather', 'drawSeraphicWingPlume',
+  'drawRadiantRibbon', 'drawCelestialFlare', 'drawBenedictionMote', 'loopedParticles',
+];
+
+const CK_WIND_SET_EXPORTS = [
+  'CK_WIND_PALETTE', 'buildWindRamp', 'windIdx', 'windBreath', 'windLoopBreath',
+  'anisoWindNoise', 'anisoWindNoiseLoop', 'drawAeroMistField', 'drawAeroMistLoop',
+  'drawSculptedAirRibbon', 'drawWindShearSlash', 'drawWindNeedle', 'drawWindMote',
+  'drawNaturalLeaf', 'drawBarometricFlash', 'loopedParticles',
+];
+
 // Registry of live 240fps effects bundled into src/pixelfx-live.js.
 // Adding any of the remaining effects is 1 line here!
 const EFFECT_SPECS = [
@@ -167,6 +201,38 @@ const EFFECT_SPECS = [
     },
     splitBloom: true,
   },
+  // 15 Holy / Light VFX (ck-holy)
+  { id: 'lux-covenant', file: 'ck-holy/lux-covenant.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'radiant-corona', file: 'ck-holy/radiant-corona.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'seraph-pinion-volley', file: 'ck-holy/seraph-pinion-volley.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'sanctuary-chalice', file: 'ck-holy/sanctuary-chalice.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'solstice-cross-rend', file: 'ck-holy/solstice-cross-rend.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'hit-holy-flare', file: 'ck-holy/hit-holy-flare.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'hit-holy-feathers', file: 'ck-holy/hit-holy-feathers.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'hit-holy-seal', file: 'ck-holy/hit-holy-seal.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'hit-holy-spear', file: 'ck-holy/hit-holy-spear.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'hit-holy-chime', file: 'ck-holy/hit-holy-chime.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'after-holy-feathers', file: 'ck-holy/after-holy-feathers.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'after-consecrated-floor', file: 'ck-holy/after-consecrated-floor.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'after-halo-embers', file: 'ck-holy/after-halo-embers.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'after-sunbeam-veil', file: 'ck-holy/after-sunbeam-veil.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'after-benediction-rise', file: 'ck-holy/after-benediction-rise.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  // 15 Wind VFX (ck-wind-set)
+  { id: 'aero-maelstrom', file: 'ck-wind-set/aero-maelstrom.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'kamaitachi-cross', file: 'ck-wind-set/kamaitachi-cross.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'zephyr-lance', file: 'ck-wind-set/zephyr-lance.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'squall-surge', file: 'ck-wind-set/squall-surge.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'skybreak-downdraft', file: 'ck-wind-set/skybreak-downdraft.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-shear-cut', file: 'ck-wind-set/hit-shear-cut.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-vacuum-snap', file: 'ck-wind-set/hit-vacuum-snap.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-gale-spiral', file: 'ck-wind-set/hit-gale-spiral.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-mach-pierce', file: 'ck-wind-set/hit-mach-pierce.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-gust-scatter', file: 'ck-wind-set/hit-gust-scatter.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-slipstream-wake', file: 'ck-wind-set/after-slipstream-wake.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-settling-leaves', file: 'ck-wind-set/after-settling-leaves.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-breeze-currents', file: 'ck-wind-set/after-breeze-currents.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-ground-eddies', file: 'ck-wind-set/after-ground-eddies.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-wind-chaff', file: 'ck-wind-set/after-wind-chaff.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
 ];
 
 function stripModule(code) {
@@ -243,6 +309,7 @@ ${body}
       metaEntries[`${spec.id}-${layer}`] = {
         w, h, pivot, durationMs, layer, baseName: spec.id,
         ...(spec.splitBloom ? { splitBloom: true } : {}),
+        loop: Boolean(meta.loop),
         stateless: !hasCreate,
       };
     }
@@ -250,6 +317,7 @@ ${body}
     metaEntries[spec.id] = {
       w, h, pivot, durationMs, layer: 'front', baseName: spec.id,
       ...(spec.splitBloom ? { splitBloom: true } : {}),
+      loop: Boolean(meta.loop),
       stateless: !hasCreate,
     };
   }
@@ -704,7 +772,10 @@ export function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
   }
   const meta = LIVE_PIXELFX_META[name];
   if (!meta) return null;
-  const targetT = Math.max(0, Math.min(meta.durationMs / 1000, elapsedSec));
+  const durSec = meta.durationMs / 1000;
+  const targetT = meta.loop
+    ? (durSec > 0 ? ((elapsedSec % durSec) + durSec) % durSec : 0)
+    : Math.max(0, Math.min(durSec, elapsedSec));
   const surf = getSurface(name, seed, meta.w, meta.h, false);
   if (surf.renderedT !== targetT) {
     drawFrameToSurface(meta, surf, targetT, seed);
@@ -722,7 +793,10 @@ export function renderLivePixelfxSplit(name, elapsedSec, seed = 1) {
   }
   const meta = LIVE_PIXELFX_META[name];
   if (!meta) return null;
-  const targetT = Math.max(0, Math.min(meta.durationMs / 1000, elapsedSec));
+  const durSec = meta.durationMs / 1000;
+  const targetT = meta.loop
+    ? (durSec > 0 ? ((elapsedSec % durSec) + durSec) % durSec : 0)
+    : Math.max(0, Math.min(durSec, elapsedSec));
   const surf = getSurface(name, seed, meta.w, meta.h, true);
   if (surf.splitRenderedT !== targetT) {
     drawFrameToSurface(meta, surf, targetT, seed);

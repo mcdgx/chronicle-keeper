@@ -1136,6 +1136,14 @@ export const VFX = [
   'pilfer-fx',
   'hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
+  // 15 Holy / Light VFX (ck-holy)
+  'lux-covenant', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
+  'hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
+  'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil', 'after-benediction-rise',
+  // 15 Wind VFX (ck-wind-set)
+  'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance', 'squall-surge', 'skybreak-downdraft',
+  'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
+  'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',
 ];
 
 const LAYERED_VFX_PARTS = new Set(LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']));
@@ -1224,6 +1232,37 @@ export const VFX_IMPACT_TIMES = {
   'sovereign-blade-strike': { waveTimes: [1.34, 1.74], waveWeights: [0.32, 0.68], hitFx: ['hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3'] },
   'pilfer-fx': { waveTimes: [1.34], waveWeights: [1.0], hitFx: ['hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3'], shakes: [[1.34, 5.8]] },
   earthsplitter: { waveTimes: [2.29, 2.99, 3.59, 3.79], waveWeights: [0.18, 0.22, 0.24, 0.36], hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'] },
+  // 5 Main Wind VFX (ck-wind-set)
+  'aero-maelstrom': {
+    waveTimes: [0.54, 0.84, 1.12, 1.62],
+    waveWeights: [0.18, 0.22, 0.24, 0.36],
+    hitFx: ['hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter'],
+    shakes: [[0.54, 2.2], [0.84, 2.6], [1.12, 3.0], [1.62, 4.2]],
+  },
+  'kamaitachi-cross': {
+    waveTimes: [0.16, 0.50, 0.84, 1.34],
+    waveWeights: [0.18, 0.22, 0.24, 0.36],
+    hitFx: ['hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter'],
+    shakes: [[0.16, 2.0], [0.50, 2.4], [0.84, 2.8], [1.34, 3.8]],
+  },
+  'zephyr-lance': {
+    waveTimes: [0.30, 0.72, 1.18],
+    waveWeights: [0.24, 0.30, 0.46],
+    hitFx: ['hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter'],
+    shakes: [[0.30, 2.2], [0.72, 2.8], [1.18, 3.8]],
+  },
+  'squall-surge': {
+    waveTimes: [0.44, 0.98, 1.54],
+    waveWeights: [0.24, 0.30, 0.46],
+    hitFx: ['hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter'],
+    shakes: [[0.44, 2.2], [0.98, 2.8], [1.54, 3.8]],
+  },
+  'skybreak-downdraft': {
+    waveTimes: [0.72, 1.06, 1.44],
+    waveWeights: [0.28, 0.32, 0.40],
+    hitFx: ['hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter'],
+    shakes: [[0.72, 3.4], [1.06, 2.8], [1.44, 4.2]],
+  },
 };
 
 export function resolveMoveTiming(move, effectOverride = null) {

@@ -75,6 +75,14 @@ const ACCELERATION = {
   'hit-ancient-1': 2, 'hit-ancient-2': 2, 'hit-ancient-3': 2,
   'grand-trinity': 2,
   'lotus-reckoning': 2,
+  // 15 Holy / Light VFX (ck-holy)
+  'lux-covenant': 2, 'radiant-corona': 2, 'seraph-pinion-volley': 2, 'sanctuary-chalice': 2, 'solstice-cross-rend': 2,
+  'hit-holy-flare': 2, 'hit-holy-feathers': 2, 'hit-holy-seal': 2, 'hit-holy-spear': 2, 'hit-holy-chime': 2,
+  'after-holy-feathers': 2, 'after-consecrated-floor': 2, 'after-halo-embers': 2, 'after-sunbeam-veil': 2, 'after-benediction-rise': 2,
+  // 15 Wind VFX (ck-wind-set)
+  'aero-maelstrom': 2, 'kamaitachi-cross': 2, 'zephyr-lance': 2, 'squall-surge': 2, 'skybreak-downdraft': 2,
+  'hit-shear-cut': 2, 'hit-vacuum-snap': 2, 'hit-gale-spiral': 2, 'hit-mach-pierce': 2, 'hit-gust-scatter': 2,
+  'after-slipstream-wake': 2, 'after-settling-leaves': 2, 'after-breeze-currents': 2, 'after-ground-eddies': 2, 'after-wind-chaff': 2,
 };
 for (const name of AOE_SPELLS) {
   ACCELERATION[name] = 2;
@@ -197,6 +205,38 @@ const FX_BLOOM = {
   'hit-ancient-3':   { rgb: [0.86, 0.78, 1.00], bloom: 0.92, floor: 0.42, radius: 0.24, peak: 0.16, flare: 0.56, yOff: 0 },
   'grand-trinity':   { rgb: [0.78, 0.52, 1.00], bloom: 1.00, floor: 0.85, radius: 0.44, peak: 0.72, flare: 0.84, yOff: -34 },
   'lotus-reckoning': { rgb: [1.00, 0.48, 0.14], bloom: 0.98, floor: 0.72, radius: 0.40, peak: 0.68, flare: 0.80, yOff: -28 },
+  // 15 Holy / Light VFX (ck-holy)
+  'lux-covenant':            { rgb: [1.00, 0.88, 0.42], bloom: 0.96, floor: 0.64, radius: 0.36, peak: 0.52, flare: 0.70, yOff: -34 },
+  'radiant-corona':          { rgb: [1.00, 0.90, 0.46], bloom: 0.94, floor: 0.58, radius: 0.32, peak: 0.44, flare: 0.66, yOff: -24 },
+  'seraph-pinion-volley':    { rgb: [1.00, 0.90, 0.48], bloom: 0.94, floor: 0.60, radius: 0.34, peak: 0.56, flare: 0.66, yOff: -30 },
+  'sanctuary-chalice':       { rgb: [1.00, 0.88, 0.44], bloom: 0.94, floor: 0.60, radius: 0.34, peak: 0.50, flare: 0.64, yOff: -32 },
+  'solstice-cross-rend':     { rgb: [1.00, 0.90, 0.44], bloom: 0.94, floor: 0.56, radius: 0.32, peak: 0.46, flare: 0.68, yOff: -24 },
+  'hit-holy-flare':          { rgb: [1.00, 0.90, 0.48], bloom: 0.88, floor: 0.38, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
+  'hit-holy-feathers':       { rgb: [1.00, 0.90, 0.50], bloom: 0.88, floor: 0.38, radius: 0.21, peak: 0.20, flare: 0.48, yOff: 0 },
+  'hit-holy-seal':           { rgb: [1.00, 0.88, 0.44], bloom: 0.88, floor: 0.38, radius: 0.21, peak: 0.18, flare: 0.50, yOff: 0 },
+  'hit-holy-spear':          { rgb: [1.00, 0.90, 0.46], bloom: 0.88, floor: 0.38, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
+  'hit-holy-chime':          { rgb: [1.00, 0.92, 0.54], bloom: 0.88, floor: 0.38, radius: 0.21, peak: 0.20, flare: 0.50, yOff: 0 },
+  'after-holy-feathers':     { rgb: [1.00, 0.90, 0.52], bloom: 0.84, floor: 0.42, radius: 0.26, peak: 0.40, flare: 0.40, yOff: -24 },
+  'after-consecrated-floor': { rgb: [1.00, 0.86, 0.40], bloom: 0.86, floor: 0.48, radius: 0.28, peak: 0.42, flare: 0.42, yOff: -12 },
+  'after-halo-embers':       { rgb: [1.00, 0.88, 0.44], bloom: 0.84, floor: 0.40, radius: 0.24, peak: 0.40, flare: 0.42, yOff: -20 },
+  'after-sunbeam-veil':      { rgb: [1.00, 0.92, 0.56], bloom: 0.84, floor: 0.44, radius: 0.28, peak: 0.50, flare: 0.42, yOff: -28 },
+  'after-benediction-rise':  { rgb: [1.00, 0.90, 0.50], bloom: 0.84, floor: 0.44, radius: 0.26, peak: 0.50, flare: 0.40, yOff: -26 },
+  // 15 Wind VFX (ck-wind-set) — restrained, airy jade-celadon glow
+  'aero-maelstrom':          { rgb: [0.32, 0.88, 0.72], bloom: 0.56, floor: 0.34, radius: 0.32, peak: 0.46, flare: 0.36, yOff: -34 },
+  'kamaitachi-cross':        { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.40, flare: 0.36, yOff: -24 },
+  'zephyr-lance':            { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.36, flare: 0.36, yOff: -22 },
+  'squall-surge':            { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.32, radius: 0.30, peak: 0.42, flare: 0.34, yOff: -26 },
+  'skybreak-downdraft':      { rgb: [0.32, 0.88, 0.72], bloom: 0.56, floor: 0.34, radius: 0.32, peak: 0.44, flare: 0.36, yOff: -34 },
+  'hit-shear-cut':           { rgb: [0.32, 0.88, 0.72], bloom: 0.48, floor: 0.26, radius: 0.20, peak: 0.20, flare: 0.32, yOff: 0 },
+  'hit-vacuum-snap':         { rgb: [0.32, 0.88, 0.72], bloom: 0.48, floor: 0.26, radius: 0.20, peak: 0.20, flare: 0.32, yOff: 0 },
+  'hit-gale-spiral':         { rgb: [0.32, 0.88, 0.72], bloom: 0.48, floor: 0.26, radius: 0.20, peak: 0.22, flare: 0.30, yOff: 0 },
+  'hit-mach-pierce':         { rgb: [0.32, 0.88, 0.72], bloom: 0.50, floor: 0.26, radius: 0.20, peak: 0.20, flare: 0.34, yOff: 0 },
+  'hit-gust-scatter':        { rgb: [0.32, 0.88, 0.72], bloom: 0.46, floor: 0.24, radius: 0.20, peak: 0.22, flare: 0.28, yOff: 0 },
+  'after-slipstream-wake':   { rgb: [0.32, 0.88, 0.72], bloom: 0.44, floor: 0.24, radius: 0.24, peak: 0.36, flare: 0.26, yOff: -22 },
+  'after-settling-leaves':   { rgb: [0.32, 0.88, 0.72], bloom: 0.42, floor: 0.24, radius: 0.24, peak: 0.40, flare: 0.24, yOff: -24 },
+  'after-breeze-currents':   { rgb: [0.32, 0.88, 0.72], bloom: 0.44, floor: 0.26, radius: 0.26, peak: 0.46, flare: 0.26, yOff: -22 },
+  'after-ground-eddies':     { rgb: [0.32, 0.88, 0.72], bloom: 0.44, floor: 0.28, radius: 0.24, peak: 0.42, flare: 0.26, yOff: -12 },
+  'after-wind-chaff':        { rgb: [0.32, 0.88, 0.72], bloom: 0.42, floor: 0.24, radius: 0.24, peak: 0.46, flare: 0.24, yOff: -24 },
 };
 const DEFAULT_BLOOM = { rgb: [1.0, 0.92, 0.72], bloom: 0.68, floor: 0.35, radius: 0.2, peak: 0.28, flare: 0.32, yOff: -18 };
 export const getEffectAcceleration = (name) => ACCELERATION[name] ?? 1;
@@ -1266,6 +1306,10 @@ export class Renderer {
         'triple-slash-fx',
         'holy-smite-fx',
         'comet-meteor-1', 'comet-meteor-2',
+        'lux-covenant', 'seraph-pinion-volley', 'sanctuary-chalice',
+        'after-holy-feathers', 'after-consecrated-floor', 'after-sunbeam-veil', 'after-benediction-rise',
+        'aero-maelstrom', 'squall-surge', 'skybreak-downdraft',
+        'after-settling-leaves', 'after-ground-eddies', 'after-wind-chaff',
       ]);
       push(effect, tx + (event.ox ?? 0) + (slash ? (flip ? shift : -shift) : 0),
         ty + (event.oy ?? 0) - (groundOrigin.has(effect) ? 0 : 11), delay, flip, event.waveTimes);
