@@ -21,6 +21,35 @@ const isEnemyAreaMove = (move) => Boolean(
 export const PARRY_WARN_LEAD_SEC = 0.5;
 export const PARRY_WARN_FLASH_SEC = 0.2;
 export const PARRY_WINDOW_SEC = 0.2;
+export const POISE_PARRY_CHIP = 28;
+export const POISE_WEAK_CHIP = 18;
+export const POISE_HEAVY_CHIP = 14;
+export const POISE_SOUL_CHIP = 22;
+export const POISE_BASE_CHIP = 4;
+export const POISE_EXPOSED_MULT = 1.4;
+export const POISE_BREAK_BOSS_SEC = 5.5;
+export const POISE_BREAK_ELITE_SEC = 4.5;
+
+export function isEliteOrBoss(unit) {
+  return Boolean(unit && !unit.commands && (unit.boss === true || unit.elite === true || (unit.loot ?? 1) >= 3));
+}
+
+function computeMaxPoise(spec) {
+  if (!isEliteOrBoss(spec)) return 0;
+  if (spec.boss === true) return (spec.maxHp ?? spec.hp ?? 0) >= 12000 ? 120 : 100;
+  return 65;
+}
+
+function computeSkillPoiseChip(move, affinityMult) {
+  const weakBonus = affinityMult > 1 ? POISE_WEAK_CHIP : 0;
+  const heavyBonus = move.cost > 0
+    ? POISE_SOUL_CHIP
+    : (move.folder === 'Soul Arts' || move.folder === 'AoE' || (move.power ?? 0) >= 2.2)
+      ? POISE_HEAVY_CHIP
+      : POISE_BASE_CHIP;
+  return weakBonus + heavyBonus;
+}
+
 const PARRY_WARN_LEAD_B = PARRY_WARN_LEAD_SEC * GAME_TIME_SCALE;
 const PARRY_WINDOW_B = PARRY_WINDOW_SEC * GAME_TIME_SCALE;
 const PARRY_ARTS_GAIN = 20; // +1 full Arts bar segment (arts = sb / 20)
@@ -264,12 +293,22 @@ export class Battle {
       hero.parryHit = false;
       hero.parryChain = 0;
     }
-    this.enemies = this.rounds[round - 1].enemies.map((spec, index) => ({
-      ...makeUnit(spec, spec.boss ? .28 : .16 + index * .19),
-      id: 'enemy-' + index, turn: 0, enraged: false, breatheNext: false,
-      charges: Object.fromEntries(spec.ai.filter((key) => ENEMY_MOVES[key].uses !== undefined)
-        .map((key) => [key, ENEMY_MOVES[key].uses])),
-    }));
+    this.enemies = this.rounds[round - 1].enemies.map((spec, index) => {
+      const baseUnit = makeUnit(spec, spec.boss ? .28 : .16 + index * .19);
+      const maxPoise = computeMaxPoise(baseUnit);
+      return {
+        ...baseUnit,
+        id: 'enemy-' + index, turn: 0, enraged: false, breatheNext: false,
+        maxPoise,
+        poise: maxPoise,
+        brokenRemaining: 0,
+        brokenDuration: 0,
+        brokenAt: -10,
+        interruptedAt: -10,
+        charges: Object.fromEntries(spec.ai.filter((key) => ENEMY_MOVES[key].uses !== undefined)
+          .map((key) => [key, ENEMY_MOVES[key].uses])),
+      };
+    });
     this.targetId = this.enemies[0].id;
     const isBoss = this.enemies.some((unit) => unit.boss);
     const label = this.customRounds
@@ -487,7 +526,56 @@ export class Battle {
     this.emit({ type: 'sound', name: 'parry', chain: hero.parryChain });
     this.hitStop = Math.max(this.hitStop, 0.055);
     this.emit({ type: 'shake', strength: 1.6, dirX: 1, heavy: false, target: hero });
+    this.chipPoise(enemy, POISE_PARRY_CHIP, 'parry');
     return true;
+  }
+
+  chipPoise(enemy, amount, source = '') {
+    if (!enemy || enemy.hp <= 0 || !enemy.maxPoise || enemy.brokenRemaining > 0 || !(amount > 0)) return false;
+    enemy.poise = Math.max(0, enemy.poise - amount);
+    if (enemy.poise <= 0) {
+      this.triggerPoiseBreak(enemy, source);
+      return true;
+    }
+    return false;
+  }
+
+  triggerPoiseBreak(enemy, source = '') {
+    if (!enemy || enemy.hp <= 0 || !enemy.maxPoise) return;
+    enemy.poise = 0;
+    enemy.brokenDuration = enemy.boss ? POISE_BREAK_BOSS_SEC : POISE_BREAK_ELITE_SEC;
+    enemy.brokenRemaining = enemy.brokenDuration;
+    enemy.brokenAt = this.now;
+    let hadCast = false;
+    if (enemy.cast) {
+      hadCast = true;
+      enemy.cast = null;
+      enemy.interruptedAt = this.now;
+    }
+    enemy.breatheNext = false;
+    enemy.atb = 0;
+    this.hitStop = Math.max(this.hitStop, 0.095);
+    this.emit({ type: 'shake', strength: 5.5, dirX: -1, heavy: true, target: enemy });
+    this.emit({ type: 'sound', name: 'stagger-break' });
+    this.emit({
+      type: 'hitEffect',
+      target: enemy,
+      effect: 'hit-sovereign-1',
+      ox: 0,
+      oy: 0,
+      flip: false,
+      heavy: true,
+    });
+    this.setBanner(hadCast ? 'CAST INTERRUPTED \u00b7 POISE BROKEN!' : 'POISE BROKEN \u00b7 EXPOSED!', 1.35, 'break');
+    this.emit({
+      type: 'popup',
+      target: enemy,
+      value: 'BREAK!',
+      tag: 'EXPOSED +40%',
+      delay: 0.04,
+      offset: 12,
+      life: 0.95,
+    });
   }
 
   cycleTarget() {
@@ -746,6 +834,8 @@ export class Battle {
     if (target.commands) this.cancelCast(target);
     else {
       target.cast = null;
+      target.brokenRemaining = 0;
+      target.brokenDuration = 0;
       this.awardEnemyLoot(target);
     }
   }
@@ -1020,6 +1110,8 @@ export class Battle {
             anyHit = true;
             const guarded = active(enemy, 'guard', this.combatTime);
             const [tag, multiplier] = affinity(move, enemy);
+            const exposed = (enemy.brokenRemaining ?? 0) > 0;
+            const exposedMult = exposed ? POISE_EXPOSED_MULT : 1;
             const critChance = isLast ? .20 : .14;
             const critical = this.random() < critChance;
             const pierced = guarded && critical;
@@ -1030,10 +1122,12 @@ export class Battle {
               (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
             const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
             const damage = Math.max(1, Math.round(base * move.power * normW[wi] * (1 - defense) * multiplier *
-              (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
+              exposedMult * (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
               (critical ? 1.5 : 1) * (.93 + this.random() * .14)));
+            const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
             const popupTag = pierced ? 'PIERCE!'
               : blocked ? 'GUARD'
+              : (exposed && (wi === 0 || multiplier > 1)) ? exposedTag
               : (critical && multiplier > 1) ? 'WEAK CRIT!'
               : critical ? 'CRITICAL!'
               : (wi === 0 ? tag : '');
@@ -1049,6 +1143,9 @@ export class Battle {
               type: 'popup', target: enemy, value: damage, tag: popupTag,
               offset: (wi % 3) * 11, life: .50,
             });
+            if (enemy.hp > 0 && !exposed) {
+              this.chipPoise(enemy, computeSkillPoiseChip(move, multiplier) * normW[wi], 'skill');
+            }
 
             const wavePool = move.waveHitFx?.[wi]?.length
               ? move.waveHitFx[wi]
@@ -1082,6 +1179,8 @@ export class Battle {
               enemy.koAt = this.now;
               enemy.atb = 0;
               enemy.cast = null;
+              enemy.brokenRemaining = 0;
+              enemy.brokenDuration = 0;
               this.awardEnemyLoot(enemy);
               if (st.hits >= 2 && !st.finalized) {
                 st.finalized = true;
@@ -1200,6 +1299,8 @@ export class Battle {
           }
           const guarded = active(target, 'guard', this.combatTime);
           const [, multiplier] = affinity(move, target);
+          const exposed = (target.brokenRemaining ?? 0) > 0;
+          const exposedMult = exposed ? POISE_EXPOSED_MULT : 1;
           const critChance = isLast ? .20 : .14;
           const critical = this.random() < critChance;
           const pierced = guarded && critical;
@@ -1209,10 +1310,12 @@ export class Battle {
             (active(target, 'armorBreak', this.combatTime) ? .65 : 1);
           const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
           const damage = Math.max(1, Math.round(base * (move.power / count) * (1 - defense) * multiplier *
-            (blocked ? .42 : 1) * (active(target, 'aegis', this.combatTime) ? .75 : 1) *
+            exposedMult * (blocked ? .42 : 1) * (active(target, 'aegis', this.combatTime) ? .75 : 1) *
             (critical ? 1.5 : 1) * (.93 + this.random() * .14)));
+          const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
           const popupTag = pierced ? 'PIERCE!'
             : blocked ? 'GUARD'
+            : exposed ? exposedTag
             : critical ? 'CRITICAL!' : '';
 
           target.hp = Math.max(0, target.hp - damage);
@@ -1233,6 +1336,9 @@ export class Battle {
             type: 'popup', target, value: damage, tag: popupTag,
             offset: (i % 3) * 11, life: .50,
           });
+          if (target.hp > 0 && !exposed) {
+            this.chipPoise(target, computeSkillPoiseChip(move, multiplier) / count, 'skill');
+          }
 
           const fx = this.pickRandomHitFx(move.hitFx, st.lastFx);
           if (fx) {
@@ -1250,6 +1356,8 @@ export class Battle {
             target.koAt = this.now;
             target.atb = 0;
             target.cast = null;
+            target.brokenRemaining = 0;
+            target.brokenDuration = 0;
             this.awardEnemyLoot(target);
             if (st.hits >= 2 && !st.finalized) {
               st.finalized = true;
@@ -1415,6 +1523,8 @@ export class Battle {
         for (const enemy of impactTargets) {
           const guarded = active(enemy, 'guard', this.combatTime);
           const [tag, multiplier] = affinity(move, enemy);
+          const exposed = (enemy.brokenRemaining ?? 0) > 0;
+          const exposedMult = exposed ? POISE_EXPOSED_MULT : 1;
           const critChance = move.cost ? .16 : magic ? .14 : .16;
           const critical = this.random() < critChance;
           const pierced = guarded && critical;
@@ -1426,16 +1536,21 @@ export class Battle {
           const isBow = (hero.loadout?.weapon ?? '').startsWith('bow_');
           const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' && !isBow ? .87 : 1);
           const damage = Math.round(base * move.power * (1 - defense) * multiplier *
-            (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
+            exposedMult * (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
             (critical ? 1.5 : 1) * (.94 + this.random() * .12));
+          const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
           const popupTag = pierced ? 'PIERCE!'
             : blocked ? 'GUARD'
+            : exposed ? exposedTag
             : (critical && multiplier > 1) ? 'WEAK CRIT!'
             : critical ? 'CRITICAL!' : tag;
           enemy.hitDir = -1;
           enemy.hitHeavy = Boolean(move.cost || critical || multiplier > 1 || move.hits > 1);
           enemy.hitCrit = critical || multiplier > 1;
           this.hurt(enemy, damage, popupTag, move.hits);
+          if (enemy.hp > 0 && !exposed) {
+            this.chipPoise(enemy, computeSkillPoiseChip(move, multiplier), 'skill');
+          }
           if (move.stealsItem) this.applySteal(hero, enemy);
           const fx = this.pickRandomHitFx(action.hitFx, null);
           if (fx) {
@@ -1934,6 +2049,15 @@ export class Battle {
       if (active(enemy, 'regen', this.combatTime) && this.combatTime >= enemy.regenTick) {
         this.heal(enemy, 185);
         enemy.regenTick += 2;
+      }
+      if (enemy.brokenRemaining > 0) {
+        enemy.brokenRemaining = Math.max(0, enemy.brokenRemaining - dt * (slowMo ? 0.25 : 1));
+        if (enemy.brokenRemaining <= 0) {
+          enemy.poise = enemy.maxPoise;
+          enemy.brokenDuration = 0;
+          enemy.brokenAt = -10;
+        }
+        continue;
       }
       if (enemy.cast) {
         enemy.cast.remaining -= enemy.cast.warned ? step : step * pace;

@@ -11,12 +11,12 @@ Turn enemy attacks from passive waiting into a crisp, skill-based timing loop.
 
 - [x] **Core Guard Parry Loop (Live):** `0.5s` incoming-attack lead with `0.20s` red hero flash, `0.20s` real-time parry window via `Q/W/E/R` or clicking hero cards, miss recovery lock until next action, `0 DMG` negate, `guard-block` spark + hit-stop, and `+1 Arts` (`+20` Soul) reward.
 
-### [ ] 2. Boss & Elite Poise / Break Bar & Cast Interrupts *(Approved Design)*
+### [x] 2. Boss & Elite Poise / Break Bar & Cast Interrupts
 Give parries, elemental strategy, and heavy skills a shared, high-stakes payoff without slowing down normal fights.
 
-- [ ] **Bosses & Elites Only (No Normal-Mob Clutter):** Normal enemies stay fast and snappy with no break bar; only Elites and Bosses carry a clean Guard/Poise bar below their health (no rigid Octopath shield-count numbers).
-- [ ] **Three Natural Poise Breakers:** Perfect **Parries** (biggest chunk), **Elemental Weaknesses**, and **Heavy / Multi-Hit Soul Arts** crack down the Poise bar naturally during real-time combat.
-- [ ] **Shattered / Exposed Payoff:** Breaking Poise triggers a brief shatter hit-stop, **cancels** charging ultimates (e.g., *Inferno Breath*, *Verdant Cataclysm*), stuns the enemy for ~4–5s, and opens an **Exposed** burst window (+35–50% damage taken) for Soul Break combos.
+- [x] **Bosses & Elites Only (No Normal-Mob Clutter):** Normal enemies stay fast and snappy with no break bar; only Elites and Bosses carry a clean Guard/Poise bar below their health (no rigid Octopath shield-count numbers).
+- [x] **Three Natural Poise Breakers:** Perfect **Parries** (biggest chunk), **Elemental Weaknesses**, and **Heavy / Multi-Hit Soul Arts** crack down the Poise bar naturally during real-time combat.
+- [x] **Shattered / Exposed Payoff:** Breaking Poise triggers a brief shatter hit-stop, **cancels** charging ultimates (e.g., *Inferno Breath*, *Verdant Cataclysm*), stuns the enemy for ~4–5s, and opens an **Exposed** burst window (+35–50% damage taken) for Soul Break combos.
 
 ### [x] 3. Area Spell & Soul Break ATB Freeze + Background Dim
 Let big spells breathe like classic RPG set-pieces without punishing the player.

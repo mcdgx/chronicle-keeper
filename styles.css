@@ -517,6 +517,12 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   border-color: rgba(255, 152, 132, 0.48);
   color: #fff0d2;
 }
+.wide-alert[data-style="break"] {
+  background: linear-gradient(145deg, rgba(86, 196, 245, 0.24), rgba(230, 184, 76, 0.16) 55%), rgba(10, 18, 28, 0.95);
+  border-color: rgba(86, 196, 245, 0.68);
+  color: #dff6ff;
+  box-shadow: 0 0 14px rgba(86, 196, 245, 0.32), 0 4px 12px rgba(0, 0, 0, 0.6);
+}
 
 /* ==========================================================================
    1. BOSS BAR — TOP-LEFT (10px, 10px), Forged Blade/Bevel Frame
@@ -627,6 +633,69 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   background-image: linear-gradient(90deg, transparent calc(25% - 1px), rgba(7,8,13,0.48) 25%, transparent calc(25% + 1px));
   background-size: 25% 100%;
   pointer-events: none;
+}
+
+.boss-poise-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 12px;
+  padding: 0 8px 0 7px;
+  flex: none;
+}
+.boss-poise-label {
+  font: 800 8px/1 var(--mono);
+  letter-spacing: 0.08em;
+  color: #e6b84c;
+  text-shadow: 0 1px 2px #000;
+  flex: none;
+}
+.boss-poise-track {
+  position: relative;
+  flex: 1 1 auto;
+  height: 4px;
+  background: rgba(14, 12, 10, 0.92);
+  border: 1px solid rgba(230, 184, 76, 0.34);
+  border-radius: 2px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.boss-poise-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: linear-gradient(90deg, #b88422 0%, #e6b84c 55%, #ffe08a 100%);
+  transform-origin: left center;
+  transition: transform 120ms var(--ease);
+}
+.boss-poise-val {
+  font: 700 8.5px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: #f4d684;
+  text-shadow: 0 1px 2px #000;
+  white-space: nowrap;
+  flex: none;
+}
+.boss-poise-row.broken .boss-poise-label {
+  color: #56c4f5;
+}
+.boss-poise-row.broken .boss-poise-track {
+  border-color: rgba(86, 196, 245, 0.72);
+  box-shadow: 0 0 8px rgba(86, 196, 245, 0.38), inset 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+.boss-poise-row.broken .boss-poise-fill {
+  background: linear-gradient(90deg, #1b8ec8 0%, #56c4f5 60%, #b8ecff 100%);
+  transition: none;
+}
+.boss-poise-row.broken .boss-poise-val {
+  color: #8ee2ff;
+}
+.boss-poise-row.interrupted .boss-poise-label {
+  color: #ffe27a;
+}
+.boss-poise-row.interrupted .boss-poise-val {
+  color: #fff2b2;
+  text-shadow: 0 0 8px rgba(86, 196, 245, 0.8), 0 1px 2px #000;
 }
 
 .boss-sub-row {
@@ -796,6 +865,49 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .mob-atb-fill.cast { background-image: var(--atb-cast); }
 .mob-atb-fill.ult { background-image: var(--atb-ult); }
+.mob-poise-shell {
+  width: 48px;
+  margin-left: 2px;
+  margin-top: 1px;
+  padding: 0.5px 2px;
+  background: rgba(12, 11, 14, 0.92);
+  border: 1px solid rgba(230, 184, 76, 0.42);
+  border-radius: 1.5px;
+}
+.mob-poise-shell.broken {
+  border-color: rgba(86, 196, 245, 0.78);
+  box-shadow: 0 0 6px rgba(86, 196, 245, 0.42);
+}
+.mob-poise-track {
+  position: relative;
+  height: 3px;
+  background: #0d0b08;
+  overflow: hidden;
+}
+.mob-poise-fill {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: linear-gradient(90deg, #b88422 0%, #e6b84c 60%, #ffe08a 100%);
+  transform-origin: left center;
+  transition: transform 120ms var(--ease);
+}
+.mob-poise-shell.broken .mob-poise-fill {
+  background: linear-gradient(90deg, #1b8ec8 0%, #56c4f5 60%, #b8ecff 100%);
+  transition: none;
+}
+.mob-exposed-chip {
+  margin-left: 2px;
+  margin-top: 1px;
+  padding: 1px 4px;
+  font: 800 7px/1 var(--mono);
+  letter-spacing: 0.06em;
+  color: #bceeff;
+  background: rgba(10, 26, 40, 0.92);
+  border: 1px solid rgba(86, 196, 245, 0.65);
+  border-radius: 2px;
+  text-shadow: 0 1px 1px #000;
+}
 
 /* ==========================================================================
    3. HERO STATUS HUD — Top-Right, ZERO WINDOW, Compact

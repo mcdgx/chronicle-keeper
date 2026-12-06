@@ -1273,6 +1273,8 @@ export class Renderer {
       const back = name + '-back';
       const front = name + '-front';
       if (this.assets.effects[back] && this.assets.effects[front]) return [back, front];
+      this.assets.ensureEffect?.(back);
+      this.assets.ensureEffect?.(front);
     }
     return [name];
   }
@@ -1282,6 +1284,7 @@ export class Renderer {
     const durOf = (name) => {
       if (isWebglVfx(name)) return getWebglVfxDuration(name) * GAME_TIME_SCALE;
       const sheet = name ? this.assets.effects?.[name] : null;
+      if (name && !sheet) this.assets.ensureEffect?.(name);
       return sheet ? sheet.duration / (1000 * (ACCELERATION[name] ?? 1)) : 0;
     };
     const main = Math.max(...this.effectSheets(action.effect).map(durOf));
@@ -2364,6 +2367,13 @@ export class Renderer {
     }
     const sinceHit = now - unit.hitAt;
     if (sinceHit >= 0 && sinceHit < (cfg.clips.hurt?.duration ?? .34)) return { name: 'hurt', time: sinceHit };
+    if (unit.brokenRemaining > 0) {
+      if (cfg.clips.hurt) {
+        const hurtDur = cfg.clips.hurt.duration ?? .34;
+        return { name: 'hurt', time: hurtDur * 0.42 };
+      }
+      return { name: 'idle', time: (now * 0.15) + ((unit.x ?? 0) * .037 + (unit.y ?? 0) * .023) };
+    }
     if (sinceAct >= 0 && sinceAct * actRate < actDur) return { name: actName, time: sinceAct * actRate };
     const phase = ((unit.x ?? 0) * .037 + (unit.y ?? 0) * .023);
     if (unit.cast) return { name: 'charge', time: now + phase };
@@ -2375,6 +2385,11 @@ export class Renderer {
     const mobs = this.assets.mobs;
     const cfg = mobs.manifest[unit.sprite];
     const parts = mobs.parts[unit.sprite];
+    if (!cfg || !parts) return;
+    if (cfg.layers.some((layer) => !Object.hasOwn(parts, layer))) {
+      this.assets.ensureMob?.(unit.sprite);
+      return;
+    }
     const clip = selectedClip ?? (this.reduceMotion.matches ? { name: 'idle', time: 0 } : this.pickMobClip(unit, battle, cfg));
     const { steppedTime } = this.quantizeMobClip(cfg, clip.name, clip.time);
     const fxEnabled = embers ?? !this.reduceMotion.matches;
@@ -3300,8 +3315,9 @@ export class Renderer {
       }
     }
 
+    const stunDropY = (!hero && alive && (unit.brokenRemaining ?? 0) > 0) ? 2 : 0;
     const drawX = x + enterOffsetX + koJitterX;
-    const drawY = y + koJitterY - koLiftY;
+    const drawY = y + koJitterY - koLiftY + stunDropY;
 
     if (alive && unit.cast && !hero) {
       const mRgb = unit.cast.inferno ? [255, 92, 42] : [255, 136, 56];
@@ -3493,6 +3509,26 @@ export class Renderer {
             this.actorGlows.push({ x: drawX, y: drawY - height * 0.50, radius: 24, rgb: [255, 48, 56], alpha: 0.30 });
           }
         }
+      }
+    }
+
+    if (!hero && alive && (unit.brokenRemaining ?? 0) > 0) {
+      const fCtx = finalSprite.getContext('2d');
+      const pulse = motion ? (0.5 + 0.5 * Math.sin(now * 9.0)) : 0.7;
+      fCtx.save();
+      fCtx.setTransform(1, 0, 0, 1, 0, 0);
+      fCtx.globalCompositeOperation = 'source-atop';
+      fCtx.fillStyle = `rgba(86, 196, 245, ${(0.14 + 0.10 * pulse).toFixed(3)})`;
+      fCtx.fillRect(0, 0, finalSprite.width, finalSprite.height);
+      fCtx.restore();
+      if (this.actorGlows) {
+        this.actorGlows.push({
+          x: drawX,
+          y: drawY - height * 0.48,
+          radius: unit.boss ? 36 : 22,
+          rgb: pulse > 0.5 ? [86, 196, 245] : [230, 184, 76],
+          alpha: 0.14 + 0.08 * pulse,
+        });
       }
     }
 
@@ -3829,6 +3865,10 @@ export class Renderer {
           phase: unit.atbPhase ?? (unit.cast ? 'cast' : 'attack'),
           boss: Boolean(unit.boss),
           targeted: battle.targetId === unit.id,
+          maxPoise: unit.maxPoise ?? 0,
+          poise: unit.poise ?? 0,
+          brokenRemaining: unit.brokenRemaining ?? 0,
+          brokenDuration: unit.brokenDuration ?? 0,
         });
       } else {
         const barX = Math.round(barCx - Math.floor(w / 2));
@@ -4100,7 +4140,7 @@ export class Renderer {
       const isSlash = effect.name === 'sword-slash' || effect.name === 'double-slash';
       if (!isFlame && !isLightning && !isSlash) continue;
       const sheet = this.assets.effects[effect.name];
-      if (!sheet) continue;
+      if (!sheet) { this.assets.ensureEffect?.(effect.name); continue; }
       const elapsedSec = ((now - effect.start) * (ACCELERATION[effect.name] ?? 1));
       const durSec = sheet.duration / 1000;
       if (elapsedSec < 0 || elapsedSec >= durSec) continue;
@@ -4357,7 +4397,7 @@ export class Renderer {
       }
       if ((effect.layer ?? 'front') !== layer) return true;
       const sheet = this.assets.effects[effect.name];
-      if (!sheet) return false;
+      if (!sheet) { this.assets.ensureEffect?.(effect.name); return false; }
       const elapsed = (now - effect.start) * 1000 * (ACCELERATION[effect.name] ?? 1);
       if (elapsed < 0) return true;
       if (elapsed >= sheet.duration) return false;
@@ -4533,8 +4573,10 @@ export class Renderer {
         continue;
       }
       if (!effect.mood || !effect.primary) continue;
+      const sheet = this.assets.effects[effect.name];
+      if (!sheet) { this.assets.ensureEffect?.(effect.name); continue; }
       const elapsed = (now - effect.start) * (ACCELERATION[effect.name] ?? 1);
-      const duration = this.assets.effects[effect.name].duration / 1000;
+      const duration = sheet.duration / 1000;
       if (elapsed < 0 || elapsed >= duration) continue;
       const strength = clamp(Math.min(elapsed / .5, (duration - elapsed) / .7), 0, 1);
       const skyFlash = effect.baseName === 'thunder-tempest' && !this.reduceMotion.matches
@@ -4563,7 +4605,7 @@ export class Renderer {
       }
       if (effect.primary === false) continue;
       const sheet = this.assets.effects[effect.name];
-      if (!sheet) continue;
+      if (!sheet) { this.assets.ensureEffect?.(effect.name); continue; }
       const elapsed = (now - effect.start) * 1000 * (ACCELERATION[effect.name] ?? 1);
       if (elapsed < 0 || elapsed >= sheet.duration) continue;
       const bloom = FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM;

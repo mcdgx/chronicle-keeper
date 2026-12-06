@@ -178,6 +178,10 @@ const wideBossName = byId('w-boss-name');
 const wideBossHpTxt = byId('w-boss-hp-txt');
 const wideBossHpGhost = byId('w-boss-hp-ghost');
 const wideBossHpFill = byId('w-boss-hp-fill');
+const wideBossPoiseRow = byId('w-boss-poise-row');
+const wideBossPoiseLabel = byId('w-boss-poise-label');
+const wideBossPoiseFill = byId('w-boss-poise-fill');
+const wideBossPoiseVal = byId('w-boss-poise-val');
 const wideBossAtbFill = byId('w-boss-atb-fill');
 const wideBossIntent = byId('w-boss-intent');
 const wideBossWeak = byId('w-boss-weak');
@@ -310,7 +314,20 @@ function syncWideEnemyBars() {
       atbFill.className = 'mob-atb-fill';
       atbTrack.append(atbFill);
       atbShell.append(atbTrack);
-      inner.append(hpShell, atbShell);
+      const poiseShell = document.createElement('div');
+      poiseShell.className = 'mob-poise-shell';
+      poiseShell.hidden = true;
+      const poiseTrack = document.createElement('div');
+      poiseTrack.className = 'mob-poise-track';
+      const poiseFill = document.createElement('div');
+      poiseFill.className = 'mob-poise-fill';
+      poiseTrack.append(poiseFill);
+      poiseShell.append(poiseTrack);
+      const exposedChip = document.createElement('span');
+      exposedChip.className = 'mob-exposed-chip';
+      exposedChip.textContent = 'EXPOSED';
+      exposedChip.hidden = true;
+      inner.append(hpShell, poiseShell, atbShell, exposedChip);
       root.append(inner);
       root.addEventListener('pointerenter', () => {
         if (battle?.interactive && battle.targetId !== bar.id) battle.target(bar.id);
@@ -319,7 +336,7 @@ function syncWideEnemyBars() {
         if (battle?.target(bar.id)) gameAudio.play('select');
       });
       wideEnemyBarWrap.append(root);
-      node = { root, hpGhost, hpFill, atbFill, lastRatio: bar.hpRatio, ghostTarget: bar.hpRatio, ghostDelayUntil: 0, round: battle.round };
+      node = { root, hpGhost, hpFill, atbFill, poiseShell, poiseFill, exposedChip, lastRatio: bar.hpRatio, ghostTarget: bar.hpRatio, ghostDelayUntil: 0, round: battle.round };
       wideEnemyBarNodes.set(bar.id, node);
     }
     const pxX = Math.round(bar.cx * 2 - 28);
@@ -334,6 +351,19 @@ function syncWideEnemyBars() {
     fillMeter(node.atbFill, bar.atbRatio);
     node.atbFill.classList.toggle('cast', bar.phase === 'cast');
     node.atbFill.classList.toggle('ult', bar.phase === 'ult');
+    const hasPoise = (bar.maxPoise ?? 0) > 0;
+    node.poiseShell.hidden = !hasPoise;
+    if (hasPoise) {
+      const broken = (bar.brokenRemaining ?? 0) > 0;
+      node.poiseShell.classList.toggle('broken', broken);
+      const pRatio = broken
+        ? (bar.brokenDuration > 0 ? bar.brokenRemaining / bar.brokenDuration : 0)
+        : (bar.poise / bar.maxPoise);
+      fillMeter(node.poiseFill, Math.max(0, Math.min(1, pRatio)));
+      node.exposedChip.hidden = !broken;
+    } else {
+      node.exposedChip.hidden = true;
+    }
   }
   for (const [id, node] of wideEnemyBarNodes) {
     if (!activeIds.has(id)) {
@@ -697,7 +727,8 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
   alertEl.style.display = '';
   if (alertText) {
     put(alertEl, alertText);
-    attribute(alertEl, 'data-style', charging || enraging ? 'danger' : '');
+    const alertStyle = charging || enraging ? 'danger' : (showAction && battle.banner.style === 'break') ? 'break' : '';
+    attribute(alertEl, 'data-style', alertStyle);
   }
 
   if (wideBossHud) {
@@ -708,6 +739,29 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
       put(wideBossHpTxt, boss.hp.toLocaleString('en-US'));
       const hpRatio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
       updateGhostMeter(bossGhostState, hpRatio, wideBossHpFill, wideBossHpGhost, battle.round);
+      if (wideBossPoiseRow) {
+        const hasPoise = (boss.maxPoise ?? 0) > 0;
+        wideBossPoiseRow.hidden = !hasPoise;
+        if (hasPoise) {
+          const broken = boss.hp > 0 && (boss.brokenRemaining ?? 0) > 0;
+          const interrupted = boss.hp > 0 && (boss.interruptedAt ?? -10) >= 0 && (battle.now - boss.interruptedAt) < 1.4 * GAME_TIME_SCALE;
+          wideBossPoiseRow.classList.toggle('broken', broken);
+          wideBossPoiseRow.classList.toggle('interrupted', interrupted);
+          const pRatio = boss.hp <= 0
+            ? 0
+            : broken
+              ? (boss.brokenDuration > 0 ? boss.brokenRemaining / boss.brokenDuration : 0)
+              : (boss.poise / boss.maxPoise);
+          fillMeter(wideBossPoiseFill, Math.max(0, Math.min(1, pRatio)));
+          put(wideBossPoiseLabel, interrupted ? 'INTERRUPTED' : broken ? 'EXPOSED' : 'POISE');
+          const poiseText = boss.hp <= 0
+            ? '0 / ' + boss.maxPoise
+            : broken
+              ? 'EXPOSED +40% \u00b7 ' + boss.brokenRemaining.toFixed(1) + 's'
+              : Math.ceil(boss.poise) + ' / ' + boss.maxPoise;
+          put(wideBossPoiseVal, poiseText);
+        }
+      }
       const bProgress = boss.hp <= 0 ? 0 : (boss.cast ? 1 - boss.cast.remaining / boss.cast.duration : boss.atb);
       fillMeter(wideBossAtbFill, Math.max(0, Math.min(1, bProgress)));
       const bPhase = boss.atbPhase ?? (boss.cast?.inferno ? 'ult' : boss.cast ? 'cast' : 'attack');
@@ -715,11 +769,13 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
       wideBossAtbFill.classList.toggle('ult', bPhase === 'ult');
       const intentLabel = boss.hp <= 0
         ? 'Defeated'
-        : boss.cast
-          ? (bPhase === 'ult' ? 'Ult \u00b7 ' : bPhase === 'cast' ? 'Cast \u00b7 ' : '') + boss.cast.key
-          : boss.breatheNext
-            ? 'Ult \u00b7 ' + (boss.ultimate ?? 'Ultimate')
-            : 'Attack';
+        : (boss.brokenRemaining ?? 0) > 0
+          ? 'Staggered'
+          : boss.cast
+            ? (bPhase === 'ult' ? 'Ult \u00b7 ' : bPhase === 'cast' ? 'Cast \u00b7 ' : '') + boss.cast.key
+            : boss.breatheNext
+              ? 'Ult \u00b7 ' + (boss.ultimate ?? 'Ultimate')
+              : 'Attack';
       put(wideBossIntent, intentLabel);
       wideBossIntent.classList.toggle('cast', bPhase === 'cast');
       wideBossIntent.classList.toggle('ult', bPhase === 'ult');
@@ -2102,6 +2158,18 @@ async function load() {
           for (const enemy of battle.enemies) {
             if (enemy.hp > 0) enemy.hp = Math.min(enemy.hp, Math.max(1, Math.floor(enemy.maxHp * .1)));
           }
+        },
+        chipPoise(index = 0, amount = 28) {
+          const enemy = battle.enemies[index];
+          return enemy ? battle.chipPoise(enemy, amount, 'sandbox') : false;
+        },
+        debugBossCast(key = 'Inferno Breath') {
+          const boss = battle.enemies.find((e) => e.boss && e.hp > 0) ?? battle.enemies[0];
+          const hero = battle.heroes.find((h) => h.hp > 0);
+          if (!boss || !hero) return false;
+          boss.cast = { key, targetId: hero.id, duration: 3.2, remaining: 2.1, inferno: true };
+          updateHud();
+          return true;
         },
       } : {}),
     });
