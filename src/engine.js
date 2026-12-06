@@ -1,5 +1,5 @@
 import {
-  ABILITIES, DOLL_CATALOG, ENEMY_MOVES, GAME_TIME_SCALE, HEROES, ITEMS, MAX_BATTLE_HEROES, ROUNDS, SPEEDS,
+  ABILITIES, DOLL_CATALOG, ENEMY_MOVES, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, MAX_BATTLE_HEROES, ROUNDS, SPEEDS,
   abilityMpCost, expForNextLevel, formatStatDelta, getEnemyDrops, getEnemyExp, getEnemyMastery,
   getWeaponLabel, masteryForNextRank, moveKind, rateMedals, resolveMoveTiming, roleStatGrowth,
 } from './data.js';
@@ -135,6 +135,8 @@ export class Battle {
     this.cutIn = null;
     this.spellFreeze = null;
     this.pendingEvents = [];
+    this._nextEnemyId = 0;
+    this.battleLog = [];
     this.expEarned = 0;
     this.masteryBaseEarned = 0;
     this.heroActions = {};
@@ -279,6 +281,7 @@ export class Battle {
     this.nextWave = 0;
     this.roundEnteredAt = this.now;
     this.pendingEvents = [];
+    this.battleLog = [];
     for (const hero of this.heroes ?? []) {
       hero.actClip = null;
       hero.actClipSpeed = null;
@@ -293,22 +296,12 @@ export class Battle {
       hero.parryHit = false;
       hero.parryChain = 0;
     }
-    this.enemies = this.rounds[round - 1].enemies.map((spec, index) => {
-      const baseUnit = makeUnit(spec, spec.boss ? .28 : .16 + index * .19);
-      const maxPoise = computeMaxPoise(baseUnit);
-      return {
-        ...baseUnit,
-        id: 'enemy-' + index, turn: 0, enraged: false, breatheNext: false,
-        maxPoise,
-        poise: maxPoise,
-        brokenRemaining: 0,
-        brokenDuration: 0,
-        brokenAt: -10,
-        interruptedAt: -10,
-        charges: Object.fromEntries(spec.ai.filter((key) => ENEMY_MOVES[key].uses !== undefined)
-          .map((key) => [key, ENEMY_MOVES[key].uses])),
-      };
-    });
+    this._nextEnemyId = this.rounds[round - 1].enemies.length;
+    this.enemies = this.rounds[round - 1].enemies.map((spec, index) =>
+      this.createEnemyUnit(spec, 'enemy-' + index, {
+        initialAtb: spec.boss ? .28 : .16 + index * .19,
+        spawnTime: null,
+      }));
     this.targetId = this.enemies[0].id;
     const isBoss = this.enemies.some((unit) => unit.boss);
     const label = this.customRounds
@@ -345,6 +338,155 @@ export class Battle {
     this.selectReady();
     this.syncAtbPhases();
     return true;
+  }
+
+  createEnemyUnit(spec, id, { initialAtb = 0.15, spawnTime = null } = {}) {
+    const baseUnit = makeUnit(spec, initialAtb);
+    const maxPoise = computeMaxPoise(baseUnit);
+    return {
+      ...baseUnit,
+      id,
+      turn: 0,
+      enraged: false,
+      breatheNext: false,
+      maxPoise,
+      poise: maxPoise,
+      brokenRemaining: 0,
+      brokenDuration: 0,
+      brokenAt: -10,
+      interruptedAt: -10,
+      spawnTime,
+      charges: Object.fromEntries(
+        (spec.ai ?? []).filter((key) => ENEMY_MOVES[key]?.uses !== undefined)
+          .map((key) => [key, ENEMY_MOVES[key].uses]),
+      ),
+    };
+  }
+
+  findSummonSlot(caster = null) {
+    const living = live(this.enemies);
+    const isSlotOpen = (cand) => living.every((other) => {
+      const minDist = other.boss ? 72 : 48;
+      return Math.hypot(cand.wideX - other.wideX, (cand.wideY - other.wideY) * 1.4) >= minDist;
+    });
+
+    // 1) Reuse a defeated non-boss enemy's slot if unoccupied
+    for (const dead of this.enemies) {
+      if (dead.hp > 0 || dead.boss) continue;
+      const cand = { x: dead.x, y: dead.y, wideX: dead.wideX, wideY: dead.wideY };
+      if (isSlotOpen(cand)) return cand;
+    }
+
+    // 2) Pick a clean open flank/front slot relative to the caster within enemy formation bounds
+    const cx = caster?.wideX ?? 96;
+    const cy = caster?.wideY ?? 198;
+    const px = caster?.x ?? 60;
+    const py = caster?.y ?? 296;
+    const clampWideX = (v) => Math.max(58, Math.min(244, Math.round(v)));
+    const clampWideY = (v) => Math.max(156, Math.min(232, Math.round(v)));
+    const clampX = (v) => Math.max(48, Math.min(118, Math.round(v)));
+    const clampY = (v) => Math.max(244, Math.min(348, Math.round(v)));
+
+    const candidates = [
+      { wideX: clampWideX(Math.max(176, cx + 82)), wideY: clampWideY(cy - 32), x: clampX(px + 28), y: clampY(py - 48) },
+      { wideX: clampWideX(Math.max(226, cx + 140)), wideY: clampWideY(cy + 26), x: clampX(px + 48), y: clampY(py + 44) },
+      { wideX: 108, wideY: 168, x: 58, y: 254 },
+      { wideX: 108, wideY: 224, x: 58, y: 340 },
+      { wideX: 196, wideY: 198, x: 98, y: 300 },
+      { wideX: 68, wideY: 182, x: 52, y: 274 },
+      { wideX: 68, wideY: 222, x: 52, y: 332 },
+    ];
+    const open = candidates.find(isSlotOpen);
+    if (open) return open;
+
+    // Fallback: pick candidate with maximum clearance from all living enemies
+    let best = candidates[0];
+    let bestClearance = -1;
+    for (const cand of candidates) {
+      const clearance = living.reduce(
+        (minD, other) => Math.min(minD, Math.hypot(cand.wideX - other.wideX, (cand.wideY - other.wideY) * 1.4)),
+        Infinity,
+      );
+      if (clearance > bestClearance) {
+        bestClearance = clearance;
+        best = cand;
+      }
+    }
+    return best;
+  }
+
+  summonEnemy(templateKey, opts = {}) {
+    const tpl = ENEMY_TEMPLATES[templateKey];
+    if (!tpl) return null;
+    const living = live(this.enemies);
+    const maxAlive = opts.maxAlive ?? 3;
+    const maxSummoned = opts.maxSummoned ?? 2;
+    if (living.length >= maxAlive || living.filter((e) => e.summoned).length >= maxSummoned) return null;
+    const slot = opts.slot ?? this.findSummonSlot(opts.caster ?? null);
+    const id = 'enemy-' + (this._nextEnemyId++);
+    const spec = {
+      ...tpl,
+      ...(opts.hp !== undefined ? { hp: opts.hp } : {}),
+      key: templateKey,
+      x: slot.x,
+      y: slot.y,
+      wideX: slot.wideX,
+      wideY: slot.wideY,
+    };
+    const unit = this.createEnemyUnit(spec, id, {
+      initialAtb: opts.initialAtb ?? 0.15,
+      spawnTime: this.now,
+    });
+    unit.summoned = true;
+    this.enemies.push(unit);
+    if (!live(this.enemies).some((enemy) => enemy.id === this.targetId)) {
+      this.targetId = unit.id;
+    }
+    const fx = opts.effect;
+    if (fx) {
+      if (fx.startsWith('hit-')) {
+        this.emit({ type: 'hitEffect', target: unit, effect: fx, ox: 0, oy: 0, flip: false, heavy: true });
+      } else {
+        this.showEffect(opts.caster ?? unit, [unit], { effect: fx });
+      }
+    }
+    this.syncAtbPhases();
+    this.emit({ type: 'summon', actor: opts.caster ?? null, target: unit });
+    return unit;
+  }
+
+  resolveSummon(caster, summonCfg) {
+    if (!caster || caster.hp <= 0 || this.mode !== 'battle' || !summonCfg?.pool?.length) return [];
+    const count = summonCfg.count ?? 1;
+    const maxAlive = summonCfg.maxAlive ?? 3;
+    const maxSummoned = summonCfg.maxSummoned ?? 2;
+    const spawned = [];
+    for (let i = 0; i < count; i++) {
+      const living = live(this.enemies);
+      if (living.length >= maxAlive || living.filter((e) => e.summoned).length >= maxSummoned) {
+        if (i === 0) {
+          const fullMsg = `${caster.name}'s Rift surges — battlefield full!`;
+          this.battleLog?.push(fullMsg);
+          this.setBanner(fullMsg, 1.15, 'danger');
+          this.emit({ type: 'log', message: fullMsg });
+        }
+        break;
+      }
+      const tplKey = summonCfg.pool[Math.floor(this.random() * summonCfg.pool.length)];
+      const unit = this.summonEnemy(tplKey, {
+        caster,
+        maxAlive,
+        maxSummoned,
+        effect: summonCfg.effect,
+      });
+      if (!unit) break;
+      spawned.push(unit);
+      const msg = `${caster.name} summons ${unit.name} from the Rift!`;
+      this.battleLog?.push(msg);
+      this.setBanner(msg, 1.35, 'danger');
+      this.emit({ type: 'log', message: msg });
+    }
+    return spawned;
   }
 
   triggerRound(round) {
@@ -1905,10 +2047,12 @@ export class Battle {
             if (replacement) livingTargets.push(replacement);
           }
           applySingleEnemyHit(livingTargets);
+          if (move.summon?.pool?.length) this.resolveSummon(enemy, move.summon);
         },
       });
     } else {
       applySingleEnemyHit(targets);
+      if (move.summon?.pool?.length) this.resolveSummon(enemy, move.summon);
     }
   }
 
@@ -1926,8 +2070,8 @@ export class Battle {
         const nextSpec = this.rounds[this.round];
         const nextIsBoss = nextSpec.enemies.some((enemy) => enemy.boss);
         const nextLabel = nextIsBoss ? 'BOSS ROUND' : 'ROUND ' + (this.round + 1) + '/' + this.rounds.length;
-        // Wait for regular mob unravel (~0.84s real) or full 8s boss disintegration before curtain sweeps in
-        const curtainStart = this.now + (hadBoss ? 3.92 : 0.42);
+        // Wait for full regular mob unravel (0.46 = 0.92s real) or full 8s boss disintegration (4.00 = 8.00s real) before curtain sweeps in
+        const curtainStart = this.now + (hadBoss ? 4.08 : 0.50);
         const swapAt = curtainStart + 0.30;
         this.nextWave = swapAt;
         this.nextWaveCurtain = {
@@ -1956,6 +2100,10 @@ export class Battle {
     if (this.paused) return;
     const step = dt * GAME_TIME_SCALE;
     this.now += step;
+    if (this.mode !== 'battle') {
+      if (this.hitStop > 0) this.hitStop = Math.max(0, this.hitStop - step);
+      if (this.spellFreeze && this.now >= this.spellFreeze.until) this.spellFreeze = null;
+    }
     if (this.mode === 'wave' && this.now >= this.nextWave) {
       if (this.round < this.rounds.length) this.enterRound(this.round + 1);
       else {

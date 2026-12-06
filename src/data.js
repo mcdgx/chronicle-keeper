@@ -856,6 +856,20 @@ const chaos_ravager = {
   sprite: 'enemy_chaos_ravager', hp: 14400, def: .38, res: .32, rate: .98,
   weak: ['Light', 'Ice'], resist: ['Dark', 'Fire'], loot: 8, ai: ['Rift Rend', 'Cataclysm Slam'],
 };
+const rift_born_warden = {
+  name: 'Rift-Born Warden', level: 'Lv. 38', classification: 'Chaos', color: '#d92b6b',
+  sprite: 'enemy_rift_born_warden', hp: 18600, def: .46, res: .50, rate: .92,
+  weak: ['Light', 'Lightning'], resist: ['Dark', 'Fire'], loot: 9, boss: true,
+  ultimate: 'Rift Cataclysm',
+  ai: ['Rift Guillotine', 'Void Impale', 'Rift Cataclysm'],
+};
+const rift_sovereign = {
+  name: 'Rift Sovereign', level: 'Lv. 42', classification: 'Chaos', color: '#d92b6b',
+  sprite: 'boss_rift_sovereign', hp: 34000, def: .50, res: .54, rate: .96,
+  weak: ['Light', 'Lightning'], resist: ['Dark', 'Fire', 'Ice'], loot: 10, boss: true,
+  ultimate: 'Sovereign Cataclysm',
+  ai: ['Sovereign Severance', 'Imperial Rift Decree', 'Sovereign Cataclysm'],
+};
 // Darkstone Passage enemy templates (Lv. 11–18)
 const tunnel_rat = {
   name: 'Tunnel Rat', level: 'Lv. 11', sprite: 'enemy_tunnel_rat', hp: 3700, def: .14, res: .16, rate: .94,
@@ -889,7 +903,7 @@ export let ENEMY_TEMPLATES = {
   crystal_mite, cave_wisp, shale_crawler, obsidian_bat,
   mine_kobold, quartz_spider, fossil_ammonite, deep_gargoyle,
   crystal_knight, runic_orrery,
-  rift_skitterer, phase_hound, fracture_zealot, null_husk, astral_watcher, chaos_ravager,
+  rift_skitterer, phase_hound, fracture_zealot, null_husk, astral_watcher, chaos_ravager, rift_born_warden, rift_sovereign,
   tunnel_rat, cave_goblin, chasm_centipede, cave_lizard, cavern_basilisk,
 };
 
@@ -1021,11 +1035,11 @@ export let ZONES = {
   invasion: {
     id: 'invasion',
     title: 'Rift Invasion',
-    tag: 'Lv. 31–36',
-    intro: 'Dimensional tears spill Chaos horrors across the Citadel bridgehead.',
-    bossName: 'Chaos Ravager',
+    tag: 'Lv. 31–42',
+    intro: 'Dimensional tears spill Chaos horrors across the Citadel bridgehead. Face the Rift Sovereign.',
+    bossName: 'Rift Sovereign',
     victoryTitle: 'Rift contained',
-    victorySummary: 'The dimensional incursion recoils back into the void.',
+    victorySummary: 'The Rift Sovereign falls and the dimensional incursion recoils into the void.',
     defeatSummary: 'The Rift Invasion overwhelms the vanguard. Regroup and push back.',
     rounds: [
       { name: 'Fracture Vanguard', stage: 'bridge', enemies: [
@@ -1039,6 +1053,12 @@ export let ZONES = {
       { name: 'Abyssal Convergence', stage: 'bridge', enemies: [
         { template: 'astral_watcher', x: 58, y: 258, wideX: 108, wideY: 174 },
         { template: 'chaos_ravager', x: 96, y: 330, wideX: 178, wideY: 208 },
+      ] },
+      { name: 'Rift Bastion', stage: 'bridge', enemies: [
+        { template: 'rift_born_warden', x: 76, y: 312, wideX: 136, wideY: 208 },
+      ] },
+      { name: 'Throne of the Rift', stage: 'sanctum', enemies: [
+        { template: 'rift_sovereign', x: 60, y: 296, wideX: 96, wideY: 198 },
       ] },
     ],
   },
@@ -1388,6 +1408,51 @@ export let ENEMY_MOVES = {
     effect: 'eclipse-cataclysm', hitDelay: 0.84,
     hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
     shakes: [[0.84, 5.4]], sound: 'heavy',
+  },
+  'Rift Guillotine': {
+    power: 1920, cast: 0.96, clip: 'rift_guillotine', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ck-heavy-sunder', effectDelay: 0.59, hitDelay: 0.78,
+    hitFx: ['hit-black-flash', 'hit-umbra-shatter', 'hit-void-rend'],
+    shakes: [[0.78, 5.4]], sound: 'heavy', color: '#d92662', tintStrength: 0.35,
+  },
+  'Void Impale': {
+    power: 2040, cast: 1.00, clip: 'void_impale', clipSpeed: 2, lunge: 'heavy',
+    effect: 'cataclysm-lance', effectDelay: 0.12, hitDelay: 0.84,
+    hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter', 'hit-gravity-pinch', 'hit-eclipse-flare'],
+    shakes: [[0.84, 5.0]], sound: 'dark',
+  },
+  'Rift Cataclysm': {
+    power: 2480, party: true, cast: 1.25, clip: 'cataclysm_descent', clipSpeed: 2, lunge: 'none',
+    effect: 'void-collapse', effectDelay: 0.23,
+    waveTimes: [0.95, 1.55], waveWeights: [0.46, 0.54],
+    hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-umbra-shatter', 'hit-gravity-pinch', 'hit-eclipse-flare'],
+    shakes: [[0.95, 5.6], [1.55, 6.2]], sound: 'dark',
+  },
+  'Sovereign Severance': {
+    power: 2240, cast: 0.98, clip: 'sovereign_cleave', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ck-heavy-sunder', effectDelay: 0.59, hitDelay: 0.78,
+    hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-umbra-shatter'],
+    shakes: [[0.78, 5.2]], sound: 'heavy', color: '#d92662', tintStrength: 0.35,
+  },
+  'Imperial Rift Decree': {
+    power: 2380, magic: true, party: true, cast: 1.05, clip: 'imperial_decree', clipSpeed: 2, lunge: 'none',
+    effect: 'eclipse-judgment', effectDelay: 0.17, hitDelay: 0.87,
+    hitFx: ['hit-eclipse-flare', 'hit-black-flash', 'hit-gravity-pinch', 'hit-void-rend', 'hit-umbra-shatter'],
+    shakes: [[0.87, 5.0]], sound: 'dark',
+    summon: {
+      pool: ['rift_skitterer', 'phase_hound', 'fracture_zealot', 'null_husk', 'astral_watcher', 'chaos_ravager'],
+      count: 1,
+      maxAlive: 3,
+      maxSummoned: 2,
+      effect: 'hit-void-rend',
+    },
+  },
+  'Sovereign Cataclysm': {
+    power: 3100, party: true, cast: 1.30, clip: 'sovereign_cataclysm', clipSpeed: 2, lunge: 'none',
+    effect: 'void-collapse', effectDelay: 0.36,
+    waveTimes: [1.08, 1.50, 1.88], waveWeights: [0.28, 0.30, 0.42],
+    hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-umbra-shatter', 'hit-gravity-pinch', 'hit-eclipse-flare'],
+    shakes: [[1.08, 4.8], [1.50, 5.2], [1.88, 6.8]], sound: 'dark',
   },
   'Fang Lunge': {
     power: 710, cast: 0.72, clip: 'fang_lunge', clipSpeed: 2, lunge: 'heavy',
@@ -2591,7 +2656,12 @@ function checkMove(key, move, enemy) {
     optional(move.jump, (v) => typeof v === 'boolean') && optional(move.magic, (v) => typeof v === 'boolean') &&
     optional(move.party, (v) => typeof v === 'boolean') && optional(move.folder, (v) => words(v, 48)) &&
     optional(move.classification, (v) => words(v, 32)) && optional(move.color, isHexColor) &&
-    optional(move.tintStrength, (v) => inRange(v, 0, 1)) && optional(move.hueShift, (v) => inRange(v, -180, 180)),
+    optional(move.tintStrength, (v) => inRange(v, 0, 1)) && optional(move.hueShift, (v) => inRange(v, -180, 180)) &&
+    optional(move.summon, (s) => isRecord(s) && Array.isArray(s.pool) && s.pool.length > 0 && s.pool.length <= 24 &&
+      s.pool.every(idValid) && optional(s.count, (n) => whole(n, 1, 6)) &&
+      optional(s.maxAlive, (n) => whole(n, 1, 12)) &&
+      optional(s.maxSummoned, (n) => whole(n, 1, 12)) &&
+      optional(s.effect, (fx) => VFX.includes(fx))),
   label + ' has an invalid name, effect, target or value.');
 }
 
@@ -2721,6 +2791,12 @@ export function validateGameData(overrides = {}) {
       optional(enemy.ultimate, (v) => known(moves, v)) &&
       Array.isArray(enemy.ai) && enemy.ai.length > 0 && enemy.ai.length <= 100 &&
       enemy.ai.every((move) => known(moves, move)), 'Invalid monster: ' + key + '. Choose at least one AI move.');
+  }
+  for (const [key, move] of Object.entries(moves)) {
+    if (move.summon) {
+      requireData(move.summon.pool.every((tplId) => known(templates, tplId)),
+        'Move "' + key + '" references an unknown summoned monster template.');
+    }
   }
 
   const checkRoundsList = (list) => {

@@ -731,7 +731,7 @@ if (/1160px/.test(cssSrc) || !/width:\s*960px/.test(cssSrc) || !/#hd2d-bg,\s*#hd
 
 // 4) Phase 0 Impact-Timing Sync, Live pixelfx Acceleration & Headless Battle Progression Guard
 {
-  const { ABILITIES, ENEMY_MOVES, ENEMY_TEMPLATES, GAME_TIME_SCALE, ITEMS, VFX_IMPACT_TIMES, moveKind, resolveMoveTiming } = await import('../src/data.js');
+  const { ABILITIES, ENEMY_MOVES, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, VFX, VFX_IMPACT_TIMES, ZONES, moveKind, resolveMoveTiming, validateGameData } = await import('../src/data.js');
   const { LIVE_PIXELFX_META } = await import('../src/pixelfx-live.js');
   const { Battle, PARRY_WARN_LEAD_SEC } = await import('../src/engine.js');
 
@@ -877,6 +877,166 @@ if (/1160px/.test(cssSrc) || !/width:\s*960px/.test(cssSrc) || !/#hd2d-bg,\s*#hd
   if (sim.mode !== 'victory') {
     fail(`Headless multi-round auto-battle did not reach victory cleanly (mode=${sim.mode}, round=${sim.round}, steps=${steps})`);
   }
+  // Guards: imperial-rift-decree-summon
+  validateGameData();
+  const decree = ENEMY_MOVES['Imperial Rift Decree'];
+  const expectedPool = ['rift_skitterer', 'phase_hound', 'fracture_zealot', 'null_husk', 'astral_watcher', 'chaos_ravager'];
+  if (!decree?.summon || !Array.isArray(decree.summon.pool)) {
+    fail('ENEMY_MOVES["Imperial Rift Decree"] missing summon config');
+  } else {
+    const pool = decree.summon.pool;
+    if (pool.length !== expectedPool.length || expectedPool.some((k) => !pool.includes(k))) {
+      fail(`Imperial Rift Decree summon.pool mismatch: ${JSON.stringify(pool)}`);
+    }
+    if (pool.includes('rift_born_warden') || pool.includes('rift_sovereign')) {
+      fail('Imperial Rift Decree summon.pool must never include elite rift_born_warden or boss rift_sovereign');
+    }
+    for (const k of pool) {
+      const tpl = ENEMY_TEMPLATES[k];
+      if (!tpl || tpl.boss || tpl.elite) {
+        fail(`Imperial Rift Decree summon.pool entry "${k}" is missing or marked boss/elite`);
+      }
+    }
+    if (decree.summon.maxSummoned !== 2) {
+      fail(`Imperial Rift Decree summon.maxSummoned must be 2 (got ${decree.summon.maxSummoned})`);
+    }
+    if (!VFX.includes(decree.summon.effect)) {
+      fail(`Imperial Rift Decree summon.effect "${decree.summon.effect}" is not in VFX`);
+    }
+  }
+
+  const throneRoundSpec = ZONES.invasion?.rounds?.[4];
+  if (!throneRoundSpec || throneRoundSpec.name !== 'Throne of the Rift') {
+    fail('ZONES.invasion.rounds[4] is not Throne of the Rift');
+  } else {
+    const throneRound = {
+      ...throneRoundSpec,
+      enemies: throneRoundSpec.enemies.map(({ template, hp, x, y, wideX, wideY }) => ({
+        ...ENEMY_TEMPLATES[template], ...(hp === undefined ? {} : { hp }), x, y, wideX, wideY,
+      })),
+    };
+    const summonEvents = [];
+    let rngPick = 0;
+    const summonSim = new Battle({
+      random: () => {
+        const vals = [0.05, 0.22, 0.41, 0.58, 0.76, 0.92];
+        return vals[rngPick++ % vals.length];
+      },
+      emit: (ev) => summonEvents.push({ at: summonSim.now, ...ev }),
+    });
+    const summonProg = { heroes: Object.fromEntries(HEROES.map((h) => [h.id, { level: 42 }])) };
+    summonSim.startSingleEncounter(throneRound, null, summonProg);
+    const sov = summonSim.enemies[0];
+    if (!sov?.boss || sov.name !== 'Rift Sovereign') {
+      fail('Throne of the Rift did not spawn Rift Sovereign');
+    }
+
+    const fireDecree = () => {
+      summonSim.spellFreeze = null;
+      sov.cast = { key: 'Imperial Rift Decree', targetId: summonSim.heroes[0].id, duration: 1.05, remaining: 0.01, inferno: false };
+      summonSim.tick(0.05); // resolves Imperial Rift Decree at t0
+    };
+
+    // 1) First decree: must NOT summon before hitDelay (0.87s), MUST summon at hitDelay
+    fireDecree();
+    for (let i = 0; i < 40; i++) summonSim.tick(0.01); // 0.40s real (< 0.87s)
+    if (summonSim.enemies.length !== 1) {
+      fail(`Imperial Rift Decree summoned prematurely before hitDelay (count=${summonSim.enemies.length})`);
+    }
+    for (let i = 0; i < 55; i++) summonSim.tick(0.01); // 0.95s real (> 0.87s)
+    if (summonSim.enemies.length !== 2) {
+      fail(`Imperial Rift Decree failed to summon 1st mob at hitDelay (count=${summonSim.enemies.length})`);
+    }
+    const mob1 = summonSim.enemies[1];
+    if (mob1.boss || mob1.elite || !expectedPool.includes(mob1.key)) {
+      fail(`Summoned mob #1 invalid: key=${mob1.key}, boss=${mob1.boss}`);
+    }
+    if (mob1.wideX < 40 || mob1.wideX > 260 || mob1.wideY < 140 || mob1.wideY > 245) {
+      fail(`Summoned mob #1 out of stage bounds: (${mob1.wideX}, ${mob1.wideY})`);
+    }
+    if (Math.hypot(mob1.wideX - sov.wideX, (mob1.wideY - sov.wideY) * 1.4) < 72) {
+      fail(`Summoned mob #1 (${mob1.wideX},${mob1.wideY}) overlaps Rift Sovereign (${sov.wideX},${sov.wideY})`);
+    }
+    if (!summonEvents.some((e) => e.type === 'summon' && e.target === mob1)) {
+      fail('Imperial Rift Decree did not emit summon event for mob #1');
+    }
+
+    // 2) Second decree: summons 2nd non-overlapping mob
+    for (const h of summonSim.heroes) h.hp = h.maxHp;
+    fireDecree();
+    for (let i = 0; i < 95; i++) summonSim.tick(0.01);
+    if (summonSim.enemies.length !== 3) {
+      fail(`Imperial Rift Decree failed to summon 2nd mob (count=${summonSim.enemies.length})`);
+    }
+    const mob2 = summonSim.enemies[2];
+    if (Math.hypot(mob2.wideX - sov.wideX, (mob2.wideY - sov.wideY) * 1.4) < 72 ||
+        Math.hypot(mob2.wideX - mob1.wideX, (mob2.wideY - mob1.wideY) * 1.4) < 48) {
+      fail(`Summoned mob #2 (${mob2.wideX},${mob2.wideY}) overlaps existing enemies`);
+    }
+
+    // 3) Third decree at maxSummoned=2 / maxAlive=3 cap: must NOT exceed 2 living summoned mobs (or 3 living enemies)
+    for (const h of summonSim.heroes) h.hp = h.maxHp;
+    fireDecree();
+    for (let i = 0; i < 95; i++) summonSim.tick(0.01);
+    const aliveAtCap = summonSim.enemies.filter((e) => e.hp > 0);
+    const summonedAtCap = aliveAtCap.filter((e) => e.summoned);
+    if (aliveAtCap.length !== 3 || summonedAtCap.length !== 2) {
+      fail(`Imperial Rift Decree exceeded cap (alive=${aliveAtCap.length}, summoned=${summonedAtCap.length})`);
+    }
+
+    // 4) Defeat mob1, then fire decree #4: summons replacement cleanly up to 2 summoned mobs without freezing or ID collision
+    mob1.hp = 0;
+    mob1.koAt = summonSim.now;
+    for (const h of summonSim.heroes) h.hp = h.maxHp;
+    fireDecree();
+    for (let i = 0; i < 95; i++) summonSim.tick(0.01);
+    const aliveAfterReplace = summonSim.enemies.filter((e) => e.hp > 0);
+    const summonedAfterReplace = aliveAfterReplace.filter((e) => e.summoned);
+    if (aliveAfterReplace.length !== 3 || summonedAfterReplace.length !== 2) {
+      fail(`Imperial Rift Decree failed to replace defeated summon (alive=${aliveAfterReplace.length}, summoned=${summonedAfterReplace.length})`);
+    }
+    // Verify 4th+ cast with higher maxAlive still respects maxSummoned=2
+    const extraSpawn = summonSim.resolveSummon(sov, { ...decree.summon, maxAlive: 6 });
+    if (extraSpawn.length !== 0 || summonSim.enemies.filter((e) => e.hp > 0 && e.summoned).length > 2) {
+      fail('resolveSummon exceeded maxSummoned=2 even with higher maxAlive');
+    }
+    if (new Set(summonSim.enemies.map((e) => e.id)).size !== summonSim.enemies.length) {
+      fail('Summoned enemies produced duplicate IDs');
+    }
+
+    // 5) Dead-caster guard: if boss dies before hitDelay fires, must not summon
+    for (const h of summonSim.heroes) h.hp = h.maxHp;
+    const countBeforeDeadCast = summonSim.enemies.length;
+    fireDecree();
+    sov.hp = 0;
+    sov.koAt = summonSim.now;
+    for (let i = 0; i < 95; i++) summonSim.tick(0.01);
+    if (summonSim.enemies.length !== countBeforeDeadCast) {
+      fail('Defeated Rift Sovereign summoned from beyond the grave');
+    }
+
+    // 6) Auto-battle cleanly targets and finishes off remaining summoned mobs with zero stranded heroes
+    summonSim.auto = true;
+    for (const h of summonSim.heroes) {
+      h.hp = h.maxHp;
+      h.mp = h.maxMp;
+    }
+    for (const e of summonSim.enemies) {
+      if (e.hp > 0) e.hp = Math.min(e.hp, 800);
+    }
+    summonSim.updateOutcome();
+    let sSteps = 0;
+    while (summonSim.mode === 'battle' && sSteps < 4000) {
+      summonSim.tick(0.05);
+      sSteps++;
+    }
+    if (summonSim.mode !== 'wave' && summonSim.mode !== 'victory') {
+      fail(`Battle failed to resolve after Sovereign + summoned mobs (mode=${summonSim.mode})`);
+    } else {
+      ok('Guards: imperial-rift-decree-summon verified (6-mob pool, impact timing, slot spacing, maxAlive=3, dead-caster guard, auto-resolve)');
+    }
+  }
+
   sim.reset();
   if (sim.pendingEvents.length !== 0) fail('Battle.reset() did not clear pendingEvents');
   ok('Headless Battle sync verified (Flame Pillar beats, parry lead sync, mid-wave KO, full multi-round victory)');

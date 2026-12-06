@@ -3286,20 +3286,27 @@ export class Renderer {
       this.drawPilferDiveAfterimages(unit, battle, skillLoc.pilferCast, skillLoc.pilferDiveU, skillRealT);
     }
     if (skillLoc?.hidden) return;
+    if (!hero && !useMobRig && !image) {
+      this.assets.ensureMob?.(unit.sprite);
+      return;
+    }
     const heroRigH = useHeroRig ? (this.assets.heroRig.manifest.heroHeights?.[unit.id] ?? 50) : null;
     const mobSize = useMobRig ? this.assets.mobs.manifest[unit.sprite].size : null;
-    const width = useHeroRig ? 48 : useDoll ? 36 : mobSize ? mobSize[0] : image.width;
-    const height = useHeroRig ? (alive ? heroRigH : 16) : useDoll ? (alive ? 36 : 16) : mobSize ? mobSize[1] : (!alive && hero ? Math.round(image.height * .64) : image.height);
+    const width = useHeroRig ? 48 : useDoll ? 36 : mobSize ? mobSize[0] : (image?.width ?? 48);
+    const height = useHeroRig ? (alive ? heroRigH : 16) : useDoll ? (alive ? 36 : 16) : mobSize ? mobSize[1] : (image ? (!alive && hero ? Math.round(image.height * .64) : image.height) : 48);
 
     const koDur = unit.boss ? BOSS_KO_DUR : MOB_KO_DUR;
     const koAge = !alive && !hero ? (now - unit.koAt) : -1;
     if (!alive && !hero && koAge > koDur) return;
     const koDissolve = !alive && !hero ? clamp(koAge / koDur, 0, 1) : 0;
 
-    // Smooth entrance stride & fade when a new wave emerges or heroes step into formation
+    // Smooth entrance stride & fade when a new wave emerges, heroes step in, or a Chaos summon materializes
     let enterOffsetX = 0;
     let enterAlpha = 1;
-    if (alive && motion && battle.roundEnteredAt >= 0) {
+    const spawnAge = !hero && alive && unit.spawnTime != null ? (now - unit.spawnTime) : -1;
+    if (spawnAge >= 0 && spawnAge < 0.35) {
+      enterAlpha = motion ? easeOutCubic(spawnAge / 0.35) : 1;
+    } else if (alive && motion && battle.roundEnteredAt >= 0) {
       const sinceEnter = now - battle.roundEnteredAt;
       if (!hero && sinceEnter >= 0 && sinceEnter < 0.34) {
         const eu = easeOutCubic(sinceEnter / 0.34);
@@ -3343,6 +3350,15 @@ export class Renderer {
     if (alive && unit.cast && !hero) {
       const mRgb = unit.cast.inferno ? [255, 92, 42] : [255, 136, 56];
       this.actorGlows?.push({ x: drawX, y: drawY - height * 0.48, radius: unit.boss ? 34 : 20, rgb: mRgb, alpha: unit.cast.inferno ? 0.2 : 0.14 });
+    }
+    if (spawnAge >= 0 && spawnAge < 0.35) {
+      this.actorGlows?.push({
+        x: drawX,
+        y: drawY - height * 0.46,
+        radius: 32,
+        rgb: [236, 68, 152],
+        alpha: 0.44 * (1 - spawnAge / 0.35),
+      });
     }
     if (koDissolve > 0) {
       if (unit.boss) {
@@ -3551,6 +3567,17 @@ export class Renderer {
           alpha: 0.14 + 0.08 * pulse,
         });
       }
+    }
+
+    if (spawnAge >= 0 && spawnAge < 0.26 && motion) {
+      const flashA = 0.62 * (1 - spawnAge / 0.26);
+      const fCtx = finalSprite.getContext('2d');
+      fCtx.save();
+      fCtx.setTransform(1, 0, 0, 1, 0, 0);
+      fCtx.globalCompositeOperation = 'source-atop';
+      fCtx.fillStyle = `rgba(248, 134, 212, ${flashA.toFixed(3)})`;
+      fCtx.fillRect(0, 0, finalSprite.width, finalSprite.height);
+      fCtx.restore();
     }
 
     // 2.3) ATB-ready / Selected hero crisp 1px outer silhouette shining outline (drawn behind finalSprite)

@@ -1276,6 +1276,7 @@ function collectMoveEffects(move, out) {
   }
   if (move.extra) out.add(move.extra);
   if (move.hitEffect) out.add(move.hitEffect);
+  if (move.summon?.effect) out.add(move.summon.effect);
 }
 
 async function ensureRoundAssets(roundConfig) {
@@ -1285,10 +1286,27 @@ async function ensureRoundAssets(roundConfig) {
     tasks.push(gameAssets.ensureStage?.(resolveAssetStageId(roundConfig.stage)));
   }
   const effects = new Set();
+  const seenMobSprites = new Set();
+  const collectEnemyAssets = (enemySpec) => {
+    if (!enemySpec) return;
+    if (enemySpec.sprite && !seenMobSprites.has(enemySpec.sprite)) {
+      seenMobSprites.add(enemySpec.sprite);
+      tasks.push(gameAssets.ensureMob?.(enemySpec.sprite));
+    }
+    const moveKeys = [...(enemySpec.ai ?? []), enemySpec.ultimate].filter(Boolean);
+    for (const key of moveKeys) {
+      const move = ENEMY_MOVES[key] ?? ABILITIES[key];
+      collectMoveEffects(move, effects);
+      if (move?.summon?.pool?.length) {
+        for (const tplKey of move.summon.pool) {
+          const tpl = ENEMY_TEMPLATES[tplKey];
+          if (tpl && tpl.sprite !== enemySpec.sprite) collectEnemyAssets(tpl);
+        }
+      }
+    }
+  };
   for (const enemy of roundConfig.enemies ?? []) {
-    if (enemy.sprite) tasks.push(gameAssets.ensureMob?.(enemy.sprite));
-    for (const key of enemy.ai ?? []) collectMoveEffects(ENEMY_MOVES[key] ?? ABILITIES[key], effects);
-    if (enemy.ultimate) collectMoveEffects(ENEMY_MOVES[enemy.ultimate] ?? ABILITIES[enemy.ultimate], effects);
+    collectEnemyAssets(enemy);
   }
   for (const hero of Object.values(HEROES)) {
     for (const key of [...(hero.abilities ?? []), ...(hero.soulBreaks ?? []), hero.attackKey, hero.defendKey].filter(Boolean)) {
@@ -2133,6 +2151,7 @@ function frame(time) {
   } else {
     if (battle.round && battle.round !== lastPreloadedRound) {
       lastPreloadedRound = battle.round;
+      if (ROUNDS[battle.round - 1]) ensureRoundAssets(ROUNDS[battle.round - 1]);
       if (ROUNDS[battle.round]) ensureRoundAssets(ROUNDS[battle.round]);
     }
     syncTacticalSlowMoState();
@@ -2276,6 +2295,7 @@ async function load() {
           battle.reset(progression, { zoneTitle: zone.title });
         }
         if (navigator.userActivation?.isActive) gameAudio.unlock();
+        if (ROUNDS[round - 1]) ensureRoundAssets(ROUNDS[round - 1]);
         const entered = battle.triggerRound(round);
         if (entered) {
           setPaused(false);
@@ -2299,11 +2319,13 @@ async function load() {
           const enemy = battle.enemies[index];
           return enemy ? battle.chipPoise(enemy, amount, 'sandbox') : false;
         },
-        debugBossCast(key = 'Inferno Breath') {
+        debugBossCast(key = 'Inferno Breath', remaining = null) {
           const boss = battle.enemies.find((e) => e.boss && e.hp > 0) ?? battle.enemies[0];
           const hero = battle.heroes.find((h) => h.hp > 0);
           if (!boss || !hero) return false;
-          boss.cast = { key, targetId: hero.id, duration: 3.2, remaining: 2.1, inferno: true };
+          const dur = ENEMY_MOVES[key]?.cast ?? 3.2;
+          const rem = remaining !== null ? remaining : (key === 'Inferno Breath' ? 2.1 : Math.min(dur, 0.25));
+          boss.cast = { key, targetId: hero.id, duration: dur, remaining: rem, inferno: key === (boss.ultimate ?? 'Inferno Breath') };
           updateHud();
           return true;
         },
