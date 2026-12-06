@@ -1,18 +1,15 @@
 {
   "id": "caverns",
-  "size": [480, 270],
-  "horizonY": 138,
+  "size": [
+    480,
+    270
+  ],
+  "horizonY": 164,
   "skyRig": {
     "backdrop": "sky_backdrop",
     "layers": [],
     "bones": {},
     "duration": 10.0,
-    "tracks": {}
-  },
-  "midRig": {
-    "layers": [],
-    "bones": {},
-    "duration": 4.0,
     "tracks": {}
   },
   "fgRig": {
@@ -21,21 +18,169 @@
     "duration": 4.0,
     "tracks": {}
   },
+  "pixelfx": [],
   "hd2d3d": {
-    "fov": 23,
-    "camPos": [0, 5.2, 16.4],
-    "camLook": [0, 1.05, -2.6],
-    "bgColor": [0.02, 0.024, 0.078],
+    "fov": 22,
+    "camPos": [
+      0,
+      4.9,
+      16.0
+    ],
+    "camLook": [
+      0,
+      1.15,
+      -2.0
+    ],
+    "battleZ": 0.0,
+    "swayX": 0.24,
+    "swayY": 0.05,
+    "bgColor": [
+      0.02,
+      0.035,
+      0.06
+    ],
     "lighting": "glimmerdeep",
+    "lights": {
+      "lanternL": [
+        -3.7512,
+        2.3365,
+        -3.4
+      ],
+      "lanternR": [
+        3.7391,
+        2.2647,
+        -3.1
+      ],
+      "crystalL": [
+        -2.2376,
+        2.0143,
+        -5.6
+      ],
+      "crystalR": [
+        6.6759,
+        1.8848,
+        -5.4
+      ],
+      "skylight": [
+        0.0,
+        3.7842,
+        -11.0
+      ]
+    },
     "layers": [
-      { "part": "bg_far", "kind": "wall", "mode": 0, "pos": [0, 3.25, -13.5], "size": [28.0, 12.2] },
-      { "part": "floor", "kind": "floor", "mode": 5, "pos": [0, 0, -1.4], "size": [24.0, 13.8] },
-      { "part": "bg_mid", "kind": "wall", "mode": 1, "pos": [0, 2.38, -8.2], "size": [18.6, 7.8], "alpha": true },
-      { "part": "prop_amethyst_left", "kind": "wall", "mode": 2, "pos": [-4.65, 2.15, -5.8], "size": [4.65, 4.65], "alpha": true },
-      { "part": "prop_cyan_right", "kind": "wall", "mode": 3, "pos": [4.75, 2.15, -5.6], "size": [4.65, 4.65], "alpha": true },
-      { "part": "prop_mine_left", "kind": "wall", "mode": 4, "pos": [-5.95, 1.95, -2.8], "size": [4.15, 4.15], "alpha": true },
-      { "part": "prop_mine_right", "kind": "wall", "mode": 4, "pos": [5.95, 1.95, -2.8], "size": [4.15, 4.15], "alpha": true }
+      {
+        "part": "bg_far_chasm",
+        "kind": "backdrop",
+        "mode": 0,
+        "pos": [
+          0.6329,
+          -2.0594,
+          -15.5
+        ],
+        "size": [
+          25.2665,
+          15.846
+        ]
+      },
+      {
+        "part": "bg_mid_bridge",
+        "kind": "prop",
+        "mode": 1,
+        "pos": [
+          0.6884,
+          0.4935,
+          -10.5
+        ],
+        "size": [
+          6.7055,
+          3.992
+        ]
+      },
+      {
+        "part": "prop_amethyst_left",
+        "kind": "prop",
+        "mode": 2,
+        "pos": [
+          -1.8525,
+          2.0305,
+          -5.6
+        ],
+        "size": [
+          3.2563,
+          5.1597
+        ]
+      },
+      {
+        "part": "prop_cyan_right",
+        "kind": "prop",
+        "mode": 3,
+        "pos": [
+          6.7623,
+          2.0571,
+          -5.4
+        ],
+        "size": [
+          3.2398,
+          5.1119
+        ]
+      },
+      {
+        "part": "prop_tunnel_left",
+        "kind": "prop",
+        "mode": 4,
+        "pos": [
+          -4.8862,
+          2.3228,
+          -3.4
+        ],
+        "size": [
+          4.7066,
+          4.6342
+        ]
+      },
+      {
+        "part": "prop_hoist_right",
+        "kind": "prop",
+        "mode": 4,
+        "pos": [
+          3.6384,
+          2.3626,
+          -3.1
+        ],
+        "size": [
+          3.605,
+          4.5625
+        ]
+      },
+      {
+        "part": "prop_minecart_right",
+        "kind": "prop",
+        "mode": 6,
+        "pos": [
+          5.4951,
+          0.5294,
+          -1.9
+        ],
+        "size": [
+          1.8312,
+          1.3366
+        ]
+      },
+      {
+        "part": "floor_mine",
+        "normal": "floor_mine_normal",
+        "kind": "floor",
+        "mode": 5,
+        "pos": [
+          0.0,
+          0.0,
+          0.45
+        ],
+        "size": [
+          21.5,
+          9.4
+        ]
+      }
     ]
-  },
-  "pixelfx": []
+  }
 }

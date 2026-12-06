@@ -1,7 +1,7 @@
 {
   "id": "caverns",
   "title": "Glimmerdeep Caverns",
-  "horizonY": 140,
+  "horizonY": 164,
   "layers": {
     "sky": {
       "depth": 0.06,
@@ -25,7 +25,16 @@
     }
   },
   "lighting": {
-    "braziers": [],
+    "braziers": [
+      [
+        0.2224,
+        0.3091
+      ],
+      [
+        0.7812,
+        0.3236
+      ]
+    ],
     "keyColor": [
       0.7,
       0.86,
@@ -36,29 +45,29 @@
       -0.86
     ],
     "godRayColor": [
-      0.62,
-      0.82,
-      1.0
+      0.54,
+      0.84,
+      0.96
     ],
     "godRayStrength": 0.08,
-    "godRayAngle": 1.15,
+    "godRayAngle": 0.08,
     "dappledCanopy": 0.0,
     "farHazeColor": [
-      0.2,
-      0.22,
-      0.44
+      0.08,
+      0.16,
+      0.24
     ],
-    "farHazeStrength": 0.12,
+    "farHazeStrength": 0.14,
     "mistColor": [
-      0.48,
-      0.56,
-      0.88
+      0.20,
+      0.38,
+      0.48
     ],
-    "mistStrength": 0.16,
+    "mistStrength": 0.22,
     "volcanicBase": 0.0,
-    "torchBase": 0.0,
-    "puddleStrength": 0.12,
-    "vignetteStrength": 0.2
+    "torchBase": 1.0,
+    "puddleStrength": 0.24,
+    "vignetteStrength": 0.26
   },
   "particles": "caverns"
 }
