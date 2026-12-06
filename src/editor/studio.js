@@ -1,7 +1,7 @@
-import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES, MONSTER_CLASSIFICATIONS,
+import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES, MONSTER_CLASSES, MONSTER_CLASSIFICATIONS,
   SKILL_CLASSIFICATIONS, SOUND_CUES, STATUS_NAMES, VFX, applyMobEdits, classificationColor,
-  exportGameData, inferMonsterClassification, inferSkillClassification, isArtAbility, mergeGameUpdate,
-  mergeMobUpdate, moveKind, resolveMoveTiming, validateGameData } from '../data.js';
+  exportGameData, inferMonsterClass, inferMonsterClassification, inferMonsterRegion, inferSkillClassification, isArtAbility, mergeGameUpdate,
+  mergeMobUpdate, monsterClassColor, moveKind, resolveMoveTiming, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
   readStudioDraft } from '../assets.js';
 import { Hd2dStage } from '../hd2d.js';
@@ -9,8 +9,13 @@ import { Renderer } from '../renderer.js';
 import { MOB_EMBER_STYLES } from '../mob-ambient-fx.js';
 import { HERO_CLIP_DURATIONS, drawHeroGearPreview, drawHeroPortrait } from '../hero-pixelfx.js?v=17';
 import { BattleAudio } from '../audio.js';
-import { renderSkillLibraryFxTab, stopSkillLibraryFxLoop } from './skill-library-fx.js';
-import { renderMonsterLibraryTab, stopMonsterLibraryLoop } from './monster-library.js';
+
+let skillLibMod = null;
+let skillLibPromise = null;
+let monsterLibMod = null;
+let monsterLibPromise = null;
+const loadSkillLib = () => skillLibMod ? Promise.resolve(skillLibMod) : (skillLibPromise ??= import('./skill-library-fx.js').then((m) => (skillLibMod = m)).catch((err) => { skillLibPromise = null; throw err; }));
+const loadMonsterLib = () => monsterLibMod ? Promise.resolve(monsterLibMod) : (monsterLibPromise ??= import('./monster-library.js').then((m) => (monsterLibMod = m)).catch((err) => { monsterLibPromise = null; throw err; }));
 
 const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library FX', 'Monster Library', 'Monster Library V2'];
 const slots = { weapon: 'Weapons', outfit: 'Outfits', gloves: 'Gloves', shoes: 'Shoes', headgear: 'Headgear', cape: 'Capes', hair: 'Hair (Cosmetic)' };
@@ -89,7 +94,7 @@ const zoomState = {
   Heroes: makeZoom(1, .5, 3),
   Monsters: makeZoom(1, .5, 3),
 };
-const makeOrg = () => ({ q: '', extra: 'all', sort: 'manual', collapsed: new Set() });
+const makeOrg = () => ({ q: '', extra: 'all', filters: {}, sort: 'manual', collapsed: new Set() });
 const org = {
   Heroes: makeOrg(), Monsters: makeOrg(), Skills: makeOrg(),
   Items: makeOrg(), Gear: makeOrg(), Rounds: makeOrg(),
@@ -213,13 +218,14 @@ function classDot(color, title = '') {
   dot.setAttribute('aria-hidden', 'true');
   return dot;
 }
-function row(title, detail, art, active, action, accentColor = '') {
+function row(title, detail, art, active, action, accentColor = '', mobClass = '') {
   const titleNode = accentColor
     ? el('span', 'row-title', classDot(accentColor), liveText('strong', '', title))
     : liveText('strong', '', title);
   const node = button([art, el('span', '', titleNode, liveText('small', '', detail))].filter(Boolean),
     action, 'list-row' + (art ? '' : ' text-row'), active);
   if (accentColor) node.style.setProperty('--row-cls', accentColor);
+  if (mobClass) node.dataset.mobClass = mobClass;
   return node;
 }
 function classificationSection(type, target, { onColorChange, onPreview } = {}) {
@@ -662,7 +668,7 @@ function markRemoved(catalog, key) {
 }
 
 function organizerRail({ title, sectionKey, scope = sectionKey, items, getSearch, getFolder, setFolder,
-  extraFilter, sortChoices, compare, renderRow, add, onListRefresh, onReorder, top, gallery = false }) {
+  extraFilter, extraFilters, sortChoices, compare, renderRow, add, onListRefresh, onReorder, top, gallery = false }) {
   const state = org[sectionKey];
   const datalist = el('datalist');
   datalist.id = 'folders-' + scope.replaceAll(':', '-').toLowerCase();
@@ -677,6 +683,15 @@ function organizerRail({ title, sectionKey, scope = sectionKey, items, getSearch
   sort.setAttribute('aria-label', 'Sort ' + title);
   const extras = extraFilter ? select(state.extra, extraFilter.choices, (value) => { state.extra = value; refresh(); }) : null;
   if (extras) extras.setAttribute('aria-label', extraFilter.label);
+  const filterBar = extraFilters?.length
+    ? el('div', 'mob-filters', ...extraFilters.map((f) => {
+      const sel = el('select');
+      sel.setAttribute('aria-label', f.label);
+      sel.dataset.filterKey = f.key;
+      sel.addEventListener('change', () => { state.filters[f.key] = sel.value; refresh(); });
+      return sel;
+    }))
+    : null;
   const list = el('div', gallery ? 'gallery-wrap' : 'list');
   const folderInput = el('input');
   folderInput.maxLength = 48;
@@ -702,10 +717,26 @@ function organizerRail({ title, sectionKey, scope = sectionKey, items, getSearch
   });
 
   function refresh() {
+    if (filterBar && extraFilters?.length) {
+      extraFilters.forEach((f, idx) => {
+        const sel = filterBar.children[idx];
+        const choices = f.getChoices();
+        const cur = state.filters[f.key] ?? 'all';
+        sel.replaceChildren(...choices.map(([val, text]) => new Option(text, val, false, val === cur)));
+        if (!choices.some(([val]) => val === cur)) {
+          state.filters[f.key] = 'all';
+          sel.value = 'all';
+        }
+      });
+    }
     const folders = [...new Set([...(draft.FOLDERS[scope] ?? []), ...items.map(getFolder).filter(Boolean)])].sort(byText);
     syncDatalist(datalist, folders);
     const query = state.q.trim().toLowerCase();
     const shown = items.filter((entry) =>
+      (!extraFilters?.length || extraFilters.every((f) => {
+        const val = state.filters[f.key] ?? 'all';
+        return val === 'all' || f.match(entry, val);
+      })) &&
       (!extraFilter || state.extra === 'all' || extraFilter.match(entry, state.extra)) &&
       (!query || getSearch(entry).toLowerCase().includes(query)));
     if (state.sort !== 'manual') shown.sort((a, b) => compare(state.sort, a, b) || a.order - b.order);
@@ -764,7 +795,7 @@ function organizerRail({ title, sectionKey, scope = sectionKey, items, getSearch
     el('div', '', field('Filter', extras), field('Sort by', sort))) : sort;
   const filters = el('div', 'org-row', sortControls, addFolder);
   const aside = el(gallery ? 'section' : 'aside', gallery ? 'gear-gallery' : 'rail', ...(top ? [top] : []),
-    el('div', 'panel-head', el('h2', '', title), count), el('div', 'org-bar', search, filters, folderForm),
+    el('div', 'panel-head', el('h2', '', title), count), el('div', 'org-bar', search, ...(filterBar ? [filterBar] : []), filters, folderForm),
     datalist, list, ...(add ? [add] : []));
   refresh();
   return { aside, datalistId: datalist.id, refresh };
@@ -787,6 +818,7 @@ function paintBackdrop(painter, stage, targetCtx = null) {
   }
   const sid = { forest: 'woodlands', bridge: 'citadel_bridge', sanctum: 'citadel_sanctum', mire: 'mire', caverns: 'caverns' }[stage];
   const backdrop = assets.stages[sid];
+  if (sid && !backdrop?.ground) assets.ensureStage?.(sid);
   for (const layer of ['sky', 'bg_far', 'bg_mid', 'ground']) {
     if (backdrop?.[layer]) ctx.drawImage(backdrop[layer], 0, 0, 480, 270);
   }
@@ -874,6 +906,13 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
 
   function playMove(move, name) {
     sound.unlock();
+    if (move.effect) {
+      assets.ensureEffect?.(move.effect);
+      assets.ensureEffect?.(move.effect + '-back');
+      assets.ensureEffect?.(move.effect + '-front');
+    }
+    if (move.extra) assets.ensureEffect?.(move.extra);
+    if (move.hitEffect) assets.ensureEffect?.(move.hitEffect);
     painter.reset();
     actor.actAt = actor.hitAt = dummy.hitAt = -Infinity;
     actor.actClip = actor.actClipSpeed = actor.actLunge = actor.actWaveTimes = null;
@@ -1204,6 +1243,84 @@ function syncCommands(hero) {
   hero.commands = [...new Set(['attack', 'defend', ...hero.skills, ...hero.souls])];
 }
 
+function monsterClassificationSection(monster, key, roster) {
+  const currentClass = inferMonsterClass(monster);
+  const classOptions = [
+    ['Weak', 'Weak (1 atk)'],
+    ['Strong', 'Strong (2 atk)'],
+    ['Elite', 'Elite (3+ moves)'],
+    ['Boss', 'Boss'],
+    ['GrandBoss', 'GrandBoss'],
+  ];
+  const classSelect = select(currentClass, classOptions, (value) => {
+    monster.monsterClass = value;
+    monster.boss = value === 'Boss' || value === 'GrandBoss';
+    monster.grandBoss = value === 'GrandBoss';
+    commit();
+    render();
+  });
+  classSelect.setAttribute('aria-label', 'Monster class');
+
+  const zoneTitles = Object.values(draft.ZONES ?? {}).map((z) => z.title).filter(Boolean);
+  const customRegions = Object.entries(draft.ENEMY_TEMPLATES ?? {})
+    .map(([k, u]) => inferMonsterRegion(u, k, draft.ZONES))
+    .filter((r) => r && r !== 'Unassigned' && !zoneTitles.includes(r));
+  const regionPresets = [...new Set([...zoneTitles, ...customRegions])];
+  const currentRegion = inferMonsterRegion(monster, key, draft.ZONES);
+  const isPresetRegion = regionPresets.includes(currentRegion);
+
+  const customRegionInput = el('input');
+  customRegionInput.type = 'text';
+  customRegionInput.maxLength = 48;
+  customRegionInput.placeholder = 'Custom region';
+  customRegionInput.setAttribute('aria-label', 'Custom region');
+  customRegionInput.value = monster.region ?? (isPresetRegion ? '' : currentRegion);
+  customRegionInput.hidden = isPresetRegion;
+  customRegionInput.addEventListener('input', () => {
+    const v = customRegionInput.value.trim();
+    if (v) monster.region = v;
+    else delete monster.region;
+    commit();
+    roster.refresh();
+  });
+
+  const regionSelect = select(isPresetRegion ? currentRegion : '__custom__', [
+    ...regionPresets.map((r) => [r, r]),
+    ['__custom__', 'Custom\u2026'],
+  ], (value) => {
+    if (value === '__custom__') {
+      customRegionInput.hidden = false;
+      customRegionInput.focus();
+    } else {
+      monster.region = value;
+      customRegionInput.hidden = true;
+      commit();
+      roster.refresh();
+    }
+  });
+  regionSelect.setAttribute('aria-label', 'Monster region');
+
+  const raceInput = el('input');
+  raceInput.type = 'text';
+  raceInput.maxLength = 48;
+  raceInput.placeholder = 'TBD \u2014 will settle later';
+  raceInput.setAttribute('aria-label', 'Race / Type');
+  raceInput.value = monster.race ?? '';
+  raceInput.addEventListener('input', () => {
+    const v = raceInput.value.trim();
+    if (v) monster.race = v;
+    else delete monster.race;
+    commit();
+    roster.refresh();
+  });
+
+  return section('Classification',
+    field('Class', classSelect),
+    field('Region', regionSelect),
+    customRegionInput,
+    field('Race / Type', raceInput));
+}
+
 function monstersTab() {
   const templates = draft.ENEMY_TEMPLATES;
   if (!Object.hasOwn(templates, mobId)) mobId = Object.keys(templates)[0];
@@ -1227,15 +1344,40 @@ function monstersTab() {
     title: 'Monsters', sectionKey: 'Monsters', items: entries,
     getFolder: ({ unit }) => unit.folder,
     setFolder: ({ unit }, folder) => assignFolder(unit, folder),
-    getSearch: ({ key, unit }) => [key, unit.name, unit.level, unit.folder, inferMonsterClassification(unit), ...unit.weak, ...unit.resist].filter(Boolean).join(' '),
-    extraFilter: {
-      label: 'Filter monsters by classification',
-      choices: [['all', 'All types'], ['boss', 'Bosses'], ['regular', 'Regular'],
-        ...Object.keys(MONSTER_CLASSIFICATIONS).map((c) => ['cls:' + c, c])],
-      match: ({ unit }, value) => value.startsWith('cls:')
-        ? inferMonsterClassification(unit) === value.slice(4)
-        : Boolean(unit.boss) === (value === 'boss'),
-    },
+    getSearch: ({ key, unit }) => [key, unit.name, unit.level, unit.folder, inferMonsterClass(unit), inferMonsterRegion(unit, key, draft.ZONES), unit.race, ...unit.weak, ...unit.resist].filter(Boolean).join(' '),
+    extraFilters: [
+      {
+        key: 'class',
+        label: 'Filter monsters by class',
+        getChoices: () => [
+          ['all', 'All Classes'],
+          ['Weak', 'Weak (1 atk)'],
+          ['Strong', 'Strong (2 atk)'],
+          ['Elite', 'Elite (3+ moves)'],
+          ['Boss', 'Boss'],
+          ['GrandBoss', 'GrandBoss'],
+        ],
+        match: ({ unit }, value) => inferMonsterClass(unit) === value,
+      },
+      {
+        key: 'region',
+        label: 'Filter monsters by region',
+        getChoices: () => {
+          const regions = [...new Set(Object.entries(templates).map(([k, u]) => inferMonsterRegion(u, k, draft.ZONES)).filter(Boolean))].sort(byText);
+          return [['all', 'All Regions'], ...regions.map((r) => [r, r])];
+        },
+        match: ({ key, unit }, value) => inferMonsterRegion(unit, key, draft.ZONES) === value,
+      },
+      {
+        key: 'race',
+        label: 'Filter monsters by race or type',
+        getChoices: () => {
+          const races = [...new Set(Object.values(templates).map((u) => (u.race ?? '').trim()).filter(Boolean))].sort(byText);
+          return [['all', 'Race / Type (TBD)'], ...races.map((r) => [r, r])];
+        },
+        match: ({ unit }, value) => (unit.race ?? '').trim() === value,
+      },
+    ],
     sortChoices: [['manual', 'Default order'], ['name', 'Name'], ['hp', 'HP']],
     compare: (mode, a, b) => mode === 'hp' ? b.unit.hp - a.unit.hp : byText(a.unit.name, b.unit.name),
     onListRefresh: () => { mobThumbPainters.clear(); },
@@ -1243,11 +1385,20 @@ function monstersTab() {
       const art = canvas(48, 48, unit.name);
       const painter = new Renderer(art, assets);
       paintMobThumb(key, unit, art, painter);
-      mobThumbPainters.set(key, () => paintMobThumb(key, unit, art, painter));
-      const cls = inferMonsterClassification(unit);
-      const color = classificationColor('monster', cls, unit.color);
-      return row(() => unit.name, () => [inferMonsterClassification(unit), unit.level, format(unit.hp) + ' HP'].filter(Boolean).join(' / '),
-        art, key === mobId, restartPreview(() => { mobId = key; visible = {}; }), color);
+      const repaintThumb = () => paintMobThumb(key, unit, art, painter);
+      mobThumbPainters.set(key, repaintThumb);
+      const unitRig = assets.mobs.manifest[unit.sprite];
+      const unitParts = assets.mobs.parts[unit.sprite];
+      if (unitRig?.layers?.some((l) => !Object.hasOwn(unitParts ?? {}, l))) {
+        assets.ensureMob?.(unit.sprite).then(() => mobThumbPainters.get(key)?.());
+      }
+      const cls = inferMonsterClass(unit);
+      const color = monsterClassColor(cls);
+      return row(() => unit.name, () => {
+        const c = inferMonsterClass(unit);
+        const r = inferMonsterRegion(unit, key, draft.ZONES);
+        return [c, r, unit.race, unit.level, format(unit.hp) + ' HP'].filter(Boolean).join(' \u00b7 ');
+      }, art, key === mobId, restartPreview(() => { mobId = key; visible = {}; }), color, cls);
     },
   });
   const position = (time) => selected.loop && playing ? time % selected.duration : Math.min(time, selected.duration);
@@ -1338,16 +1489,10 @@ function monstersTab() {
     Stats: () => [
       section('Monster', textField(monster, 'name', 'Name'),
         folderField(monster, 'folder', roster.datalistId, roster.refresh), unitStats(monster),
-        grid(numberField(monster, 'loot', 'Loot', 0, 999),
-          check('Boss', monster.boss, (value) => { set(monster, 'boss', value); render(); })),
+        numberField(monster, 'loot', 'Loot', 0, 999),
         input('Weaknesses', listText(monster.weak), (value) => set(monster, 'weak', parseList(value))),
         input('Resistances', listText(monster.resist), (value) => set(monster, 'resist', parseList(value)))),
-      classificationSection('monster', monster, {
-        onColorChange: () => {
-          mobThumbPainters.get(mobId)?.();
-          roster.refresh();
-        },
-      }),
+      monsterClassificationSection(monster, mobId, roster),
     ],
     'Move FX': () => [field('Move', select(moveId, moveChoices, editMove)),
       button('\u25b6 Play Selected', () => bench.playMove(catalog[moveId], catalog[moveId].name ?? moveId), 'cue'),
@@ -1370,7 +1515,7 @@ function monstersTab() {
     clip = value; elapsed = 0; render();
   })), bench.zoom.control, bench.canPlay);
   const previewNode = bench.zoom.attachStage(preview(() => monster.name,
-    () => [inferMonsterClassification(monster), monster.level].filter(Boolean).join(' / '),
+    () => [inferMonsterClass(monster), inferMonsterRegion(monster, mobId, draft.ZONES), monster.level].filter(Boolean).join(' \u00b7 '),
     bench.stage, controls, [field('Timeline', timeline), stamp, field('Speed', speedRange), speedLabel, bench.actionStatus], 'duel-preview'));
   return workbench(roster.aside, el('div', 'center-column', previewNode, dock), inspector(nav, ...panes[mobPane]()));
 }
@@ -1983,16 +2128,28 @@ window.addEventListener('message', (event) => {
   sandbox.frameStatus.textContent = changed ? 'Running unsaved draft' : 'Running saved game data';
 });
 
+const lazyTabView = (name, loadMod, renderFn) => {
+  const wrap = el('div', 'loading', 'Loading ' + name + '...');
+  loadMod().then((mod) => {
+    if (tab !== name) return;
+    workspace.replaceChildren(renderFn(mod));
+  }).catch((error) => {
+    if (tab !== name) return;
+    wrap.textContent = 'Could not load ' + name + ': ' + error.message;
+  });
+  return wrap;
+};
+
 const renderers = { 'Heroes & Skills': heroesTab, Monsters: monstersTab,
   'Gear & Items': gearTab, 'Rounds & Battle': roundsTab,
-  'Skill Library FX': () => renderSkillLibraryFxTab(),
-  'Monster Library': () => renderMonsterLibraryTab(report),
-  'Monster Library V2': () => renderMonsterLibraryTab(report, true) };
+  'Skill Library FX': () => skillLibMod ? skillLibMod.renderSkillLibraryFxTab() : lazyTabView('Skill Library FX', loadSkillLib, (m) => m.renderSkillLibraryFxTab()),
+  'Monster Library': () => monsterLibMod ? monsterLibMod.renderMonsterLibraryTab(report) : lazyTabView('Monster Library', loadMonsterLib, (m) => m.renderMonsterLibraryTab(report)),
+  'Monster Library V2': () => monsterLibMod ? monsterLibMod.renderMonsterLibraryTab(report, true) : lazyTabView('Monster Library V2', loadMonsterLib, (m) => m.renderMonsterLibraryTab(report, true)) };
 
 function render() {
   cancelAnimationFrame(frameId);
-  stopSkillLibraryFxLoop();
-  stopMonsterLibraryLoop();
+  skillLibMod?.stopSkillLibraryFxLoop();
+  monsterLibMod?.stopMonsterLibraryLoop();
   observer?.disconnect();
   const previousGame = sandbox?.iframe.contentWindow?.__GAME__;
   if (previousGame) sandboxAuto = previousGame.state.auto;
@@ -2056,7 +2213,7 @@ async function persist(action) {
     } else {
       await send('reset', {});
       draft = validateGameData();
-      const fresh = await loadAssets();
+      const fresh = await loadAssets(() => {}, null, { studioFast: true });
       assets.mobs.manifest = fresh.mobs.manifest;
       trackSaved(draft, assets.mobs.manifest);
       if (sandbox) sandbox = null;
@@ -2121,9 +2278,9 @@ async function startStudio() {
     const saved = await loadSavedStudio();
     let artwork;
     try {
-      artwork = await loadAssets(() => {}, saved?.mobManifest ?? null);
+      artwork = await loadAssets(() => {}, saved?.mobManifest ?? null, { studioFast: true });
     } catch {
-      artwork = await loadAssets(() => {}, null);
+      artwork = await loadAssets(() => {}, null, { studioFast: true });
       artwork.mobs.manifest = mergeSafeMobDraft(artwork.mobs.manifest, saved?.mobManifest);
     }
     assets = artwork;
@@ -2160,6 +2317,8 @@ async function startStudio() {
     commit();
     render();
     if (syncedFromGame) report('Synced with latest game update');
+    const schedulePreload = window.requestIdleCallback ?? ((cb) => setTimeout(cb, 250));
+    schedulePreload(() => { assets.ensureAll?.({ concurrency: 4 }); });
   } catch (error) {
     workspace.replaceChildren(el('p', 'loading', 'Studio could not start. ' + error.message,
       ' ', button('Try again', () => location.reload())));

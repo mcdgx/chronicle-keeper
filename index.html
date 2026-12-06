@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#0b142b">
   <title>Chronicle Keeper: Citadel of Ash</title>
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="./manifest.webmanifest">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -427,5 +428,10 @@
     </div>
     <div class="drag-ghost" id="cm-drag-ghost" aria-hidden="true"></div>
   </div>
+  <script>
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  </script>
 </body>
 </html>

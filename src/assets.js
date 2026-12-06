@@ -79,7 +79,7 @@ function image(path) {
 }
 
 async function json(path) {
-  const response = await fetch(path, { cache: 'no-store' });
+  const response = await fetch(path);
   if (!response.ok) throw new Error('Could not load ' + path);
   return response.json();
 }
@@ -136,13 +136,16 @@ async function stageSheet(name) {
   return { image: art, frames, duration, pivot };
 }
 
-export async function loadAssets(report = () => {}, mobEdits = null) {
+export async function loadAssets(report = () => {}, mobEdits = null, options = {}) {
+  const studioFast = Boolean(options?.fastBoot ?? options?.studioFast) && !embedded;
   const STAGE_IDS = ['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns'];
   const STAGE_LAYERS = ['sky', 'bg_far', 'bg_mid', 'ground', 'ground_normal', 'fg_frame'];
   const STAGE_FX = [
     'stage-brazier-flame', 'stage-woodlands-ambient', 'stage-woodlands-lantern',
     'stage-citadel-mist', 'stage-sanctum-embers', 'stage-puddle-ripple',
   ];
+  const INITIAL_STAGE_ID = 'woodlands';
+  const INITIAL_STAGE_FX = ['stage-brazier-flame', 'stage-woodlands-ambient', 'stage-woodlands-lantern'];
   const results = {
     sprites: {},
     icons: {},
@@ -156,64 +159,236 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
     mobs: { manifest: null, parts: {} },
     stages: Object.fromEntries(STAGE_IDS.map((id) => [id, { parts: {} }])),
   };
-  const [mobManifest, heroRigManifest, ...stageRigs] = await Promise.all([
-    embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json?v=17'),
-    embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=17'),
-    ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
+
+  if (!studioFast) {
+    const [mobManifest, heroRigManifest, ...stageRigs] = await Promise.all([
+      embedded?.mobs.manifest ?? json('./assets/mobs/manifest.json?v=17'),
+      embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=17'),
+      ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
+    ]);
+    results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
+    results.heroRig.manifest = heroRigManifest;
+    for (const mobId of Object.keys(mobManifest)) results.mobs.parts[mobId] = {};
+    STAGE_IDS.forEach((id, idx) => { results.stages[id].rig = stageRigs[idx]; });
+
+    const stagePartTasks = STAGE_IDS.flatMap((id) => {
+      const rig = results.stages[id].rig;
+      const hd3dParts = (rig?.hd2d3d?.layers ?? []).flatMap((l) => [l.part, l.normal]).filter(Boolean);
+      const partNames = [...new Set([...(rig?.midRig?.layers ?? []), ...(rig?.fgRig?.layers ?? []), ...hd3dParts])];
+      return partNames.map((part) => [
+        results.stages[id].parts, part,
+        () => image(embedded?.stages?.[id]?.parts?.[part] ?? './assets/stages/' + id + '/parts/' + part + '.png'),
+      ]);
+    });
+
+    const tasks = [
+      ...sprites.map((name) => [results.sprites, name, () => image(spritePath(name))]),
+      ...['sunlit_glade', 'citadel_of_ash'].map((name) => [results.atlas, name, () => image(atlasPath(name))]),
+      ...ICONS.map((name) => [results.icons, name, () => image(iconPath(name))]),
+      ...VFX.map((name) => [results.effects, name, () => sheet(name)]),
+      ...['sovereign-giant-sword-xl', 'sovereign-giant-sword-diag'].map((name) => [
+        results.vfxImages, name,
+        () => image(embedded?.vfxPng[name] ?? './assets/vfx/' + name + '.png'),
+      ]),
+      ...['webgl-noise-rgba', 'webgl-magic-circle'].map((name) => [
+        results.webglTextures,
+        name,
+        () => image(embedded?.vfxPng?.[name] ?? './assets/vfx/' + name + '.png'),
+      ]),
+      ...STAGE_FX.map((name) => [results.stageFx, name, () => stageSheet(name)]),
+      ...STAGE_IDS.flatMap((id) => [
+        [results.stages[id], 'manifest', () => embedded?.stages?.[id]?.manifest ?? json('./assets/stages/' + id + '/stage.json')],
+        ...STAGE_LAYERS.map((layer) => [
+          results.stages[id], layer,
+          () => image(embedded?.stages?.[id]?.[layer] ?? './assets/stages/' + id + '/' + layer + '.png'),
+        ]),
+      ]),
+      ...stagePartTasks,
+      [results.doll, 'manifest', () => embedded?.doll.manifest ?? json('./assets/doll/manifest.json')],
+      [results.doll.body, 'base', () => image(dollPath('body', 'base'))],
+      ...DOLL_GROUPS.flatMap(([group, items]) =>
+        items.filter(({ rigOnly }) => !rigOnly).map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
+      ...(heroRigManifest?.parts ?? []).map((part) => [
+        results.heroRig.parts, part,
+        () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=12'),
+      ]),
+      ...Object.entries(mobManifest).flatMap(([mobId, cfg]) =>
+        cfg.layers.map((part) => [
+          results.mobs.parts[mobId],
+          part,
+          () => image(mobPath(mobId, part)).catch(() => {
+            console.warn('[assets] Missing mob part:', mobId, part);
+            return null;
+          }),
+        ])),
+    ];
+    let finished = 0;
+    await Promise.all(tasks.map(async ([bucket, name, load]) => {
+      bucket[name] = await load();
+      report(++finished / tasks.length);
+    }));
+    results.ensureEffect = async (name) => results.effects[name] ?? null;
+    results.ensureStage = async (id) => results.stages[id] ?? null;
+    results.ensureMob = async (id) => results.mobs.parts[id] ?? null;
+    results.ensureAll = async () => results;
+    return results;
+  }
+
+  const [mobManifest, heroRigManifest, woodlandsRig, dollManifest] = await Promise.all([
+    json('./assets/mobs/manifest.json?v=17'),
+    json('./assets/hero-rig/manifest.json?v=17'),
+    json('./assets/stages/' + INITIAL_STAGE_ID + '/rig.json'),
+    json('./assets/doll/manifest.json'),
   ]);
   results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
   results.heroRig.manifest = heroRigManifest;
+  results.doll.manifest = dollManifest;
   for (const mobId of Object.keys(mobManifest)) results.mobs.parts[mobId] = {};
-  STAGE_IDS.forEach((id, idx) => { results.stages[id].rig = stageRigs[idx]; });
+  results.stages[INITIAL_STAGE_ID].rig = woodlandsRig;
 
-  const stagePartTasks = STAGE_IDS.flatMap((id) => {
-    const rig = results.stages[id].rig;
-    const hd3dParts = (rig?.hd2d3d?.layers ?? []).map((l) => l.part).filter(Boolean);
+  for (const name of VFX) {
+    if (isWebglVfx(name) || isLivePixelfx(name)) {
+      results.effects[name] = await sheet(name);
+    }
+  }
+
+  const stagePartsFor = (id, rig) => {
+    const hd3dParts = (rig?.hd2d3d?.layers ?? []).flatMap((l) => [l.part, l.normal]).filter(Boolean);
     const partNames = [...new Set([...(rig?.midRig?.layers ?? []), ...(rig?.fgRig?.layers ?? []), ...hd3dParts])];
     return partNames.map((part) => [
       results.stages[id].parts, part,
-      () => image(embedded?.stages?.[id]?.parts?.[part] ?? './assets/stages/' + id + '/parts/' + part + '.png'),
+      () => image('./assets/stages/' + id + '/parts/' + part + '.png'),
     ]);
-  });
+  };
 
-  const tasks = [
-    ...sprites.map((name) => [results.sprites, name, () => image(spritePath(name))]),
+  const initialSprites = ['battle_bg_vertical', ...HERO_ART];
+  const initialTasks = [
+    ...initialSprites.map((name) => [results.sprites, name, () => image(spritePath(name))]),
     ...['sunlit_glade', 'citadel_of_ash'].map((name) => [results.atlas, name, () => image(atlasPath(name))]),
     ...ICONS.map((name) => [results.icons, name, () => image(iconPath(name))]),
-    ...VFX.map((name) => [results.effects, name, () => sheet(name)]),
     ...['sovereign-giant-sword-xl', 'sovereign-giant-sword-diag'].map((name) => [
-      results.vfxImages, name,
-      () => image(embedded?.vfxPng[name] ?? './assets/vfx/' + name + '.png'),
+      results.vfxImages, name, () => image('./assets/vfx/' + name + '.png'),
     ]),
     ...['webgl-noise-rgba', 'webgl-magic-circle'].map((name) => [
-      results.webglTextures,
-      name,
-      () => image(embedded?.vfxPng?.[name] ?? './assets/vfx/' + name + '.png'),
+      results.webglTextures, name, () => image('./assets/vfx/' + name + '.png'),
     ]),
-    ...STAGE_FX.map((name) => [results.stageFx, name, () => stageSheet(name)]),
-    ...STAGE_IDS.flatMap((id) => [
-      [results.stages[id], 'manifest', () => embedded?.stages?.[id]?.manifest ?? json('./assets/stages/' + id + '/stage.json')],
-      ...STAGE_LAYERS.map((layer) => [
-        results.stages[id], layer,
-        () => image(embedded?.stages?.[id]?.[layer] ?? './assets/stages/' + id + '/' + layer + '.png'),
-      ]),
+    ...INITIAL_STAGE_FX.map((name) => [results.stageFx, name, () => stageSheet(name)]),
+    [results.stages[INITIAL_STAGE_ID], 'manifest', () => json('./assets/stages/' + INITIAL_STAGE_ID + '/stage.json')],
+    ...STAGE_LAYERS.map((layer) => [
+      results.stages[INITIAL_STAGE_ID], layer, () => image('./assets/stages/' + INITIAL_STAGE_ID + '/' + layer + '.png'),
     ]),
-    ...stagePartTasks,
-    [results.doll, 'manifest', () => embedded?.doll.manifest ?? json('./assets/doll/manifest.json')],
+    ...stagePartsFor(INITIAL_STAGE_ID, woodlandsRig),
     [results.doll.body, 'base', () => image(dollPath('body', 'base'))],
     ...DOLL_GROUPS.flatMap(([group, items]) =>
       items.filter(({ rigOnly }) => !rigOnly).map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
     ...(heroRigManifest?.parts ?? []).map((part) => [
-      results.heroRig.parts, part,
-      () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=12'),
+      results.heroRig.parts, part, () => image('./assets/hero-rig/parts/' + part + '.png?v=12'),
     ]),
-    ...Object.entries(mobManifest).flatMap(([mobId, cfg]) =>
-      cfg.layers.map((part) => [results.mobs.parts[mobId], part, () => image(mobPath(mobId, part))])),
   ];
   let finished = 0;
-  await Promise.all(tasks.map(async ([bucket, name, load]) => {
+  await Promise.all(initialTasks.map(async ([bucket, name, load]) => {
     bucket[name] = await load();
-    report(++finished / tasks.length);
+    report(++finished / initialTasks.length);
   }));
+
+  const effectPromises = new Map();
+  const stagePromises = new Map();
+  const stageFxPromises = new Map();
+  const mobPromises = new Map();
+  const mobArtSet = new Set(MOB_ART);
+  const vfxSet = new Set(VFX);
+  let allPromise = null;
+
+  const ensureStageFx = (name) => {
+    if (!name) return Promise.resolve(null);
+    if (results.stageFx[name]) return Promise.resolve(results.stageFx[name]);
+    if (!stageFxPromises.has(name)) {
+      stageFxPromises.set(name, stageSheet(name).then((s) => {
+        results.stageFx[name] = s;
+        return s;
+      }).catch(() => null));
+    }
+    return stageFxPromises.get(name);
+  };
+
+  results.ensureEffect = (name) => {
+    if (!name) return Promise.resolve(null);
+    if (results.effects[name]) return Promise.resolve(results.effects[name]);
+    if (!vfxSet.has(name) && !isWebglVfx(name) && !isLivePixelfx(name)) return Promise.resolve(null);
+    if (!effectPromises.has(name)) {
+      effectPromises.set(name, sheet(name).then((s) => {
+        results.effects[name] = s;
+        return s;
+      }).catch(() => null));
+    }
+    return effectPromises.get(name);
+  };
+
+  results.ensureStage = (stageId) => {
+    if (!stageId || !STAGE_IDS.includes(stageId)) return Promise.resolve(null);
+    const st = results.stages[stageId];
+    if (st?.manifest && st?.ground && st?.rig) return Promise.resolve(st);
+    if (!stagePromises.has(stageId)) {
+      stagePromises.set(stageId, (async () => {
+        if (!st.rig) st.rig = await json('./assets/stages/' + stageId + '/rig.json');
+        const partTasks = stagePartsFor(stageId, st.rig);
+        await Promise.all([
+          st.manifest ? Promise.resolve() : json('./assets/stages/' + stageId + '/stage.json').then((m) => { st.manifest = m; }),
+          ...STAGE_LAYERS.map((layer) => st[layer] ? Promise.resolve() : image('./assets/stages/' + stageId + '/' + layer + '.png').then((img) => { st[layer] = img; })),
+          ...partTasks.map(([bucket, part, load]) => bucket[part] ? Promise.resolve() : load().then((img) => { bucket[part] = img; })),
+          ...STAGE_FX.map((fx) => ensureStageFx(fx)),
+        ]);
+        return st;
+      })().catch(() => st));
+    }
+    return stagePromises.get(stageId);
+  };
+
+  results.ensureMob = (mobId) => {
+    if (!mobId) return Promise.resolve(null);
+    const cfg = mobManifest[mobId];
+    if (!cfg) return Promise.resolve(null);
+    const parts = results.mobs.parts[mobId];
+    const allLoaded = cfg.layers.every((part) => Object.hasOwn(parts, part)) && (!mobArtSet.has(mobId) || Object.hasOwn(results.sprites, mobId));
+    if (allLoaded) return Promise.resolve(parts);
+    if (!mobPromises.has(mobId)) {
+      mobPromises.set(mobId, Promise.all([
+        ...cfg.layers.map((part) => Object.hasOwn(parts, part)
+          ? Promise.resolve()
+          : image(mobPath(mobId, part)).then((img) => { parts[part] = img; }).catch(() => {
+              console.warn('[assets] Missing mob part:', mobId, part);
+              parts[part] = null;
+            })),
+        mobArtSet.has(mobId) && !Object.hasOwn(results.sprites, mobId)
+          ? image(spritePath(mobId)).then((img) => { results.sprites[mobId] = img; }).catch(() => {
+              console.warn('[assets] Missing mob sprite:', mobId);
+              results.sprites[mobId] = null;
+            })
+          : Promise.resolve(),
+      ]).then(() => parts));
+    }
+    return mobPromises.get(mobId);
+  };
+
+  results.ensureAll = ({ concurrency = 4 } = {}) => {
+    if (allPromise) return allPromise;
+    const queue = [
+      ...Object.keys(mobManifest).map((id) => () => results.ensureMob(id)),
+      ...STAGE_IDS.filter((id) => id !== INITIAL_STAGE_ID).map((id) => () => results.ensureStage(id)),
+      ...STAGE_FX.filter((fx) => !INITIAL_STAGE_FX.includes(fx)).map((fx) => () => ensureStageFx(fx)),
+      ...VFX.filter((name) => !results.effects[name]).map((name) => () => results.ensureEffect(name)),
+      ...['sunlit_glade', 'citadel_of_ash'].map((name) => () => results.atlas[name] ? Promise.resolve() : image(atlasPath(name)).then((img) => { results.atlas[name] = img; }).catch(() => null)),
+    ];
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < queue.length) {
+        const job = queue[cursor++];
+        await job();
+      }
+    };
+    allPromise = Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker)).then(() => results);
+    return allPromise;
+  };
+
   return results;
 }

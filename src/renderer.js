@@ -791,19 +791,19 @@ const STAGE_LIGHT = {
     depthStrength: 0.16,
   },
   caverns: {
-    shadowColor: '#070614',
-    shadowAlpha: 0.52,
-    contactAlpha: 0.54,
-    shadowShear: -0.38,
-    shadowSquash: 0.28,
-    ambientTop: 'rgb(240, 244, 255)',
-    ambientBot: 'rgb(208, 214, 238)',
-    keyColor: 'rgba(152, 224, 255, 0.22)',
-    warmColor: 'rgba(208, 132, 255, 0.14)',
-    shadeColor: 'rgba(18, 20, 46, 0.17)',
-    keyDir: [1, -1],
-    depthTint: 'rgb(192, 200, 232)',
-    depthStrength: 0.15,
+    shadowColor: '#060512',
+    shadowAlpha: 0.60,
+    contactAlpha: 0.64,
+    shadowShear: 0.18,
+    shadowSquash: 0.30,
+    ambientTop: 'rgb(234, 242, 255)',
+    ambientBot: 'rgb(196, 206, 232)',
+    keyColor: 'rgba(148, 222, 255, 0.24)',
+    warmColor: 'rgba(204, 128, 255, 0.16)',
+    shadeColor: 'rgba(14, 18, 42, 0.22)',
+    keyDir: [0, -1],
+    depthTint: 'rgb(184, 196, 230)',
+    depthStrength: 0.16,
   },
 };
 const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.combatTime;
@@ -2645,6 +2645,27 @@ export class Renderer {
           shW += atten * 0.65;
         }
       }
+      if (stageId === 'caverns') {
+        const crystals = [
+          { x: 168, y: 90, rgb: [198, 108, 255] },
+          { x: 452, y: 92, rgb: [88, 226, 255] },
+        ];
+        for (const cr of crystals) {
+          const dx = cr.x - x;
+          const dy = cr.y - midY;
+          const dist = Math.hypot(dx, dy) || 1;
+          const atten = 0.34 * clamp(1 - dist / 260, 0.08, 1.0);
+          vecX += (dx / dist) * atten;
+          vecY += (dy / dist) * atten;
+          colR += cr.rgb[0] * atten;
+          colG += cr.rgb[1] * atten;
+          colB += cr.rgb[2] * atten;
+          colW += atten;
+          const awayShear = clamp(((x - cr.x) / Math.max(42, Math.abs(groundY - cr.y) + 52)) * 0.85, -0.85, 0.85);
+          shShearSum += awayShear * atten * 0.58;
+          shW += atten * 0.58;
+        }
+      }
     }
 
     const flList = this.allFrameLights;
@@ -3540,9 +3561,8 @@ export class Renderer {
     let atbBreath = 0;
     if (showReadyOutline) {
       const nowSec = performance.now() * 0.001;
-      atbBreath = motion
-        ? 0.5 + 0.5 * Math.sin(nowSec * (isSelectedHero ? 5.2 : 3.6) + (isSelectedHero ? 0 : ux * 0.03))
-        : 0.75;
+      const breathRaw = 0.5 + 0.5 * Math.sin(nowSec * (isSelectedHero ? 2.6 : 2.1) + (isSelectedHero ? 0 : ux * 0.035));
+      atbBreath = motion ? breathRaw * breathRaw * (3 - 2 * breathRaw) : 0.65;
       const maskCtx = this.outlineMaskCtx;
       const olCtx = this.outlineCtx;
       // Build solid silhouette in base outline color at native 1:1 battle pixel resolution
@@ -3629,25 +3649,25 @@ export class Renderer {
     const dstY = Math.round(drawY - BUF_AY);
     if (showReadyOutline) {
       outCtx.save();
-      // Core 1px outline
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.76 + 0.24 * atbBreath) : (0.58 + 0.30 * atbBreath));
+      // Core 1px outline (true ~48%/42% combined peak opacity after additive halo, breathing down to ~10%/8%)
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.06 + 0.19 * atbBreath) : (0.05 + 0.17 * atbBreath));
       outCtx.drawImage(this.outlineBuf, 0, 0, BUF_W, BUF_H, dstX, dstY, BUF_W, BUF_H);
 
-      // Radiant outer glow (additive, drawn strictly behind finalSprite)
+      // Radiant outer glow (additive, drawn strictly behind finalSprite, calibrated so overlapping passes never saturate)
       outCtx.globalCompositeOperation = 'lighter';
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.20 + 0.14 * atbBreath) : (0.14 + 0.10 * atbBreath));
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.010 + 0.040 * atbBreath) : (0.008 + 0.034 * atbBreath));
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY - 1, BUF_W, BUF_H);
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY - 1, BUF_W, BUF_H);
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 1, dstY + 1, BUF_W, BUF_H);
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY + 1, BUF_W, BUF_H);
 
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.13 + 0.10 * atbBreath) : (0.09 + 0.07 * atbBreath));
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.006 + 0.024 * atbBreath) : (0.005 + 0.020 * atbBreath));
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 2, dstY, BUF_W, BUF_H);
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 2, dstY, BUF_W, BUF_H);
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX, dstY - 2, BUF_W, BUF_H);
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX, dstY + 2, BUF_W, BUF_H);
 
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.05 + 0.04 * atbBreath) : (0.035 + 0.03 * atbBreath));
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.002 + 0.010 * atbBreath) : (0.002 + 0.008 * atbBreath));
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 2, dstY - 1, BUF_W, BUF_H);
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 2, dstY - 1, BUF_W, BUF_H);
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX - 2, dstY + 1, BUF_W, BUF_H);
@@ -3658,7 +3678,7 @@ export class Renderer {
       outCtx.drawImage(this.outlineMaskBuf, 0, 0, BUF_W, BUF_H, dstX + 1, dstY + 2, BUF_W, BUF_H);
 
       // Core 1px additive pop pass
-      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.28 + 0.18 * atbBreath) : (0.18 + 0.14 * atbBreath));
+      outCtx.globalAlpha = actorAlpha * (isSelectedHero ? (0.010 + 0.050 * atbBreath) : (0.008 + 0.042 * atbBreath));
       outCtx.drawImage(this.outlineBuf, 0, 0, BUF_W, BUF_H, dstX, dstY, BUF_W, BUF_H);
       outCtx.restore();
     }
@@ -4493,6 +4513,26 @@ export class Renderer {
     return active;
   }
 
+  paintExposedLabels(targetCtx = null) {
+    if (!this.enemyBars?.length) return;
+    const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    for (const bar of this.enemyBars) {
+      if (bar.boss || (bar.maxPoise ?? 0) <= 0 || (bar.brokenRemaining ?? 0) <= 0) continue;
+      const x = Math.round(clamp(bar.cx, 30, this.viewW - 30));
+      const y = Math.round(clamp(bar.y + 14, 10, this.viewH - 8));
+      drawPixelText(ctx, 'EXPOSED', x, y, {
+        set: 'small',
+        palette: 'weakTag',
+        align: 'center',
+        scale: 1,
+        tracking: 3,
+      });
+    }
+    ctx.restore();
+  }
+
   paintPopups(now, battle, hd = false, targetCtx = null) {
     const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
     ctx.imageSmoothingEnabled = false;
@@ -5200,6 +5240,7 @@ export class Renderer {
     }
     ctx.restore();
     // Draw damage numbers & callout tags strictly at 1:1 integer pixel coordinates outside camera transforms!
+    this.paintExposedLabels();
     this.paintPopups(battle.now, battle, hd);
     this.paintStealBanners(battle.now);
     if (battle.cutIn) this.cutIn(battle);

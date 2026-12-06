@@ -18,18 +18,20 @@ const mime = {
   '.jpeg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.mp3': 'audio/mpeg',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 const port = Number(process.env.PORT ?? 4173);
 
 const maxBytes = 512 * 1024;
 const studioDir = resolve(rootReal, 'studio');
+const assetsDir = resolve(rootReal, 'assets') + sep;
 const overrideFile = resolve(studioDir, 'overrides.json');
 const mobFile = resolve(rootReal, 'assets/mobs/manifest.json');
 const allowedExactFiles = new Set([
-  ...['index.html', 'styles.css', 'editor.html', 'editor.css'].map((name) => resolve(rootReal, name)),
+  ...['index.html', 'styles.css', 'editor.html', 'editor.css', 'sw.js', 'manifest.webmanifest'].map((name) => resolve(rootReal, name)),
   overrideFile,
 ]);
-const allowedDirs = ['src', 'assets', 'studio/skill-library', 'studio/monster-library', 'studio/monster-library-v2'].map((dir) => resolve(rootReal, dir) + sep);
+const allowedDirs = ['src', 'assets', 'studio/skill-library-fx', 'studio/monster-library', 'studio/monster-library-v2'].map((dir) => resolve(rootReal, dir) + sep);
 let saveQueue = Promise.resolve();
 
 function isAllowedRealPath(realTarget) {
@@ -164,13 +166,37 @@ const server = createServer(async (request, response) => {
     if (!isAllowedRealPath(resolved)) return reply(404);
     const info = await stat(resolved);
     if (!info.isFile()) return reply(404);
-    response.writeHead(200, {
-      'Content-Type': type,
-      'Content-Length': info.size,
-      'Cache-Control': 'no-store',
-      'X-Content-Type-Options': 'nosniff',
-    });
-    if (request.method === 'HEAD') return response.end();
+    const isOverride = resolved === overrideFile;
+    if (isOverride) {
+      response.writeHead(200, {
+        'Content-Type': type,
+        'Content-Length': info.size,
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      if (request.method === 'HEAD') return response.end();
+    } else {
+      const etag = `W/"${info.size}-${Math.trunc(info.mtimeMs)}"`;
+      const isMediaAsset = resolved.startsWith(assetsDir) && ['.png', '.jpg', '.jpeg', '.svg', '.mp3'].includes(extname(resolved).toLowerCase());
+      const cacheControl = isMediaAsset ? 'public, max-age=300' : 'no-cache';
+      const ifNoneMatch = request.headers['if-none-match'];
+      if (ifNoneMatch && ifNoneMatch.split(',').map((s) => s.trim()).some((tag) => tag === etag || tag === '*')) {
+        response.writeHead(304, {
+          'ETag': etag,
+          'Cache-Control': cacheControl,
+          'X-Content-Type-Options': 'nosniff',
+        });
+        return response.end();
+      }
+      response.writeHead(200, {
+        'Content-Type': type,
+        'Content-Length': info.size,
+        'ETag': etag,
+        'Cache-Control': cacheControl,
+        'X-Content-Type-Options': 'nosniff',
+      });
+      if (request.method === 'HEAD') return response.end();
+    }
     const stream = createReadStream(resolved);
     stream.once('error', () => response.destroy());
     response.once('close', () => stream.destroy());

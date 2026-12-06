@@ -1318,68 +1318,76 @@ export let ENEMY_MOVES = {
   // Chaos Invasion enemy moves (240fps Dark/Void/Chaos VFX + randomized hitFx)
   'Scythe Pincer': {
     power: 1420, cast: 0.82, clip: 'scythe_pincer', clipSpeed: 2, lunge: 'double',
-    waveTimes: [0.24, 0.56], waveWeights: [0.46, 0.54],
+    waveTimes: [0.40, 0.675], waveWeights: [0.46, 0.54],
     effect: 'ck-claw-rend', hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter'],
-    shakes: [[0.24, 2.8], [0.56, 3.8]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
+    shakes: [[0.40, 2.8], [0.675, 3.8]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
   },
   'Prism Fracture': {
     power: 1480, magic: true, cast: 0.92, clip: 'prism_fracture', clipSpeed: 2, lunge: 'none',
-    effect: 'umbral-rend', hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter', 'hit-gravity-pinch', 'hit-eclipse-flare'],
-    shakes: [[0.54, 4.4]], sound: 'dark',
+    effect: 'umbral-rend', hitDelay: 0.812,
+    hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter', 'hit-gravity-pinch', 'hit-eclipse-flare'],
+    shakes: [[0.812, 4.4]], sound: 'dark',
   },
   'Rift Mauling': {
     power: 1460, cast: 0.80, clip: 'rift_mauling', clipSpeed: 2, lunge: 'double',
-    waveTimes: [0.22, 0.54], waveWeights: [0.44, 0.56],
+    waveTimes: [0.62, 0.70], waveWeights: [0.38, 0.62],
     effect: 'ck-cross-rend', hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-umbra-shatter'],
-    shakes: [[0.22, 2.8], [0.54, 4.0]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
+    shakes: [[0.62, 2.8], [0.70, 4.0]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
   },
   'Abyssal Howl': {
     power: 1510, magic: true, cast: 0.90, clip: 'abyssal_howl', clipSpeed: 2, lunge: 'none',
-    effect: 'shadow-needle', hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
-    shakes: [[0.54, 3.6]], sound: 'dark',
+    effect: 'shadow-needle', hitDelay: 0.84,
+    hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
+    shakes: [[0.84, 3.6]], sound: 'dark',
   },
   'Astrolabe Hex': {
     power: 1520, magic: true, cast: 0.88, clip: 'astrolabe_hex', clipSpeed: 2, lunge: 'none',
-    effect: 'nightfall-vortex', hitFx: ['hit-gravity-pinch', 'hit-void-rend', 'hit-umbra-shatter', 'hit-black-flash', 'hit-eclipse-flare'],
-    shakes: [[0.40, 2.6], [0.82, 3.4]], sound: 'dark',
+    effect: 'nightfall-vortex', hitDelay: 0.73,
+    hitFx: ['hit-gravity-pinch', 'hit-void-rend', 'hit-umbra-shatter', 'hit-black-flash', 'hit-eclipse-flare'],
+    shakes: [[0.73, 3.4]], sound: 'dark',
   },
   'Forbidden Verse': {
     power: 1580, magic: true, cast: 0.96, clip: 'forbidden_verse', clipSpeed: 2, lunge: 'none',
-    waveTimes: [0.30, 0.68], waveWeights: [0.42, 0.58],
+    waveTimes: [0.55, 0.84], waveWeights: [0.42, 0.58],
     effect: 'void-collapse', hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare'],
-    shakes: [[0.30, 2.8], [0.68, 4.6]], sound: 'dark',
+    shakes: [[0.55, 2.8], [0.84, 4.6]], sound: 'dark',
   },
   'Severance Cleave': {
     power: 1620, cast: 0.90, clip: 'severance_cleave', clipSpeed: 2, lunge: 'heavy',
-    effect: 'ck-heavy-sunder', hitFx: ['hit-black-flash', 'hit-umbra-shatter', 'hit-void-rend'],
-    shakes: [[0.54, 4.8]], sound: 'heavy', color: '#d92662', tintStrength: 0.35,
+    effect: 'ck-heavy-sunder', effectDelay: 0.27, hitDelay: 0.73,
+    hitFx: ['hit-black-flash', 'hit-umbra-shatter', 'hit-void-rend'],
+    shakes: [[0.73, 4.8]], sound: 'heavy', color: '#d92662', tintStrength: 0.35,
   },
   'Void Singularity': {
     power: 1660, magic: true, cast: 0.92, clip: 'void_singularity', clipSpeed: 2, lunge: 'none',
-    effect: 'void-collapse', hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare'],
-    shakes: [[0.54, 5.0]], sound: 'dark',
+    effect: 'void-collapse', effectDelay: 0.06,
+    waveTimes: [0.58, 0.84, 1.24, 1.66], waveWeights: [0.16, 0.36, 0.24, 0.24],
+    hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare'],
+    shakes: [[0.58, 2.4], [0.84, 5.2], [1.24, 3.2], [1.66, 2.6]], sound: 'dark',
   },
   'Ocular Rift': {
     power: 1640, magic: true, cast: 0.88, clip: 'ocular_rift', clipSpeed: 2, lunge: 'none',
-    effect: 'cataclysm-lance', hitFx: ['hit-black-flash', 'hit-umbra-shatter', 'hit-void-rend', 'hit-gravity-pinch', 'hit-eclipse-flare'],
-    shakes: [[0.52, 4.6]], sound: 'dark',
+    effect: 'cataclysm-lance', hitDelay: 0.73,
+    hitFx: ['hit-black-flash', 'hit-umbra-shatter', 'hit-void-rend', 'hit-gravity-pinch', 'hit-eclipse-flare'],
+    shakes: [[0.73, 4.6]], sound: 'dark',
   },
   'Seraphic Rupture': {
     power: 1720, magic: true, cast: 0.96, clip: 'seraphic_rupture', clipSpeed: 2, lunge: 'none',
-    waveTimes: [0.28, 0.64], waveWeights: [0.45, 0.55],
+    waveTimes: [0.48, 0.84], waveWeights: [0.45, 0.55],
     effect: 'eclipse-judgment', hitFx: ['hit-eclipse-flare', 'hit-black-flash', 'hit-gravity-pinch', 'hit-void-rend', 'hit-umbra-shatter'],
-    shakes: [[0.28, 3.0], [0.64, 5.0]], sound: 'dark',
+    shakes: [[0.48, 3.0], [0.84, 5.0]], sound: 'dark',
   },
   'Rift Rend': {
     power: 1740, cast: 0.84, clip: 'rift_rend', clipSpeed: 2, lunge: 'double',
-    waveTimes: [0.24, 0.56], waveWeights: [0.44, 0.56],
+    waveTimes: [0.42, 0.70], waveWeights: [0.44, 0.56],
     effect: 'ck-cross-rend', hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter'],
-    shakes: [[0.24, 3.0], [0.56, 4.4]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
+    shakes: [[0.42, 3.0], [0.70, 4.4]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
   },
   'Cataclysm Slam': {
     power: 1820, cast: 0.98, clip: 'cataclysm_slam', clipSpeed: 2, lunge: 'heavy',
-    effect: 'eclipse-cataclysm', hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
-    shakes: [[0.58, 5.4]], sound: 'heavy',
+    effect: 'eclipse-cataclysm', hitDelay: 0.84,
+    hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
+    shakes: [[0.84, 5.4]], sound: 'heavy',
   },
   'Fang Lunge': {
     power: 710, cast: 0.72, clip: 'fang_lunge', clipSpeed: 2, lunge: 'heavy',
@@ -2114,6 +2122,14 @@ export const SKILL_CLASSIFICATIONS = {
   Boss: '#f25c6b',
 };
 
+export const MONSTER_CLASSES = {
+  Weak: '#94a3b8',
+  Strong: '#4ade80',
+  Elite: '#c084fc',
+  Boss: '#f87171',
+  GrandBoss: '#fbbf24',
+};
+
 export const MONSTER_CLASSIFICATIONS = {
   Woodland: '#52c47a',
   Beast: '#d98c4a',
@@ -2139,6 +2155,66 @@ export function inferSkillClassification(move) {
   if (kind === 'buff' || kind === 'guard') return 'Support';
   if (move?.party) return 'Boss';
   return 'Physical';
+}
+
+export function inferMonsterClass(unit) {
+  if (unit?.monsterClass && Object.hasOwn(MONSTER_CLASSES, unit.monsterClass)) {
+    return unit.monsterClass;
+  }
+  if (unit?.grandBoss) return 'GrandBoss';
+  if (unit?.boss) return 'Boss';
+  const count = Array.isArray(unit?.moves)
+    ? unit.moves.length
+    : Array.isArray(unit?.ai)
+      ? new Set(unit.ai).size
+      : 1;
+  if (count >= 3) return 'Elite';
+  if (count === 2) return 'Strong';
+  return 'Weak';
+}
+
+export function monsterClassColor(cls) {
+  return MONSTER_CLASSES[cls] ?? MONSTER_CLASSES.Weak;
+}
+
+const REGION_FOLDER_ALIASES = [
+  ['woodlands', 'Sunlit Glade'],
+  ['sunlit glade', 'Sunlit Glade'],
+  ['glade', 'Sunlit Glade'],
+  ['citadel', 'Citadel of Ash'],
+  ['mire', 'Mire of Whispers'],
+  ['caverns', 'Glimmerdeep Caverns'],
+  ['glimmerdeep', 'Glimmerdeep Caverns'],
+  ['rift', 'Rift Invasion'],
+  ['invasion', 'Rift Invasion'],
+  ['darkstone', 'Darkstone Passage'],
+  ['passage', 'Darkstone Passage'],
+];
+
+export function inferMonsterRegion(unit, templateKey = '', zones = ZONES) {
+  if (typeof unit?.region === 'string' && unit.region.trim()) {
+    return unit.region.trim();
+  }
+  const folder = typeof unit?.folder === 'string' ? unit.folder.trim() : '';
+  if (folder) {
+    const low = folder.toLowerCase();
+    for (const [needle, label] of REGION_FOLDER_ALIASES) {
+      if (low.includes(needle)) return label;
+    }
+    return folder;
+  }
+  let key = templateKey;
+  if (!key && unit) {
+    key = Object.keys(ENEMY_TEMPLATES).find((k) => ENEMY_TEMPLATES[k] === unit || ENEMY_TEMPLATES[k]?.sprite === unit.sprite) ?? '';
+  }
+  if (key && zones && typeof zones === 'object') {
+    for (const zone of Object.values(zones)) {
+      if (Array.isArray(zone?.rounds) && zone.rounds.some((r) => Array.isArray(r?.enemies) && r.enemies.some((e) => e?.template === key))) {
+        return zone.title || zone.id;
+      }
+    }
+  }
+  return 'Unassigned';
 }
 
 export function inferMonsterClassification(monster) {
@@ -2523,6 +2599,10 @@ function checkUnit(unit) {
   return isRecord(unit) && name(unit.name) && whole(unit.hp, 1, 1000000) &&
     inRange(unit.def, 0, 1) && inRange(unit.res, 0, 1) && inRange(unit.rate, .05, 10) &&
     optional(unit.folder, (v) => words(v, 48)) &&
+    optional(unit.monsterClass, (v) => Object.hasOwn(MONSTER_CLASSES, v)) &&
+    optional(unit.region, (v) => words(v, 48)) &&
+    optional(unit.race, (v) => words(v, 48)) &&
+    optional(unit.grandBoss, (v) => typeof v === 'boolean') &&
     optional(unit.classification, (v) => words(v, 32)) && optional(unit.color, isHexColor) &&
     optional(unit.tintStrength, (v) => inRange(v, 0, 1)) && optional(unit.hueShift, (v) => inRange(v, -180, 180));
 }

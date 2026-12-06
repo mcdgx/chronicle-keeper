@@ -24,11 +24,18 @@ precision highp float;
 varying vec2 v_uv;
 varying vec3 v_worldPos;
 uniform sampler2D u_map;
+uniform sampler2D u_normMap;
+uniform float u_hasNorm;
 uniform float u_time;
 uniform float u_fx;
 uniform float u_mode;
 uniform float u_dim;
 uniform vec2 u_texSize;
+uniform vec2 u_camPan;
+uniform vec3 u_lanL;
+uniform vec3 u_lanR;
+uniform vec3 u_crysL;
+uniform vec3 u_crysR;
 uniform vec4 u_fl0; uniform vec4 u_fc0;
 uniform vec4 u_fl1; uniform vec4 u_fc1;
 uniform vec4 u_fl2; uniform vec4 u_fc2;
@@ -46,13 +53,18 @@ vec3 dynLightAt(vec2 suv, vec4 fl, vec4 fc) {
   return fc.rgb * fc.w * atten;
 }
 
+float contactShadowBlob(vec2 p, vec2 c, vec2 r, float strength) {
+  vec2 d = (p - c) / max(vec2(0.05), r);
+  return exp(-dot(d, d) * 1.55) * strength;
+}
+
 void main() {
   vec4 smp = texture2D(u_map, v_uv);
-  if (u_mode >= 0.5 && u_mode <= 4.5 && smp.a < 0.5) discard;
+  if (u_mode >= 0.5 && (u_mode <= 4.5 || u_mode >= 5.5) && smp.a < 0.5) discard;
   vec3 col = smp.rgb;
 
-  // Screen UV in Chronicle Keeper's 480x270 top-down coordinates for exact dynamic spell light sync
-  vec2 suv = vec2(gl_FragCoord.x / 480.0, 1.0 - gl_FragCoord.y / 270.0);
+  // Screen UV in Chronicle Keeper's 480x270 top-down coordinates synced with battle camera pan
+  vec2 suv = vec2(gl_FragCoord.x / 480.0, 1.0 - gl_FragCoord.y / 270.0) + u_camPan;
   vec3 spellLight = dynLightAt(suv, u_fl0, u_fc0)
                   + dynLightAt(suv, u_fl1, u_fc1)
                   + dynLightAt(suv, u_fl2, u_fc2)
@@ -61,66 +73,122 @@ void main() {
                   + dynLightAt(suv, u_fl5, u_fc5);
 
   if (u_fx > 0.5) {
-    float flickL = 0.84 + 0.16 * sin(u_time * 7.8 + sin(u_time * 14.5));
-    float flickR = 0.84 + 0.16 * cos(u_time * 7.1 + sin(u_time * 13.0));
+    float flickL = 0.86 + 0.14 * sin(u_time * 7.8 + sin(u_time * 14.5));
+    float flickR = 0.86 + 0.14 * cos(u_time * 7.1 + sin(u_time * 13.0));
+    float pulseL = 0.88 + 0.12 * sin(u_time * 2.3);
+    float pulseR = 0.88 + 0.12 * cos(u_time * 2.1);
 
     if (u_mode < 0.5) {
-      // FAR CHASM: Octopath aerial depth haze + icy abyss mist drift
-      float mist = smoothstep(0.10, 0.55, 1.0 - v_uv.y) * smoothstep(0.92, 0.52, 1.0 - v_uv.y);
-      float drift = sin(floor(v_uv.x * 80.0 - u_time * 2.0) * 0.22) * 0.5 + 0.5;
-      col = mix(col, vec3(0.10, 0.24, 0.44), 0.16);
-      col += vec3(0.12, 0.34, 0.54) * mist * drift * 0.16;
+      // FAR CAVERN ABYSS: atmospheric subterranean depth mist + gentle chasm drift
+      float mist = smoothstep(0.08, 0.58, 1.0 - v_uv.y) * smoothstep(0.95, 0.45, 1.0 - v_uv.y);
+      float drift = sin(floor(v_uv.x * 72.0 - u_time * 1.8) * 0.24) * 0.5 + 0.5;
+      col = mix(col, vec3(0.08, 0.18, 0.28), 0.12);
+      col += vec3(0.10, 0.30, 0.42) * mist * drift * 0.12;
     } else if (u_mode > 0.5 && u_mode < 1.5) {
-      // MID BRIDGE: soft lower chasm mist hugging arches for depth separation
-      float lowMist = smoothstep(0.58, 1.0, v_uv.y);
-      col = mix(col, vec3(0.14, 0.36, 0.58), lowMist * 0.22);
+      // DISTANT TRESTLE BRIDGE: soft lower chasm mist + tiny distant mining lantern flicker
+      float lowMist = smoothstep(0.56, 1.0, v_uv.y);
+      col = mix(col, vec3(0.14, 0.30, 0.42), lowMist * 0.24);
+      float isDistLamp = smoothstep(0.52, 0.82, col.r) * smoothstep(0.32, 0.62, col.g) * smoothstep(0.42, 0.14, col.b);
+      col += vec3(1.0, 0.64, 0.22) * isDistLamp * (0.78 + 0.22 * sin(u_time * 6.4 + v_uv.x * 31.0)) * 0.28;
     } else if (u_mode > 1.5 && u_mode < 2.5) {
-      // PURPLE AMETHYST CRYSTAL PROP: crisp restrained shimmer & 1px facet glints
-      float isCrys = smoothstep(0.14, 0.36, col.b - col.g) * smoothstep(0.18, 0.45, col.r);
-      float wave = 0.5 + 0.5 * sin(u_time * 2.4 - (1.0 - v_uv.y) * 18.0 + v_uv.x * 10.0);
-      float glint = step(0.986, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 4.0))));
-      col += vec3(0.62, 0.24, 0.96) * isCrys * (0.04 + 0.10 * wave + glint * 0.24);
+      // LEFT AMETHYST CRYSTAL PROP: restrained violet shimmer + 1px facet glints + warm left lantern rim
+      float isCrys = smoothstep(0.10, 0.34, col.b - col.g) * smoothstep(0.18, 0.44, col.r);
+      float wave = 0.5 + 0.5 * sin(u_time * 2.3 - (1.0 - v_uv.y) * 18.0 + v_uv.x * 10.0);
+      float glint = step(0.987, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.8))));
+      col += vec3(0.66, 0.26, 0.98) * isCrys * (0.04 + 0.11 * wave + glint * 0.24);
+      float dLan = length(v_worldPos - u_lanL);
+      col += vec3(1.0, 0.56, 0.18) * exp(-dLan * 0.55) * flickL * 0.10 * (1.0 - isCrys * 0.6);
     } else if (u_mode > 2.5 && u_mode < 3.5) {
-      // ICE-CYAN CRYSTAL PROP: crisp restrained shimmer & 1px facet glints
-      float isCrys = smoothstep(0.12, 0.34, col.b - col.r) * smoothstep(0.24, 0.52, col.g);
-      float wave = 0.5 + 0.5 * sin(u_time * 2.2 - (1.0 - v_uv.y) * 16.0 - v_uv.x * 10.0);
-      float glint = step(0.986, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 4.0))));
-      col += vec3(0.22, 0.86, 1.0) * isCrys * (0.04 + 0.10 * wave + glint * 0.24);
+      // RIGHT ICE-CYAN CRYSTAL PROP: restrained cyan shimmer + 1px facet glints + warm right lantern rim
+      float isCrys = smoothstep(0.10, 0.32, col.b - col.r) * smoothstep(0.22, 0.50, col.g);
+      float wave = 0.5 + 0.5 * cos(u_time * 2.1 - (1.0 - v_uv.y) * 16.0 - v_uv.x * 10.0);
+      float glint = step(0.987, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.8))));
+      col += vec3(0.22, 0.88, 1.0) * isCrys * (0.04 + 0.11 * wave + glint * 0.24);
+      float dLan = length(v_worldPos - u_lanR);
+      col += vec3(1.0, 0.56, 0.18) * exp(-dLan * 0.55) * flickR * 0.10 * (1.0 - isCrys * 0.6);
     } else if (u_mode > 3.5 && u_mode < 4.5) {
-      // WOODEN MINE GANTRY: subtle warm lantern core flicker
+      // TIMBER MINE TUNNEL / HOIST SCAFFOLDING: warm lantern flicker + crystal cross-rim
       float isLamp = smoothstep(0.55, 0.85, col.r) * smoothstep(0.35, 0.65, col.g) * smoothstep(0.45, 0.15, col.b);
-      float fl = v_worldPos.x < 0.0 ? flickL : flickR;
-      col += vec3(1.0, 0.62, 0.18) * isLamp * fl * 0.26;
-    } else if (u_mode > 4.5) {
-      // 3D STONE FLOOR: Octopath HD-2D light pools + crisp stone edge bevel + live battle spell light
-      vec2 px = 1.0 / max(vec2(1.0), u_texSize);
-      float lC = dot(col, vec3(0.299, 0.587, 0.114));
-      float lR = dot(texture2D(u_map, v_uv + vec2(px.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
-      float lU = dot(texture2D(u_map, v_uv - vec2(0.0, px.y)).rgb, vec3(0.299, 0.587, 0.114));
-      float bevel = clamp((lC - lR) * 2.6 + (lC - lU) * 2.6, 0.0, 0.85);
+      bool isLeft = v_worldPos.x < 0.0;
+      float fl = isLeft ? flickL : flickR;
+      vec3 lanP = isLeft ? u_lanL : u_lanR;
+      vec3 crysP = isLeft ? u_crysL : u_crysR;
+      vec3 crysC = isLeft ? vec3(0.64, 0.24, 0.98) : vec3(0.22, 0.86, 1.0);
+      float dLan = length(v_worldPos - lanP);
+      float dCrys = length(v_worldPos - crysP);
+      col += vec3(1.0, 0.64, 0.20) * isLamp * fl * 0.30;
+      col += vec3(1.0, 0.56, 0.18) * exp(-dLan * 0.58) * fl * 0.14 * (1.0 - col * 0.45);
+      col += crysC * exp(-dCrys * 0.52) * (isLeft ? pulseL : pulseR) * 0.11 * (1.0 - col * 0.45);
+    } else if (u_mode > 5.5) {
+      // FOREGROUND ORE MINECART: glowing cyan crystal ore shimmer + warm right lantern bounce
+      float isOre = smoothstep(0.10, 0.30, col.b - col.r) * smoothstep(0.22, 0.48, col.g);
+      float glint = step(0.985, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.5))));
+      col += vec3(0.24, 0.90, 1.0) * isOre * (0.06 + 0.12 * pulseR + glint * 0.26);
+      float dLan = length(v_worldPos - u_lanR);
+      col += vec3(1.0, 0.58, 0.20) * exp(-dLan * 0.48) * flickR * 0.12 * (1.0 - isOre * 0.5);
+    } else if (u_mode > 4.5 && u_mode < 5.5) {
+      // 3D TILTED MINE FLOOR: true normal-mapped 3D point lights + grounded prop contact shadows + wet puddles
+      vec3 N = vec3(0.0, 1.0, 0.0);
+      float gloss = 0.12;
+      if (u_hasNorm > 0.5) {
+        vec4 ns = texture2D(u_normMap, v_uv);
+        N = normalize(vec3((ns.r - 0.5) * 2.2, 1.0, (ns.g - 0.5) * 2.2));
+        gloss = ns.b;
+      } else {
+        vec2 px = 1.0 / max(vec2(1.0), u_texSize);
+        float lC = dot(col, vec3(0.299, 0.587, 0.114));
+        float lR = dot(texture2D(u_map, v_uv + vec2(px.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+        float lU = dot(texture2D(u_map, v_uv - vec2(0.0, px.y)).rgb, vec3(0.299, 0.587, 0.114));
+        N = normalize(vec3((lC - lR) * 2.4, 1.0, (lC - lU) * 2.4));
+      }
 
-      // 1. Center icy chasm skylight pool (from the bridge archway god-rays)
-      float skyPool = exp(-length((v_worldPos.xz - vec2(0.0, -1.2)) * vec2(0.28, 0.34)));
-      col += vec3(0.20, 0.52, 0.78) * skyPool * (0.16 + bevel * 0.24);
+      // 1. Grounded 3D contact shadows & ambient occlusion beneath every standing prop
+      float sh = 0.0;
+      sh = max(sh, contactShadowBlob(v_worldPos.xz, vec2(-5.4, -2.0), vec2(2.6, 1.5), 0.42)); // Left timber tunnel & crates
+      sh = max(sh, contactShadowBlob(v_worldPos.xz, vec2(-2.9, -3.4), vec2(2.1, 1.2), 0.36)); // Left amethyst cliff base
+      sh = max(sh, contactShadowBlob(v_worldPos.xz, vec2(4.2, -2.9),  vec2(2.4, 1.3), 0.38)); // Right hoist & cliff base
+      sh = max(sh, contactShadowBlob(v_worldPos.xz, vec2(4.75, -1.65), vec2(1.25, 0.65), 0.48)); // Right ore minecart shadow
+      float chasmEdge = smoothstep(0.18, 0.0, v_uv.y) * 0.24;
+      float nearVig = smoothstep(0.76, 1.0, v_uv.y) * 0.20;
+      col *= (1.0 - clamp(sh + chasmEdge + nearVig, 0.0, 0.62));
 
-      // 2. Warm flickering lantern pools on left & right wooden mine steps
-      float lanL = exp(-length(v_worldPos.xz - vec2(-5.2, -2.0)) * 0.58) * flickL;
-      float lanR = exp(-length(v_worldPos.xz - vec2(5.2, -2.0)) * 0.58) * flickR;
-      col += vec3(1.0, 0.58, 0.18) * (lanL + lanR) * (0.34 + bevel * 0.42);
+      // 2. True 3D point-light shading from left/right lanterns, crystals & central chasm fissure
+      vec3 dLanL = u_lanL - v_worldPos;
+      vec3 dLanR = u_lanR - v_worldPos;
+      vec3 dCryL = u_crysL - v_worldPos;
+      vec3 dCryR = u_crysR - v_worldPos;
+      vec3 dSky  = vec3(0.1, 6.2, -3.8) - v_worldPos;
 
-      // 3. Soft purple amethyst (left) & cyan crystal (right) bounce light
-      float crysL = exp(-length(v_worldPos.xz - vec2(-4.0, -4.6)) * 0.38) * (0.85 + 0.15 * sin(u_time * 2.4));
-      float crysR = exp(-length(v_worldPos.xz - vec2(4.0, -4.6)) * 0.38) * (0.85 + 0.15 * cos(u_time * 2.2));
-      col += vec3(0.62, 0.24, 0.96) * crysL * (0.20 + bevel * 0.30);
-      col += vec3(0.22, 0.84, 1.0)  * crysR * (0.20 + bevel * 0.30);
+      float attLanL = (1.0 / (1.0 + dot(dLanL, dLanL) * 0.14)) * max(0.25, dot(N, normalize(dLanL))) * flickL;
+      float attLanR = (1.0 / (1.0 + dot(dLanR, dLanR) * 0.14)) * max(0.25, dot(N, normalize(dLanR))) * flickR;
+      float attCryL = (1.0 / (1.0 + dot(dCryL, dCryL) * 0.10)) * max(0.25, dot(N, normalize(dCryL))) * pulseL;
+      float attCryR = (1.0 / (1.0 + dot(dCryR, dCryR) * 0.10)) * max(0.25, dot(N, normalize(dCryR))) * pulseR;
+      float attSky  = (1.0 / (1.0 + dot(dSky, dSky)   * 0.032)) * max(0.30, dot(N, normalize(dSky)));
 
-      // 4. Live dynamic battle spell lights illuminating stone crevices
-      col += spellLight * (0.38 + bevel * 0.62);
-      col *= mix(1.0, 0.78, smoothstep(0.32, 0.0, v_uv.y));
+      float dampSpec = 0.72 + gloss * 0.55;
+      col += vec3(1.0, 0.56, 0.18) * (attLanL + attLanR) * 0.24 * dampSpec;
+      col += vec3(0.64, 0.24, 0.98) * attCryL * 0.22 * dampSpec;
+      col += vec3(0.20, 0.86, 1.00) * attCryR * 0.22 * dampSpec;
+      col += vec3(0.42, 0.78, 0.94) * attSky  * 0.14 * dampSpec;
+
+      // 3. Subtle animated wet puddle shimmer strictly inside dark water pools
+      if (gloss > 0.45) {
+        float pMask = smoothstep(0.45, 0.85, gloss);
+        float rip = 0.5 + 0.5 * sin(u_time * 3.8 + v_worldPos.z * 11.0 + v_worldPos.x * 2.4);
+        vec3 pTint = mix(vec3(0.56, 0.26, 0.94), vec3(0.24, 0.86, 1.00), smoothstep(-3.6, 3.6, v_worldPos.x));
+        pTint = mix(pTint, vec3(1.0, 0.62, 0.22), clamp((attLanL + attLanR) * 1.1, 0.0, 0.65));
+        col += pTint * pMask * (0.05 + 0.05 * rip);
+      }
+
+      // 4. Live dynamic battle spell lights illuminating rough stone & rails
+      col += spellLight * (0.42 + gloss * 0.45);
+      // Soft highlight shoulder so pools never bleach dark cavern stone to flat white
+      vec3 over = max(vec3(0.0), col - vec3(0.84));
+      col = min(col, vec3(0.84)) + over / (vec3(1.0) + over * 2.4);
     }
   }
 
-  if (u_mode < 4.5) {
+  if (u_mode < 4.5 || u_mode > 5.5) {
     col += spellLight * (u_mode < 1.5 ? 0.14 : 0.24);
   }
   col *= (1.0 - clamp(u_dim, 0.0, 0.72) * 0.68);
@@ -186,6 +254,18 @@ function mat4Mul(a, b) {
   return out;
 }
 
+function project3DToScreen(mvp, p, w, h) {
+  const x = p[0], y = p[1], z = p[2];
+  const cx = mvp[0] * x + mvp[4] * y + mvp[8] * z + mvp[12];
+  const cy = mvp[1] * x + mvp[5] * y + mvp[9] * z + mvp[13];
+  const cw = mvp[3] * x + mvp[7] * y + mvp[11] * z + mvp[15];
+  const invW = Math.abs(cw) > 1e-5 ? (1 / cw) : 1;
+  return [
+    ((cx * invW) * 0.5 + 0.5) * w,
+    (0.5 - (cy * invW) * 0.5) * h,
+  ];
+}
+
 const VS_SRC = `
 attribute vec2 a_pos;
 varying vec2 v_uv;
@@ -226,6 +306,7 @@ uniform float u_torch;
 uniform float u_volcanic;
 uniform float u_dapple;
 uniform float u_puddle;
+uniform float u_crystals;
 
 uniform vec3 u_farHazeCol;
 uniform float u_farHazeStr;
@@ -356,6 +437,17 @@ void main() {
         vec3 fireBounce = vec3(1.0, 0.46, 0.12) * (exp(-dB1 * 9.5) * fl1 + exp(-dB2 * 9.5) * fl2) * 0.14 * min(1.2, u_torch);
         midC += fireBounce * (1.0 - midC * 0.55);
       }
+      if (u_showLight > 0.5 && u_crystals > 0.5) {
+        // Live restrained crystal facet shimmer + 1px glints on amethyst (left) & ice-cyan (right) clusters
+        float isAmethyst = smoothstep(0.10, 0.32, midC.b - midC.g) * smoothstep(0.18, 0.44, midC.r) * smoothstep(0.46, 0.28, muv.x);
+        float isCyan = smoothstep(0.10, 0.30, midC.b - midC.r) * smoothstep(0.24, 0.52, midC.g) * smoothstep(0.54, 0.72, muv.x);
+        float waveL = 0.5 + 0.5 * sin(u_time * 2.2 - muv.y * 22.0 + muv.x * 14.0);
+        float waveR = 0.5 + 0.5 * cos(u_time * 2.0 - muv.y * 20.0 - muv.x * 14.0);
+        vec2 glintCell = floor(muv * u_res);
+        float glint = step(0.988, hash21(glintCell + vec2(floor(u_time * 3.5), 17.3)));
+        midC += vec3(0.68, 0.26, 1.0) * isAmethyst * (0.04 + 0.10 * waveL + glint * 0.22);
+        midC += vec3(0.24, 0.88, 1.0) * isCyan * (0.04 + 0.10 * waveR + glint * 0.22);
+      }
       col = mix(col, midC, midS.a);
     }
   }
@@ -398,22 +490,47 @@ void main() {
         }
 
         if (u_hasBraziers > 0.5) {
-          vec2 gb1 = vec2(u_b1.x, u_horizon + 0.025);
-          vec2 gb2 = vec2(u_b2.x, u_horizon + 0.025);
+          float seamFade = u_crystals > 0.5 ? smoothstep(0.0, 0.095, max(0.0, guv.y - u_horizon)) : 1.0;
+          vec2 gb1 = u_crystals > 0.5 ? vec2(0.085, u_horizon + 0.095) : vec2(u_b1.x, u_horizon + 0.025);
+          vec2 gb2 = u_crystals > 0.5 ? vec2(0.915, u_horizon + 0.095) : vec2(u_b2.x, u_horizon + 0.025);
           float db1 = length((guv - gb1) * vec2(1.0, 2.2));
           float db2 = length((guv - gb2) * vec2(1.0, 2.2));
           vec3 l1 = normalize(vec3(gb1 - guv, 0.24));
           vec3 l2 = normalize(vec3(gb2 - guv, 0.24));
-          float pool1 = exp(-db1 * 3.5) * (0.72 + 0.45 * max(0.0, dot(bumpN, l1))) * fl1;
-          float pool2 = exp(-db2 * 3.5) * (0.72 + 0.45 * max(0.0, dot(bumpN, l2))) * fl2;
-          gCol += vec3(1.0, 0.52, 0.15) * (pool1 + pool2) * 0.22 * min(1.25, u_torch);
+          float pool1 = exp(-db1 * 3.6) * (0.72 + 0.45 * max(0.0, dot(bumpN, l1))) * fl1 * seamFade;
+          float pool2 = exp(-db2 * 3.6) * (0.72 + 0.45 * max(0.0, dot(bumpN, l2))) * fl2 * seamFade;
+          float torchAmt = u_crystals > 0.5 ? 0.10 : 0.22;
+          gCol += vec3(1.0, 0.52, 0.15) * (pool1 + pool2) * torchAmt * min(1.25, u_torch);
 
           if (u_puddle > 0.05 && gloss > 0.42) {
             float rip = 0.5 + 0.5 * sin(u_time * 4.2 + guv.y * 135.0 + guv.x * 24.0);
-            float pMask = smoothstep(0.42, 0.78, gloss) * u_puddle;
-            vec3 refl = mix(vec3(0.30, 0.48, 0.80), vec3(1.0, 0.58, 0.20), clamp((pool1 + pool2) * 1.5, 0.0, 1.0));
-            gCol += refl * pMask * (0.14 + 0.12 * rip);
+            float pMask = smoothstep(0.42, 0.78, gloss) * u_puddle * seamFade;
+            vec3 baseRefl = u_crystals > 0.5
+              ? mix(vec3(0.56, 0.26, 0.92), vec3(0.24, 0.84, 1.0), smoothstep(0.22, 0.78, guv.x))
+              : vec3(0.30, 0.48, 0.80);
+            vec3 refl = mix(baseRefl, vec3(1.0, 0.58, 0.20), clamp((pool1 + pool2) * 1.4, 0.0, 1.0));
+            gCol += refl * pMask * (0.15 + 0.13 * rip);
           }
+        }
+
+        if (u_crystals > 0.5) {
+          // Normal-mapped amethyst (left), ice-cyan (right), and chasm skylight floor bounce (seamless across horizon)
+          float cSeam = smoothstep(0.0, 0.085, max(0.0, guv.y - u_horizon));
+          vec2 gcL = vec2(0.240, u_horizon + 0.145);
+          vec2 gcR = vec2(0.845, u_horizon + 0.145);
+          vec2 gcMid = vec2(0.520, u_horizon + 0.130);
+          float dcL = length((guv - gcL) * vec2(1.0, 2.0));
+          float dcR = length((guv - gcR) * vec2(1.0, 2.0));
+          float dcMid = length((guv - gcMid) * vec2(1.30, 1.8));
+          vec3 lcL = normalize(vec3(gcL - guv, 0.26));
+          vec3 lcR = normalize(vec3(gcR - guv, 0.26));
+          vec3 lcM = normalize(vec3(gcMid - guv, 0.32));
+          float pCrysL = exp(-dcL * 3.2) * (0.68 + 0.48 * max(0.0, dot(bumpN, lcL))) * (0.88 + 0.12 * sin(u_time * 2.2)) * cSeam;
+          float pCrysR = exp(-dcR * 3.2) * (0.68 + 0.48 * max(0.0, dot(bumpN, lcR))) * (0.88 + 0.12 * cos(u_time * 2.0)) * cSeam;
+          float pArch = exp(-dcMid * 3.0) * (0.72 + 0.40 * max(0.0, dot(bumpN, lcM))) * cSeam;
+          gCol += vec3(0.62, 0.24, 0.96) * pCrysL * (0.10 + gloss * 0.06);
+          gCol += vec3(0.20, 0.84, 1.00) * pCrysR * (0.10 + gloss * 0.06);
+          gCol += vec3(0.46, 0.78, 1.00) * pArch * (0.08 + gloss * 0.05);
         }
 
         if (emissive > 0.02) {
@@ -1462,7 +1579,7 @@ export class Hd2dStage {
       'u_sky', 'u_far', 'u_mid', 'u_ground', 'u_norm',
       'u_res', 'u_time', 'u_yaw', 'u_pitch', 'u_horizon', 'u_camZoom', 'u_camPan',
       'u_showSky', 'u_showFar', 'u_showMid', 'u_showGround', 'u_showLight',
-      'u_b1', 'u_b2', 'u_hasBraziers', 'u_torch', 'u_volcanic', 'u_dapple', 'u_puddle',
+      'u_b1', 'u_b2', 'u_hasBraziers', 'u_torch', 'u_volcanic', 'u_dapple', 'u_puddle', 'u_crystals',
       'u_farHazeCol', 'u_farHazeStr', 'u_mistCol', 'u_mistStr', 'u_seamAO',
       'u_rayCol', 'u_rayStr', 'u_rayAng', 'u_keyCol', 'u_keyDir', 'u_vigStr', 'u_dim',
       'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
@@ -1481,6 +1598,7 @@ export class Hd2dStage {
       return tex;
     };
 
+    this._makeTex = makeTex;
     for (const [id, st] of Object.entries(stages)) {
       if (st?.sky && st?.bg_far && st?.ground && st?.ground_normal) {
         this.textures[id] = {
@@ -1516,7 +1634,8 @@ export class Hd2dStage {
     if (!gl.getProgramParameter(pB, gl.LINK_STATUS)) return;
 
     const uNames = [
-      'u_mvp', 'u_map', 'u_time', 'u_fx', 'u_mode', 'u_dim', 'u_texSize',
+      'u_mvp', 'u_map', 'u_normMap', 'u_hasNorm', 'u_time', 'u_fx', 'u_mode', 'u_dim', 'u_texSize',
+      'u_camPan', 'u_lanL', 'u_lanR', 'u_crysL', 'u_crysR',
       'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
       'u_fl3', 'u_fc3', 'u_fl4', 'u_fc4', 'u_fl5', 'u_fc5',
     ];
@@ -1554,6 +1673,7 @@ export class Hd2dStage {
     this.fbo3d = { fbo, tex: fboTex, depthRb };
 
     this.textures3d = {};
+    this._makeTex = makeTex;
     for (const [id, st] of Object.entries(stages)) {
       const cfg = st?.rig?.hd2d3d;
       if (!cfg?.layers?.length || !st?.parts) continue;
@@ -1561,8 +1681,10 @@ export class Hd2dStage {
       for (const layer of cfg.layers) {
         const img = st.parts[layer.part];
         if (!img) continue;
+        const normImg = layer.normal ? st.parts[layer.normal] : null;
         map[layer.part] = {
           tex: makeTex(img, true),
+          normTex: normImg ? makeTex(normImg, true) : null,
           w: img.naturalWidth || img.width || 192,
           h: img.naturalHeight || img.height || 192,
         };
@@ -1573,7 +1695,7 @@ export class Hd2dStage {
     }
   }
 
-  draw3DStage(stageId, cfg, realNow, floorLights, bgDim, cam) {
+  draw3DStage(stageId, cfg, realNow, floorLights, bgDim, cam, reduceMotion = false) {
     const gl = this.gl;
     const p3 = this.prog3d;
     const pB = this.progBlit;
@@ -1581,22 +1703,60 @@ export class Hd2dStage {
     if (!gl || !p3 || !pB || !this.fbo3d || !texMap) return false;
 
     const camPanX = cam?.panX ?? 0;
-    const basePos = cfg.camPos ?? [0, 5.2, 16.4];
-    const baseLook = cfg.camLook ?? [0, 1.05, -2.6];
+    const camPanY = cam?.panY ?? 0;
+    const fov = cfg.fov ?? 22;
+    const basePos = cfg.camPos ?? [0, 4.9, 16.0];
+    const baseLook = cfg.camLook ?? [0, 1.15, -2.0];
+    const battleZ = cfg.battleZ ?? 0.0;
 
-    // Octopath 2.5D Telephoto Battle Camera: ZERO idle glide, ZERO 3D zoom — subtle horizontal battle pan ONLY!
-    const panShiftX = (camPanX / 10) * 1.15;
-    const eye = [basePos[0] + panShiftX, basePos[1], basePos[2]];
-    const look = [baseLook[0] + panShiftX * 0.35, baseLook[1], baseLook[2]];
+    // Compute exact camera basis at rest so panX & panY lock 1:1 to the battle floor plane (ZERO foot skating!)
+    let fx = baseLook[0] - basePos[0];
+    let fy = baseLook[1] - basePos[1];
+    let fz = baseLook[2] - basePos[2];
+    const fLen = Math.hypot(fx, fy, fz) || 1;
+    fx /= fLen; fy /= fLen; fz /= fLen;
+    // Right = normalize(F x (0, 1, 0)) = (-fz, 0, fx)
+    let rx = -fz, ry = 0, rz = fx;
+    const rLen = Math.hypot(rx, ry, rz) || 1;
+    rx /= rLen; ry /= rLen; rz /= rLen;
+    // Up = R x F
+    const ux = ry * fz - rz * fy;
+    const uy = rz * fx - rx * fz;
+    const uz = rx * fy - ry * fx;
 
-    const proj = mat4Perspective(cfg.fov ?? 23, 16 / 9, 0.1, 140);
+    // Distance along camera forward axis to the battle-lane center [0, 0, battleZ]
+    const dBattle = Math.max(4.0, (0 - basePos[0]) * fx + (0 - basePos[1]) * fy + (battleZ - basePos[2]) * fz);
+    const worldPerPx = (2 * dBattle * Math.tan((fov * Math.PI) / 360)) / 270;
+    const truckX = camPanX * worldPerPx;
+    const truckY = -camPanY * worldPerPx;
+
+    // Gentle Octopath 3D breathing parallax pivoted strictly on the battle lane (z = battleZ) -> 0 foot drift!
+    const swayAmpX = reduceMotion ? 0 : (cfg.swayX ?? 0.24);
+    const swayAmpY = reduceMotion ? 0 : (cfg.swayY ?? 0.05);
+    const swayX = swayAmpX * Math.sin(realNow * 0.42);
+    const swayY = swayAmpY * Math.cos(realNow * 0.31);
+    const lookRatio = (baseLook[2] - battleZ) / Math.max(1.0, basePos[2] - battleZ);
+
+    const eye = [
+      basePos[0] + truckX * rx + truckY * ux + swayX,
+      basePos[1] + truckX * ry + truckY * uy + swayY,
+      basePos[2] + truckX * rz + truckY * uz,
+    ];
+    const look = [
+      baseLook[0] + truckX * rx + truckY * ux + swayX * lookRatio,
+      baseLook[1] + truckX * ry + truckY * uy + swayY * lookRatio,
+      baseLook[2] + truckX * rz + truckY * uz,
+    ];
+
+    const proj = mat4Perspective(fov, 16 / 9, 0.1, 140);
     const view = mat4LookAt(eye, look);
     const mvp = mat4Mul(proj, view);
+    this._last3DMvp = mvp;
 
     // 1. Render all 3D layers into crisp 480x270 NEAREST framebuffer with hardware depth test
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo3d.fbo);
     gl.viewport(0, 0, 480, 270);
-    const bgc = cfg.bgColor ?? [0.02, 0.024, 0.078];
+    const bgc = cfg.bgColor ?? [0.02, 0.03, 0.06];
     gl.clearColor(bgc[0], bgc[1], bgc[2], 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
@@ -1608,6 +1768,17 @@ export class Hd2dStage {
     gl.uniform1f(p3.u_time, realNow);
     gl.uniform1f(p3.u_fx, this.layers.effects ? 1.0 : 0.0);
     gl.uniform1f(p3.u_dim, bgDim);
+    gl.uniform2f(p3.u_camPan, camPanX / 480, camPanY / 270);
+
+    const lights = cfg.lights ?? {};
+    const lanL = lights.lanternL ?? [-4.05, 2.35, -3.4];
+    const lanR = lights.lanternR ?? [4.05, 2.25, -3.1];
+    const crysL = lights.crystalL ?? [-2.45, 2.45, -5.6];
+    const crysR = lights.crystalR ?? [6.35, 2.45, -5.4];
+    gl.uniform3f(p3.u_lanL, lanL[0], lanL[1], lanL[2]);
+    gl.uniform3f(p3.u_lanR, lanR[0], lanR[1], lanR[2]);
+    gl.uniform3f(p3.u_crysL, crysL[0], crysL[1], crysL[2]);
+    gl.uniform3f(p3.u_crysR, crysR[0], crysR[1], crysR[2]);
 
     const flKeys = [
       [p3.u_fl0, p3.u_fc0], [p3.u_fl1, p3.u_fc1], [p3.u_fl2, p3.u_fc2],
@@ -1631,13 +1802,13 @@ export class Hd2dStage {
     gl.vertexAttribPointer(p3.a_pos3, 3, gl.FLOAT, false, 20, 0);
     gl.vertexAttribPointer(p3.a_uv3, 2, gl.FLOAT, false, 20, 12);
 
-    gl.activeTexture(gl.TEXTURE0);
     gl.uniform1i(p3.u_map, 0);
+    gl.uniform1i(p3.u_normMap, 1);
 
     for (const layer of cfg.layers) {
       if (layer.mode === 0 && !this.layers.sky && !this.layers.far) continue;
       if (layer.mode === 5 && !this.layers.ground) continue;
-      if (layer.mode >= 1 && layer.mode <= 4 && !this.layers.mid) continue;
+      if ((layer.mode >= 1 && layer.mode <= 4 || layer.mode === 6) && !this.layers.mid) continue;
 
       const tRec = texMap[layer.part];
       if (!tRec) continue;
@@ -1648,7 +1819,7 @@ export class Hd2dStage {
 
       let verts;
       if (layer.kind === 'floor') {
-        // Horizontal XZ plane at y = py: far edge (pz - hh) maps to uv.y = 0 (stone curb), near edge -> uv.y = 1
+        // Horizontal XZ plane at y = py: far edge (pz - hh) maps to uv.y = 0, near edge -> uv.y = 1
         verts = new Float32Array([
           px - hw, py, pz - hh, 0, 0,
           px + hw, py, pz - hh, 1, 0,
@@ -1669,7 +1840,15 @@ export class Hd2dStage {
         ]);
       }
 
+      gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, tRec.tex);
+      if (tRec.normTex) {
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, tRec.normTex);
+        gl.uniform1f(p3.u_hasNorm, 1.0);
+      } else {
+        gl.uniform1f(p3.u_hasNorm, 0.0);
+      }
       gl.uniform1f(p3.u_mode, layer.mode);
       gl.uniform2f(p3.u_texSize, tRec.w, tRec.h);
       gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STREAM_DRAW);
@@ -1842,6 +2021,38 @@ export class Hd2dStage {
     fctx.restore();
   }
 
+  ensureStageTextures(stageId) {
+    if (!this.gl || !this._makeTex) return;
+    const st = this.stages?.[stageId];
+    if (!st) return;
+    if (!this.textures[stageId] && st.sky && st.bg_far && st.ground && st.ground_normal) {
+      this.textures[stageId] = {
+        sky: this._makeTex(st.sky, true),
+        far: this._makeTex(st.bg_far, true),
+        ground: this._makeTex(st.ground, true),
+        norm: this._makeTex(st.ground_normal, true),
+      };
+    }
+    const cfg = st.rig?.hd2d3d;
+    if (this.prog3d && this.textures3d && !this.textures3d[stageId] && cfg?.layers?.length && st.parts) {
+      const map = {};
+      for (const layer of cfg.layers) {
+        const img = st.parts[layer.part];
+        if (!img) continue;
+        const normImg = layer.normal ? st.parts[layer.normal] : null;
+        map[layer.part] = {
+          tex: this._makeTex(img, true),
+          normTex: normImg ? this._makeTex(normImg, true) : null,
+          w: img.naturalWidth || img.width || 192,
+          h: img.naturalHeight || img.height || 192,
+        };
+      }
+      if (Object.keys(map).length === cfg.layers.length) {
+        this.textures3d[stageId] = map;
+      }
+    }
+  }
+
   draw(battle, reduceMotion, floorLights = [], bgDim = 0, cam = null) {
     // Sync to real-time 1.0x speed (battle.now advances at GAME_TIME_SCALE = 0.5)
     const realNow = reduceMotion ? 0 : battle.now * 2;
@@ -1852,6 +2063,7 @@ export class Hd2dStage {
     const rig = st?.rig;
     const L = manifest?.lighting;
     if (!st || !L) return;
+    this.ensureStageTextures(stageId);
 
     this.horizonY = manifest.horizonY ?? 140;
     const isForest = stageId === 'woodlands';
@@ -1877,7 +2089,7 @@ export class Hd2dStage {
     const bloomQueue = [];
 
     if (is3DStage) {
-      this.draw3DStage(stageId, rig.hd2d3d, realNow, floorLights, bgDim, cam);
+      this.draw3DStage(stageId, rig.hd2d3d, realNow, floorLights, bgDim, cam, reduceMotion);
     } else {
     // 0. Render 120fps Mob-Style Midground Rig + behind_mid & mid PixelFX onto 960x540 crisp midCanvas
     // Dirty-check static / frame-stepped midCanvas so idle frames skip 960x540 clear+draw+WebGL upload!
@@ -1989,6 +2201,7 @@ export class Hd2dStage {
       gl.uniform1f(this.prog.u_volcanic, this.volcanic);
       gl.uniform1f(this.prog.u_dapple, L.dappledCanopy ?? 0);
       gl.uniform1f(this.prog.u_puddle, L.puddleStrength ?? 0);
+      gl.uniform1f(this.prog.u_crystals, stageId === 'caverns' ? 1 : 0);
 
       gl.uniform3fv(this.prog.u_farHazeCol, L.farHazeColor);
       gl.uniform1f(this.prog.u_farHazeStr, L.farHazeStrength);
@@ -2141,41 +2354,16 @@ export class Hd2dStage {
         fctx.restore();
       }
 
-      if (is3DStage && rig.hd2d3d.lighting === 'glimmerdeep') {
+      if (stageId === 'caverns') {
         const dimMul = Math.max(0.25, 1 - bgDim * 0.65);
-        const flickL = reduceMotion ? 1 : (0.86 + 0.14 * Math.sin(realNow * 7.8 + Math.sin(realNow * 14.5)));
-        const flickR = reduceMotion ? 1 : (0.86 + 0.14 * Math.cos(realNow * 7.1 + Math.sin(realNow * 13.0)));
-        const panShift = (camPanX / 10) * 1.15;
-        const pMid = -panShift * 18;
-        const pFg = -panShift * 32;
-        const rayDrift = reduceMotion ? 0 : Math.sin(realNow * 0.6) * 12;
-
-        fctx.save();
-        fctx.globalCompositeOperation = 'lighter';
-
-        // 1. Diagonal icy-blue cavern god rays slanting down through the ruined bridge arches
-        const rays = [
-          { x: 370 + pMid * 0.6 + rayDrift, w: 116, alpha: 0.14 * dimMul },
-          { x: 496 + pMid * 0.6 - rayDrift * 0.7, w: 144, alpha: 0.17 * dimMul },
-          { x: 612 + pMid * 0.6 + rayDrift * 0.5, w: 92, alpha: 0.10 * dimMul },
-        ];
-        for (const r of rays) {
-          const grad = fctx.createLinearGradient(r.x + 56, 0, r.x - 48, 430);
-          grad.addColorStop(0, `rgba(110, 210, 255, ${r.alpha.toFixed(3)})`);
-          grad.addColorStop(0.55, `rgba(96, 185, 255, ${(r.alpha * 0.52).toFixed(3)})`);
-          grad.addColorStop(1, 'rgba(60, 140, 220, 0)');
-          fctx.fillStyle = grad;
-          fctx.beginPath();
-          fctx.moveTo(r.x + 36, 0);
-          fctx.lineTo(r.x + 36 + r.w, 0);
-          fctx.lineTo(r.x - 72 + r.w * 1.3, 440);
-          fctx.lineTo(r.x - 72, 440);
-          fctx.closePath();
-          fctx.fill();
-        }
+        const flickL = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * 7.8 + Math.sin(realNow * 14.5)));
+        const flickR = reduceMotion ? 1 : (0.88 + 0.12 * Math.cos(realNow * 7.1 + Math.sin(realNow * 13.0)));
+        const pCrys = reduceMotion ? 1 : (0.90 + 0.10 * Math.sin(realNow * 2.3));
+        const cCrys = reduceMotion ? 1 : (0.90 + 0.10 * Math.cos(realNow * 2.1));
+        const rayDrift = reduceMotion ? 0 : Math.sin(realNow * 0.55) * 9;
 
         const glow = (gx, gy, rad, rgbaIn, rgbaMid) => {
-          const g = fctx.createRadialGradient(gx, gy, 4, gx, gy, rad);
+          const g = fctx.createRadialGradient(gx, gy, 3, gx, gy, rad);
           g.addColorStop(0, rgbaIn);
           g.addColorStop(0.45, rgbaMid);
           g.addColorStop(1, 'rgba(0,0,0,0)');
@@ -2183,16 +2371,53 @@ export class Hd2dStage {
           fctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
         };
 
-        // 2. Warm flickering hanging mine lantern halos (left & right foreground)
-        glow(128 + pFg, 228, 136 * flickL, `rgba(255, 195, 96, ${(0.44 * flickL * dimMul).toFixed(3)})`, `rgba(255, 132, 36, ${(0.15 * flickL * dimMul).toFixed(3)})`);
-        glow(832 + pFg, 228, 136 * flickR, `rgba(255, 195, 96, ${(0.44 * flickR * dimMul).toFixed(3)})`, `rgba(255, 132, 36, ${(0.15 * flickR * dimMul).toFixed(3)})`);
+        fctx.save();
+        fctx.globalCompositeOperation = 'lighter';
 
-        // 3. Tasteful purple amethyst (left) & cyan crystal (right) atmospheric halos + chasm glow
-        const pCrys = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * 2.2));
-        const cCrys = reduceMotion ? 1 : (0.88 + 0.12 * Math.cos(realNow * 2.0));
-        glow(216 + pMid, 204, 172, `rgba(178, 78, 255, ${(0.20 * pCrys * dimMul).toFixed(3)})`, `rgba(116, 40, 210, ${(0.07 * pCrys * dimMul).toFixed(3)})`);
-        glow(744 + pMid, 208, 172, `rgba(74, 224, 255, ${(0.20 * cCrys * dimMul).toFixed(3)})`, `rgba(34, 150, 220, ${(0.07 * cCrys * dimMul).toFixed(3)})`);
-        glow(428 + pMid * 0.5, 268, 132, `rgba(98, 222, 255, ${(0.14 * dimMul).toFixed(3)})`, `rgba(54, 148, 235, ${(0.04 * dimMul).toFixed(3)})`);
+        let lanLPt, lanRPt, crysLPt, crysRPt, skyTopX;
+        if (is3DStage && this._last3DMvp) {
+          // Exact 3D MVP projection: every glow halo & god-ray stays physically welded to its 3D prop!
+          const lights = rig.hd2d3d.lights ?? {};
+          lanLPt = project3DToScreen(this._last3DMvp, lights.lanternL ?? [-4.05, 2.35, -3.4], fw, fh);
+          lanRPt = project3DToScreen(this._last3DMvp, lights.lanternR ?? [4.05, 2.25, -3.1], fw, fh);
+          crysLPt = project3DToScreen(this._last3DMvp, lights.crystalL ?? [-2.45, 2.45, -5.6], fw, fh);
+          crysRPt = project3DToScreen(this._last3DMvp, lights.crystalR ?? [6.35, 2.45, -5.4], fw, fh);
+          skyTopX = project3DToScreen(this._last3DMvp, lights.skylight ?? [0.15, 5.2, -11.0], fw, fh)[0];
+        } else {
+          this.applyCamTransform(fctx, fw, fh, cam);
+          const midDisp = 0.45 - 0.58;
+          const shiftX = -this.yaw * midDisp * fw;
+          const shiftY = -this.pitch * midDisp * 0.42 * fh;
+          const b1 = Array.isArray(L.braziers) && L.braziers[0] ? L.braziers[0] : [0.2224, 0.3091];
+          const b2 = Array.isArray(L.braziers) && L.braziers[1] ? L.braziers[1] : [0.7812, 0.3236];
+          lanLPt = [b1[0] * fw + shiftX, b1[1] * fh + shiftY];
+          lanRPt = [b2[0] * fw + shiftX, b2[1] * fh + shiftY];
+          crysLPt = [0.350 * fw + shiftX, 0.320 * fh + shiftY];
+          crysRPt = [0.945 * fw + shiftX, 0.325 * fh + shiftY];
+          skyTopX = 480 + shiftX * 0.5;
+        }
+
+        // 1. Soft misty skylight shaft pouring down through the upper cavern fissure
+        const archRay = fctx.createLinearGradient(skyTopX + rayDrift, 0, skyTopX - rayDrift * 0.5, 430);
+        archRay.addColorStop(0, `rgba(136, 218, 255, ${(0.12 * dimMul).toFixed(3)})`);
+        archRay.addColorStop(0.55, `rgba(104, 192, 245, ${(0.065 * dimMul).toFixed(3)})`);
+        archRay.addColorStop(1, 'rgba(64, 148, 220, 0)');
+        fctx.fillStyle = archRay;
+        fctx.beginPath();
+        fctx.moveTo(skyTopX - 75 + rayDrift, 0);
+        fctx.lineTo(skyTopX + 75 + rayDrift, 0);
+        fctx.lineTo(skyTopX + 132 - rayDrift * 0.4, 435);
+        fctx.lineTo(skyTopX - 132 - rayDrift * 0.4, 435);
+        fctx.closePath();
+        fctx.fill();
+
+        // 2. Warm flickering hanging mine lantern halos
+        glow(lanLPt[0], lanLPt[1], 104 * flickL, `rgba(255, 196, 98, ${(0.34 * flickL * dimMul).toFixed(3)})`, `rgba(255, 128, 36, ${(0.12 * flickL * dimMul).toFixed(3)})`);
+        glow(lanRPt[0], lanRPt[1], 104 * flickR, `rgba(255, 196, 98, ${(0.34 * flickR * dimMul).toFixed(3)})`, `rgba(255, 128, 36, ${(0.12 * flickR * dimMul).toFixed(3)})`);
+
+        // 3. Restrained amethyst (left) & ice-cyan (right) crystal atmospheric halos
+        glow(crysLPt[0], crysLPt[1], 138, `rgba(182, 82, 255, ${(0.17 * pCrys * dimMul).toFixed(3)})`, `rgba(116, 40, 210, ${(0.055 * pCrys * dimMul).toFixed(3)})`);
+        glow(crysRPt[0], crysRPt[1], 138, `rgba(74, 224, 255, ${(0.17 * cCrys * dimMul).toFixed(3)})`, `rgba(34, 150, 220, ${(0.055 * cCrys * dimMul).toFixed(3)})`);
 
         fctx.restore();
       }

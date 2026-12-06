@@ -1,7 +1,7 @@
 import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioDraft, spritePath } from './assets.js';
 import { BattleAudio } from './audio.js';
 import {
-  ABILITIES, DOLL_CATALOG, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES,
+  ABILITIES, DOLL_CATALOG, ENEMY_MOVES, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES,
   abilityMpCost, activeZoneId, applyGameData, applyVictoryProgression, isArtAbility, loadProgression, rateMedals, selectZone,
 } from './data.js';
 import { Battle } from './engine.js';
@@ -69,6 +69,9 @@ const loadStatus = byId('load-status');
 const pauseMenu = byId('pause-menu');
 const gameAudio = new BattleAudio();
 let renderer;
+let gameAssets = null;
+let battleLaunchPending = false;
+let lastPreloadedRound = 0;
 let overworldRenderer = overworldCanvas ? new OverworldMapRenderer(overworldCanvas, { glCanvas: overworld3dCanvas }) : null;
 let overworldState = loadOverworldState();
 let overworldActive = false;
@@ -323,11 +326,7 @@ function syncWideEnemyBars() {
       poiseFill.className = 'mob-poise-fill';
       poiseTrack.append(poiseFill);
       poiseShell.append(poiseTrack);
-      const exposedChip = document.createElement('span');
-      exposedChip.className = 'mob-exposed-chip';
-      exposedChip.textContent = 'EXPOSED';
-      exposedChip.hidden = true;
-      inner.append(hpShell, poiseShell, atbShell, exposedChip);
+      inner.append(hpShell, poiseShell, atbShell);
       root.append(inner);
       root.addEventListener('pointerenter', () => {
         if (battle?.interactive && battle.targetId !== bar.id) battle.target(bar.id);
@@ -336,7 +335,7 @@ function syncWideEnemyBars() {
         if (battle?.target(bar.id)) gameAudio.play('select');
       });
       wideEnemyBarWrap.append(root);
-      node = { root, hpGhost, hpFill, atbFill, poiseShell, poiseFill, exposedChip, lastRatio: bar.hpRatio, ghostTarget: bar.hpRatio, ghostDelayUntil: 0, round: battle.round };
+      node = { root, hpGhost, hpFill, atbFill, poiseShell, poiseFill, lastRatio: bar.hpRatio, ghostTarget: bar.hpRatio, ghostDelayUntil: 0, round: battle.round };
       wideEnemyBarNodes.set(bar.id, node);
     }
     const pxX = Math.round(bar.cx * 2 - 28);
@@ -360,9 +359,6 @@ function syncWideEnemyBars() {
         ? (bar.brokenDuration > 0 ? bar.brokenRemaining / bar.brokenDuration : 0)
         : (bar.poise / bar.maxPoise);
       fillMeter(node.poiseFill, Math.max(0, Math.min(1, pRatio)));
-      node.exposedChip.hidden = !broken;
-    } else {
-      node.exposedChip.hidden = true;
     }
   }
   for (const [id, node] of wideEnemyBarNodes) {
@@ -1258,9 +1254,70 @@ function updateZoneUI() {
   updateWeaknessGuide();
 }
 
+const STAGE_KEY_TO_ASSET_ID = {
+  forest: 'woodlands',
+  bridge: 'citadel_bridge',
+  sanctum: 'citadel_sanctum',
+  mire: 'mire',
+  caverns: 'caverns',
+  citadel: 'citadel_bridge',
+};
+
+function resolveAssetStageId(stage) {
+  return STAGE_KEY_TO_ASSET_ID[stage] ?? 'citadel_bridge';
+}
+
+function collectMoveEffects(move, out) {
+  if (!move) return;
+  if (move.effect) {
+    out.add(move.effect);
+    out.add(move.effect + '-back');
+    out.add(move.effect + '-front');
+  }
+  if (move.extra) out.add(move.extra);
+  if (move.hitEffect) out.add(move.hitEffect);
+}
+
+async function ensureRoundAssets(roundConfig) {
+  if (!gameAssets || !roundConfig) return;
+  const tasks = [];
+  if (roundConfig.stage) {
+    tasks.push(gameAssets.ensureStage?.(resolveAssetStageId(roundConfig.stage)));
+  }
+  const effects = new Set();
+  for (const enemy of roundConfig.enemies ?? []) {
+    if (enemy.sprite) tasks.push(gameAssets.ensureMob?.(enemy.sprite));
+    for (const key of enemy.ai ?? []) collectMoveEffects(ENEMY_MOVES[key] ?? ABILITIES[key], effects);
+    if (enemy.ultimate) collectMoveEffects(ENEMY_MOVES[enemy.ultimate] ?? ABILITIES[enemy.ultimate], effects);
+  }
+  for (const hero of Object.values(HEROES)) {
+    for (const key of [...(hero.abilities ?? []), ...(hero.soulBreaks ?? []), hero.attackKey, hero.defendKey].filter(Boolean)) {
+      collectMoveEffects(ABILITIES[key], effects);
+    }
+  }
+  for (const item of Object.values(ITEMS)) collectMoveEffects(item, effects);
+  for (const fx of effects) tasks.push(gameAssets.ensureEffect?.(fx));
+  await Promise.all(tasks);
+}
+
+function ensureZoneAssets(zoneId) {
+  if (!gameAssets) return Promise.resolve();
+  const zone = ZONES[zoneId];
+  if (!zone) return Promise.resolve();
+  const firstRound = zone.rounds?.[0];
+  const stageIds = [...new Set((zone.rounds ?? []).map((r) => resolveAssetStageId(r.stage)))];
+  return Promise.all([
+    ...stageIds.map((id) => gameAssets.ensureStage?.(id)),
+    ...(firstRound ? [ensureRoundAssets(firstRound)] : []),
+  ]);
+}
+
 function setZone(zoneId) {
   if (!selectZone(zoneId)) return false;
   updateZoneUI();
+  ensureZoneAssets(zoneId).then(() => {
+    if (battle && battle.mode === 'title') renderer?.draw(battle);
+  });
   if (battle && battle.mode === 'title') {
     battle.reset();
     renderer?.draw(battle);
@@ -1432,25 +1489,32 @@ function openOverworld() {
   syncOverworldHud();
   overworldRenderer?.draw(overworldState);
   overworldCanvas?.focus({ preventScroll: true });
+  ensureZoneAssets(overworldState.areaId);
   return true;
 }
 
-function startOverworldEncounter(node) {
-  if (!renderer || !node) return false;
-  gameAudio.unlock();
-  gameAudio.play('select');
-  displayedGold = 0;
-  renderer.clearLoot();
-  activeOverworldNodeId = node.id;
-  lastOverworldResolution = null;
-  closeOverworld();
-  const roundConfig = buildEncounterRound(node);
-  const zone = ZONES[activeZoneId] ?? ZONES.forest;
-  battle.startSingleEncounter(roundConfig, overworldState.vitals, progression, { zoneTitle: zone.title });
-  setPaused(false);
-  updateScreen();
-  canvas.focus({ preventScroll: true });
-  return true;
+async function startOverworldEncounter(node) {
+  if (!renderer || !node || battleLaunchPending) return false;
+  battleLaunchPending = true;
+  try {
+    gameAudio.unlock();
+    gameAudio.play('select');
+    displayedGold = 0;
+    renderer.clearLoot();
+    activeOverworldNodeId = node.id;
+    lastOverworldResolution = null;
+    const roundConfig = buildEncounterRound(node);
+    await ensureRoundAssets(roundConfig);
+    closeOverworld();
+    const zone = ZONES[activeZoneId] ?? ZONES.forest;
+    battle.startSingleEncounter(roundConfig, overworldState.vitals, progression, { zoneTitle: zone.title });
+    setPaused(false);
+    updateScreen();
+    canvas.focus({ preventScroll: true });
+    return true;
+  } finally {
+    battleLaunchPending = false;
+  }
 }
 
 function returnToTitle() {
@@ -1532,21 +1596,28 @@ function updateScreen() {
   if (fighting) updateHud();
 }
 
-function begin() {
-  if (!renderer) return false;
-  closeOverworld();
-  activeOverworldNodeId = null;
-  lastOverworldResolution = null;
-  gameAudio.unlock();
-  gameAudio.play('select');
-  displayedGold = 0;
-  renderer.clearLoot();
-  const zone = ZONES[activeZoneId] ?? ZONES.citadel;
-  battle.startBattle(progression, { zoneTitle: zone.title });
-  setPaused(false);
-  updateScreen();
-  canvas.focus({ preventScroll: true });
-  return true;
+async function begin() {
+  if (!renderer || battleLaunchPending) return false;
+  battleLaunchPending = true;
+  try {
+    closeOverworld();
+    activeOverworldNodeId = null;
+    lastOverworldResolution = null;
+    gameAudio.unlock();
+    gameAudio.play('select');
+    displayedGold = 0;
+    renderer.clearLoot();
+    await ensureRoundAssets(ROUNDS[0]);
+    if (ROUNDS[1]) ensureRoundAssets(ROUNDS[1]);
+    const zone = ZONES[activeZoneId] ?? ZONES.citadel;
+    battle.startBattle(progression, { zoneTitle: zone.title });
+    setPaused(false);
+    updateScreen();
+    canvas.focus({ preventScroll: true });
+    return true;
+  } finally {
+    battleLaunchPending = false;
+  }
 }
 
 let gearHeroId = 'alden';
@@ -1768,6 +1839,7 @@ byId('ow-areas')?.addEventListener('click', (event) => {
   if (switchArea(overworldState, btn.dataset.area)) {
     gameAudio.play('select');
     syncOverworldHud();
+    ensureZoneAssets(btn.dataset.area);
   }
 });
 
@@ -2002,6 +2074,10 @@ function frame(time) {
   if (overworldActive && !['battle', 'wave'].includes(battle.mode)) {
     overworldRenderer?.draw(overworldState, time / 1000);
   } else {
+    if (battle.round && battle.round !== lastPreloadedRound) {
+      lastPreloadedRound = battle.round;
+      if (ROUNDS[battle.round]) ensureRoundAssets(ROUNDS[battle.round]);
+    }
     syncTacticalSlowMoState();
     battle.tick(dt);
     renderer.draw(battle);
@@ -2041,8 +2117,11 @@ async function load() {
     const mobEdits = (sandbox ? readStudioDraft(MOB_DRAFT_KEY) : null) ?? saved?.mobManifest ?? null;
     const assets = await loadAssets((progress) => {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
-    }, mobEdits);
+    }, mobEdits, { fastBoot: true });
+    gameAssets = assets;
     overworldRenderer?.setAtlasImages(assets.atlas);
+    const initialStageId = resolveAssetStageId(ROUNDS[0]?.stage ?? activeZoneId);
+    if (initialStageId !== 'woodlands') await assets.ensureStage?.(initialStageId);
     renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas, webglBackCanvas, webglFrontCanvas });
     renderer.setLootCallbacks({
       onSound: (name) => gameAudio.play(name),
@@ -2181,6 +2260,8 @@ async function load() {
     document.addEventListener('pointerdown', unlockGameAudio);
     document.addEventListener('keydown', unlockGameAudio);
     if (sandbox && parent !== window) parent.postMessage({ type: 'chronicle-ready' }, location.origin);
+    const schedulePreload = window.requestIdleCallback ?? ((cb) => setTimeout(cb, 250));
+    schedulePreload(() => { gameAssets?.ensureAll?.({ concurrency: 4 }); });
     requestAnimationFrame(frame);
   } catch (error) {
     loading = false;
