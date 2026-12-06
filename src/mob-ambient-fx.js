@@ -641,101 +641,83 @@ export function paintChaosWholeBodyFx({
   const breath = 0.5 + 0.5 * Math.sin(now * 3.4);
   const shimmer = 0.5 + 0.5 * Math.sin(now * 9.6 + Math.cos(now * 5.1));
 
-  // Pre-build 3 crisp silhouette tints from the live animated poseCanvas (GPU-fast, zero pixel readback)
-  const voidSil = buildSilhouetteTint(scratch, '_chaosVoid', poseCanvas, '#0d020b');
-  const crimSil = buildSilhouetteTint(scratch, '_chaosCrim', poseCanvas, '#9c1046');
-  const hotSil = buildSilhouetteTint(scratch, '_chaosHot', poseCanvas, surge > 0.4 ? '#e8286e' : cMain);
+  // Pre-build 3 crisp dark-fantasy silhouette tints from the live animated poseCanvas (GPU-fast, zero pixel readback)
+  const voidSil = buildSilhouetteTint(scratch, '_chaosVoid', poseCanvas, '#090108');
+  const crimSil = buildSilhouetteTint(scratch, '_chaosCrim', poseCanvas, '#6e0b34');
+  const hotSil = buildSilhouetteTint(scratch, '_chaosHot', poseCanvas, surge > 0.45 ? '#c41c5b' : '#961245');
 
   ctx.save();
   ctx.imageSmoothingEnabled = false;
 
-  // 1) Whole-body soft purplish-red HDR bloom halo (kept dark-fantasy rich, never pastel wash)
+  // 1) Moody deep purplish-red HDR ambient bloom halo (frames the dark knight without washing out armor)
   pushGlow?.({
     x: drawX + logicalW * 0.5,
-    y: drawY + logicalH * 0.52,
-    radius: Math.max(logicalW, logicalH) * (0.30 + 0.10 * surge + 0.03 * breath),
-    rgb: emberRgb,
-    alpha: 0.13 + 0.14 * surge + 0.04 * breath,
+    y: drawY + logicalH * 0.48,
+    radius: Math.max(logicalW, logicalH) * (0.28 + 0.08 * surge + 0.02 * breath),
+    rgb: [176, 20, 78],
+    alpha: 0.09 + 0.10 * surge + 0.025 * breath,
   });
 
-  // 2) Twin Out-of-Phase Dimensional Ghost Echoes (deep obsidian-crimson & purplish-red phase-split behind body)
-  const echoSpread = 2.0 + 0.7 * Math.sin(now * 2.8) + surge * 3.8;
-  const echoY = Math.round(Math.sin(now * 4.2) * (0.6 + surge * 1.0));
-  ctx.globalAlpha = 0.34 + 0.22 * surge;
+  // 2) Twin Out-of-Phase Dimensional Ghost Echoes (deep obsidian-void & dark crimson-violet phase lag behind body)
+  const echoSpread = 1.6 + 0.6 * Math.sin(now * 2.8) + surge * 3.6;
+  const echoY = Math.round(Math.sin(now * 4.2) * (0.5 + surge * 0.9));
+  ctx.globalAlpha = 0.36 + 0.18 * surge;
   ctx.drawImage(voidSil, 0, 0, pw, ph, Math.round(drawX - echoSpread - 1), drawY + echoY, logicalW, logicalH);
-  ctx.globalAlpha = 0.24 + 0.20 * surge;
+  ctx.globalAlpha = 0.20 + 0.16 * surge;
   ctx.drawImage(crimSil, 0, 0, pw, ph, Math.round(drawX - echoSpread), drawY + echoY, logicalW, logicalH);
-  ctx.globalAlpha = 0.18 + 0.18 * surge;
-  ctx.drawImage(hotSil, 0, 0, pw, ph, Math.round(drawX + echoSpread * 0.78), drawY - echoY, logicalW, logicalH);
-
-  // 3) Rising Whole-Body Dark-Void & Purplish-Red Miasma Wisps (evaporating upward off the entire silhouette)
-  const wispSway1 = Math.round(Math.sin(now * 4.8) * 1.5);
-  const wispSway2 = Math.round(Math.cos(now * 6.3) * 2.2);
-  ctx.globalAlpha = 0.42 + 0.22 * surge;
-  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX + wispSway1, drawY - 2, logicalW, logicalH);
-  ctx.globalAlpha = 0.26 + 0.20 * surge;
-  ctx.drawImage(crimSil, 0, 0, pw, ph, drawX + wispSway2, drawY - Math.round(4 + surge * 3), logicalW, logicalH);
-  ctx.globalAlpha = 0.18 + 0.14 * surge;
-  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX - wispSway1, drawY - Math.round(6 + surge * 4), logicalW, logicalH);
-
-  // 4) Boiling Silhouette-Hugging Obsidian & Purplish-Red Chaos Aura Rim (wraps every limb/blade/horn cleanly)
-  const rimOff = surge > 0.35 ? 2 : 1;
-  ctx.globalAlpha = 0.72 + 0.20 * surge;
-  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX - rimOff - 1, drawY, logicalW, logicalH);
-  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX + rimOff + 1, drawY, logicalW, logicalH);
-  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX, drawY - rimOff - 1, logicalW, logicalH);
-  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX, drawY + rimOff + 1, logicalW, logicalH);
-
-  // Crisp luminous purplish-red rim strictly OUTSIDE the dark sprite silhouette (drawn BEFORE poseCanvas!)
-  const boilX = Math.sin(now * 11.4) > 0 ? 1 : -1;
-  const boilY = Math.cos(now * 13.7) > 0 ? 1 : -1;
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = 0.42 + 0.36 * surge + 0.12 * shimmer;
-  ctx.drawImage(crimSil, 0, 0, pw, ph, drawX - rimOff, drawY, logicalW, logicalH);
-  ctx.drawImage(crimSil, 0, 0, pw, ph, drawX + rimOff, drawY, logicalW, logicalH);
-  ctx.drawImage(crimSil, 0, 0, pw, ph, drawX, drawY - rimOff, logicalW, logicalH);
-  ctx.drawImage(crimSil, 0, 0, pw, ph, drawX, drawY + rimOff, logicalW, logicalH);
-  // Subtle flickering crest highlight on rim only
-  ctx.globalAlpha = 0.24 + 0.34 * surge;
-  ctx.drawImage(hotSil, 0, 0, pw, ph, drawX + boilX, drawY - 1, logicalW, logicalH);
-  if (surge > 0.25) {
-    ctx.globalAlpha = 0.28 * surge;
-    ctx.drawImage(hotSil, 0, 0, pw, ph, drawX - boilX, drawY + boilY, logicalW, logicalH);
+  if (surge > 0.15) {
+    ctx.globalAlpha = 0.12 + 0.14 * surge;
+    ctx.drawImage(hotSil, 0, 0, pw, ph, Math.round(drawX + echoSpread * 0.65), drawY - echoY, logicalW, logicalH);
   }
-  ctx.globalCompositeOperation = 'source-over';
 
-  // 5) Crisp Original Monster Body (100% razor-sharp armor, brass, bone, and dark outlines — NEVER washed out!)
+  // 3) Rising Whole-Body Dark-Void & Deep Purplish-Red Miasma Wisps (evaporating upward off armor & weapon)
+  const wispSway1 = Math.round(Math.sin(now * 4.6) * 1.4);
+  const wispSway2 = Math.round(Math.cos(now * 6.1) * 2.0);
+  ctx.globalAlpha = 0.34 + 0.16 * surge;
+  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX + wispSway1, drawY - 2, logicalW, logicalH);
+  ctx.globalAlpha = 0.18 + 0.14 * surge;
+  ctx.drawImage(crimSil, 0, 0, pw, ph, drawX + wispSway2, drawY - Math.round(3 + surge * 3), logicalW, logicalH);
+  ctx.globalAlpha = 0.16 + 0.10 * surge;
+  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX - wispSway1, drawY - Math.round(5 + surge * 3), logicalW, logicalH);
+
+  // 4) Crisp 1px Obsidian & Selective Deep Purplish-Red Rim (source-over — NEVER 4x additive neon-pink sticker!)
+  ctx.globalAlpha = 0.56 + 0.16 * surge;
+  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX - 1, drawY, logicalW, logicalH);
+  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX + 1, drawY, logicalW, logicalH);
+  ctx.drawImage(voidSil, 0, 0, pw, ph, drawX, drawY - 1, logicalW, logicalH);
+
+  // Subtle directional deep crimson-violet edge glow (upper & trailing sides only, never wrapping boots in bright pink)
+  const boilX = Math.sin(now * 10.2) > 0 ? 1 : -1;
+  ctx.globalAlpha = 0.30 + 0.24 * surge + 0.08 * shimmer;
+  ctx.drawImage(crimSil, 0, 0, pw, ph, drawX, drawY - 1, logicalW, logicalH);
+  ctx.globalAlpha = 0.20 + 0.20 * surge;
+  ctx.drawImage(crimSil, 0, 0, pw, ph, drawX - 1, drawY, logicalW, logicalH);
+  ctx.globalAlpha = 0.14 + 0.22 * surge;
+  ctx.drawImage(hotSil, 0, 0, pw, ph, drawX + boilX, drawY - 1, logicalW, logicalH);
+
+  // 5) Crisp Original Monster Body (100% razor-sharp dark obsidian armor, antique brass, bone & outlines — ZERO washout!)
+  ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
   ctx.drawImage(poseCanvas, 0, 0, pw, ph, drawX, drawY, logicalW, logicalH);
 
   // Brief, crisp pixel-aligned horizontal dimensional slip bands (subtle on idle, sharper on attack peak)
-  const glitchTick = Math.floor(now * (isAttack ? 18 : 7));
-  const doGlitch = isAttack ? (atkPulse > 0.28) : (hash1(glitchTick * 3.7) > 0.74);
+  const glitchTick = Math.floor(now * (isAttack ? 16 : 6));
+  const doGlitch = isAttack ? (atkPulse > 0.32) : (hash1(glitchTick * 3.7) > 0.78);
   if (doGlitch) {
     const bandCount = isAttack ? 3 : 2;
     const scaleY = ph / logicalH;
     for (let b = 0; b < bandCount; b++) {
       const seed = glitchTick * 13.1 + b * 7.9;
-      const bandY = Math.floor(logicalH * (0.18 + hash1(seed) * 0.64));
+      const bandY = Math.floor(logicalH * (0.16 + hash1(seed) * 0.64));
       const bandH = 1 + Math.floor(hash1(seed + 1) * (isAttack ? 2 : 1));
-      const shift = Math.round((hash1(seed + 2) > 0.5 ? 1 : -1) * (1.2 + hash1(seed + 3) * (isAttack ? 3.2 : 1.6)));
+      const shift = Math.round((hash1(seed + 2) > 0.5 ? 1 : -1) * (1.1 + hash1(seed + 3) * (isAttack ? 2.8 : 1.4)));
       const sy = Math.round(bandY * scaleY);
       const sh = Math.max(1, Math.round(bandH * scaleY));
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = isAttack ? 0.26 * atkPulse : 0.16;
+      ctx.globalAlpha = isAttack ? 0.34 * atkPulse : 0.20;
       ctx.drawImage(hotSil, 0, sy, pw, sh, drawX + shift + (shift > 0 ? 1 : -1), drawY + bandY, logicalW, bandH);
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = 0.92;
+      ctx.globalAlpha = 0.94;
       ctx.drawImage(poseCanvas, 0, sy, pw, sh, drawX + shift, drawY + bandY, logicalW, bandH);
     }
-  }
-
-  // 6) Ultra-subtle internal crimson-violet rim sheen (capped <= 0.10 so dark obsidian armor NEVER washes pink!)
-  const sheenAlpha = 0.03 + 0.02 * breath + 0.07 * surge;
-  if (sheenAlpha > 0.01) {
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = sheenAlpha;
-    ctx.drawImage(crimSil, 0, 0, pw, ph, drawX, drawY, logicalW, logicalH);
   }
 
   ctx.restore();

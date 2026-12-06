@@ -1318,15 +1318,15 @@ export let ENEMY_MOVES = {
   // Chaos Invasion enemy moves (240fps Dark/Void/Chaos VFX + randomized hitFx)
   'Scythe Pincer': {
     power: 1420, cast: 0.82, clip: 'scythe_pincer', clipSpeed: 2, lunge: 'double',
-    waveTimes: [0.40, 0.675], waveWeights: [0.46, 0.54],
+    waveTimes: [0.60, 0.68], waveWeights: [0.46, 0.54],
     effect: 'ck-claw-rend', hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter'],
-    shakes: [[0.40, 2.8], [0.675, 3.8]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
+    shakes: [[0.60, 2.8], [0.68, 3.8]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
   },
   'Prism Fracture': {
     power: 1480, magic: true, cast: 0.92, clip: 'prism_fracture', clipSpeed: 2, lunge: 'none',
-    effect: 'umbral-rend', hitDelay: 0.812,
+    effect: 'umbral-rend', hitDelay: 0.81,
     hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter', 'hit-gravity-pinch', 'hit-eclipse-flare'],
-    shakes: [[0.812, 4.4]], sound: 'dark',
+    shakes: [[0.81, 4.4]], sound: 'dark',
   },
   'Rift Mauling': {
     power: 1460, cast: 0.80, clip: 'rift_mauling', clipSpeed: 2, lunge: 'double',

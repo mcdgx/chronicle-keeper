@@ -146,12 +146,17 @@ const mobsDir = path.join(ROOT, 'assets', 'mobs');
 const spritesDir = path.join(ROOT, 'assets', 'sprites');
 const mobManifest = JSON.parse(fs.readFileSync(path.join(mobsDir, 'manifest.json'), 'utf8'));
 let mobPartCount = 0;
+let modernOverlapChecked = 0;
+let modernKeyframeChecked = 0;
+let activeRootClipsChecked = 0;
+const SKIP_ATTACK_CLIPS = new Set(['idle', 'charge', 'hurt', 'death', 'attack']);
 
 for (const [mobId, cfg] of Object.entries(mobManifest).sort()) {
   const [w, h] = cfg.size;
   const origPath = path.join(spritesDir, `${mobId}.png`);
   const orig = fs.existsSync(origPath) ? decodePng(origPath) : null;
   const comp = new Uint8Array(w * h * 4);
+  const layerHits = new Uint8Array(w * h);
   let semi = 0, mag = 0, orphans = 0;
 
   for (const lname of cfg.layers) {
@@ -171,6 +176,7 @@ for (const [mobId, cfg] of Object.entries(mobManifest).sort()) {
       const a = p.data[di + 3];
       if (a > 0 && a < 255) semi++;
       if (a >= 128) {
+        layerHits[i]++;
         if (isChromaMagenta(p.data[di], p.data[di + 1], p.data[di + 2], a)) {
           // Only flag if NOT present with same color in original sprite
           const sameAsOrig = orig && orig.data[di + 3] >= 128 &&
@@ -218,8 +224,59 @@ for (const [mobId, cfg] of Object.entries(mobManifest).sort()) {
   if (semi || mag || leak || miss || orphans) {
     fail(`Mob ${mobId}: semi=${semi} chromaMagenta=${mag} leak=${leak} miss=${miss} orphans=${orphans}`);
   }
+
+  // Guards: mob-workflow-overlap, mob-workflow-keyframes, mob-workflow-active-root
+  const hasFullBeats = Object.values(cfg.clips || {}).some(
+    (c) => c?.beats && Number.isFinite(c.beats.windupEnd) && Number.isFinite(c.beats.holdEnd) && Number.isFinite(c.beats.impactAt)
+  );
+  if (cfg.emberStyle === 'chaos_rift' || hasFullBeats) {
+    let unionOpaque = 0, multiLayerPx = 0;
+    for (let i = 0; i < w * h; i++) {
+      if (layerHits[i] > 0) {
+        unionOpaque++;
+        if (layerHits[i] > 1) multiLayerPx++;
+      }
+    }
+    const overlapRatio = unionOpaque > 0 ? multiLayerPx / unionOpaque : 0;
+    modernOverlapChecked++;
+    if (overlapRatio > 0.24) {
+      fail(`Guards: mob-workflow-overlap: Mob ${mobId} layer overlap ${(overlapRatio * 100).toFixed(1)}% > 24.0%`);
+    }
+  }
+
+  const rootBones = Object.entries(cfg.bones || {}).filter(([, b]) => !b.parent).map(([k]) => k);
+  for (const [clipName, clip] of Object.entries(cfg.clips || {})) {
+    if (SKIP_ATTACK_CLIPS.has(clipName)) continue;
+    const tracks = clip?.tracks || {};
+    let rootMoves = false;
+    for (const rb of rootBones) {
+      for (const kf of (tracks[rb] || [])) {
+        const [, dx = 0, dy = 0, rot = 0, sx = 1, sy = 1] = kf;
+        if (dx !== 0 || dy !== 0 || rot !== 0 || sx !== 1 || sy !== 1) rootMoves = true;
+      }
+    }
+    activeRootClipsChecked++;
+    if (!rootMoves) {
+      fail(`Guards: mob-workflow-active-root: Mob ${mobId}/${clipName} has frozen root bone`);
+    }
+
+    if (cfg.emberStyle === 'chaos_rift') {
+      modernKeyframeChecked++;
+      const b = clip?.beats;
+      if (!b || !Number.isFinite(b.windupEnd) || !Number.isFinite(b.holdEnd) || !Number.isFinite(b.impactAt) || !(b.windupEnd < b.holdEnd && b.holdEnd < b.impactAt)) {
+        fail(`Guards: mob-workflow-keyframes: Mob ${mobId}/${clipName} missing valid beats (windupEnd < holdEnd < impactAt)`);
+      }
+      const trackEntries = Object.entries(tracks);
+      if (!trackEntries.length || trackEntries.some(([, tr]) => !Array.isArray(tr) || tr.length < 6)) {
+        fail(`Guards: mob-workflow-keyframes: Mob ${mobId}/${clipName} has track with < 6 keyframes`);
+      }
+    }
+  }
 }
 ok(`Checked ${Object.keys(mobManifest).length} mobs (${mobPartCount} modular part PNGs)`);
+ok(`Guards: mob-workflow-overlap verified ${modernOverlapChecked} modern/beat rigs (<= 24% layer overlap)`);
+ok(`Guards: mob-workflow-keyframes verified ${modernKeyframeChecked} Chaos Rift attack clips (>= 6 keyframes + explicit beats)`);
+ok(`Guards: mob-workflow-active-root verified ${activeRootClipsChecked} custom attack clips across all 52 mobs`);
 
 // 2) Verify ALL hero modular rig parts in assets/hero-rig/
 const heroDir = path.join(ROOT, 'assets', 'hero-rig');
