@@ -99,9 +99,12 @@ const ACCELERATION = {
   'tidal-surge': 2, 'maelstrom-vortex': 2, 'abyssal-geyser': 2, 'monsoon-deluge': 2, 'hydro-torrent': 2,
   'hit-splash-crown': 2, 'hit-hydro-cleave': 2, 'hit-bubble-rupture': 2, 'hit-riptide-whirl': 2, 'hit-pressure-jet': 2,
   'after-surf-recede': 2, 'after-drip-settle': 2, 'after-caustic-pool': 2, 'after-sea-spray': 2, 'after-tide-eddies': 2,
-  // 11 Fire VFX (ck-fire)
+  // 23 Fire VFX (ck-fire)
   'inferno-pillar': 2, 'cinder-orb': 2, 'blazing-ring': 2, 'dragon-jet': 2, 'solar-brazier': 2, 'ember-burst': 2,
   'cinder-dust': 2, 'ember-updraft': 2, 'magma-afterglow': 2, 'ember-rain': 2, 'ground-licks': 2,
+  'flame-cleave': 2, 'blazing-cross-cut': 2, 'meteor-slam': 2, 'searing-thrust': 2, 'ignite-detonation': 2,
+  'flame-vortex': 2, 'fire-wave': 2,
+  'hit-scorch-flare': 2, 'hit-ember-shatter': 2, 'hit-crimson-whip': 2, 'hit-magma-pop': 2, 'hit-solar-snap': 2,
   // 20 Ice VFX (ck-ice)
   'glacies-burst': 2, 'glacial-fall': 2, 'cryo-vortex': 2, 'frost-scythe': 2, 'glacier-impale': 2, 'subzero-collapse': 2,
   'rime-shatter': 2, 'hit-ice-slash': 2, 'hit-ice-crack': 2, 'hit-ice-pierce': 2, 'hit-ice-bloom': 2,
@@ -345,7 +348,7 @@ const FX_BLOOM = {
   'after-caustic-pool':      { rgb: [0.22, 0.80, 1.00], bloom: 0.58, floor: 0.36, radius: 0.28, peak: 0.46, flare: 0.34, yOff: -12 },
   'after-sea-spray':         { rgb: [0.26, 0.84, 1.00], bloom: 0.54, floor: 0.30, radius: 0.26, peak: 0.44, flare: 0.30, yOff: -22 },
   'after-tide-eddies':       { rgb: [0.22, 0.78, 1.00], bloom: 0.56, floor: 0.34, radius: 0.26, peak: 0.46, flare: 0.32, yOff: -12 },
-  // 11 Fire VFX (ck-fire) — incandescent crimson-orange-gold HDR
+  // 23 Fire VFX (ck-fire) — incandescent crimson-orange-gold HDR
   'inferno-pillar':          { rgb: [1.00, 0.50, 0.14], bloom: 0.96, floor: 0.66, radius: 0.34, peak: 0.44, flare: 0.66, yOff: -36 },
   'cinder-orb':              { rgb: [1.00, 0.52, 0.16], bloom: 0.90, floor: 0.54, radius: 0.28, peak: 0.46, flare: 0.58, yOff: -22 },
   'blazing-ring':            { rgb: [1.00, 0.48, 0.14], bloom: 0.94, floor: 0.64, radius: 0.36, peak: 0.42, flare: 0.62, yOff: -18 },
@@ -357,6 +360,18 @@ const FX_BLOOM = {
   'magma-afterglow':         { rgb: [1.00, 0.44, 0.12], bloom: 0.80, floor: 0.50, radius: 0.28, peak: 0.48, flare: 0.38, yOff: -10 },
   'ember-rain':              { rgb: [1.00, 0.54, 0.18], bloom: 0.76, floor: 0.38, radius: 0.26, peak: 0.48, flare: 0.36, yOff: -24 },
   'ground-licks':            { rgb: [1.00, 0.50, 0.14], bloom: 0.82, floor: 0.48, radius: 0.26, peak: 0.46, flare: 0.40, yOff: -14 },
+  'flame-cleave':            { rgb: [1.00, 0.52, 0.16], bloom: 0.92, floor: 0.48, radius: 0.30, peak: 0.26, flare: 0.58, yOff: -22 },
+  'blazing-cross-cut':       { rgb: [1.00, 0.54, 0.16], bloom: 0.92, floor: 0.48, radius: 0.30, peak: 0.28, flare: 0.58, yOff: -22 },
+  'meteor-slam':             { rgb: [1.00, 0.48, 0.14], bloom: 0.96, floor: 0.66, radius: 0.34, peak: 0.36, flare: 0.66, yOff: -30 },
+  'searing-thrust':          { rgb: [1.00, 0.56, 0.18], bloom: 0.90, floor: 0.46, radius: 0.30, peak: 0.22, flare: 0.56, yOff: -22 },
+  'ignite-detonation':       { rgb: [1.00, 0.50, 0.14], bloom: 0.94, floor: 0.56, radius: 0.32, peak: 0.44, flare: 0.62, yOff: -22 },
+  'flame-vortex':            { rgb: [1.00, 0.48, 0.14], bloom: 0.96, floor: 0.64, radius: 0.36, peak: 0.46, flare: 0.64, yOff: -36 },
+  'fire-wave':               { rgb: [1.00, 0.50, 0.14], bloom: 0.96, floor: 0.66, radius: 0.36, peak: 0.44, flare: 0.64, yOff: -28 },
+  'hit-scorch-flare':        { rgb: [1.00, 0.54, 0.16], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
+  'hit-ember-shatter':       { rgb: [1.00, 0.52, 0.16], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
+  'hit-crimson-whip':        { rgb: [1.00, 0.48, 0.14], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
+  'hit-magma-pop':           { rgb: [1.00, 0.46, 0.14], bloom: 0.88, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
+  'hit-solar-snap':          { rgb: [1.00, 0.56, 0.18], bloom: 0.90, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.54, yOff: 0 },
   // 20 Ice VFX (ck-ice) — glacial frost-cyan-silver HDR
   'glacies-burst':           { rgb: [0.44, 0.88, 1.00], bloom: 0.84, floor: 0.52, radius: 0.34, peak: 0.44, flare: 0.54, yOff: -28 },
   'glacial-fall':            { rgb: [0.46, 0.90, 1.00], bloom: 0.86, floor: 0.54, radius: 0.34, peak: 0.42, flare: 0.56, yOff: -32 },
@@ -1524,6 +1539,7 @@ export class Renderer {
         'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge',
         'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
         'inferno-pillar', 'blazing-ring', 'solar-brazier', 'ember-updraft', 'magma-afterglow', 'ground-licks',
+        'meteor-slam', 'flame-vortex', 'fire-wave',
         'glacies-burst', 'glacial-fall', 'cryo-vortex', 'glacier-impale',
         'arctic-haze', 'glacier-vent', 'rime-glint', 'hail-barrage',
         'ck-heavy-sunder', 'ck-sword-aura', 'ck-steel-afterglow',

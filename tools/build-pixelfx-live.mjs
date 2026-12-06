@@ -483,7 +483,7 @@ const EFFECT_SPECS = [
   { id: 'after-caustic-pool', file: 'ck-water/after-caustic-pool.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
   { id: 'after-sea-spray', file: 'ck-water/after-sea-spray.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
   { id: 'after-tide-eddies', file: 'ck-water/after-tide-eddies.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
-  // 11 Fire VFX (ck-fire)
+  // 23 Fire VFX (ck-fire)
   { id: 'inferno-pillar', file: 'ck-fire/inferno-pillar.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'cinder-orb', file: 'ck-fire/cinder-orb.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'blazing-ring', file: 'ck-fire/blazing-ring.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
@@ -495,6 +495,18 @@ const EFFECT_SPECS = [
   { id: 'magma-afterglow', file: 'ck-fire/magma-afterglow.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'ember-rain', file: 'ck-fire/ember-rain.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'ground-licks', file: 'ck-fire/ground-licks.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'flame-cleave', file: 'ck-fire/flame-cleave.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'blazing-cross-cut', file: 'ck-fire/blazing-cross-cut.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'meteor-slam', file: 'ck-fire/meteor-slam.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'searing-thrust', file: 'ck-fire/searing-thrust.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'ignite-detonation', file: 'ck-fire/ignite-detonation.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'flame-vortex', file: 'ck-fire/flame-vortex.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'fire-wave', file: 'ck-fire/fire-wave.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'hit-scorch-flare', file: 'ck-fire/hit-scorch-flare.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'hit-ember-shatter', file: 'ck-fire/hit-ember-shatter.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'hit-crimson-whip', file: 'ck-fire/hit-crimson-whip.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'hit-magma-pop', file: 'ck-fire/hit-magma-pop.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'hit-solar-snap', file: 'ck-fire/hit-solar-snap.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   // 20 Ice VFX (ck-ice: 16 _octo_ice + 4 _lib)
   { id: 'glacies-burst', file: 'ck-ice/glacies-burst.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
   { id: 'glacial-fall', file: 'ck-ice/glacial-fall.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },

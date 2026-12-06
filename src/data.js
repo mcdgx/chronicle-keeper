@@ -1256,9 +1256,12 @@ export const VFX = [
   'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent',
   'hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet',
   'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
-  // 11 Fire VFX (ck-fire)
+  // 23 Fire VFX (ck-fire)
   'inferno-pillar', 'cinder-orb', 'blazing-ring', 'dragon-jet', 'solar-brazier', 'ember-burst',
   'cinder-dust', 'ember-updraft', 'magma-afterglow', 'ember-rain', 'ground-licks',
+  'flame-cleave', 'blazing-cross-cut', 'meteor-slam', 'searing-thrust', 'ignite-detonation',
+  'flame-vortex', 'fire-wave',
+  'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap',
   // 20 Ice VFX (ck-ice)
   'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
   'rime-shatter', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
@@ -1550,31 +1553,91 @@ export const VFX_IMPACT_TIMES = {
   'inferno-pillar': {
     waveTimes: [0.46, 0.72, 1.18, 1.72],
     waveWeights: [0.22, 0.30, 0.24, 0.24],
-    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    hitFx: ['ember-burst', 'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap'],
     shakes: [[0.46, 3.8], [0.72, 4.4], [1.18, 3.0], [1.72, 2.8]],
   },
   'cinder-orb': {
     hitDelay: 0.24,
-    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    hitFx: ['ember-burst', 'hit-scorch-flare', 'hit-ember-shatter', 'hit-magma-pop', 'hit-solar-snap'],
     shakes: [[0.24, 2.8]],
   },
   'blazing-ring': {
     waveTimes: [0.26, 0.64, 1.08, 1.54],
     waveWeights: [0.28, 0.26, 0.24, 0.22],
-    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    hitFx: ['ember-burst', 'hit-scorch-flare', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap'],
     shakes: [[0.26, 4.0], [0.64, 3.2], [1.08, 2.8], [1.54, 2.4]],
   },
   'dragon-jet': {
     waveTimes: [0.18, 0.52, 0.88, 1.24],
     waveWeights: [0.22, 0.26, 0.26, 0.26],
-    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    hitFx: ['ember-burst', 'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-solar-snap'],
     shakes: [[0.18, 2.2], [0.52, 2.6], [0.88, 2.6], [1.24, 2.8]],
   },
   'solar-brazier': {
     hitDelay: 0.30,
-    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2'],
+    hitFx: ['ember-burst', 'hit-scorch-flare', 'hit-solar-snap'],
   },
   'ember-burst': {
+    hitDelay: 0.12,
+    shakes: [[0.12, 2.6]],
+  },
+  'flame-cleave': {
+    hitDelay: 0.22,
+    hitFx: ['hit-crimson-whip', 'hit-scorch-flare', 'hit-ember-shatter', 'ember-burst'],
+    shakes: [[0.22, 3.0]],
+  },
+  'blazing-cross-cut': {
+    waveTimes: [0.18, 0.44],
+    waveWeights: [0.44, 0.56],
+    hitFx: ['hit-crimson-whip', 'hit-solar-snap', 'hit-scorch-flare', 'ember-burst'],
+    shakes: [[0.18, 2.4], [0.44, 3.4]],
+  },
+  'meteor-slam': {
+    waveTimes: [0.38, 0.68],
+    waveWeights: [0.62, 0.38],
+    hitFx: ['hit-magma-pop', 'hit-ember-shatter', 'hit-scorch-flare', 'ember-burst'],
+    shakes: [[0.38, 4.6], [0.68, 2.6]],
+  },
+  'searing-thrust': {
+    hitDelay: 0.18,
+    hitFx: ['hit-solar-snap', 'hit-scorch-flare', 'hit-crimson-whip', 'ember-burst'],
+    shakes: [[0.18, 3.2]],
+  },
+  'ignite-detonation': {
+    waveTimes: [0.24, 0.56],
+    waveWeights: [0.35, 0.65],
+    hitFx: ['hit-magma-pop', 'hit-ember-shatter', 'hit-solar-snap', 'hit-scorch-flare'],
+    shakes: [[0.24, 2.2], [0.56, 4.2]],
+  },
+  'flame-vortex': {
+    waveTimes: [0.42, 0.96, 1.56, 2.24, 2.86],
+    waveWeights: [0.16, 0.20, 0.22, 0.22, 0.20],
+    hitFx: ['hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap'],
+    shakes: [[0.42, 2.4], [0.96, 2.8], [1.56, 3.4], [2.24, 3.6], [2.86, 3.8]],
+  },
+  'fire-wave': {
+    waveTimes: [0.44, 1.02, 1.66, 2.38],
+    waveWeights: [0.22, 0.26, 0.28, 0.24],
+    hitFx: ['hit-magma-pop', 'hit-scorch-flare', 'hit-crimson-whip', 'hit-ember-shatter', 'hit-solar-snap'],
+    shakes: [[0.44, 2.8], [1.02, 3.4], [1.66, 3.8], [2.38, 3.2]],
+  },
+  'hit-scorch-flare': {
+    hitDelay: 0.12,
+    shakes: [[0.12, 2.6]],
+  },
+  'hit-ember-shatter': {
+    hitDelay: 0.12,
+    shakes: [[0.12, 2.6]],
+  },
+  'hit-crimson-whip': {
+    hitDelay: 0.12,
+    shakes: [[0.12, 2.6]],
+  },
+  'hit-magma-pop': {
+    hitDelay: 0.12,
+    shakes: [[0.12, 2.6]],
+  },
+  'hit-solar-snap': {
     hitDelay: 0.12,
     shakes: [[0.12, 2.6]],
   },
