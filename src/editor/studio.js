@@ -1860,7 +1860,7 @@ function roundsTab() {
     render();
   }));
   const addRound = button('+ Add Round', () => {
-    rounds.push({ name: 'New Round', stage: zoneId === 'forest' ? 'forest' : zoneId === 'mire' ? 'mire' : zoneId === 'caverns' ? 'caverns' : 'bridge', enemies: [newPlacement(0)] });
+    rounds.push({ name: 'New Round', stage: (zoneId === 'forest' || zoneId === 'bandit_trail') ? 'forest' : zoneId === 'mire' ? 'mire' : zoneId === 'caverns' ? 'caverns' : 'bridge', enemies: [newPlacement(0)] });
     roundIndex = rounds.length - 1;
     placementIndex = 0;
     battleTesting = false;

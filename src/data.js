@@ -892,6 +892,20 @@ const cavern_basilisk = {
   weak: ['Ice', 'Water'], resist: ['Fire', 'Earth'], loot: 6, boss: true, ultimate: 'Fire Breath',
   ai: ['Basilisk Fang', 'Crushing Maul', 'Basilisk Fang'],
 };
+// Extra Quest: Bandit Trail enemy templates (Lv. 6–10)
+const bandit_swordsman = {
+  name: 'Sword Bandit', level: 'Lv. 6', sprite: 'enemy_bandit_swordsman', hp: 2250, def: .18, res: .12, rate: .94,
+  weak: ['Fire', 'Lightning'], resist: [], loot: 2, ai: ['Brigand Slash', 'Twin Cutlass'],
+};
+const bandit_crossbowman = {
+  name: 'Crossbow Bandit', level: 'Lv. 7', sprite: 'enemy_bandit_crossbowman', hp: 2050, def: .14, res: .16, rate: .98,
+  weak: ['Ice', 'Wind'], resist: [], loot: 2, ai: ['Piercing Bolt', 'Ambush Signal'],
+};
+const bandit_captain = {
+  name: 'Bandit Captain', level: 'Lv. 10', sprite: 'enemy_bandit_captain', hp: 11800, def: .28, res: .18, rate: .88,
+  weak: ['Lightning', 'Ice'], resist: ['Dark'], loot: 5, boss: true, ultimate: 'Highway Raid',
+  ai: ['Captain Cleave', 'Axe Smash', 'Captain Cleave'],
+};
 
 export let ENEMY_TEMPLATES = {
   imp, cinder_hound, gloom_mimic, ashen_wraith, pyre_gargoyle, sentinel, barrow_executioner, boss,
@@ -905,6 +919,7 @@ export let ENEMY_TEMPLATES = {
   crystal_knight, runic_orrery,
   rift_skitterer, phase_hound, fracture_zealot, null_husk, astral_watcher, chaos_ravager, rift_born_warden, rift_sovereign,
   tunnel_rat, cave_goblin, chasm_centipede, cave_lizard, cavern_basilisk,
+  bandit_swordsman, bandit_crossbowman, bandit_captain,
 };
 
 export let ZONES = {
@@ -1086,6 +1101,32 @@ export let ZONES = {
       ] },
       { name: 'Basilisk Den', stage: 'caverns', enemies: [
         { template: 'cavern_basilisk', x: 76, y: 312, wideX: 136, wideY: 208 },
+      ] },
+    ],
+  },
+  bandit_trail: {
+    id: 'bandit_trail',
+    title: 'Extra Quest: Bandit Trail',
+    tag: 'Lv. 6–10',
+    intro: 'Track down the forest highwaymen and corner the Bandit Captain on the sunlit trail.',
+    bossName: 'Bandit Captain',
+    victoryTitle: 'Bandit camp cleared',
+    victorySummary: 'The Bandit Captain and his highwaymen have been routed.',
+    defeatSummary: 'The bandits still hold the forest trail. Regroup and strike back.',
+    rounds: [
+      { name: 'Roadside Ambush', stage: 'forest', enemies: [
+        { template: 'bandit_swordsman', x: 62, y: 262, wideX: 112, wideY: 174 },
+        { template: 'bandit_crossbowman', x: 96, y: 328, wideX: 176, wideY: 206 },
+      ] },
+      { name: 'Tollgate Skirmish', stage: 'forest', enemies: [
+        { template: 'bandit_swordsman', x: 56, y: 248, wideX: 104, wideY: 164 },
+        { template: 'bandit_swordsman', x: 98, y: 294, wideX: 174, wideY: 192 },
+        { template: 'bandit_crossbowman', x: 58, y: 344, wideX: 112, wideY: 216 },
+      ] },
+      { name: 'Bandit Captain', stage: 'forest', enemies: [
+        { template: 'bandit_crossbowman', x: 56, y: 248, wideX: 98, wideY: 164 },
+        { template: 'bandit_captain', x: 84, y: 312, wideX: 152, wideY: 204 },
+        { template: 'bandit_swordsman', x: 58, y: 350, wideX: 108, wideY: 222 },
       ] },
     ],
   },
@@ -1492,6 +1533,36 @@ export let ENEMY_MOVES = {
     effect: 'basilisk-fire-breath', waveTimes: [0.76, 1.08, 1.42], waveWeights: [0.28, 0.32, 0.40],
     hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
     shakes: [[0.72, 3.0], [1.08, 3.4], [1.42, 4.8]], sound: 'fire',
+  },
+  'Captain Cleave': {
+    power: 720, cast: 0.90, clip: 'captain_cleave', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.24, 0.56], waveWeights: [0.45, 0.55],
+    effect: 'double-slash', sound: 'heavy',
+  },
+  'Axe Smash': {
+    power: 680, cast: 0.85, clip: 'attack', clipSpeed: 2, lunge: 'heavy',
+    effect: 'sword-slash', sound: 'heavy',
+  },
+  'Highway Raid': {
+    power: 1180, cast: 1.15, party: true, clip: 'highway_raid', clipSpeed: 2, lunge: 'heavy',
+    effect: 'double-slash', sound: 'heavy',
+  },
+  'Brigand Slash': {
+    power: 420, cast: 0.78, clip: 'brigand_slash', clipSpeed: 2, lunge: 'none', hit: 0.34,
+    effect: 'sword-slash', sound: 'slash',
+  },
+  'Twin Cutlass': {
+    power: 490, cast: 0.92, clip: 'twin_cutlass', clipSpeed: 2, lunge: 'none',
+    waveTimes: [0.23, 0.49], waveWeights: [0.42, 0.58],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Piercing Bolt': {
+    power: 430, cast: 0.86, clip: 'piercing_bolt', clipSpeed: 2, lunge: 'none', hit: 0.35,
+    effect: 'spear-pierce', sound: 'slash',
+  },
+  'Ambush Signal': {
+    kind: 'buff', target: 'party', status: 'haste', duration: 16, cast: 0.90, clip: 'ambush_signal', clipSpeed: 2, lunge: 'none', hit: 0.45,
+    effect: 'heal-aoe', sound: 'buff',
   },
 };
 
@@ -2203,6 +2274,7 @@ export const MONSTER_CLASSIFICATIONS = {
   Fiend: '#e85d4a',
   Undead: '#a478f0',
   Sentinel: '#8aa6cc',
+  Outlaw: '#d48248',
   Elite: '#e4b856',
   Boss: '#f25c6b',
 };
@@ -2254,6 +2326,7 @@ const REGION_FOLDER_ALIASES = [
   ['invasion', 'Rift Invasion'],
   ['darkstone', 'Darkstone Passage'],
   ['passage', 'Darkstone Passage'],
+  ['bandit', 'Extra Quest: Bandit Trail'],
 ];
 
 export function inferMonsterRegion(unit, templateKey = '', zones = ZONES) {
@@ -2290,6 +2363,7 @@ export function inferMonsterClassification(monster) {
   if (s.includes('wraith')) return 'Undead';
   if (s.includes('golem') || s.includes('mimic')) return 'Construct';
   if (s.includes('sentinel')) return 'Sentinel';
+  if (s.includes('bandit')) return 'Outlaw';
   if (s.includes('imp') || s.includes('hound')) return 'Fiend';
   if (s.includes('wolf') || s.includes('bat') || s.includes('toad') || s.includes('snail') || s.includes('mantis') || s.includes('tortoise')) return 'Beast';
   return 'Woodland';
