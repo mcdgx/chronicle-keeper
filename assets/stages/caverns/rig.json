@@ -1,10 +1,7 @@
 {
   "id": "caverns",
-  "size": [
-    480,
-    270
-  ],
-  "horizonY": 140,
+  "size": [480, 270],
+  "horizonY": 138,
   "skyRig": {
     "backdrop": "sky_backdrop",
     "layers": [],
@@ -23,6 +20,22 @@
     "bones": {},
     "duration": 4.0,
     "tracks": {}
+  },
+  "hd2d3d": {
+    "fov": 23,
+    "camPos": [0, 5.2, 16.4],
+    "camLook": [0, 1.05, -2.6],
+    "bgColor": [0.02, 0.024, 0.078],
+    "lighting": "glimmerdeep",
+    "layers": [
+      { "part": "bg_far", "kind": "wall", "mode": 0, "pos": [0, 3.25, -13.5], "size": [28.0, 12.2] },
+      { "part": "floor", "kind": "floor", "mode": 5, "pos": [0, 0, -1.4], "size": [24.0, 13.8] },
+      { "part": "bg_mid", "kind": "wall", "mode": 1, "pos": [0, 2.38, -8.2], "size": [18.6, 7.8], "alpha": true },
+      { "part": "prop_amethyst_left", "kind": "wall", "mode": 2, "pos": [-4.65, 2.15, -5.8], "size": [4.65, 4.65], "alpha": true },
+      { "part": "prop_cyan_right", "kind": "wall", "mode": 3, "pos": [4.75, 2.15, -5.6], "size": [4.65, 4.65], "alpha": true },
+      { "part": "prop_mine_left", "kind": "wall", "mode": 4, "pos": [-5.95, 1.95, -2.8], "size": [4.15, 4.15], "alpha": true },
+      { "part": "prop_mine_right", "kind": "wall", "mode": 4, "pos": [5.95, 1.95, -2.8], "size": [4.15, 4.15], "alpha": true }
+    ]
   },
   "pixelfx": []
 }

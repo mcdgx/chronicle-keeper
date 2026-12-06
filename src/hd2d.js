@@ -6,6 +6,186 @@ const STAGE_KEYS = {
   caverns: 'caverns',
 };
 
+const VS_3D_SRC = `
+attribute vec3 a_pos3;
+attribute vec2 a_uv3;
+uniform mat4 u_mvp;
+varying vec2 v_uv;
+varying vec3 v_worldPos;
+void main() {
+  v_uv = a_uv3;
+  v_worldPos = a_pos3;
+  gl_Position = u_mvp * vec4(a_pos3, 1.0);
+}
+`;
+
+const FS_3D_SRC = `
+precision highp float;
+varying vec2 v_uv;
+varying vec3 v_worldPos;
+uniform sampler2D u_map;
+uniform float u_time;
+uniform float u_fx;
+uniform float u_mode;
+uniform float u_dim;
+uniform vec2 u_texSize;
+uniform vec4 u_fl0; uniform vec4 u_fc0;
+uniform vec4 u_fl1; uniform vec4 u_fc1;
+uniform vec4 u_fl2; uniform vec4 u_fc2;
+uniform vec4 u_fl3; uniform vec4 u_fc3;
+uniform vec4 u_fl4; uniform vec4 u_fc4;
+uniform vec4 u_fl5; uniform vec4 u_fc5;
+
+float hash3d(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+vec3 dynLightAt(vec2 suv, vec4 fl, vec4 fc) {
+  if (fl.z <= 0.001 || fc.w <= 0.001) return vec3(0.0);
+  vec2 d = (suv - fl.xy) * vec2(1.0, 270.0 / 480.0);
+  float dist = length(d) / max(0.02, fl.z / 480.0);
+  float atten = exp(-dist * dist * 1.45);
+  return fc.rgb * fc.w * atten;
+}
+
+void main() {
+  vec4 smp = texture2D(u_map, v_uv);
+  if (u_mode >= 0.5 && u_mode <= 4.5 && smp.a < 0.5) discard;
+  vec3 col = smp.rgb;
+
+  // Screen UV in Chronicle Keeper's 480x270 top-down coordinates for exact dynamic spell light sync
+  vec2 suv = vec2(gl_FragCoord.x / 480.0, 1.0 - gl_FragCoord.y / 270.0);
+  vec3 spellLight = dynLightAt(suv, u_fl0, u_fc0)
+                  + dynLightAt(suv, u_fl1, u_fc1)
+                  + dynLightAt(suv, u_fl2, u_fc2)
+                  + dynLightAt(suv, u_fl3, u_fc3)
+                  + dynLightAt(suv, u_fl4, u_fc4)
+                  + dynLightAt(suv, u_fl5, u_fc5);
+
+  if (u_fx > 0.5) {
+    float flickL = 0.84 + 0.16 * sin(u_time * 7.8 + sin(u_time * 14.5));
+    float flickR = 0.84 + 0.16 * cos(u_time * 7.1 + sin(u_time * 13.0));
+
+    if (u_mode < 0.5) {
+      // FAR CHASM: Octopath aerial depth haze + icy abyss mist drift
+      float mist = smoothstep(0.10, 0.55, 1.0 - v_uv.y) * smoothstep(0.92, 0.52, 1.0 - v_uv.y);
+      float drift = sin(floor(v_uv.x * 80.0 - u_time * 2.0) * 0.22) * 0.5 + 0.5;
+      col = mix(col, vec3(0.10, 0.24, 0.44), 0.16);
+      col += vec3(0.12, 0.34, 0.54) * mist * drift * 0.16;
+    } else if (u_mode > 0.5 && u_mode < 1.5) {
+      // MID BRIDGE: soft lower chasm mist hugging arches for depth separation
+      float lowMist = smoothstep(0.58, 1.0, v_uv.y);
+      col = mix(col, vec3(0.14, 0.36, 0.58), lowMist * 0.22);
+    } else if (u_mode > 1.5 && u_mode < 2.5) {
+      // PURPLE AMETHYST CRYSTAL PROP: crisp restrained shimmer & 1px facet glints
+      float isCrys = smoothstep(0.14, 0.36, col.b - col.g) * smoothstep(0.18, 0.45, col.r);
+      float wave = 0.5 + 0.5 * sin(u_time * 2.4 - (1.0 - v_uv.y) * 18.0 + v_uv.x * 10.0);
+      float glint = step(0.986, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 4.0))));
+      col += vec3(0.62, 0.24, 0.96) * isCrys * (0.04 + 0.10 * wave + glint * 0.24);
+    } else if (u_mode > 2.5 && u_mode < 3.5) {
+      // ICE-CYAN CRYSTAL PROP: crisp restrained shimmer & 1px facet glints
+      float isCrys = smoothstep(0.12, 0.34, col.b - col.r) * smoothstep(0.24, 0.52, col.g);
+      float wave = 0.5 + 0.5 * sin(u_time * 2.2 - (1.0 - v_uv.y) * 16.0 - v_uv.x * 10.0);
+      float glint = step(0.986, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 4.0))));
+      col += vec3(0.22, 0.86, 1.0) * isCrys * (0.04 + 0.10 * wave + glint * 0.24);
+    } else if (u_mode > 3.5 && u_mode < 4.5) {
+      // WOODEN MINE GANTRY: subtle warm lantern core flicker
+      float isLamp = smoothstep(0.55, 0.85, col.r) * smoothstep(0.35, 0.65, col.g) * smoothstep(0.45, 0.15, col.b);
+      float fl = v_worldPos.x < 0.0 ? flickL : flickR;
+      col += vec3(1.0, 0.62, 0.18) * isLamp * fl * 0.26;
+    } else if (u_mode > 4.5) {
+      // 3D STONE FLOOR: Octopath HD-2D light pools + crisp stone edge bevel + live battle spell light
+      vec2 px = 1.0 / max(vec2(1.0), u_texSize);
+      float lC = dot(col, vec3(0.299, 0.587, 0.114));
+      float lR = dot(texture2D(u_map, v_uv + vec2(px.x, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+      float lU = dot(texture2D(u_map, v_uv - vec2(0.0, px.y)).rgb, vec3(0.299, 0.587, 0.114));
+      float bevel = clamp((lC - lR) * 2.6 + (lC - lU) * 2.6, 0.0, 0.85);
+
+      // 1. Center icy chasm skylight pool (from the bridge archway god-rays)
+      float skyPool = exp(-length((v_worldPos.xz - vec2(0.0, -1.2)) * vec2(0.28, 0.34)));
+      col += vec3(0.20, 0.52, 0.78) * skyPool * (0.16 + bevel * 0.24);
+
+      // 2. Warm flickering lantern pools on left & right wooden mine steps
+      float lanL = exp(-length(v_worldPos.xz - vec2(-5.2, -2.0)) * 0.58) * flickL;
+      float lanR = exp(-length(v_worldPos.xz - vec2(5.2, -2.0)) * 0.58) * flickR;
+      col += vec3(1.0, 0.58, 0.18) * (lanL + lanR) * (0.34 + bevel * 0.42);
+
+      // 3. Soft purple amethyst (left) & cyan crystal (right) bounce light
+      float crysL = exp(-length(v_worldPos.xz - vec2(-4.0, -4.6)) * 0.38) * (0.85 + 0.15 * sin(u_time * 2.4));
+      float crysR = exp(-length(v_worldPos.xz - vec2(4.0, -4.6)) * 0.38) * (0.85 + 0.15 * cos(u_time * 2.2));
+      col += vec3(0.62, 0.24, 0.96) * crysL * (0.20 + bevel * 0.30);
+      col += vec3(0.22, 0.84, 1.0)  * crysR * (0.20 + bevel * 0.30);
+
+      // 4. Live dynamic battle spell lights illuminating stone crevices
+      col += spellLight * (0.38 + bevel * 0.62);
+      col *= mix(1.0, 0.78, smoothstep(0.32, 0.0, v_uv.y));
+    }
+  }
+
+  if (u_mode < 4.5) {
+    col += spellLight * (u_mode < 1.5 ? 0.14 : 0.24);
+  }
+  col *= (1.0 - clamp(u_dim, 0.0, 0.72) * 0.68);
+  gl_FragColor = vec4(col, 1.0);
+}
+`;
+
+const FS_BLIT_SRC = `
+precision mediump float;
+varying vec2 v_uv;
+uniform sampler2D u_tex;
+void main() {
+  // FBO texture has row 0 at bottom, so flip Y from VS_SRC's top-down v_uv
+  gl_FragColor = texture2D(u_tex, vec2(v_uv.x, 1.0 - v_uv.y));
+}
+`;
+
+function mat4Perspective(fovDeg, aspect, near, far) {
+  const f = 1.0 / Math.tan((fovDeg * Math.PI) / 360);
+  const nf = 1 / (near - far);
+  return new Float32Array([
+    f / aspect, 0, 0, 0,
+    0, f, 0, 0,
+    0, 0, (far + near) * nf, -1,
+    0, 0, 2 * far * near * nf, 0,
+  ]);
+}
+
+function mat4LookAt(eye, target) {
+  let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+  let zl = Math.hypot(zx, zy, zz) || 1;
+  zx /= zl; zy /= zl; zz /= zl;
+  // up = (0, 1, 0): x = up x z = (zz, 0, -zx)
+  let xx = zz, xy = 0, xz = -zx;
+  let xl = Math.hypot(xx, xy, xz) || 1;
+  xx /= xl; xy /= xl; xz /= xl;
+  // y = z x x
+  const yx = zy * xz - zz * xy;
+  const yy = zz * xx - zx * xz;
+  const yz = zx * xy - zy * xx;
+  return new Float32Array([
+    xx, yx, zx, 0,
+    xy, yy, zy, 0,
+    xz, yz, zz, 0,
+    -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+    -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+    -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
+    1,
+  ]);
+}
+
+function mat4Mul(a, b) {
+  const out = new Float32Array(16);
+  for (let c = 0; c < 4; c++) {
+    for (let r = 0; r < 4; r++) {
+      out[c * 4 + r] =
+        a[0 * 4 + r] * b[c * 4 + 0] +
+        a[1 * 4 + r] * b[c * 4 + 1] +
+        a[2 * 4 + r] * b[c * 4 + 2] +
+        a[3 * 4 + r] * b[c * 4 + 3];
+    }
+  }
+  return out;
+}
+
 const VS_SRC = `
 attribute vec2 a_pos;
 varying vec2 v_uv;
@@ -1274,6 +1454,9 @@ export class Hd2dStage {
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.useProgram(prog);
+    this.quadBuf = buf;
+    this.prog2dHandle = prog;
+    this.prog2dPosLoc = loc;
 
     const names = [
       'u_sky', 'u_far', 'u_mid', 'u_ground', 'u_norm',
@@ -1309,6 +1492,211 @@ export class Hd2dStage {
       }
     }
     this.midTex = makeTex(this.midCanvas, true);
+    this.init3DGL(stages, compile, makeTex);
+  }
+
+  init3DGL(stages, compile, makeTex) {
+    const gl = this.gl;
+    const vs3 = compile(gl.VERTEX_SHADER, VS_3D_SRC);
+    const fs3 = compile(gl.FRAGMENT_SHADER, FS_3D_SRC);
+    const vsB = compile(gl.VERTEX_SHADER, VS_SRC);
+    const fsB = compile(gl.FRAGMENT_SHADER, FS_BLIT_SRC);
+    if (!vs3 || !fs3 || !vsB || !fsB) return;
+
+    const p3 = gl.createProgram();
+    gl.attachShader(p3, vs3);
+    gl.attachShader(p3, fs3);
+    gl.linkProgram(p3);
+    if (!gl.getProgramParameter(p3, gl.LINK_STATUS)) return;
+
+    const pB = gl.createProgram();
+    gl.attachShader(pB, vsB);
+    gl.attachShader(pB, fsB);
+    gl.linkProgram(pB);
+    if (!gl.getProgramParameter(pB, gl.LINK_STATUS)) return;
+
+    const uNames = [
+      'u_mvp', 'u_map', 'u_time', 'u_fx', 'u_mode', 'u_dim', 'u_texSize',
+      'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
+      'u_fl3', 'u_fc3', 'u_fl4', 'u_fc4', 'u_fl5', 'u_fc5',
+    ];
+    this.prog3d = {
+      handle: p3,
+      a_pos3: gl.getAttribLocation(p3, 'a_pos3'),
+      a_uv3: gl.getAttribLocation(p3, 'a_uv3'),
+      ...Object.fromEntries(uNames.map((n) => [n, gl.getUniformLocation(p3, n)])),
+    };
+    this.progBlit = {
+      handle: pB,
+      a_pos: gl.getAttribLocation(pB, 'a_pos'),
+      u_tex: gl.getUniformLocation(pB, 'u_tex'),
+    };
+    this.quad3dBuf = gl.createBuffer();
+
+    // Native 480x270 FBO with NEAREST filtering so 3D perspective pixels stay locked 1:1 to battle pixels
+    const fboTex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, fboTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 480, 270, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+
+    const depthRb = gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
+    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 480, 270);
+
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    this.fbo3d = { fbo, tex: fboTex, depthRb };
+
+    this.textures3d = {};
+    for (const [id, st] of Object.entries(stages)) {
+      const cfg = st?.rig?.hd2d3d;
+      if (!cfg?.layers?.length || !st?.parts) continue;
+      const map = {};
+      for (const layer of cfg.layers) {
+        const img = st.parts[layer.part];
+        if (!img) continue;
+        map[layer.part] = {
+          tex: makeTex(img, true),
+          w: img.naturalWidth || img.width || 192,
+          h: img.naturalHeight || img.height || 192,
+        };
+      }
+      if (Object.keys(map).length === cfg.layers.length) {
+        this.textures3d[id] = map;
+      }
+    }
+  }
+
+  draw3DStage(stageId, cfg, realNow, floorLights, bgDim, cam) {
+    const gl = this.gl;
+    const p3 = this.prog3d;
+    const pB = this.progBlit;
+    const texMap = this.textures3d?.[stageId];
+    if (!gl || !p3 || !pB || !this.fbo3d || !texMap) return false;
+
+    const camPanX = cam?.panX ?? 0;
+    const basePos = cfg.camPos ?? [0, 5.2, 16.4];
+    const baseLook = cfg.camLook ?? [0, 1.05, -2.6];
+
+    // Octopath 2.5D Telephoto Battle Camera: ZERO idle glide, ZERO 3D zoom — subtle horizontal battle pan ONLY!
+    const panShiftX = (camPanX / 10) * 1.15;
+    const eye = [basePos[0] + panShiftX, basePos[1], basePos[2]];
+    const look = [baseLook[0] + panShiftX * 0.35, baseLook[1], baseLook[2]];
+
+    const proj = mat4Perspective(cfg.fov ?? 23, 16 / 9, 0.1, 140);
+    const view = mat4LookAt(eye, look);
+    const mvp = mat4Mul(proj, view);
+
+    // 1. Render all 3D layers into crisp 480x270 NEAREST framebuffer with hardware depth test
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo3d.fbo);
+    gl.viewport(0, 0, 480, 270);
+    const bgc = cfg.bgColor ?? [0.02, 0.024, 0.078];
+    gl.clearColor(bgc[0], bgc[1], bgc[2], 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.disable(gl.BLEND);
+
+    gl.useProgram(p3.handle);
+    gl.uniformMatrix4fv(p3.u_mvp, false, mvp);
+    gl.uniform1f(p3.u_time, realNow);
+    gl.uniform1f(p3.u_fx, this.layers.effects ? 1.0 : 0.0);
+    gl.uniform1f(p3.u_dim, bgDim);
+
+    const flKeys = [
+      [p3.u_fl0, p3.u_fc0], [p3.u_fl1, p3.u_fc1], [p3.u_fl2, p3.u_fc2],
+      [p3.u_fl3, p3.u_fc3], [p3.u_fl4, p3.u_fc4], [p3.u_fl5, p3.u_fc5],
+    ];
+    for (let i = 0; i < 6; i++) {
+      const fl = floorLights[i];
+      if (fl) {
+        const [ux, uy] = this.screenToStageUV(fl.x, fl.y);
+        gl.uniform4f(flKeys[i][0], ux, uy, fl.radius, 0);
+        gl.uniform4f(flKeys[i][1], fl.r, fl.g, fl.b, fl.power);
+      } else {
+        gl.uniform4f(flKeys[i][0], 0, 0, 0, 0);
+        gl.uniform4f(flKeys[i][1], 0, 0, 0, 0);
+      }
+    }
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad3dBuf);
+    gl.enableVertexAttribArray(p3.a_pos3);
+    gl.enableVertexAttribArray(p3.a_uv3);
+    gl.vertexAttribPointer(p3.a_pos3, 3, gl.FLOAT, false, 20, 0);
+    gl.vertexAttribPointer(p3.a_uv3, 2, gl.FLOAT, false, 20, 12);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.uniform1i(p3.u_map, 0);
+
+    for (const layer of cfg.layers) {
+      if (layer.mode === 0 && !this.layers.sky && !this.layers.far) continue;
+      if (layer.mode === 5 && !this.layers.ground) continue;
+      if (layer.mode >= 1 && layer.mode <= 4 && !this.layers.mid) continue;
+
+      const tRec = texMap[layer.part];
+      if (!tRec) continue;
+      const [px, py, pz] = layer.pos;
+      const [sw, sh] = layer.size;
+      const hw = sw * 0.5;
+      const hh = sh * 0.5;
+
+      let verts;
+      if (layer.kind === 'floor') {
+        // Horizontal XZ plane at y = py: far edge (pz - hh) maps to uv.y = 0 (stone curb), near edge -> uv.y = 1
+        verts = new Float32Array([
+          px - hw, py, pz - hh, 0, 0,
+          px + hw, py, pz - hh, 1, 0,
+          px - hw, py, pz + hh, 0, 1,
+          px - hw, py, pz + hh, 0, 1,
+          px + hw, py, pz - hh, 1, 0,
+          px + hw, py, pz + hh, 1, 1,
+        ]);
+      } else {
+        // Upright XY billboard plane at z = pz: top (py + hh) maps to uv.y = 0, bottom (py - hh) -> uv.y = 1
+        verts = new Float32Array([
+          px - hw, py + hh, pz, 0, 0,
+          px + hw, py + hh, pz, 1, 0,
+          px - hw, py - hh, pz, 0, 1,
+          px - hw, py - hh, pz, 0, 1,
+          px + hw, py + hh, pz, 1, 0,
+          px + hw, py - hh, pz, 1, 1,
+        ]);
+      }
+
+      gl.bindTexture(gl.TEXTURE_2D, tRec.tex);
+      gl.uniform1f(p3.u_mode, layer.mode);
+      gl.uniform2f(p3.u_texSize, tRec.w, tRec.h);
+      gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STREAM_DRAW);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    // 2. Blit crisp 480x270 FBO onto 960x540 #hd2d-bg with gl.NEAREST (exact 2x crisp battle pixels!)
+    gl.disable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.bgCanvas.width, this.bgCanvas.height);
+
+    gl.disableVertexAttribArray(p3.a_uv3);
+    gl.useProgram(pB.handle);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf);
+    gl.enableVertexAttribArray(pB.a_pos);
+    gl.vertexAttribPointer(pB.a_pos, 2, gl.FLOAT, false, 0, 0);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, this.fbo3d.tex);
+    gl.uniform1i(pB.u_tex, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    // 3. Restore default 2.5D program & vertex attrib state for other stages
+    gl.useProgram(this.prog2dHandle);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf);
+    gl.enableVertexAttribArray(this.prog2dPosLoc);
+    gl.vertexAttribPointer(this.prog2dPosLoc, 2, gl.FLOAT, false, 0, 0);
+    return true;
   }
 
   resolveStageId(stage) {
@@ -1480,13 +1868,17 @@ export class Hd2dStage {
     const camZoom = cam?.zoom ?? 1;
     const camPanX = cam?.panX ?? 0;
     const camPanY = cam?.panY ?? 0;
-    // Tie 2.5D parallax gently to camera pan so panning creates authentic Octopath diorama depth!
-    this.yaw = reduceMotion ? 0 : Math.sin(realNow * 0.34) * 0.011 + (camPanX / 480) * 0.22;
-    this.pitch = reduceMotion ? 0 : Math.cos(realNow * 0.26) * 0.003 + (camPanY / 270) * 0.12;
+    const is3DStage = Boolean(rig?.hd2d3d && this.prog3d && this.textures3d?.[stageId]);
+    // Tie 2.5D parallax gently to camera pan (keep steady zero-yaw on true 3D multi-layer stages!)
+    this.yaw = (reduceMotion || is3DStage) ? 0 : Math.sin(realNow * 0.34) * 0.011 + (camPanX / 480) * 0.22;
+    this.pitch = (reduceMotion || is3DStage) ? 0 : Math.cos(realNow * 0.26) * 0.003 + (camPanY / 270) * 0.12;
 
     const animateRig = !reduceMotion && this.layers.rigMotion;
     const bloomQueue = [];
 
+    if (is3DStage) {
+      this.draw3DStage(stageId, rig.hd2d3d, realNow, floorLights, bgDim, cam);
+    } else {
     // 0. Render 120fps Mob-Style Midground Rig + behind_mid & mid PixelFX onto 960x540 crisp midCanvas
     // Dirty-check static / frame-stepped midCanvas so idle frames skip 960x540 clear+draw+WebGL upload!
     const hasMidRigAnim = Boolean(this.layers.mid && rig?.midRig && st.parts && animateRig);
@@ -1646,6 +2038,7 @@ export class Hd2dStage {
       if (this.layers.ground && st.ground) fctx2.drawImage(st.ground, 0, 0, bw, bh);
       fctx2.restore();
     }
+    }
 
     // Crisp Foreground PixelFX + Zero-Blur Corner Framing (`#hd2d-frame`), unified with camera
     if (this.frctx && this.frameCanvas) {
@@ -1745,6 +2138,62 @@ export class Hd2dStage {
           fctx.fillStyle = gInner;
           fctx.fillRect(screenX - rInner, gy - rInner + 8, rInner * 2, rInner * 2);
         }
+        fctx.restore();
+      }
+
+      if (is3DStage && rig.hd2d3d.lighting === 'glimmerdeep') {
+        const dimMul = Math.max(0.25, 1 - bgDim * 0.65);
+        const flickL = reduceMotion ? 1 : (0.86 + 0.14 * Math.sin(realNow * 7.8 + Math.sin(realNow * 14.5)));
+        const flickR = reduceMotion ? 1 : (0.86 + 0.14 * Math.cos(realNow * 7.1 + Math.sin(realNow * 13.0)));
+        const panShift = (camPanX / 10) * 1.15;
+        const pMid = -panShift * 18;
+        const pFg = -panShift * 32;
+        const rayDrift = reduceMotion ? 0 : Math.sin(realNow * 0.6) * 12;
+
+        fctx.save();
+        fctx.globalCompositeOperation = 'lighter';
+
+        // 1. Diagonal icy-blue cavern god rays slanting down through the ruined bridge arches
+        const rays = [
+          { x: 370 + pMid * 0.6 + rayDrift, w: 116, alpha: 0.14 * dimMul },
+          { x: 496 + pMid * 0.6 - rayDrift * 0.7, w: 144, alpha: 0.17 * dimMul },
+          { x: 612 + pMid * 0.6 + rayDrift * 0.5, w: 92, alpha: 0.10 * dimMul },
+        ];
+        for (const r of rays) {
+          const grad = fctx.createLinearGradient(r.x + 56, 0, r.x - 48, 430);
+          grad.addColorStop(0, `rgba(110, 210, 255, ${r.alpha.toFixed(3)})`);
+          grad.addColorStop(0.55, `rgba(96, 185, 255, ${(r.alpha * 0.52).toFixed(3)})`);
+          grad.addColorStop(1, 'rgba(60, 140, 220, 0)');
+          fctx.fillStyle = grad;
+          fctx.beginPath();
+          fctx.moveTo(r.x + 36, 0);
+          fctx.lineTo(r.x + 36 + r.w, 0);
+          fctx.lineTo(r.x - 72 + r.w * 1.3, 440);
+          fctx.lineTo(r.x - 72, 440);
+          fctx.closePath();
+          fctx.fill();
+        }
+
+        const glow = (gx, gy, rad, rgbaIn, rgbaMid) => {
+          const g = fctx.createRadialGradient(gx, gy, 4, gx, gy, rad);
+          g.addColorStop(0, rgbaIn);
+          g.addColorStop(0.45, rgbaMid);
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          fctx.fillStyle = g;
+          fctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
+        };
+
+        // 2. Warm flickering hanging mine lantern halos (left & right foreground)
+        glow(128 + pFg, 228, 136 * flickL, `rgba(255, 195, 96, ${(0.44 * flickL * dimMul).toFixed(3)})`, `rgba(255, 132, 36, ${(0.15 * flickL * dimMul).toFixed(3)})`);
+        glow(832 + pFg, 228, 136 * flickR, `rgba(255, 195, 96, ${(0.44 * flickR * dimMul).toFixed(3)})`, `rgba(255, 132, 36, ${(0.15 * flickR * dimMul).toFixed(3)})`);
+
+        // 3. Tasteful purple amethyst (left) & cyan crystal (right) atmospheric halos + chasm glow
+        const pCrys = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * 2.2));
+        const cCrys = reduceMotion ? 1 : (0.88 + 0.12 * Math.cos(realNow * 2.0));
+        glow(216 + pMid, 204, 172, `rgba(178, 78, 255, ${(0.20 * pCrys * dimMul).toFixed(3)})`, `rgba(116, 40, 210, ${(0.07 * pCrys * dimMul).toFixed(3)})`);
+        glow(744 + pMid, 208, 172, `rgba(74, 224, 255, ${(0.20 * cCrys * dimMul).toFixed(3)})`, `rgba(34, 150, 220, ${(0.07 * cCrys * dimMul).toFixed(3)})`);
+        glow(428 + pMid * 0.5, 268, 132, `rgba(98, 222, 255, ${(0.14 * dimMul).toFixed(3)})`, `rgba(54, 148, 235, ${(0.04 * dimMul).toFixed(3)})`);
+
         fctx.restore();
       }
 

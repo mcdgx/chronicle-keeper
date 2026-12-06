@@ -12,6 +12,7 @@ export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin'
     meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'pyre-cleave-fx': 'sb_sera', 'comet-shower-cast': 'sb_sera', 'ancient-magic': 'sb_sera', 'grand-trinity': 'sb_sera',
     'double-slash': 'armor_break', 'triple-slash-fx': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael', 'razor-gale': 'sb_kael', 'windbreaker-charge': 'sb_kael',
     'stone-jab': 'power_break', 'quake-pillar': 'power_break', 'titan-avalanche': 'power_break', earthsplitter: 'power_break',
+    'gaia-cleave': 'power_break', 'meteor-crag': 'power_break', 'seismic-fissure': 'power_break', 'monolith-impale': 'power_break', 'bedrock-bastion': 'aegis_guard',
     'glimmer-ray': 'aegis_guard', 'radiant-lance': 'aegis_guard', 'seraph-radiance': 'aegis_guard', 'soulblade-judgment': 'aegis_guard', 'holy-smite-fx': 'aegis_guard', 'sovereign-blade-strike': 'aegis_guard', 'holy-revival': 'sb_lyra', 'lotus-reckoning': 'sb_alden',
     'shadow-needle': 'armor_break', 'umbral-rend': 'armor_break', 'eclipse-cataclysm': 'armor_break', 'pilfer-fx': 'armor_break',
     'spear-pierce': 'frost_jump', 'ice-fang-fx': 'frost_jump', 'staff-hit': 'haste', 'blunt-strike': 'power_break',
@@ -159,7 +160,8 @@ export async function loadAssets(report = () => {}, mobEdits = null) {
 
   const stagePartTasks = STAGE_IDS.flatMap((id) => {
     const rig = results.stages[id].rig;
-    const partNames = [...new Set([...(rig?.midRig?.layers ?? []), ...(rig?.fgRig?.layers ?? [])])];
+    const hd3dParts = (rig?.hd2d3d?.layers ?? []).map((l) => l.part).filter(Boolean);
+    const partNames = [...new Set([...(rig?.midRig?.layers ?? []), ...(rig?.fgRig?.layers ?? []), ...hd3dParts])];
     return partNames.map((part) => [
       results.stages[id].parts, part,
       () => image(embedded?.stages?.[id]?.parts?.[part] ?? './assets/stages/' + id + '/parts/' + part + '.png'),
