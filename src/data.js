@@ -27,7 +27,7 @@ export let ABILITIES = {
     hitFx: ['hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3'],
     shakes: [[1.12, 2.2], [1.34, 3.0], [1.54, 3.4], [1.76, 5.8]], sound: 'holy',
   },
-  attack: { name: 'Attack', cast: .6, power: 1, effect: 'sword-slash', sound: 'slash' },
+  attack: { name: 'Attack', cast: .6, power: 1, effect: 'ck-sword-cleave', sound: 'slash', hitDelay: 0.13, hitFx: ['hit-sword-1', 'hit-sword-2'] },
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
   armor_break: {
     name: 'Armor Break', uses: 4, mp: 18, cast: .8, power: 1.35, status: 'armorBreak', duration: 15,
@@ -135,20 +135,78 @@ export let ABILITIES = {
   },
   spear_pierce: {
     name: 'Spear Pierce', folder: 'Weapon', uses: 8, mp: 10, cast: .6, power: 1.25,
-    effect: 'spear-pierce', sound: 'slash', hitDelay: 0.05,
+    effect: 'ck-spear-pierce', sound: 'slash', hitDelay: 0.11, hitFx: ['hit-spear-1', 'hit-spear-2'],
+    shakes: [[0.11, 2.2]],
   },
   staff_hit: {
     name: 'Staff Hit', folder: 'Weapon', uses: 8, mp: 10, cast: .55, power: .85, magic: true,
-    effect: 'staff-hit', sound: 'heavy', hitDelay: 0.02,
+    effect: 'ck-staff-strike', sound: 'heavy', hitDelay: 0.15, hitFx: ['hit-staff-1', 'hit-staff-2'],
+    shakes: [[0.15, 1.8]],
   },
   blunt_strike: {
     name: 'Blunt Strike', folder: 'Weapon', uses: 8, mp: 10, cast: .65, power: 1.3,
-    effect: 'blunt-strike', sound: 'heavy', hitDelay: 0.03,
+    effect: 'ck-blunt-crush', sound: 'heavy', hitDelay: 0.155, hitFx: ['hit-blunt-1', 'hit-blunt-2'],
+    shakes: [[0.155, 3.2]],
   },
   knife_slice: {
     name: 'Knife Slice', folder: 'Weapon', uses: 8, mp: 10, cast: .5, power: 1.15,
-    effect: 'knife-slice', sound: 'slash',
-    waveTimes: [0.035, 0.135], waveWeights: [0.48, 0.52],
+    effect: 'ck-dagger-flurry', sound: 'slash',
+    waveTimes: [0.045, 0.125, 0.205, 0.285, 0.375], waveWeights: [0.16, 0.16, 0.18, 0.18, 0.32],
+    hitFx: ['hit-dagger-1', 'hit-dagger-2'], shakes: [[0.045, 1.2], [0.205, 1.4], [0.375, 2.6]],
+  },
+  claw_rend: {
+    name: 'Claw Rend', folder: 'Weapon', uses: 8, mp: 12, cast: .55, power: 1.3,
+    effect: 'ck-claw-rend', sound: 'slash',
+    waveTimes: [0.11, 0.17], waveWeights: [0.46, 0.54],
+    hitFx: ['hit-claw-1', 'hit-claw-2'], shakes: [[0.11, 1.8], [0.17, 2.4]],
+  },
+  bow_shot: {
+    name: 'Bow Shot', folder: 'Weapon', uses: 8, mp: 12, cast: .55, power: 1.25,
+    effect: 'ck-bow-shot', sound: 'slash', hitDelay: 0.11,
+    hitFx: ['hit-bow-1', 'hit-bow-2'], shakes: [[0.11, 2.0]],
+  },
+  axe_cleave: {
+    name: 'Axe Cleave', folder: 'Weapon', uses: 6, mp: 14, cast: .65, power: 1.45,
+    effect: 'ck-axe-cleave', sound: 'heavy', hitDelay: 0.15,
+    hitFx: ['hit-axe-1', 'hit-axe-2'], shakes: [[0.15, 3.4]],
+  },
+  whip_lash: {
+    name: 'Whip Lash', folder: 'Weapon', uses: 8, mp: 12, cast: .55, power: 1.2,
+    effect: 'ck-whip-lash', sound: 'slash', hitDelay: 0.165,
+    hitFx: ['hit-whip-1', 'hit-whip-2'], shakes: [[0.165, 2.2]],
+  },
+  fist_combo: {
+    name: 'Fist Combo', folder: 'Weapon', uses: 6, mp: 14, cast: .6, power: 1.4,
+    effect: 'ck-fist-combo', sound: 'heavy',
+    waveTimes: [0.025, 0.175, 0.335], waveWeights: [0.24, 0.28, 0.48],
+    hitFx: ['hit-fist-1', 'hit-fist-2'], shakes: [[0.025, 1.6], [0.175, 2.0], [0.335, 3.2]],
+  },
+  crescent_cleave: {
+    name: 'Crescent Cleave', folder: 'Weapon', uses: 6, mp: 18, cast: .7, power: 1.65,
+    effect: 'ck-crescent-cleave', sound: 'slash', hitDelay: 0.145,
+    hitFx: ['hit-sword-1', 'hit-sword-2'], shakes: [[0.145, 3.0]],
+  },
+  cross_rend: {
+    name: 'Cross Rend', folder: 'Weapon', uses: 5, mp: 20, cast: .75, power: 1.85,
+    effect: 'ck-cross-rend', sound: 'slash',
+    waveTimes: [0.10, 0.33], waveWeights: [0.42, 0.58],
+    hitFx: ['hit-sword-1', 'hit-sword-2'], shakes: [[0.10, 2.2], [0.33, 3.4]],
+  },
+  piercing_lance: {
+    name: 'Piercing Lance', folder: 'Weapon', uses: 6, mp: 18, cast: .7, power: 1.7,
+    effect: 'ck-piercing-lance', sound: 'slash', hitDelay: 0.14,
+    hitFx: ['hit-spear-1', 'hit-spear-2'], shakes: [[0.14, 3.2]],
+  },
+  whirlwind_reap: {
+    name: 'Whirlwind Reap', folder: 'Weapon', uses: 5, mp: 24, cast: .8, power: 1.75,
+    target: 'allEnemies', effect: 'ck-whirlwind-reap', sound: 'slash',
+    waveTimes: [0.18, 0.32, 0.46], waveWeights: [0.28, 0.34, 0.38],
+    hitFx: ['hit-axe-1', 'hit-axe-2', 'hit-sword-1', 'hit-sword-2'], shakes: [[0.18, 2.2], [0.32, 2.6], [0.46, 3.4]],
+  },
+  heavy_sunder: {
+    name: 'Heavy Sunder', folder: 'Weapon', uses: 5, mp: 22, cast: .8, power: 1.95,
+    status: 'armorBreak', duration: 15, effect: 'ck-heavy-sunder', sound: 'heavy', hitDelay: 0.19,
+    hitFx: ['hit-blunt-1', 'hit-blunt-2'], shakes: [[0.19, 4.4]],
   },
   blaze_burst: {
     name: 'Blaze Burst', folder: 'Medium', uses: 6, mp: 24, cast: .85, power: 1.85, magic: true,
@@ -1210,6 +1268,19 @@ export const VFX = [
   'sanctuary-bloom', 'celestial-canopy', 'verdant-fountain', 'blossom-waltz', 'renewal-chalice',
   'heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse',
   'after-petal-settle', 'after-lotus-fade', 'after-dew-drift', 'after-sanctuary-aura', 'after-sunbeam-motes',
+  // 10 Weapon Energy & Ambient VFX (ck-weapon)
+  'ck-crescent-cleave', 'ck-cross-rend', 'ck-piercing-lance', 'ck-whirlwind-reap', 'ck-heavy-sunder',
+  'ck-blade-motes', 'ck-sword-aura', 'ck-steel-afterglow', 'ck-spark-shower', 'ck-phantom-cuts',
+  // 10 Physical Melee Strikes (ck-melee)
+  'ck-sword-cleave', 'ck-claw-rend', 'ck-blunt-crush', 'ck-dagger-flurry', 'ck-spear-pierce',
+  'ck-staff-strike', 'ck-bow-shot', 'ck-axe-cleave', 'ck-whip-lash', 'ck-fist-combo',
+  // 20 Physical Melee On-Hit Bursts (ck-melee)
+  'hit-sword-1', 'hit-sword-2', 'hit-claw-1', 'hit-claw-2', 'hit-blunt-1', 'hit-blunt-2',
+  'hit-bow-1', 'hit-bow-2', 'hit-dagger-1', 'hit-dagger-2', 'hit-spear-1', 'hit-spear-2',
+  'hit-staff-1', 'hit-staff-2', 'hit-axe-1', 'hit-axe-2', 'hit-whip-1', 'hit-whip-2',
+  'hit-fist-1', 'hit-fist-2',
+  // 4 Physical Melee Lingering After-Sparks (ck-melee)
+  'after-sparks-steel', 'after-sparks-glint', 'after-sparks-heavy', 'after-sparks-chime',
 ];
 
 const LAYERED_VFX_PARTS = new Set(LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']));
@@ -1555,6 +1626,37 @@ export const VFX_IMPACT_TIMES = {
     hitFx: ['hit-ice-bloom', 'rime-shatter'],
     shakes: [[0.36, 2.4]],
   },
+  // Weapon Energy & Physical Melee VFX (ck-weapon + ck-melee)
+  'ck-sword-cleave': { hitDelay: 0.13, hitFx: ['hit-sword-1', 'hit-sword-2'], shakes: [[0.13, 2.0]] },
+  'ck-spear-pierce': { hitDelay: 0.11, hitFx: ['hit-spear-1', 'hit-spear-2'], shakes: [[0.11, 2.2]] },
+  'ck-staff-strike': { hitDelay: 0.15, hitFx: ['hit-staff-1', 'hit-staff-2'], shakes: [[0.15, 1.8]] },
+  'ck-blunt-crush': { hitDelay: 0.155, hitFx: ['hit-blunt-1', 'hit-blunt-2'], shakes: [[0.155, 3.2]] },
+  'ck-dagger-flurry': {
+    waveTimes: [0.045, 0.125, 0.205, 0.285, 0.375], waveWeights: [0.16, 0.16, 0.18, 0.18, 0.32],
+    hitFx: ['hit-dagger-1', 'hit-dagger-2'], shakes: [[0.045, 1.2], [0.205, 1.4], [0.375, 2.6]],
+  },
+  'ck-claw-rend': {
+    waveTimes: [0.11, 0.17], waveWeights: [0.46, 0.54],
+    hitFx: ['hit-claw-1', 'hit-claw-2'], shakes: [[0.11, 1.8], [0.17, 2.4]],
+  },
+  'ck-bow-shot': { hitDelay: 0.11, hitFx: ['hit-bow-1', 'hit-bow-2'], shakes: [[0.11, 2.0]] },
+  'ck-axe-cleave': { hitDelay: 0.15, hitFx: ['hit-axe-1', 'hit-axe-2'], shakes: [[0.15, 3.4]] },
+  'ck-whip-lash': { hitDelay: 0.165, hitFx: ['hit-whip-1', 'hit-whip-2'], shakes: [[0.165, 2.2]] },
+  'ck-fist-combo': {
+    waveTimes: [0.025, 0.175, 0.335], waveWeights: [0.24, 0.28, 0.48],
+    hitFx: ['hit-fist-1', 'hit-fist-2'], shakes: [[0.025, 1.6], [0.175, 2.0], [0.335, 3.2]],
+  },
+  'ck-crescent-cleave': { hitDelay: 0.145, hitFx: ['hit-sword-1', 'hit-sword-2'], shakes: [[0.145, 3.0]] },
+  'ck-cross-rend': {
+    waveTimes: [0.10, 0.33], waveWeights: [0.42, 0.58],
+    hitFx: ['hit-sword-1', 'hit-sword-2'], shakes: [[0.10, 2.2], [0.33, 3.4]],
+  },
+  'ck-piercing-lance': { hitDelay: 0.14, hitFx: ['hit-spear-1', 'hit-spear-2'], shakes: [[0.14, 3.2]] },
+  'ck-whirlwind-reap': {
+    waveTimes: [0.18, 0.32, 0.46], waveWeights: [0.28, 0.34, 0.38],
+    hitFx: ['hit-axe-1', 'hit-axe-2', 'hit-sword-1', 'hit-sword-2'], shakes: [[0.18, 2.2], [0.32, 2.6], [0.46, 3.4]],
+  },
+  'ck-heavy-sunder': { hitDelay: 0.19, hitFx: ['hit-blunt-1', 'hit-blunt-2'], shakes: [[0.19, 4.4]] },
 };
 
 export function resolveMoveTiming(move, effectOverride = null) {

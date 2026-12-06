@@ -159,6 +159,32 @@ const HELPER_LIBS = [
     ],
   },
   {
+    name: 'CK_WEAPON_LIB',
+    file: 'ck-weapon/_lib.js',
+    exports: [
+      'CK_SPARK_PALETTE', 'CK_WEAPON_PALETTE', 'TAU', 'WHITE', 'bladeToRampIndex',
+      'bladeTurbulence', 'bladeTurbulenceLoop', 'buildWeaponRamp', 'ckLoopShimmer', 'ckShimmer',
+      'clamp', 'drawAnamorphicFlare', 'drawBladeShard', 'drawGroundEnergyPool', 'drawSlashCrescent',
+      'drawSteelSpark', 'drawWeaponBloom', 'drawWeaponField', 'ease', 'fbm', 'lerp', 'loopNoise',
+      'loopedParticles', 'makeGroundScars', 'noise', 'noise2', 'pointOnArc', 'rand', 'rng',
+      'seg', 'smooth', 'tangentOnArc', 'tileNoise', 'wrap',
+    ],
+  },
+  {
+    name: 'CK_MELEE_LIB',
+    file: 'ck-melee/_lib.js',
+    exports: [
+      'AXE_PALETTE', 'BLUNT_PALETTE', 'BOW_PALETTE', 'CLAW_PALETTE', 'DAGGER_PALETTE',
+      'DUST_PALETTE', 'FIST_PALETTE', 'SPEAR_PALETTE', 'STAFF_PALETTE', 'SWORD_PALETTE',
+      'TAU', 'WHIP_PALETTE', 'WHITE', 'WIND_PALETTE', 'buildWeaponKit', 'clamp',
+      'drawBacklitDustBillow', 'drawBeveledBladeWave', 'drawCutSeam', 'drawDiamondGlint',
+      'drawFacetShard', 'drawFloorLightWash', 'drawImpactSpikes', 'drawKineticShockRing',
+      'drawRubbleChunk', 'drawSilkyWindRibbon', 'drawSparkStreak', 'ease', 'lerp', 'loopNoise',
+      'loopedParticles', 'noise', 'noise2', 'pointOnArc', 'rampIdx9', 'rand', 'rng',
+      'seg', 'smooth', 'tangentOnArc', 'tileNoise', 'wrap',
+    ],
+  },
+  {
     name: 'BATTLE_MARGIN_LIB',
     custom: () => {
       const src = readFileSync(join(FX_DIR, 'skills/blossom-canopy.js'), 'utf8');
@@ -313,6 +339,26 @@ const CK_HEALING_EXPORTS = [
   'healBreath', 'healLoopBreath', 'healTurbulence', 'healTurbulenceLoop',
   'drawSanctuaryMist', 'drawSanctuaryMistLoop', 'drawLotusFloorSeal', 'drawSilkRibbon3D',
   'drawLightPetal', 'drawDewMote', 'drawRenewalRays', 'loopedParticles',
+];
+
+const CK_WEAPON_EXPORTS = [
+  'CK_SPARK_PALETTE', 'CK_WEAPON_PALETTE', 'TAU', 'WHITE', 'bladeToRampIndex',
+  'bladeTurbulence', 'bladeTurbulenceLoop', 'buildWeaponRamp', 'ckLoopShimmer', 'ckShimmer',
+  'clamp', 'drawAnamorphicFlare', 'drawBladeShard', 'drawGroundEnergyPool', 'drawSlashCrescent',
+  'drawSteelSpark', 'drawWeaponBloom', 'drawWeaponField', 'ease', 'fbm', 'lerp', 'loopNoise',
+  'loopedParticles', 'makeGroundScars', 'noise', 'noise2', 'pointOnArc', 'rand', 'rng',
+  'seg', 'smooth', 'tangentOnArc', 'tileNoise', 'wrap',
+];
+
+const CK_MELEE_EXPORTS = [
+  'AXE_PALETTE', 'BLUNT_PALETTE', 'BOW_PALETTE', 'CLAW_PALETTE', 'DAGGER_PALETTE',
+  'DUST_PALETTE', 'FIST_PALETTE', 'SPEAR_PALETTE', 'STAFF_PALETTE', 'SWORD_PALETTE',
+  'TAU', 'WHIP_PALETTE', 'WHITE', 'WIND_PALETTE', 'buildWeaponKit', 'clamp',
+  'drawBacklitDustBillow', 'drawBeveledBladeWave', 'drawCutSeam', 'drawDiamondGlint',
+  'drawFacetShard', 'drawFloorLightWash', 'drawImpactSpikes', 'drawKineticShockRing',
+  'drawRubbleChunk', 'drawSilkyWindRibbon', 'drawSparkStreak', 'ease', 'lerp', 'loopNoise',
+  'loopedParticles', 'noise', 'noise2', 'pointOnArc', 'rampIdx9', 'rand', 'rng',
+  'seg', 'smooth', 'tangentOnArc', 'tileNoise', 'wrap',
 ];
 
 // Registry of live 240fps effects bundled into src/pixelfx-live.js.
@@ -486,6 +532,54 @@ const EFFECT_SPECS = [
   { id: 'after-dew-drift', file: 'ck-healing/after-dew-drift.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
   { id: 'after-sanctuary-aura', file: 'ck-healing/after-sanctuary-aura.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
   { id: 'after-sunbeam-motes', file: 'ck-healing/after-sunbeam-motes.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  // 10 Weapon Energy & Ambient VFX (ck-weapon)
+  { id: 'ck-crescent-cleave', file: 'ck-weapon/crescent-cleave.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'ck-cross-rend', file: 'ck-weapon/cross-rend.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'ck-piercing-lance', file: 'ck-weapon/piercing-lance.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'ck-whirlwind-reap', file: 'ck-weapon/whirlwind-reap.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'ck-heavy-sunder', file: 'ck-weapon/heavy-sunder.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'ck-blade-motes', file: 'ck-weapon/blade-motes.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'ck-sword-aura', file: 'ck-weapon/sword-aura.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'ck-steel-afterglow', file: 'ck-weapon/steel-afterglow.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'ck-spark-shower', file: 'ck-weapon/spark-shower.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'ck-phantom-cuts', file: 'ck-weapon/phantom-cuts.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  // 10 Physical Melee Strike VFX (ck-melee)
+  { id: 'ck-sword-cleave', file: 'ck-melee/sword-cleave.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'ck-claw-rend', file: 'ck-melee/claw-rend.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'ck-blunt-crush', file: 'ck-melee/blunt-crush.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'ck-dagger-flurry', file: 'ck-melee/dagger-flurry.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'ck-spear-pierce', file: 'ck-melee/spear-pierce.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'ck-staff-strike', file: 'ck-melee/staff-strike.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'ck-bow-shot', file: 'ck-melee/bow-shot.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'ck-axe-cleave', file: 'ck-melee/axe-cleave.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'ck-whip-lash', file: 'ck-melee/whip-lash.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'ck-fist-combo', file: 'ck-melee/fist-combo.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  // 20 Physical Melee On-Hit Bursts (ck-melee)
+  { id: 'hit-sword-1', file: 'ck-melee/hit-sword-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-sword-2', file: 'ck-melee/hit-sword-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-claw-1', file: 'ck-melee/hit-claw-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-claw-2', file: 'ck-melee/hit-claw-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-blunt-1', file: 'ck-melee/hit-blunt-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-blunt-2', file: 'ck-melee/hit-blunt-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-bow-1', file: 'ck-melee/hit-bow-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-bow-2', file: 'ck-melee/hit-bow-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-dagger-1', file: 'ck-melee/hit-dagger-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-dagger-2', file: 'ck-melee/hit-dagger-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-spear-1', file: 'ck-melee/hit-spear-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-spear-2', file: 'ck-melee/hit-spear-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-staff-1', file: 'ck-melee/hit-staff-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-staff-2', file: 'ck-melee/hit-staff-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-axe-1', file: 'ck-melee/hit-axe-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-axe-2', file: 'ck-melee/hit-axe-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-whip-1', file: 'ck-melee/hit-whip-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-whip-2', file: 'ck-melee/hit-whip-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-fist-1', file: 'ck-melee/hit-fist-1.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'hit-fist-2', file: 'ck-melee/hit-fist-2.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  // 4 Physical Melee Lingering After-Sparks (ck-melee)
+  { id: 'after-sparks-steel', file: 'ck-melee/after-sparks-steel.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'after-sparks-glint', file: 'ck-melee/after-sparks-glint.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'after-sparks-heavy', file: 'ck-melee/after-sparks-heavy.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  { id: 'after-sparks-chime', file: 'ck-melee/after-sparks-chime.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
 ];
 
 function stripModule(code) {

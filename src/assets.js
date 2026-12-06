@@ -17,6 +17,11 @@ export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin'
     'shadow-needle': 'armor_break', 'umbral-rend': 'armor_break', 'eclipse-cataclysm': 'armor_break', 'pilfer-fx': 'armor_break',
     'spear-pierce': 'frost_jump', 'ice-fang-fx': 'frost_jump', 'staff-hit': 'haste', 'blunt-strike': 'power_break',
     'knife-slice': 'armor_break', 'guard-block': 'defend',
+    'ck-sword-cleave': 'attack', 'ck-crescent-cleave': 'attack', 'ck-cross-rend': 'armor_break',
+    'ck-piercing-lance': 'frost_jump', 'ck-whirlwind-reap': 'armor_break', 'ck-heavy-sunder': 'power_break',
+    'ck-claw-rend': 'armor_break', 'ck-blunt-crush': 'power_break', 'ck-dagger-flurry': 'armor_break',
+    'ck-spear-pierce': 'frost_jump', 'ck-staff-strike': 'haste', 'ck-bow-shot': 'sb_kael',
+    'ck-axe-cleave': 'power_break', 'ck-whip-lash': 'armor_break', 'ck-fist-combo': 'power_break',
     heal: 'curaga', 'mend-dew': 'curaga', 'verdant-grace': 'curaga', 'blossom-canopy': 'sb_lyra',
     'heal-aoe': 'sb_lyra', 'spring-mist': 'sb_lyra', 'tidal-surge': 'sb_lyra', 'moonlit-rain': 'sb_lyra' })[move.effect] ??
   (move.kind === 'guard' || move.kind === 'buff' ? 'defend' : 'attack')));

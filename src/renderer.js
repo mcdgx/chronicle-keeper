@@ -111,6 +111,19 @@ const ACCELERATION = {
   'sanctuary-bloom': 2, 'celestial-canopy': 2, 'verdant-fountain': 2, 'blossom-waltz': 2, 'renewal-chalice': 2,
   'heal-burst-bloom': 2, 'heal-burst-ribbon': 2, 'heal-burst-dew': 2, 'heal-burst-starlight': 2, 'heal-burst-pulse': 2,
   'after-petal-settle': 2, 'after-lotus-fade': 2, 'after-dew-drift': 2, 'after-sanctuary-aura': 2, 'after-sunbeam-motes': 2,
+  // 10 Weapon Energy & Ambient VFX (ck-weapon)
+  'ck-crescent-cleave': 2, 'ck-cross-rend': 2, 'ck-piercing-lance': 2, 'ck-whirlwind-reap': 2, 'ck-heavy-sunder': 2,
+  'ck-blade-motes': 2, 'ck-sword-aura': 2, 'ck-steel-afterglow': 2, 'ck-spark-shower': 2, 'ck-phantom-cuts': 2,
+  // 10 Physical Melee Strikes (ck-melee)
+  'ck-sword-cleave': 2, 'ck-claw-rend': 2, 'ck-blunt-crush': 2, 'ck-dagger-flurry': 2, 'ck-spear-pierce': 2,
+  'ck-staff-strike': 2, 'ck-bow-shot': 2, 'ck-axe-cleave': 2, 'ck-whip-lash': 2, 'ck-fist-combo': 2,
+  // 20 Physical Melee On-Hit Bursts (ck-melee)
+  'hit-sword-1': 2, 'hit-sword-2': 2, 'hit-claw-1': 2, 'hit-claw-2': 2, 'hit-blunt-1': 2, 'hit-blunt-2': 2,
+  'hit-bow-1': 2, 'hit-bow-2': 2, 'hit-dagger-1': 2, 'hit-dagger-2': 2, 'hit-spear-1': 2, 'hit-spear-2': 2,
+  'hit-staff-1': 2, 'hit-staff-2': 2, 'hit-axe-1': 2, 'hit-axe-2': 2, 'hit-whip-1': 2, 'hit-whip-2': 2,
+  'hit-fist-1': 2, 'hit-fist-2': 2,
+  // 4 Physical Melee Lingering After-Sparks (ck-melee)
+  'after-sparks-steel': 2, 'after-sparks-glint': 2, 'after-sparks-heavy': 2, 'after-sparks-chime': 2,
 };
 for (const name of AOE_SPELLS) {
   ACCELERATION[name] = 2;
@@ -381,6 +394,54 @@ const FX_BLOOM = {
   'after-dew-drift':         { rgb: [0.40, 0.96, 0.76], bloom: 0.60, floor: 0.32, radius: 0.26, peak: 0.46, flare: 0.32, yOff: -20 },
   'after-sanctuary-aura':    { rgb: [0.44, 0.98, 0.70], bloom: 0.66, floor: 0.38, radius: 0.28, peak: 0.46, flare: 0.36, yOff: -16 },
   'after-sunbeam-motes':     { rgb: [0.76, 0.98, 0.62], bloom: 0.68, floor: 0.38, radius: 0.28, peak: 0.48, flare: 0.38, yOff: -24 },
+  // 10 Weapon Energy & Ambient VFX (ck-weapon) — honed azure-steel & hot forge gold HDR
+  'ck-crescent-cleave':      { rgb: [0.46, 0.78, 1.00], bloom: 0.84, floor: 0.46, radius: 0.30, peak: 0.26, flare: 0.56, yOff: -24 },
+  'ck-cross-rend':           { rgb: [0.48, 0.80, 1.00], bloom: 0.86, floor: 0.48, radius: 0.30, peak: 0.34, flare: 0.58, yOff: -24 },
+  'ck-piercing-lance':       { rgb: [0.44, 0.78, 1.00], bloom: 0.84, floor: 0.44, radius: 0.28, peak: 0.22, flare: 0.56, yOff: -22 },
+  'ck-whirlwind-reap':       { rgb: [0.48, 0.82, 1.00], bloom: 0.86, floor: 0.50, radius: 0.34, peak: 0.38, flare: 0.58, yOff: -22 },
+  'ck-heavy-sunder':         { rgb: [0.50, 0.80, 1.00], bloom: 0.90, floor: 0.58, radius: 0.34, peak: 0.30, flare: 0.62, yOff: -18 },
+  'ck-blade-motes':          { rgb: [0.46, 0.78, 1.00], bloom: 0.62, floor: 0.32, radius: 0.26, peak: 0.48, flare: 0.30, yOff: -22 },
+  'ck-sword-aura':           { rgb: [0.46, 0.78, 1.00], bloom: 0.70, floor: 0.40, radius: 0.24, peak: 0.46, flare: 0.36, yOff: -20 },
+  'ck-steel-afterglow':      { rgb: [0.48, 0.80, 1.00], bloom: 0.68, floor: 0.42, radius: 0.28, peak: 0.46, flare: 0.34, yOff: -10 },
+  'ck-spark-shower':         { rgb: [1.00, 0.72, 0.32], bloom: 0.74, floor: 0.38, radius: 0.26, peak: 0.46, flare: 0.38, yOff: -22 },
+  'ck-phantom-cuts':         { rgb: [0.46, 0.78, 1.00], bloom: 0.72, floor: 0.36, radius: 0.26, peak: 0.46, flare: 0.40, yOff: -22 },
+  // 10 Physical Melee Strikes (ck-melee)
+  'ck-sword-cleave':         { rgb: [0.58, 0.84, 1.00], bloom: 0.76, floor: 0.42, radius: 0.26, peak: 0.20, flare: 0.48, yOff: -24 },
+  'ck-claw-rend':            { rgb: [1.00, 0.42, 0.56], bloom: 0.80, floor: 0.44, radius: 0.26, peak: 0.20, flare: 0.50, yOff: -24 },
+  'ck-blunt-crush':          { rgb: [1.00, 0.78, 0.44], bloom: 0.82, floor: 0.48, radius: 0.28, peak: 0.22, flare: 0.52, yOff: -18 },
+  'ck-dagger-flurry':        { rgb: [0.56, 0.90, 1.00], bloom: 0.74, floor: 0.38, radius: 0.24, peak: 0.28, flare: 0.46, yOff: -24 },
+  'ck-spear-pierce':         { rgb: [0.48, 0.82, 1.00], bloom: 0.78, floor: 0.40, radius: 0.26, peak: 0.18, flare: 0.50, yOff: -22 },
+  'ck-staff-strike':         { rgb: [1.00, 0.80, 0.42], bloom: 0.76, floor: 0.40, radius: 0.24, peak: 0.20, flare: 0.46, yOff: -24 },
+  'ck-bow-shot':             { rgb: [0.56, 0.96, 0.72], bloom: 0.76, floor: 0.38, radius: 0.24, peak: 0.18, flare: 0.48, yOff: -22 },
+  'ck-axe-cleave':           { rgb: [1.00, 0.62, 0.28], bloom: 0.84, floor: 0.48, radius: 0.30, peak: 0.22, flare: 0.54, yOff: -24 },
+  'ck-whip-lash':            { rgb: [0.96, 0.52, 0.96], bloom: 0.76, floor: 0.38, radius: 0.26, peak: 0.20, flare: 0.48, yOff: -22 },
+  'ck-fist-combo':           { rgb: [1.00, 0.82, 0.48], bloom: 0.80, floor: 0.42, radius: 0.26, peak: 0.28, flare: 0.50, yOff: -24 },
+  // 20 Physical Melee On-Hit Bursts (ck-melee)
+  'hit-sword-1':             { rgb: [0.60, 0.86, 1.00], bloom: 0.74, floor: 0.32, radius: 0.20, peak: 0.14, flare: 0.44, yOff: 0 },
+  'hit-sword-2':             { rgb: [0.60, 0.86, 1.00], bloom: 0.74, floor: 0.32, radius: 0.20, peak: 0.14, flare: 0.44, yOff: 0 },
+  'hit-claw-1':              { rgb: [1.00, 0.44, 0.58], bloom: 0.76, floor: 0.34, radius: 0.20, peak: 0.14, flare: 0.46, yOff: 0 },
+  'hit-claw-2':              { rgb: [1.00, 0.44, 0.58], bloom: 0.76, floor: 0.34, radius: 0.20, peak: 0.14, flare: 0.46, yOff: 0 },
+  'hit-blunt-1':             { rgb: [1.00, 0.78, 0.46], bloom: 0.78, floor: 0.36, radius: 0.21, peak: 0.14, flare: 0.46, yOff: 0 },
+  'hit-blunt-2':             { rgb: [1.00, 0.78, 0.46], bloom: 0.78, floor: 0.36, radius: 0.21, peak: 0.14, flare: 0.46, yOff: 0 },
+  'hit-bow-1':               { rgb: [0.58, 0.96, 0.74], bloom: 0.74, floor: 0.32, radius: 0.20, peak: 0.14, flare: 0.44, yOff: 0 },
+  'hit-bow-2':               { rgb: [0.58, 0.96, 0.74], bloom: 0.74, floor: 0.32, radius: 0.20, peak: 0.14, flare: 0.44, yOff: 0 },
+  'hit-dagger-1':            { rgb: [0.58, 0.90, 1.00], bloom: 0.74, floor: 0.32, radius: 0.20, peak: 0.14, flare: 0.44, yOff: 0 },
+  'hit-dagger-2':            { rgb: [0.58, 0.90, 1.00], bloom: 0.74, floor: 0.32, radius: 0.20, peak: 0.14, flare: 0.44, yOff: 0 },
+  'hit-spear-1':             { rgb: [0.50, 0.84, 1.00], bloom: 0.76, floor: 0.34, radius: 0.20, peak: 0.14, flare: 0.46, yOff: 0 },
+  'hit-spear-2':             { rgb: [0.50, 0.84, 1.00], bloom: 0.76, floor: 0.34, radius: 0.20, peak: 0.14, flare: 0.46, yOff: 0 },
+  'hit-staff-1':             { rgb: [1.00, 0.82, 0.46], bloom: 0.74, floor: 0.32, radius: 0.20, peak: 0.14, flare: 0.44, yOff: 0 },
+  'hit-staff-2':             { rgb: [1.00, 0.82, 0.46], bloom: 0.74, floor: 0.32, radius: 0.20, peak: 0.14, flare: 0.44, yOff: 0 },
+  'hit-axe-1':               { rgb: [1.00, 0.64, 0.30], bloom: 0.78, floor: 0.36, radius: 0.21, peak: 0.14, flare: 0.48, yOff: 0 },
+  'hit-axe-2':               { rgb: [1.00, 0.64, 0.30], bloom: 0.78, floor: 0.36, radius: 0.21, peak: 0.14, flare: 0.48, yOff: 0 },
+  'hit-whip-1':              { rgb: [0.96, 0.54, 0.96], bloom: 0.76, floor: 0.34, radius: 0.20, peak: 0.14, flare: 0.46, yOff: 0 },
+  'hit-whip-2':              { rgb: [0.96, 0.54, 0.96], bloom: 0.76, floor: 0.34, radius: 0.20, peak: 0.14, flare: 0.46, yOff: 0 },
+  'hit-fist-1':              { rgb: [1.00, 0.84, 0.50], bloom: 0.76, floor: 0.34, radius: 0.20, peak: 0.14, flare: 0.46, yOff: 0 },
+  'hit-fist-2':              { rgb: [1.00, 0.84, 0.50], bloom: 0.76, floor: 0.34, radius: 0.20, peak: 0.14, flare: 0.46, yOff: 0 },
+  // 4 Physical Melee Lingering After-Sparks (ck-melee)
+  'after-sparks-steel':      { rgb: [0.78, 0.88, 1.00], bloom: 0.64, floor: 0.32, radius: 0.24, peak: 0.40, flare: 0.32, yOff: -18 },
+  'after-sparks-glint':      { rgb: [0.64, 0.92, 1.00], bloom: 0.64, floor: 0.30, radius: 0.24, peak: 0.40, flare: 0.32, yOff: -20 },
+  'after-sparks-heavy':      { rgb: [1.00, 0.76, 0.42], bloom: 0.68, floor: 0.36, radius: 0.24, peak: 0.40, flare: 0.34, yOff: -16 },
+  'after-sparks-chime':      { rgb: [1.00, 0.86, 0.52], bloom: 0.66, floor: 0.34, radius: 0.24, peak: 0.40, flare: 0.34, yOff: -18 },
 };
 const DEFAULT_BLOOM = { rgb: [1.0, 0.92, 0.72], bloom: 0.68, floor: 0.35, radius: 0.2, peak: 0.28, flare: 0.32, yOff: -18 };
 export const getEffectAcceleration = (name) => ACCELERATION[name] ?? 1;
@@ -1465,6 +1526,8 @@ export class Renderer {
         'inferno-pillar', 'blazing-ring', 'solar-brazier', 'ember-updraft', 'magma-afterglow', 'ground-licks',
         'glacies-burst', 'glacial-fall', 'cryo-vortex', 'glacier-impale',
         'arctic-haze', 'glacier-vent', 'rime-glint', 'hail-barrage',
+        'ck-heavy-sunder', 'ck-sword-aura', 'ck-steel-afterglow',
+        'ck-blunt-crush', 'after-sparks-steel', 'after-sparks-heavy', 'after-sparks-chime',
       ]);
       push(effect, tx + (event.ox ?? 0) + (slash ? (flip ? shift : -shift) : 0),
         ty + (event.oy ?? 0) - (groundOrigin.has(effect) ? 0 : 11), delay, flip, event.waveTimes);
