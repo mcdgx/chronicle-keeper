@@ -1145,7 +1145,7 @@ export const VFX = [
   'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
   'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
   'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
-  'quake-pillar', 'radiant-lance', 'umbral-rend', 'verdant-grace', 'tidal-surge',
+  'quake-pillar', 'radiant-lance', 'verdant-grace', 'tidal-surge',
   ...LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']),
   'triple-slash-fx',
   'holy-smite-fx',
@@ -1174,6 +1174,14 @@ export const VFX = [
   'pilfer-fx',
   'hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
+  // 15 Lightning VFX (ck-lightning)
+  'tempest-spear', 'storm-cage', 'arc-whip', 'fulgur-nova', 'rail-surge',
+  'hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt',
+  'after-channel-fade', 'after-scorch-veins', 'after-spark-settle', 'after-corona-drift', 'after-tesla-hum',
+  // 15 Dark / Void VFX (ck-dark-set)
+  'void-collapse', 'umbral-rend', 'eclipse-judgment', 'nightfall-vortex', 'cataclysm-lance',
+  'hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare',
+  'after-spatial-scar', 'after-ink-fallout', 'after-void-scorch', 'after-umbral-motes', 'after-abyssal-drift',
   // 15 Holy / Light VFX (ck-holy)
   'lux-covenant', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
   'hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
@@ -1198,6 +1206,10 @@ export const VFX = [
   'rime-shatter', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
   'arctic-haze', 'shard-drift', 'frost-curtain', 'glacier-vent', 'rime-glint',
   'hail-barrage', 'aurora-prism', 'frost-dust', 'snow-squall',
+  // 15 Healing VFX (ck-healing)
+  'sanctuary-bloom', 'celestial-canopy', 'verdant-fountain', 'blossom-waltz', 'renewal-chalice',
+  'heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse',
+  'after-petal-settle', 'after-lotus-fade', 'after-dew-drift', 'after-sanctuary-aura', 'after-sunbeam-motes',
 ];
 
 const LAYERED_VFX_PARTS = new Set(LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']));
@@ -1257,7 +1269,6 @@ export const VFX_IMPACT_TIMES = {
   'tempest-cyclone': { waveTimes: [0.16, 0.42, 0.68], waveWeights: [0.28, 0.32, 0.40], hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },
   'quake-pillar': { waveTimes: [0.08, 0.54, 0.92], waveWeights: [0.26, 0.30, 0.44], hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'] },
   'radiant-lance': { hitDelay: 0.18, hitFx: ['hit-light-1', 'hit-light-2', 'hit-light-3'] },
-  'umbral-rend': { hitDelay: 0.44, hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'] },
   'verdant-grace': { hitDelay: 0.38 },
   'tidal-surge': { hitDelay: 0.32 },
   'phoenix-sweep': { waveTimes: [2.18, 2.52, 2.86, 3.22], waveWeights: [0.20, 0.22, 0.23, 0.35], hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'] },
@@ -1286,6 +1297,68 @@ export const VFX_IMPACT_TIMES = {
   'sovereign-blade-strike': { waveTimes: [1.34, 1.74], waveWeights: [0.32, 0.68], hitFx: ['hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3'] },
   'pilfer-fx': { waveTimes: [1.34], waveWeights: [1.0], hitFx: ['hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3'], shakes: [[1.34, 5.8]] },
   earthsplitter: { waveTimes: [2.29, 2.99, 3.59, 3.79], waveWeights: [0.18, 0.22, 0.24, 0.36], hitFx: ['hit-earth-1', 'hit-earth-2', 'hit-earth-3'] },
+  // 5 Main Lightning VFX (ck-lightning)
+  'tempest-spear': {
+    waveTimes: [0.44, 0.84, 1.18],
+    waveWeights: [0.36, 0.30, 0.34],
+    hitFx: ['hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt'],
+    shakes: [[0.44, 4.6], [0.84, 3.2], [1.18, 4.0]],
+  },
+  'storm-cage': {
+    waveTimes: [0.36, 0.50, 1.62],
+    waveWeights: [0.18, 0.20, 0.62],
+    hitFx: ['hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt'],
+    shakes: [[0.36, 2.2], [0.50, 2.4], [1.62, 5.8]],
+  },
+  'arc-whip': {
+    waveTimes: [0.34, 0.86],
+    waveWeights: [0.58, 0.42],
+    hitFx: ['hit-fork-lash', 'hit-arc-snap', 'hit-plasma-pop', 'hit-volt-shatter', 'hit-ground-jolt'],
+    shakes: [[0.34, 4.2], [0.86, 3.0]],
+  },
+  'fulgur-nova': {
+    waveTimes: [0.54, 0.98],
+    waveWeights: [0.62, 0.38],
+    hitFx: ['hit-plasma-pop', 'hit-volt-shatter', 'hit-arc-snap', 'hit-fork-lash', 'hit-ground-jolt'],
+    shakes: [[0.54, 5.4], [0.98, 3.8]],
+  },
+  'rail-surge': {
+    waveTimes: [0.42, 0.92],
+    waveWeights: [0.56, 0.44],
+    hitFx: ['hit-volt-shatter', 'hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-ground-jolt'],
+    shakes: [[0.42, 4.8], [0.92, 3.4]],
+  },
+  // 5 Main Dark / Void VFX (ck-dark-set)
+  'void-collapse': {
+    waveTimes: [0.46, 0.72, 1.12, 1.54],
+    waveWeights: [0.16, 0.36, 0.24, 0.24],
+    hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare'],
+    shakes: [[0.46, 2.4], [0.72, 5.4], [1.12, 3.2], [1.54, 2.6]],
+  },
+  'umbral-rend': {
+    waveTimes: [0.14, 0.38, 0.54, 1.18],
+    waveWeights: [0.22, 0.22, 0.34, 0.22],
+    hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter', 'hit-gravity-pinch', 'hit-eclipse-flare'],
+    shakes: [[0.14, 2.4], [0.38, 2.6], [0.54, 4.4], [1.18, 3.0]],
+  },
+  'eclipse-judgment': {
+    waveTimes: [0.70, 1.06, 1.42, 1.74],
+    waveWeights: [0.34, 0.22, 0.22, 0.22],
+    hitFx: ['hit-eclipse-flare', 'hit-black-flash', 'hit-gravity-pinch', 'hit-void-rend', 'hit-umbra-shatter'],
+    shakes: [[0.70, 5.2], [1.06, 3.2], [1.42, 3.0], [1.74, 3.8]],
+  },
+  'nightfall-vortex': {
+    waveTimes: [0.40, 0.82, 1.24, 1.62],
+    waveWeights: [0.22, 0.24, 0.26, 0.28],
+    hitFx: ['hit-gravity-pinch', 'hit-void-rend', 'hit-umbra-shatter', 'hit-black-flash', 'hit-eclipse-flare'],
+    shakes: [[0.40, 2.6], [0.82, 3.0], [1.24, 3.4], [1.62, 4.0]],
+  },
+  'cataclysm-lance': {
+    waveTimes: [0.72, 0.96, 1.22],
+    waveWeights: [0.48, 0.28, 0.24],
+    hitFx: ['hit-black-flash', 'hit-umbra-shatter', 'hit-void-rend', 'hit-gravity-pinch', 'hit-eclipse-flare'],
+    shakes: [[0.72, 4.8], [0.96, 3.2], [1.22, 2.4]],
+  },
   // 5 Main Wind VFX (ck-wind-set)
   'aero-maelstrom': {
     waveTimes: [0.54, 0.84, 1.12, 1.62],
@@ -1375,6 +1448,32 @@ export const VFX_IMPACT_TIMES = {
     waveWeights: [0.30, 0.32, 0.38],
     hitFx: ['hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet'],
     shakes: [[0.46, 3.2], [0.82, 3.4], [1.26, 4.2]],
+  },
+  // 5 Main Healing VFX (ck-healing)
+  'sanctuary-bloom': {
+    waveTimes: [0.68, 1.24, 1.88],
+    waveWeights: [0.24, 0.34, 0.42],
+    hitFx: ['heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse'],
+  },
+  'celestial-canopy': {
+    waveTimes: [0.64, 1.18, 1.76],
+    waveWeights: [0.26, 0.34, 0.40],
+    hitFx: ['heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse'],
+  },
+  'verdant-fountain': {
+    waveTimes: [0.54, 1.02, 1.56],
+    waveWeights: [0.26, 0.34, 0.40],
+    hitFx: ['heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse'],
+  },
+  'blossom-waltz': {
+    waveTimes: [0.52, 1.00, 1.48],
+    waveWeights: [0.28, 0.34, 0.38],
+    hitFx: ['heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse'],
+  },
+  'renewal-chalice': {
+    waveTimes: [0.56, 1.12, 1.68],
+    waveWeights: [0.26, 0.34, 0.40],
+    hitFx: ['heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse'],
   },
   // Combat Fire VFX (ck-fire)
   'inferno-pillar': {

@@ -60,6 +60,18 @@ const HELPER_LIBS = [
       'makeBoltTree', 'writheBoltTree', 'inkBoltTree',
       'drawCrackleArc', 'drawVoltSpark', 'drawAnamorphicCross',
       'makeLichtenbergCracks', 'drawLichtenbergCracks', 'loopedParticles',
+      'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
+    ],
+  },
+  {
+    name: 'CK_DARK_SET_LIB',
+    file: 'ck-dark-set/_lib.js',
+    exports: [
+      'CK_DARK_PALETTE', 'CK_DARK_PALETTES', 'buildDarkRamp',
+      'darkPulse', 'darkLoopPulse', 'darkShearNoise', 'darkShearNoiseLoop',
+      'darkEnergyIndex', 'writeDarkPixel', 'drawHollowAbyssHalo', 'drawAbyssFloorGlow',
+      'drawVoidRibbon', 'buildRiftBolt', 'drawBlackFlashBolt', 'drawVoidSpark',
+      'drawObsidianShard', 'loopedParticles',
     ],
   },
   {
@@ -134,6 +146,16 @@ const HELPER_LIBS = [
       'drawGlassPane', 'drawDiamondSparkle', 'drawFrostSpark',
       'drawHexSnowflake', 'drawFrostFern', 'drawFrostPool',
       'drawIceBloom', 'loopedParticles',
+    ],
+  },
+  {
+    name: 'CK_HEALING_LIB',
+    file: 'ck-healing/_lib.js',
+    exports: [
+      'CK_HEALING_PALETTE', 'CK_HEALING_GOLD', 'buildHealingRamp', 'healIdx', 'goldIdx',
+      'healBreath', 'healLoopBreath', 'healTurbulence', 'healTurbulenceLoop',
+      'drawSanctuaryMist', 'drawSanctuaryMistLoop', 'drawLotusFloorSeal', 'drawSilkRibbon3D',
+      'drawLightPetal', 'drawDewMote', 'drawRenewalRays', 'loopedParticles',
     ],
   },
   {
@@ -215,6 +237,24 @@ function drawFirePhoenixSprite(p, which, cx, cy, opts = {}) {
   },
 ];
 
+const CK_LIGHTNING_EXPORTS = [
+  'CK_LIGHTNING_PALETTE', 'buildVoltRamp', 'ckVoltFlicker', 'ckVoltLoopFlicker',
+  'plasmaTurbulence', 'plasmaTurbulenceLoop', 'voltToRampIndex',
+  'drawPlasmaField', 'drawVoltBloom', 'drawGroundArcPool',
+  'makeBoltTree', 'writheBoltTree', 'inkBoltTree',
+  'drawCrackleArc', 'drawVoltSpark', 'drawAnamorphicCross',
+  'makeLichtenbergCracks', 'drawLichtenbergCracks', 'loopedParticles',
+  'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
+];
+
+const CK_DARK_SET_EXPORTS = [
+  'CK_DARK_PALETTE', 'CK_DARK_PALETTES', 'buildDarkRamp',
+  'darkPulse', 'darkLoopPulse', 'darkShearNoise', 'darkShearNoiseLoop',
+  'darkEnergyIndex', 'writeDarkPixel', 'drawHollowAbyssHalo', 'drawAbyssFloorGlow',
+  'drawVoidRibbon', 'buildRiftBolt', 'drawBlackFlashBolt', 'drawVoidSpark',
+  'drawObsidianShard', 'loopedParticles',
+];
+
 const CK_HOLY_RADIANCE_EXPORTS = [
   'RADIANCE_PALETTE', 'buildRadianceRamp', 'radIdx', 'radianceBreath', 'radianceLoopBreath',
   'silkyLightWave', 'silkyLightWaveLoop', 'drawRadiantField', 'drawRadiantHaze', 'drawRadiantHazeLoop',
@@ -268,6 +308,13 @@ const CK_ICE_EXPORTS = [
   'drawIceBloom', 'loopedParticles',
 ];
 
+const CK_HEALING_EXPORTS = [
+  'CK_HEALING_PALETTE', 'CK_HEALING_GOLD', 'buildHealingRamp', 'healIdx', 'goldIdx',
+  'healBreath', 'healLoopBreath', 'healTurbulence', 'healTurbulenceLoop',
+  'drawSanctuaryMist', 'drawSanctuaryMistLoop', 'drawLotusFloorSeal', 'drawSilkRibbon3D',
+  'drawLightPetal', 'drawDewMote', 'drawRenewalRays', 'loopedParticles',
+];
+
 // Registry of live 240fps effects bundled into src/pixelfx-live.js.
 // Adding any of the remaining effects is 1 line here!
 const EFFECT_SPECS = [
@@ -294,6 +341,38 @@ const EFFECT_SPECS = [
     },
     splitBloom: true,
   },
+  // 15 Lightning VFX (ck-lightning)
+  { id: 'tempest-spear', file: 'ck-lightning/tempest-spear.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'storm-cage', file: 'ck-lightning/storm-cage.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'arc-whip', file: 'ck-lightning/arc-whip.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'fulgur-nova', file: 'ck-lightning/fulgur-nova.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'rail-surge', file: 'ck-lightning/rail-surge.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'hit-arc-snap', file: 'ck-lightning/hit-arc-snap.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'hit-plasma-pop', file: 'ck-lightning/hit-plasma-pop.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'hit-fork-lash', file: 'ck-lightning/hit-fork-lash.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'hit-volt-shatter', file: 'ck-lightning/hit-volt-shatter.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'hit-ground-jolt', file: 'ck-lightning/hit-ground-jolt.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'after-channel-fade', file: 'ck-lightning/after-channel-fade.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'after-scorch-veins', file: 'ck-lightning/after-scorch-veins.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'after-spark-settle', file: 'ck-lightning/after-spark-settle.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'after-corona-drift', file: 'ck-lightning/after-corona-drift.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'after-tesla-hum', file: 'ck-lightning/after-tesla-hum.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  // 15 Dark / Void VFX (ck-dark-set)
+  { id: 'void-collapse', file: 'ck-dark-set/void-collapse.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'umbral-rend', file: 'ck-dark-set/umbral-rend.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'eclipse-judgment', file: 'ck-dark-set/eclipse-judgment.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'nightfall-vortex', file: 'ck-dark-set/nightfall-vortex.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'cataclysm-lance', file: 'ck-dark-set/cataclysm-lance.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-black-flash', file: 'ck-dark-set/hit-black-flash.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-void-rend', file: 'ck-dark-set/hit-void-rend.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-gravity-pinch', file: 'ck-dark-set/hit-gravity-pinch.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-umbra-shatter', file: 'ck-dark-set/hit-umbra-shatter.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'hit-eclipse-flare', file: 'ck-dark-set/hit-eclipse-flare.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-spatial-scar', file: 'ck-dark-set/after-spatial-scar.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-ink-fallout', file: 'ck-dark-set/after-ink-fallout.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-void-scorch', file: 'ck-dark-set/after-void-scorch.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-umbral-motes', file: 'ck-dark-set/after-umbral-motes.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
+  { id: 'after-abyssal-drift', file: 'ck-dark-set/after-abyssal-drift.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
   // 15 Holy / Light VFX (ck-holy)
   { id: 'lux-covenant', file: 'ck-holy/lux-covenant.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
   { id: 'radiant-corona', file: 'ck-holy/radiant-corona.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
@@ -391,6 +470,22 @@ const EFFECT_SPECS = [
   { id: 'aurora-prism', file: 'ck-ice/aurora-prism.js', deps: { CK_ICE_LIB: CK_ICE_EXPORTS }, splitBloom: true },
   { id: 'frost-dust', file: 'ck-ice/frost-dust.js', deps: { CK_ICE_LIB: CK_ICE_EXPORTS }, splitBloom: true },
   { id: 'snow-squall', file: 'ck-ice/snow-squall.js', deps: { CK_ICE_LIB: CK_ICE_EXPORTS }, splitBloom: true },
+  // 15 Healing VFX (ck-healing)
+  { id: 'sanctuary-bloom', file: 'ck-healing/sanctuary-bloom.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'celestial-canopy', file: 'ck-healing/celestial-canopy.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'verdant-fountain', file: 'ck-healing/verdant-fountain.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'blossom-waltz', file: 'ck-healing/blossom-waltz.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'renewal-chalice', file: 'ck-healing/renewal-chalice.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'heal-burst-bloom', file: 'ck-healing/heal-burst-bloom.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'heal-burst-ribbon', file: 'ck-healing/heal-burst-ribbon.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'heal-burst-dew', file: 'ck-healing/heal-burst-dew.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'heal-burst-starlight', file: 'ck-healing/heal-burst-starlight.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'heal-burst-pulse', file: 'ck-healing/heal-burst-pulse.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'after-petal-settle', file: 'ck-healing/after-petal-settle.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'after-lotus-fade', file: 'ck-healing/after-lotus-fade.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'after-dew-drift', file: 'ck-healing/after-dew-drift.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'after-sanctuary-aura', file: 'ck-healing/after-sanctuary-aura.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
+  { id: 'after-sunbeam-motes', file: 'ck-healing/after-sunbeam-motes.js', deps: { CK_HEALING_LIB: CK_HEALING_EXPORTS }, splitBloom: true },
 ];
 
 function stripModule(code) {
