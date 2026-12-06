@@ -896,18 +896,6 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   background: linear-gradient(90deg, #1b8ec8 0%, #56c4f5 60%, #b8ecff 100%);
   transition: none;
 }
-.mob-exposed-chip {
-  margin-left: 2px;
-  margin-top: 1px;
-  padding: 1px 4px;
-  font: 800 7px/1 var(--mono);
-  letter-spacing: 0.06em;
-  color: #bceeff;
-  background: rgba(10, 26, 40, 0.92);
-  border: 1px solid rgba(86, 196, 245, 0.65);
-  border-radius: 2px;
-  text-shadow: 0 1px 1px #000;
-}
 
 /* ==========================================================================
    3. HERO STATUS HUD — Top-Right, ZERO WINDOW, Compact
@@ -4832,14 +4820,17 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
     transition-duration: 0.01ms !important;
   }
 
-@media (max-height: 450px) and (min-width: 760px) {
+@media ((pointer: coarse) and (orientation: landscape)), (max-height: 500px) and (min-width: 600px) {
   .shell {
+    width: 100vw;
+    height: 100dvh;
     padding: 0;
+    overflow: hidden;
   }
   .stage,
   .stage[data-layout="wide"] {
-    width: 100%;
-    max-width: 844px;
+    width: 100vw;
+    max-width: none;
     height: 100dvh;
     aspect-ratio: auto;
     border-radius: 0;
@@ -4870,8 +4861,8 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
     transform: translateX(-50%) scale(var(--field-scale, 1));
   }
   .boss-hud {
-    top: 8px;
-    left: 10px;
+    top: max(8px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
     width: 240px;
   }
   .boss-atb-cradle {
@@ -4880,7 +4871,7 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   .boss-name { font-size: 11px; }
   .boss-hp-num { font-size: 10.5px; }
   .top-pill {
-    top: 8px;
+    top: max(8px, env(safe-area-inset-top));
     height: 24px;
     font-size: 10.5px;
     padding: 0 9px;
@@ -4895,8 +4886,8 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   }
 
   .party-hud {
-    top: 8px;
-    right: 8px;
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
     width: 196px;
     gap: 4px;
   }
@@ -4919,8 +4910,8 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   }
 
   .cmd-anchor {
-    right: 8px;
-    bottom: 8px;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
   }
   .cmd-panel {
     width: 132px;
@@ -4946,6 +4937,47 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   }
   .drawer-cost {
     font-size: 10px;
+  }
+
+  .ow-top-left {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+  }
+  .ow-top-right {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+  }
+  .ow-inspector {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .overlay {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .stage[data-layout="wide"] .title-panel {
+    width: min(470px, 84vw);
+    padding: 12px 16px;
+  }
+  .stage[data-layout="wide"] .title-panel .intro {
+    margin: 4px 0 8px;
+    font-size: 11px;
+  }
+  .stage[data-layout="wide"] .title-panel .zone-picker {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .stage[data-layout="wide"] .title-panel .zone-picker button {
+    padding: 6px 8px;
+  }
+  .stage[data-layout="wide"] .title-panel .primary {
+    min-height: 32px;
+  }
+  .stage[data-layout="wide"] .title-panel .secondary-cta {
+    min-height: 28px;
+  }
+  .stage[data-layout="wide"] .title-panel .load-status {
+    margin-top: 6px;
+    font-size: 10.5px;
   }
 
   .stage[data-layout="wide"] .pause-panel {
@@ -5158,6 +5190,131 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   flex-direction: column;
   align-items: stretch;
   gap: 7px;
+}
+
+/* ==========================================================================
+   True Fullscreen Landscape Support & Portrait Rotate Overlay
+   ========================================================================== */
+:fullscreen .shell,
+:-webkit-full-screen .shell {
+  width: 100vw;
+  height: 100dvh;
+  padding: 0;
+}
+:fullscreen .stage,
+:fullscreen .stage[data-layout="wide"],
+:-webkit-full-screen .stage,
+:-webkit-full-screen .stage[data-layout="wide"] {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.title-panel {
+  position: relative;
+}
+.title-fs-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(228, 201, 142, 0.28);
+  background: rgba(14, 15, 22, 0.78);
+  color: var(--stone, #cbc5b9);
+  font: 600 10.5px/1 var(--sans);
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), color 140ms var(--ease), background-color 140ms var(--ease);
+}
+.title-fs-btn:hover,
+.title-fs-btn[aria-pressed="true"] {
+  border-color: rgba(228, 201, 142, 0.65);
+  color: var(--brass-bright, #f6d671);
+  background: rgba(228, 201, 142, 0.14);
+}
+
+.rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  place-items: center;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  background: radial-gradient(circle at 50% 35%, rgba(28, 34, 54, 0.96), rgba(7, 9, 14, 0.99));
+}
+.rotate-card {
+  width: min(340px, 100%);
+  padding: 26px 22px;
+  border-radius: 16px;
+  background: var(--obsidian-hi);
+  border: 1px solid rgba(228, 201, 142, 0.34);
+  box-shadow: var(--pearl);
+  text-align: center;
+  color: var(--ivory);
+  font-family: var(--sans);
+}
+.rotate-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  border-radius: 14px;
+  background: rgba(228, 201, 142, 0.12);
+  border: 1px solid rgba(228, 201, 142, 0.42);
+  color: var(--brass-bright);
+  font-size: 26px;
+  line-height: 1;
+}
+.rotate-card .series {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin: 0 0 6px;
+}
+.rotate-card h2 {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 500;
+  margin: 0 0 10px;
+  color: var(--ivory);
+}
+.rotate-copy {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--stone);
+}
+.rotate-fs-btn {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(228, 201, 142, 0.52);
+  border-radius: 10px;
+  background: var(--obsidian-pri);
+  box-shadow: var(--pri-pearl);
+  color: var(--ivory);
+  font: 600 13px/1 var(--sans);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+.rotate-fs-btn:hover {
+  background: var(--obsidian-pri-hover);
+  border-color: var(--brass-bright);
+}
+
+@media (max-width: 760px) and (orientation: portrait), (pointer: coarse) and (orientation: portrait) {
+  .rotate-overlay {
+    display: grid;
+  }
 }
 
 

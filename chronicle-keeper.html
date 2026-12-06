@@ -3,6 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#0b142b">
   <title>Chronicle Keeper: Citadel of Ash</title>
   <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+CiAgPHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwZDk0ODgiLz4KICA8dGV4dCB4PSIzMiIgeT0iMzIiIGR5PSIwLjM1ZW0iIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZvbnQtZmFtaWx5PSJ1aS1zYW5zLXNlcmlmLCBzeXN0ZW0tdWksIC1hcHBsZS1zeXN0ZW0sIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMzIiIGZvbnQtd2VpZ2h0PSI2MDAiIGZpbGw9IiNmZmZmZmYiPkc8L3RleHQ+Cjwvc3ZnPgo=" type="image/svg+xml">
@@ -4834,14 +4837,17 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
     transition-duration: 0.01ms !important;
   }
 
-@media (max-height: 450px) and (min-width: 760px) {
+@media ((pointer: coarse) and (orientation: landscape)), (max-height: 500px) and (min-width: 600px) {
   .shell {
+    width: 100vw;
+    height: 100dvh;
     padding: 0;
+    overflow: hidden;
   }
   .stage,
   .stage[data-layout="wide"] {
-    width: 100%;
-    max-width: 844px;
+    width: 100vw;
+    max-width: none;
     height: 100dvh;
     aspect-ratio: auto;
     border-radius: 0;
@@ -4872,8 +4878,8 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
     transform: translateX(-50%) scale(var(--field-scale, 1));
   }
   .boss-hud {
-    top: 8px;
-    left: 10px;
+    top: max(8px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
     width: 240px;
   }
   .boss-atb-cradle {
@@ -4882,7 +4888,7 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   .boss-name { font-size: 11px; }
   .boss-hp-num { font-size: 10.5px; }
   .top-pill {
-    top: 8px;
+    top: max(8px, env(safe-area-inset-top));
     height: 24px;
     font-size: 10.5px;
     padding: 0 9px;
@@ -4897,8 +4903,8 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   }
 
   .party-hud {
-    top: 8px;
-    right: 8px;
+    top: max(8px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
     width: 196px;
     gap: 4px;
   }
@@ -4921,8 +4927,8 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   }
 
   .cmd-anchor {
-    right: 8px;
-    bottom: 8px;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
   }
   .cmd-panel {
     width: 132px;
@@ -4948,6 +4954,47 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   }
   .drawer-cost {
     font-size: 10px;
+  }
+
+  .ow-top-left {
+    top: max(8px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+  }
+  .ow-top-right {
+    top: max(8px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+  }
+  .ow-inspector {
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .overlay {
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  .stage[data-layout="wide"] .title-panel {
+    width: min(470px, 84vw);
+    padding: 12px 16px;
+  }
+  .stage[data-layout="wide"] .title-panel .intro {
+    margin: 4px 0 8px;
+    font-size: 11px;
+  }
+  .stage[data-layout="wide"] .title-panel .zone-picker {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .stage[data-layout="wide"] .title-panel .zone-picker button {
+    padding: 6px 8px;
+  }
+  .stage[data-layout="wide"] .title-panel .primary {
+    min-height: 32px;
+  }
+  .stage[data-layout="wide"] .title-panel .secondary-cta {
+    min-height: 28px;
+  }
+  .stage[data-layout="wide"] .title-panel .load-status {
+    margin-top: 6px;
+    font-size: 10.5px;
   }
 
   .stage[data-layout="wide"] .pause-panel {
@@ -5162,6 +5209,131 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   gap: 7px;
 }
 
+/* ==========================================================================
+   True Fullscreen Landscape Support & Portrait Rotate Overlay
+   ========================================================================== */
+:fullscreen .shell,
+:-webkit-full-screen .shell {
+  width: 100vw;
+  height: 100dvh;
+  padding: 0;
+}
+:fullscreen .stage,
+:fullscreen .stage[data-layout="wide"],
+:-webkit-full-screen .stage,
+:-webkit-full-screen .stage[data-layout="wide"] {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.title-panel {
+  position: relative;
+}
+.title-fs-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(228, 201, 142, 0.28);
+  background: rgba(14, 15, 22, 0.78);
+  color: var(--stone, #cbc5b9);
+  font: 600 10.5px/1 var(--sans);
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease), color 140ms var(--ease), background-color 140ms var(--ease);
+}
+.title-fs-btn:hover,
+.title-fs-btn[aria-pressed="true"] {
+  border-color: rgba(228, 201, 142, 0.65);
+  color: var(--brass-bright, #f6d671);
+  background: rgba(228, 201, 142, 0.14);
+}
+
+.rotate-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  place-items: center;
+  padding:
+    max(20px, env(safe-area-inset-top))
+    max(20px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+  background: radial-gradient(circle at 50% 35%, rgba(28, 34, 54, 0.96), rgba(7, 9, 14, 0.99));
+}
+.rotate-card {
+  width: min(340px, 100%);
+  padding: 26px 22px;
+  border-radius: 16px;
+  background: var(--obsidian-hi);
+  border: 1px solid rgba(228, 201, 142, 0.34);
+  box-shadow: var(--pearl);
+  text-align: center;
+  color: var(--ivory);
+  font-family: var(--sans);
+}
+.rotate-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 12px;
+  border-radius: 14px;
+  background: rgba(228, 201, 142, 0.12);
+  border: 1px solid rgba(228, 201, 142, 0.42);
+  color: var(--brass-bright);
+  font-size: 26px;
+  line-height: 1;
+}
+.rotate-card .series {
+  font-size: 10.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--brass);
+  margin: 0 0 6px;
+}
+.rotate-card h2 {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 500;
+  margin: 0 0 10px;
+  color: var(--ivory);
+}
+.rotate-copy {
+  margin: 0 0 18px;
+  font-size: 13px;
+  line-height: 1.48;
+  color: var(--stone);
+}
+.rotate-fs-btn {
+  width: 100%;
+  min-height: 42px;
+  border: 1px solid rgba(228, 201, 142, 0.52);
+  border-radius: 10px;
+  background: var(--obsidian-pri);
+  box-shadow: var(--pri-pearl);
+  color: var(--ivory);
+  font: 600 13px/1 var(--sans);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+}
+.rotate-fs-btn:hover {
+  background: var(--obsidian-pri-hover);
+  border-color: var(--brass-bright);
+}
+
+@media (max-width: 760px) and (orientation: portrait), (pointer: coarse) and (orientation: portrait) {
+  .rotate-overlay {
+    display: grid;
+  }
+}
+
 
 
   </style>
@@ -5261,6 +5433,7 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
             <span id="w-slowmo-badge" class="pill-slowmo" hidden>SLOW 0.25&times;</span>
             <span class="pill-sep" aria-hidden="true"></span>
             <button id="w-pause" class="pill-btn" type="button" aria-label="Pause battle">Pause</button>
+            <button id="w-fullscreen" class="pill-btn pill-fs" type="button" aria-label="Toggle fullscreen" aria-pressed="false" title="Fullscreen (F)">&#x26F6; Full</button>
           </div>
           <span id="w-alert" class="wide-alert" aria-hidden="true"></span>
 
@@ -5348,6 +5521,7 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
 
       <div id="overlay" class="overlay">
         <section class="panel title-panel" id="title-panel" aria-labelledby="game-title">
+          <button id="title-fullscreen" class="title-fs-btn" type="button" aria-label="Toggle fullscreen" aria-pressed="false" title="Fullscreen">&#x26F6; Full</button>
           <p class="series">Chronicle Keeper</p>
           <h1 id="game-title">Sunlit Glade</h1>
           <p class="intro" id="game-intro">Twelve woodland beasts across six sunlit trails. Stand fast against the Moss Golem.</p>
@@ -5580,6 +5754,15 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
       </footer>
     </div>
     <div class="drag-ghost" id="cm-drag-ghost" aria-hidden="true"></div>
+  </div>
+  <div id="rotate-overlay" class="rotate-overlay" role="dialog" aria-modal="true" aria-labelledby="rotate-title">
+    <div class="rotate-card">
+      <div class="rotate-icon" aria-hidden="true">&#x21BB;</div>
+      <p class="series">Chronicle Keeper</p>
+      <h2 id="rotate-title">Rotate to Landscape</h2>
+      <p class="rotate-copy">Chronicle Keeper is crafted for 16:9 widescreen battle. Turn your device sideways or tap below for fullscreen landscape.</p>
+      <button id="rotate-fs-btn" class="primary rotate-fs-btn" type="button">&#x26F6; Fullscreen Landscape</button>
+    </div>
   </div>
   <script>
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
@@ -94913,7 +95096,56 @@ function toggleAuto() {
   return auto;
 }
 
+function isFullscreenActive() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function syncFullscreenUi() {
+  const active = isFullscreenActive();
+  for (const id of ['w-fullscreen', 'title-fullscreen']) {
+    const btn = byId(id);
+    if (!btn) continue;
+    attribute(btn, 'aria-pressed', active);
+    btn.textContent = active ? '\u26F6 Exit' : '\u26F6 Full';
+  }
+}
+
+async function enterFullscreenLandscape() {
+  const root = document.documentElement;
+  try {
+    if (!isFullscreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (typeof req === 'function') {
+        await Promise.resolve(req.call(root)).catch(() => {});
+      }
+    }
+  } catch {}
+  try {
+    await Promise.resolve(screen.orientation?.lock?.('landscape')).catch(() => {});
+  } catch {}
+  syncFullscreenUi();
+}
+
+async function toggleFullscreenLandscape() {
+  if (isFullscreenActive()) {
+    try {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (typeof exit === 'function') {
+        await Promise.resolve(exit.call(document)).catch(() => {});
+      }
+    } catch {}
+    syncFullscreenUi();
+    return;
+  }
+  await enterFullscreenLandscape();
+}
+
+function isCoarsePointerDevice() {
+  return Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+}
+
 enterAtlasBtn?.addEventListener('click', () => {
+  if (isCoarsePointerDevice()) enterFullscreenLandscape();
   if (!renderer) {
     load();
     return;
@@ -94925,7 +95157,10 @@ enterAtlasBtn?.addEventListener('click', () => {
 openCampTitleBtn?.addEventListener('click', () => openCampFrom('title'));
 byId('ow-camp-btn')?.addEventListener('click', () => openCampFrom('atlas'));
 byId('pause-camp-btn')?.addEventListener('click', () => openCampFrom('pause'));
-start.addEventListener('click', () => renderer ? begin() : load());
+start.addEventListener('click', () => {
+  if (isCoarsePointerDevice()) enterFullscreenLandscape();
+  return renderer ? begin() : load();
+});
 byId('return-atlas')?.addEventListener('click', () => {
   gameAudio.play('select');
   openOverworld();
@@ -95046,6 +95281,11 @@ byId('stage-toggle')?.addEventListener('click', () => {
   renderer.draw(battle);
 });
 byId('w-pause')?.addEventListener('click', () => setPaused(true));
+byId('w-fullscreen')?.addEventListener('click', () => toggleFullscreenLandscape());
+byId('title-fullscreen')?.addEventListener('click', () => toggleFullscreenLandscape());
+byId('rotate-fs-btn')?.addEventListener('click', () => enterFullscreenLandscape());
+document.addEventListener('fullscreenchange', syncFullscreenUi);
+document.addEventListener('webkitfullscreenchange', syncFullscreenUi);
 function triggerActionSlot(index) {
   if (!battle.interactive || battle.auto || !battle.activeHero) return;
   const btn = wideCatBtns[index];

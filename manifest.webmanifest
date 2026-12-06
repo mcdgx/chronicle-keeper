@@ -2,7 +2,7 @@
   "name": "Chronicle Keeper",
   "short_name": "Chronicle Keeper",
   "start_url": "./index.html",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "landscape",
   "background_color": "#0a0c10",
   "theme_color": "#0a0c10",

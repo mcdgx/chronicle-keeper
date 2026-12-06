@@ -1788,7 +1788,56 @@ function toggleAuto() {
   return auto;
 }
 
+function isFullscreenActive() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function syncFullscreenUi() {
+  const active = isFullscreenActive();
+  for (const id of ['w-fullscreen', 'title-fullscreen']) {
+    const btn = byId(id);
+    if (!btn) continue;
+    attribute(btn, 'aria-pressed', active);
+    btn.textContent = active ? '\u26F6 Exit' : '\u26F6 Full';
+  }
+}
+
+async function enterFullscreenLandscape() {
+  const root = document.documentElement;
+  try {
+    if (!isFullscreenActive()) {
+      const req = root.requestFullscreen || root.webkitRequestFullscreen;
+      if (typeof req === 'function') {
+        await Promise.resolve(req.call(root)).catch(() => {});
+      }
+    }
+  } catch {}
+  try {
+    await Promise.resolve(screen.orientation?.lock?.('landscape')).catch(() => {});
+  } catch {}
+  syncFullscreenUi();
+}
+
+async function toggleFullscreenLandscape() {
+  if (isFullscreenActive()) {
+    try {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      if (typeof exit === 'function') {
+        await Promise.resolve(exit.call(document)).catch(() => {});
+      }
+    } catch {}
+    syncFullscreenUi();
+    return;
+  }
+  await enterFullscreenLandscape();
+}
+
+function isCoarsePointerDevice() {
+  return Boolean(window.matchMedia?.('(pointer: coarse)')?.matches);
+}
+
 enterAtlasBtn?.addEventListener('click', () => {
+  if (isCoarsePointerDevice()) enterFullscreenLandscape();
   if (!renderer) {
     load();
     return;
@@ -1800,7 +1849,10 @@ enterAtlasBtn?.addEventListener('click', () => {
 openCampTitleBtn?.addEventListener('click', () => openCampFrom('title'));
 byId('ow-camp-btn')?.addEventListener('click', () => openCampFrom('atlas'));
 byId('pause-camp-btn')?.addEventListener('click', () => openCampFrom('pause'));
-start.addEventListener('click', () => renderer ? begin() : load());
+start.addEventListener('click', () => {
+  if (isCoarsePointerDevice()) enterFullscreenLandscape();
+  return renderer ? begin() : load();
+});
 byId('return-atlas')?.addEventListener('click', () => {
   gameAudio.play('select');
   openOverworld();
@@ -1921,6 +1973,11 @@ byId('stage-toggle')?.addEventListener('click', () => {
   renderer.draw(battle);
 });
 byId('w-pause')?.addEventListener('click', () => setPaused(true));
+byId('w-fullscreen')?.addEventListener('click', () => toggleFullscreenLandscape());
+byId('title-fullscreen')?.addEventListener('click', () => toggleFullscreenLandscape());
+byId('rotate-fs-btn')?.addEventListener('click', () => enterFullscreenLandscape());
+document.addEventListener('fullscreenchange', syncFullscreenUi);
+document.addEventListener('webkitfullscreenchange', syncFullscreenUi);
 function triggerActionSlot(index) {
   if (!battle.interactive || battle.auto || !battle.activeHero) return;
   const btn = wideCatBtns[index];
