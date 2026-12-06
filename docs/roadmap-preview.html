@@ -1519,8 +1519,8 @@
           <text x="548" y="102" text-anchor="middle" fill="#fde047" font-size="8.5">Citadel</text>
         </svg>
         <div class="atlas-loop-strip">
-          <span class="atlas-pill"><strong>Live:</strong> 4 Battle Zones · 2 Atlas Areas (17 Hexes)</span>
-          <span class="atlas-pill"><strong>Roster:</strong> 7 Heroes · 38 Enemies (4 Bosses)</span>
+          <span class="atlas-pill"><strong>Live:</strong> 5 Battle Zones · 2 Atlas Areas (17 Hexes)</span>
+          <span class="atlas-pill"><strong>Roster:</strong> 8 Heroes · 44 Enemies (4 Bosses)</span>
           <span class="atlas-pill"><strong>Vitals:</strong> Persistent HP/MP + Expedition Streak</span>
           <span class="atlas-pill"><strong>Keys:</strong> Bounty Seals → Boss Crests</span>
         </div>
@@ -1692,7 +1692,7 @@
       <div class="action-row hidden" id="ctrlSpeed">
         <div class="slider-wrap">
           <span>Speed</span>
-          <input type="range" id="speedSlider" min="0.5" max="2.0" step="0.25" value="1.0">
+          <input type="range" id="speedSlider" min="0.5" max="1.5" step="0.1" value="1.0">
           <span id="speedVal">1.0×</span>
         </div>
         <button class="btn" id="btnToggleSlowmo">Tactical Slow-Mo: Off</button>
@@ -1781,19 +1781,19 @@
 
   const specs = {
     parry: {
-      title: 'Reactive Guard & Parry (Partially Done)',
-      desc: 'Core 0.50s lead, 0.20s red flash, 0.20s parry window (Q/W/E/R or click), miss lock, 0 DMG & +1 Arts are live. Shared 1-button guard, Stagger chip & multi-hit combos are next.',
-      s: [['Telegraph Cue', '0.50s lead · 0.20s red flash'], ['Parry Window', '0.20s live (Q/W/E/R or click)'], ['Payoff', '0 DMG + +1 Arts (Stagger next)']]
+      title: 'Reactive Guard & Parry (Done)',
+      desc: 'Core 0.50s lead, 0.20s red flash, 0.20s real-time parry window (Q/W/E/R or click), miss recovery lock, 0 DMG negate, guard-block spark + hit-stop, and +1 Arts (+20 Soul) reward are live.',
+      s: [['Telegraph Cue', '0.50s lead · 0.20s red flash'], ['Parry Window', '0.20s live (Q/W/E/R or click)'], ['Payoff', '0 DMG + guard spark + +1 Arts']]
     },
     stagger: {
-      title: 'Stagger / Break Bar & Cast Interrupts',
-      desc: 'Parries and elemental weakness hits drain boss poise. Breaking it cancels charging ultimates and opens an Exposed window.',
-      s: [['Poise Breakers', 'Parries + Ice / Bolt weaknesses'], ['Interrupt', 'Cancels Inferno Breath mid-cast'], ['Exposed Window', 'Boss stunned · +50% burst DMG']]
+      title: 'Boss & Elite Poise / Break Bar (Approved Design)',
+      desc: 'Bosses and elites only—no normal-mob clutter or shield-count math. Parries, elemental weaknesses, and heavy Soul Arts crack poise to cancel charging ultimates and open an Exposed burst window.',
+      s: [['Who Has It', 'Bosses & Elites only (clean bar)'], ['Poise Breakers', 'Parries · Weaknesses · Heavy Arts'], ['Exposed Window', 'Cancels cast · ~4–5s stun · +35–50% DMG']]
     },
     speed: {
-      title: 'Battle Speed Bar + Tactical Slow-Mo',
-      desc: 'Dial battle pace from 0.5× to 2.0× while keeping the 0.20s parry timing fixed in real time. Opening Skills eases time to 0.25×.',
-      s: [['Speed Range', '0.5× to 2.0× smooth slider'], ['Parry Safety', 'Always 0.20s in real time'], ['Tactical Slow-Mo', '0.25× pace while picking skills']]
+      title: 'Battle Speed Bar (0.5×–1.5×) + Tactical Slow-Mo (Done)',
+      desc: 'Dial battle pace smoothly from 0.5× to 1.5× (centered at 1.0×) while keeping the 0.20s parry timing fixed in real time. Optional Tactical Slow-Mo eases time to 0.25× while picking skills.',
+      s: [['Speed Range', '0.5× to 1.5× (1.0× default)'], ['Parry Safety', 'Always 0.20s in real time'], ['Tactical Slow-Mo', '0.25× pace while picking skills']]
     },
     camera: {
       title: 'Dynamic Battle Camera & Transitions',
@@ -1807,8 +1807,8 @@
     },
     more: {
       title: 'Poses, Hex World Atlas, Overworld Expansions & Seasons',
-      desc: 'Live Chronicle-48 reaction stances, 4 battle zones (38 enemies, 7 heroes), and 2 Campaign World Atlas regions (17 hexes, 8 node types, Expedition Streak, Roaming Invasions), plus upcoming Town & Overworld expansions.',
-      s: [['Live Now', '4 zones · 38 mobs · 17 hexes'], ['Overworld Next', 'Town Interiors · Traders · Gates'], ['Endgame & Extras', 'Gauntlets · Weekly Chest · Leagues']]
+      desc: 'Live Chronicle-48 reaction stances, 5 battle zones (44 enemies, 8 heroes), and 2 Campaign World Atlas regions (17 hexes, 8 node types, Expedition Streak, Roaming Invasions), plus upcoming Town & Overworld expansions.',
+      s: [['Live Now', '5 zones · 44 mobs · 17 hexes'], ['Overworld Next', 'Town Interiors · Traders · Gates'], ['Endgame & Extras', 'Gauntlets · Weekly Chest · Leagues']]
     }
   };
 
@@ -2184,23 +2184,21 @@
   // 1:1 Synced Roadmap Data & Interactive Checklist
   const ROADMAP_ITEMS = [
     {
-      id: '1', phase: 'combat', phaseLabel: 'Combat Pillars', status: 'partial',
+      id: '1', phase: 'combat', phaseLabel: 'Combat Pillars', status: 'done',
       title: '1. Reactive Guard & Parry',
       desc: 'Turn enemy attacks from passive waiting into a crisp, skill-based timing loop.',
       subs: [
-        { done: true, text: 'Core Guard Parry Loop (Live): 0.5s incoming-attack lead, 0.20s red flash, 0.20s real-time window via Q/W/E/R or clicking hero cards, miss recovery lock, 0 DMG negate, guard-block spark + hit-stop, and +1 Arts (+20 Soul) reward.' },
-        { done: false, text: 'One-Button Party Guard & Early Block: Shared single-button Guard/Parry covering whichever hero is flashing red (or whole squad on AoE) plus forgiving early-guard partial block.' },
-        { done: false, text: 'Stagger Payoff & Multi-Hit Combos: Heavy Stagger chip and/or counter-strike on parry, multi-hit boss combos (2–3 timed flashes), and distinct unparryable heavy attacks.' }
+        { done: true, text: 'Core Guard Parry Loop (Live): 0.5s incoming-attack lead, 0.20s red flash, 0.20s real-time window via Q/W/E/R or clicking hero cards, miss recovery lock, 0 DMG negate, guard-block spark + hit-stop, and +1 Arts (+20 Soul) reward.' }
       ]
     },
     {
       id: '2', phase: 'combat', phaseLabel: 'Combat Pillars', status: 'upcoming',
-      title: '2. Stagger / Break Bar & Cast Interrupts',
-      desc: 'Give parries and elemental strategy a shared, high-stakes payoff.',
+      title: '2. Boss & Elite Poise / Break Bar & Cast Interrupts — Approved Design',
+      desc: 'Give parries, elemental strategy, and heavy skills a shared, high-stakes payoff without slowing down normal fights.',
       subs: [
-        { done: false, text: 'Elites and bosses carry a poise/stagger bar below their health.' },
-        { done: false, text: 'Landing Parries and hitting Elemental Weaknesses chips down the bar.' },
-        { done: false, text: 'Breaking it stuns the enemy, cancels charging ultimates (e.g., Inferno Breath, Verdant Cataclysm), and opens an Exposed burst window.' }
+        { done: false, text: 'Bosses & Elites Only (No Normal-Mob Clutter): Normal enemies have no break bar; only Elites and Bosses carry a clean Guard/Poise bar below health (no rigid shield-count numbers).' },
+        { done: false, text: 'Three Natural Poise Breakers: Perfect Parries (biggest chunk), Elemental Weaknesses, and Heavy / Multi-Hit Soul Arts crack down the Poise bar.' },
+        { done: false, text: 'Shattered / Exposed Payoff: Brief shatter hit-stop, cancels charging ultimates (e.g., Inferno Breath, Verdant Cataclysm), stuns ~4–5s, and opens an Exposed burst window (+35–50% DMG).' }
       ]
     },
     {
@@ -2213,30 +2211,30 @@
       ]
     },
     {
-      id: '4', phase: 'combat', phaseLabel: 'Combat Pillars', status: 'upcoming',
+      id: '4', phase: 'combat', phaseLabel: 'Combat Pillars', status: 'done',
       title: '4. Battle Speed Bar Setting (+ Tactical Slow-Mo)',
-      desc: 'Fixed 1× / 2× / 3× / 5× speed toggles exist today; smooth bar + real-time parry decoupling still to come.',
+      desc: 'Shipped: smooth 0.5× to 1.5× battle speed bar (1.0× center default) with real-time 0.20s parry lock plus optional 0.25× Tactical Slow-Mo toggle synced between Pause Menu and Camp Settings.',
       subs: [
-        { done: false, text: 'Smooth Battle Speed slider / bar in settings while keeping reactive parry windows in real time.' },
-        { done: false, text: 'Optional Tactical Slow-Mo while browsing skills/items so intense boss phases stay readable without a hard pause.' }
+        { done: true, text: 'Smooth Battle Speed slider / bar (0.5× to 1.5×, 1.0× default) in settings while keeping reactive parry windows in real time (0.20s parry lock).' },
+        { done: true, text: 'Optional 0.25× Tactical Slow-Mo toggle synced between Pause Menu and Camp Settings while browsing skills/items.' }
       ]
     },
     {
-      id: '5', phase: 'polish', phaseLabel: 'Polish & World', status: 'partial',
+      id: '5', phase: 'polish', phaseLabel: 'Polish & World', status: 'upcoming',
       title: '5. Orchestral Music & Weighty Sound Design',
-      desc: 'Replace placeholder retro bleeps with rich, responsive audio that sells every moment.',
+      desc: 'Replace first-pass tracks and audio cues with true orchestral music and weighty, responsive sound design that sells every moment.',
       subs: [
-        { done: true, text: 'Dynamic MP3 Soundtrack (Live): Four normalized looping MP3 tracks (overworld, battle_normal, battle_boss, victory) with seamless loop points, 0.55s crossfades, and pause ducking.' },
-        { done: false, text: 'Weighty Recorded SFX & Combat Cues: Upgrade remaining procedural WebAudio SFX cues (steel clashes, elemental booms, parry clangs, menu taps) and optional voice/combat callouts.' }
+        { done: false, text: 'Orchestral Soundtrack: Rich orchestral looping tracks (overworld, battle_normal, battle_boss, victory) with seamless loop points, smooth crossfades, and pause ducking. (First-pass MP3 tracks exist, not yet final orchestral quality.)' },
+        { done: false, text: 'Weighty SFX & Combat Cues: Punchy, layered combat sound cues covering steel slashes, heavy cleaves, crits, escalating parry clangs, elemental bursts, heals, buffs, Soul Breaks, loot drops, transitions, and menu clicks. (First-pass SFX exist, still needs full weighty upgrade.)' }
       ]
     },
     {
-      id: '6', phase: 'polish', phaseLabel: 'Polish & World', status: 'upcoming',
+      id: '6', phase: 'polish', phaseLabel: 'Polish & World', status: 'partial',
       title: '6. Dynamic Battle Camera & Scene Transitions',
       desc: 'Give combat cinematic weight beyond subtle ambient sway.',
       subs: [
-        { done: false, text: 'Action framing: Camera smoothly leans or zooms toward a hero charging a Soul Break and focuses on a boss during a Stagger break.' },
-        { done: false, text: 'Smooth transitions: Polished battle entry, round-to-round handoffs, and victory camera sweeps.' }
+        { done: false, text: 'Action framing: Pixel-native battle plane pan paired with smooth high-res HD-2D backdrop parallax zoom, cinema letterbox bars, and focal vignette lighting when heroes charge Soul Breaks, bosses telegraph/KO, or a boss Stagger Break fires.' },
+        { done: true, text: 'Smooth transitions: Polished battle entry dark-veil lift with subtle horizon glow and hero step-in, crisp angled-veil round-to-round handoffs with enemy stride-in, and warm golden victory light lift (with full reduced-motion support).' }
       ]
     },
     {
@@ -2245,7 +2243,7 @@
       desc: 'Bring heroes to life between actions and connect fights through a Path of Exile 2-inspired Atlas.',
       subs: [
         { done: true, text: 'Hero life & reactions: Low-HP kneel (<30% HP), guard/brace poses, hit flinches, and victory flourishes.' },
-        { done: false, text: 'Hero Animated Arm Parity (Remaining 6 Heroes): Match animated arm skin tones, sleeves, gauntlets, and cuffs to standing sprites for Lyra, Rowan, Alden, Sera, Kael, and Ronin (like Vex), then enforce strict arm-parity checks across the full roster.' },
+        { done: true, text: 'Hero Animated Arm Parity (Full 8-Hero Roster): Matched animated arm skin tones, sleeves, gauntlets, and wrist cuffs to standing sprites across all 8 heroes (Alden, Sera, Kael, Lyra, Ronin, Rowan, Vex, Lucian), enforced by automated arm-parity checks.' },
         { done: true, text: 'Campaign World Atlas: Painted pixel-art atlas maps (Sunlit Glade & Citadel of Ash, 17 connected hex nodes) with circular waystones, drifting fog of war, and free travel.' },
         { done: true, text: 'Core Overworld Node Types: Skirmish, Hunting Grounds, Bounty/Champion, Stronghold, Town, Camp Waystones, Shrines, and Story/Quest nodes.' },
         { done: true, text: 'Expedition Streak & Persistent Vitals: Persistent party HP/MP, streak loot bonus away from Town, full heal on Town return.' },
@@ -2302,11 +2300,11 @@
       title: '11. Season 1 Content Scope, Updates & Endgame Blueprint (Draft)',
       desc: 'Octopath Traveler 0-scale Season 1 target (~50–60h main campaign, 100+h with mastery & endgame).',
       builtTable: [
-        ['Campaign Regions', '4 battle zones (Sunlit Glade, Citadel of Ash, Mire of Whispers, Glimmerdeep Caverns) · 2 Atlas areas (17 hexes)', '8 regions (~110–130 hex tiles)'],
-        ['Playable Heroes', '7 (Alden, Sera, Kael, Lyra, Ronin, Rowan, Vex)', '10–12 heroes'],
+        ['Campaign Regions', '5 battle zones (Sunlit Glade, Citadel of Ash, Mire of Whispers, Glimmerdeep Caverns, Rift Invasion) · 2 Atlas areas (17 hexes)', '8 regions (~110–130 hex tiles)'],
+        ['Playable Heroes', '8 (Alden, Sera, Kael, Lyra, Ronin, Rowan, Vex, Lucian)', '10–12 heroes'],
         ['Bosses', '4 Regional Bosses (Moss Golem, Ignis Rex, Rotting Knight, Amethyst Warden)', '8 Regional + 12–16 Mini + 4 Pinnacle + 1 Uber'],
-        ['Standard Enemies', '34 regular/elite mobs (38 total templates · 845 staged in Studio Monster Library V2)', '60–75 unique enemies'],
-        ['Equipment & Skills', '12 weapons, 7 outfits, 5 headgear, 7 capes, 7 hairstyles · 60 abilities / Soul Arts', '90–120 gear pieces'],
+        ['Standard Enemies', '40 regular/elite mobs (44 total templates · 845 staged in Studio Monster Library V2)', '60–75 unique enemies'],
+        ['Equipment & Skills', '14 weapons, 8 outfits, 6 headgear, 9 capes, 8 gloves, 8 shoes, 8 hairstyles · 81 abilities / Soul Arts', '90–120 gear pieces'],
         ['Gems & Items', '8 items (5 consumables + 3 crafting materials) · 5 craftable / 5 starter Gems (Lv 1–5)', '35–45 Gems + 25–30 consumables/feasts'],
         ['Quests', '3 Camp Quest entries + Story/Quest Atlas node', '40–50 quests']
       ],

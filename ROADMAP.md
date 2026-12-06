@@ -6,19 +6,17 @@ Living roadmap for gameplay, combat, progression, and world upgrades.
 
 ## Confirmed Combat Pillars (Advanced ATB / RTB)
 
-### [ ] 1. Reactive Guard & Parry *(Partially Done)*
+### [x] 1. Reactive Guard & Parry
 Turn enemy attacks from passive waiting into a crisp, skill-based timing loop.
 
 - [x] **Core Guard Parry Loop (Live):** `0.5s` incoming-attack lead with `0.20s` red hero flash, `0.20s` real-time parry window via `Q/W/E/R` or clicking hero cards, miss recovery lock until next action, `0 DMG` negate, `guard-block` spark + hit-stop, and `+1 Arts` (`+20` Soul) reward.
-- [ ] **One-Button Party Guard & Early Block:** Shared single-button **Guard / Parry** covering whichever hero is flashing red (and the whole squad on team-wide hits) without canceling active turns, plus an optional forgiving early-guard partial block.
-- [ ] **Stagger Payoff & Multi-Hit Combos:** Heavy Stagger chip and/or automatic counter-strike on parry, plus multi-hit boss combos (2–3 timed flashes) and distinct unparryable heavy attacks.
 
-### [ ] 2. Stagger / Break Bar & Cast Interrupts
-Give parries and elemental strategy a shared, high-stakes payoff.
+### [ ] 2. Boss & Elite Poise / Break Bar & Cast Interrupts *(Approved Design)*
+Give parries, elemental strategy, and heavy skills a shared, high-stakes payoff without slowing down normal fights.
 
-- [ ] Elites and bosses carry a poise/stagger bar below their health.
-- [ ] Landing **Parries** and hitting **Elemental Weaknesses** chips down the bar.
-- [ ] Breaking it **stuns** the enemy, **cancels** charging ultimates (e.g., *Inferno Breath*, *Verdant Cataclysm*), and opens a short **Exposed** burst window with bonus damage taken.
+- [ ] **Bosses & Elites Only (No Normal-Mob Clutter):** Normal enemies stay fast and snappy with no break bar; only Elites and Bosses carry a clean Guard/Poise bar below their health (no rigid Octopath shield-count numbers).
+- [ ] **Three Natural Poise Breakers:** Perfect **Parries** (biggest chunk), **Elemental Weaknesses**, and **Heavy / Multi-Hit Soul Arts** crack down the Poise bar naturally during real-time combat.
+- [ ] **Shattered / Exposed Payoff:** Breaking Poise triggers a brief shatter hit-stop, **cancels** charging ultimates (e.g., *Inferno Breath*, *Verdant Cataclysm*), stuns the enemy for ~4–5s, and opens an **Exposed** burst window (+35–50% damage taken) for Soul Break combos.
 
 ### [x] 3. Area Spell & Soul Break ATB Freeze + Background Dim
 Let big spells breathe like classic RPG set-pieces without punishing the player.
@@ -26,19 +24,19 @@ Let big spells breathe like classic RPG set-pieces without punishing the player.
 - [x] While an **area-of-effect spell** or **Soul Break** executes (including the Soul Break cut-in through full animation completion), **all ATB bars and cast timers freeze** until the spell finishes.
 - [x] The **stage background smoothly dims** while active so the spell VFX, floor glow, and bloom stand out cleanly, then eases back to full brightness afterward.
 
-### [ ] 4. Battle Speed Bar Setting (+ Tactical Slow-Mo)
-- [ ] Smooth **Battle Speed slider / bar** in settings so players can dial in their preferred pace while keeping reactive parry windows in real time. *(Fixed `1× / 2× / 3× / 5×` speed toggles exist today; smooth bar + real-time parry decoupling still to come.)*
-- [ ] Optional **Tactical Slow-Mo** while browsing skills/items so intense boss phases stay readable without a hard pause.
+### [x] 4. Battle Speed Bar Setting (+ Tactical Slow-Mo)
+- [x] **Smooth Battle Speed Slider (`0.5×` to `1.5×`, `1.0×` default):** Smooth **Battle Speed slider / bar** in settings from `0.5×` to `1.5×` centered at `1.0×` so players can dial in their preferred pace while keeping reactive parry windows in real time (`0.20s` real-time parry lock).
+- [x] **Tactical Slow-Mo Setting:** Optional `0.25×` **Tactical Slow-Mo** toggle synced between the Pause Menu and Camp Settings while browsing skills/items so intense boss phases stay readable without a hard pause.
 
 ---
 
 ## Polish, Presentation & World Pillars
 
-### [ ] 5. Orchestral Music & Weighty Sound Design *(Partially Done)*
-Replace placeholder retro bleeps with rich, responsive audio that sells every moment.
+### [ ] 5. Orchestral Music & Weighty Sound Design
+Replace first-pass tracks and audio cues with true orchestral music and weighty, responsive sound design that sells every moment.
 
-- [x] **Dynamic MP3 Soundtrack (Live):** Four normalized looping MP3 tracks (`overworld.mp3`, `battle_normal.mp3`, `battle_boss.mp3`, `victory.mp3`) with seamless loop points, `0.55s` crossfades, and pause ducking.
-- [x] **Weighty Recorded SFX & Combat Cues (Live):** 30 studio-mastered MP3 sound cues (`assets/audio/sfx/`) covering steel slashes, heavy cleaves, crits, escalating parry clangs, elemental bursts, heals, buffs, Soul Breaks, Stagger Break, loot drops, transitions, and tactile menu clicks. *(Optional spoken hero combat callouts still upcoming.)*
+- [ ] **Orchestral Soundtrack:** Rich orchestral looping tracks (`overworld`, `battle_normal`, `battle_boss`, `victory`) with seamless loop points, smooth crossfades, and pause ducking. *(First-pass MP3 tracks exist today, not yet at final orchestral quality.)*
+- [ ] **Weighty SFX & Combat Cues:** Punchy, layered combat sound cues covering steel slashes, heavy cleaves, crits, escalating parry clangs, elemental bursts, heals, buffs, Soul Breaks, loot drops, transitions, and tactile menu clicks (plus optional hero callouts). *(First-pass SFX set exists today, still needs full weighty upgrade.)*
 
 ### [ ] 6. Dynamic Battle Camera & Scene Transitions *(Partially Done)*
 Give combat cinematic weight beyond subtle ambient sway.
@@ -50,7 +48,7 @@ Give combat cinematic weight beyond subtle ambient sway.
 Bring heroes to life between actions and connect fights through an explorable campaign map inspired by *Path of Exile 2*'s Atlas of Worlds.
 
 - [x] **Hero life & reactions:** Distinct low-HP/wounded stances (`kneel` below 30% HP), guard/brace poses, hit flinches, and victory flourishes.
-- [x] **Hero Animated Arm Parity (Remaining 6 Heroes):** Match animated arm skin tones, sleeves, gauntlets, and wrist cuffs directly to each hero's painted standing arms for **Lyra** (highest drift), **Rowan**, **Alden**, **Sera**, **Kael**, and **Ronin** (matching Vex's standard), then enforce strict automated arm-parity checks across the full roster.
+- [x] **Hero Animated Arm Parity (Full 8-Hero Roster):** Matched animated arm skin tones, sleeves, gauntlets, and wrist cuffs directly to each hero's painted standing arms across all 8 heroes (**Alden**, **Sera**, **Kael**, **Lyra**, **Ronin**, **Rowan**, **Vex**, and **Lucian**), enforced by strict automated arm-parity checks.
 - [x] **Campaign World Atlas (Fixed Hex Regions & Areas):** Painted pixel-art world atlas maps (`Sunlit Glade` & `Citadel of Ash`, 17 connected hex nodes) with circular waystones, drifting fog of war, and instant free travel across cleared nodes and Camp Waystones.
 - [x] **Core Overworld Node Types:** Skirmish (one-time story clear), Hunting Grounds (repeatable grind for Gold & Bounty Seals), Bounty / Champion (Elite — free first clear, repeat with Bounty Seals for Boss Crests), Stronghold (Boss — free first clear, repeat with Boss Crests), Town (fixed safe hub), Camp Waystones (mid-area rest & fast-travel), Shrines (one-time off-path rewards), and Story/Quest nodes.
 - [x] **Expedition Streak & Persistent Vitals:** Persistent party HP/MP across overworld fights without mobile-style energy bars; consecutive wins away from Town build an Expedition Streak loot bonus, while returning to Town heals fully and resets the streak without resetting cleared story nodes.
@@ -119,11 +117,11 @@ Rough *Octopath Traveler 0*-scale Season 1 target (~50–60h main campaign, 100+
 #### Draft Season 1 Content Targets
 | Category | Built Today | Season 1 Target *(Draft)* |
 | --- | --- | --- |
-| **Campaign Regions** | **4 battle zones** *(Sunlit Glade, Citadel of Ash, Mire of Whispers, Glimmerdeep Caverns)* · **2 Atlas areas** *(17 hex nodes)* | **8 regions** (~110–130 hex tiles; 12–16 hexes & ~6–8h each) |
-| **Playable Heroes** | **7** *(Alden, Sera, Kael, Lyra, Ronin, Rowan, Vex)* | **10–12 heroes** (5 active in battle + benched expedition roster) |
+| **Campaign Regions** | **5 battle zones** *(Sunlit Glade, Citadel of Ash, Mire of Whispers, Glimmerdeep Caverns, Rift Invasion)* · **2 Atlas areas** *(17 hex nodes)* | **8 regions** (~110–130 hex tiles; 12–16 hexes & ~6–8h each) |
+| **Playable Heroes** | **8** *(Alden, Sera, Kael, Lyra, Ronin, Rowan, Vex, Lucian)* | **10–12 heroes** (5 active in battle + benched expedition roster) |
 | **Bosses** | **4 Regional Bosses** *(Moss Golem, Ignis Rex, Rotting Knight, Amethyst Warden)* | **8 Regional Bosses** + **12–16 Mini-Bosses** + **4 Pinnacle Bosses** + **1 Season Uber Boss** |
-| **Standard Enemies** | **34 regular/elite mobs** *(38 total enemy templates in `src/data.js`; 845 staged in Studio Monster Library V2)* | **60–75 unique enemies** (~7–9 per region + rival faction squads) |
-| **Equipment & Skills** | **12 weapons, 7 outfits, 5 headgear, 7 capes, 7 hairstyles** · **60 abilities / Soul Arts** | **90–120 pieces** (60–80 Mastery weapons + 30–40 armor & accessories) |
+| **Standard Enemies** | **40 regular/elite mobs** *(44 total enemy templates in `src/data.js`, including 6 Rift Invasion mobs; 845 staged in Studio Monster Library V2)* | **60–75 unique enemies** (~7–9 per region + rival faction squads) |
+| **Equipment & Skills** | **14 weapons, 8 outfits, 6 headgear, 9 capes, 8 gloves, 8 shoes, 8 hairstyles** · **81 abilities / Soul Arts** | **90–120 pieces** (60–80 Mastery weapons + 30–40 armor & accessories) |
 | **Gems & Items** | **8 items** *(5 consumables + 3 crafting materials)* · **5 craftable / 5 starter Gems** *(Lv 1–5)* | **35–45 Magic & Stat Gems** (Lv 1–5) + **25–30 consumables & feast dishes** |
 | **Quests** | **3 Camp Quest entries** + **Story/Quest Atlas node** | **40–50 quests** (8 main region arcs, 25–30 side/bounty/hero quests, 8 camp upgrades) |
 

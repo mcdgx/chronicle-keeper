@@ -80,6 +80,8 @@ export class Battle {
     this.effectDuration = effectDuration;
     this.audio = audio ?? null;
     this.speed = 1;
+    this.tacticalSlowMoEnabled = false;
+    this.tacticalSlowMoActive = false;
     this.auto = false;
     this.reset();
   }
@@ -91,6 +93,7 @@ export class Battle {
     this.battleContext = context ?? {};
     this.round = 0;
     this.paused = false;
+    this.tacticalSlowMoActive = false;
     this.now = 0;
     this.combatTime = 0;
     this.hitStop = 0;
@@ -313,8 +316,33 @@ export class Battle {
   }
 
   setSpeed(speed) {
-    if (SPEEDS.includes(speed)) this.speed = speed;
+    const n = Number(speed);
+    if (!Number.isFinite(n)) return this.speed;
+    const clamped = Math.max(0.5, Math.min(1.5, n));
+    this.speed = Math.round(clamped * 10) / 10;
     return this.speed;
+  }
+
+  cycleSpeed() {
+    const steps = SPEEDS.length ? SPEEDS : [0.5, 1, 1.5];
+    const next = steps.find((s) => s > this.speed + 0.01) ?? steps[0];
+    return this.setSpeed(next);
+  }
+
+  setTacticalSlowMoEnabled(value) {
+    this.tacticalSlowMoEnabled = Boolean(value);
+    if (!this.tacticalSlowMoEnabled) this.tacticalSlowMoActive = false;
+    return this.tacticalSlowMoEnabled;
+  }
+
+  setTacticalSlowMoActive(value) {
+    this.tacticalSlowMoActive = Boolean(value) &&
+      this.tacticalSlowMoEnabled &&
+      this.mode === 'battle' &&
+      !this.paused &&
+      !this.cutIn &&
+      !this.spellFreeze;
+    return this.tacticalSlowMoActive;
   }
 
   setPaused(value) {
@@ -1878,19 +1906,27 @@ export class Battle {
       this.spellFreeze = null;
     }
 
-    this.combatTime += step * this.speed;
+    const slowMo = this.tacticalSlowMoEnabled &&
+      this.tacticalSlowMoActive &&
+      this.mode === 'battle' &&
+      !this.paused &&
+      !this.cutIn &&
+      !this.spellFreeze;
+    const pace = this.speed * (slowMo ? 0.25 : 1);
+
+    this.combatTime += step * pace;
     for (const hero of live(this.heroes)) {
       if (active(hero, 'regen', this.combatTime) && this.combatTime >= hero.regenTick) {
         this.heal(hero, 185);
         hero.regenTick += 2;
       }
       if (hero.cast) {
-        hero.cast.remaining -= step;
+        hero.cast.remaining -= step * pace;
         if (hero.cast.remaining <= 0) this.resolveHero(hero);
         if (this.cutIn || this.spellFreeze || this.mode !== 'battle') return;
       } else if (hero.parryUntil <= this.now) {
         const haste = active(hero, 'haste', this.combatTime) ? 1.55 : 1;
-        hero.atb = Math.min(1, hero.atb + step * this.speed * .19 * hero.rate * haste);
+        hero.atb = Math.min(1, hero.atb + step * pace * .18525 * hero.rate * haste);
       }
     }
 
@@ -1900,7 +1936,7 @@ export class Battle {
         enemy.regenTick += 2;
       }
       if (enemy.cast) {
-        enemy.cast.remaining -= step;
+        enemy.cast.remaining -= enemy.cast.warned ? step : step * pace;
         if (!enemy.cast.warned) {
           const move = ENEMY_MOVES[enemy.cast.key];
           const kind = move ? moveKind(move) : 'damage';
@@ -1922,7 +1958,7 @@ export class Battle {
       } else if (enemy.breatheNext && this.now >= enemy.enrageUntil) {
         this.enemyCast(enemy, true);
       } else if (!enemy.breatheNext) {
-        enemy.atb = Math.min(1, enemy.atb + step * this.speed * .135 * enemy.rate *
+        enemy.atb = Math.min(1, enemy.atb + step * pace * .131625 * enemy.rate *
           (active(enemy, 'haste', this.combatTime) ? 1.55 : 1) * (enemy.enraged ? 1.22 : 1));
         if (enemy.atb >= 1) {
           this.enemyCast(enemy, enemy.enraged && enemy.turn % 3 === 2);
@@ -2058,6 +2094,8 @@ export class Battle {
     this.syncAtbPhases();
     return structuredClone({
       mode: this.mode, round: this.round, speed: this.speed, paused: this.paused,
+      tacticalSlowMoEnabled: this.tacticalSlowMoEnabled,
+      tacticalSlowMoActive: this.tacticalSlowMoActive,
       auto: this.auto, heroes: this.heroes, enemies: this.enemies, activeId: this.activeId,
       targetId: this.targetId, allyId: this.allyId, banner: this.banner, cutIn: this.cutIn,
       spellFreeze: this.spellFreeze, transition: this.transition,

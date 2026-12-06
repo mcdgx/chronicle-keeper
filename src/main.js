@@ -58,6 +58,7 @@ const fgCanvas = byId('hd2d-fg');
 const wideHud = byId('wide-hud');
 const wideHudStage = byId('w-hud-stage');
 const overworldCanvas = byId('overworld-canvas');
+const overworld3dCanvas = byId('overworld-3d');
 const overworldHud = byId('overworld-hud');
 const owHudStage = byId('ow-hud-stage');
 const enterAtlasBtn = byId('enter-atlas');
@@ -68,7 +69,7 @@ const loadStatus = byId('load-status');
 const pauseMenu = byId('pause-menu');
 const gameAudio = new BattleAudio();
 let renderer;
-let overworldRenderer = overworldCanvas ? new OverworldMapRenderer(overworldCanvas) : null;
+let overworldRenderer = overworldCanvas ? new OverworldMapRenderer(overworldCanvas, { glCanvas: overworld3dCanvas }) : null;
 let overworldState = loadOverworldState();
 let overworldActive = false;
 let activeOverworldNodeId = null;
@@ -123,7 +124,45 @@ const wideEnemyBarNodes = new Map();
 const wideHeroAtbWrap = byId('w-hero-atb');
 const wideHeroAtbNodes = new Map();
 const wideTopPill = byId('w-top-pill');
+const wideSlowMoBadge = byId('w-slowmo-badge');
 const wideLootPill = byId('w-loot-pill');
+
+const BATTLE_SETTINGS_KEY = 'ck_battle_settings_v1';
+
+function loadBattleSettings() {
+  try {
+    const raw = localStorage.getItem(BATTLE_SETTINGS_KEY);
+    if (!raw) return { battleSpeed: 1, tacticalSlowMo: false };
+    const parsed = JSON.parse(raw);
+    const n = Number(parsed?.battleSpeed);
+    const battleSpeed = Number.isFinite(n)
+      ? Math.round(Math.max(0.5, Math.min(1.5, n)) * 10) / 10
+      : 1;
+    return {
+      battleSpeed,
+      tacticalSlowMo: Boolean(parsed?.tacticalSlowMo),
+    };
+  } catch {
+    return { battleSpeed: 1, tacticalSlowMo: false };
+  }
+}
+
+function saveBattleSettings(settings) {
+  try {
+    localStorage.setItem(BATTLE_SETTINGS_KEY, JSON.stringify({
+      battleSpeed: settings.battleSpeed,
+      tacticalSlowMo: Boolean(settings.tacticalSlowMo),
+    }));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function syncTacticalSlowMoState() {
+  if (!battle) return false;
+  const drawerOpen = Boolean(openDrawerCat !== null && battle.interactive && !battle.auto && battle.activeHero);
+  return battle.setTacticalSlowMoActive(drawerOpen);
+}
 if (typeof ResizeObserver !== 'undefined') {
   const lootTargetObserver = new ResizeObserver(() => refreshLootTarget());
   if (canvas) lootTargetObserver.observe(canvas);
@@ -766,6 +805,9 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     btn.classList.toggle('selected', isSelected);
   }
   renderWideDrawer(hero);
+  const slowMoActive = syncTacticalSlowMoState();
+  wideHud.classList.toggle('slow-mo-active', slowMoActive);
+  if (wideSlowMoBadge) wideSlowMoBadge.hidden = !slowMoActive;
 }
 
 function updateHud() {
@@ -1172,6 +1214,7 @@ function setZone(zoneId) {
 
 function closeOverworld() {
   overworldActive = false;
+  if (overworld3dCanvas) overworld3dCanvas.hidden = true;
   if (overworldCanvas) overworldCanvas.hidden = true;
   if (overworldHud) {
     overworldHud.hidden = true;
@@ -1554,8 +1597,20 @@ function updateGearMenu() {
 }
 
 function updateSettings() {
-  for (const button of byId('speeds').querySelectorAll('button')) {
-    attribute(button, 'aria-pressed', battle.speed === Number(button.dataset.speed));
+  const speedSlider = byId('pause-speed-slider');
+  const speedVal = byId('pause-speed-val');
+  const curSpeed = battle ? battle.speed : 1;
+  if (speedSlider) {
+    speedSlider.value = curSpeed.toFixed(1);
+    speedSlider.style.setProperty('--pct', `${Math.round(((curSpeed - 0.5) / 1.0) * 100)}%`);
+  }
+  if (speedVal) put(speedVal, curSpeed.toFixed(1) + '\u00d7');
+  const slowMoSeg = byId('pause-slowmo-seg');
+  if (slowMoSeg && battle) {
+    const enabled = Boolean(battle.tacticalSlowMoEnabled);
+    for (const button of slowMoSeg.querySelectorAll('button[data-slowmo]')) {
+      attribute(button, 'aria-pressed', (button.dataset.slowmo === 'true') === enabled);
+    }
   }
   for (const [id, value] of [['audio-toggle', !gameAudio.muted], ['music-toggle', gameAudio.music]]) {
     const button = byId(id);
@@ -1585,8 +1640,18 @@ function setPaused(value) {
 
 function setSpeed(value) {
   const speed = battle.setSpeed(value);
+  saveBattleSettings({ battleSpeed: speed, tacticalSlowMo: battle.tacticalSlowMoEnabled });
   updateSettings();
   return speed;
+}
+
+function setTacticalSlowMo(value) {
+  const enabled = battle.setTacticalSlowMoEnabled(value);
+  saveBattleSettings({ battleSpeed: battle.speed, tacticalSlowMo: enabled });
+  syncTacticalSlowMoState();
+  updateSettings();
+  if (['battle', 'wave'].includes(battle.mode)) updateHud();
+  return enabled;
 }
 
 function toggleAuto() {
@@ -1695,9 +1760,20 @@ byId('zone-picker')?.addEventListener('click', (event) => {
   if (setZone(btn.dataset.zone)) gameAudio.play('select');
 });
 byId('resume').addEventListener('click', () => setPaused(false));
-byId('speeds').addEventListener('click', (event) => {
-  const button = event.target.closest('button[data-speed]');
-  if (button) setSpeed(Number(button.dataset.speed));
+const pauseSpeedSlider = byId('pause-speed-slider');
+if (pauseSpeedSlider) {
+  pauseSpeedSlider.addEventListener('input', () => {
+    setSpeed(Number(pauseSpeedSlider.value));
+  });
+  pauseSpeedSlider.addEventListener('change', () => {
+    gameAudio.play('select');
+  });
+}
+byId('pause-slowmo-seg')?.addEventListener('click', (event) => {
+  const button = event.target.closest('button[data-slowmo]');
+  if (!button) return;
+  setTacticalSlowMo(button.dataset.slowmo === 'true');
+  gameAudio.play('select');
 });
 byId('audio-toggle').addEventListener('click', () => {
   gameAudio.setMuted(!gameAudio.muted);
@@ -1870,6 +1946,7 @@ function frame(time) {
   if (overworldActive && !['battle', 'wave'].includes(battle.mode)) {
     overworldRenderer?.draw(overworldState, time / 1000);
   } else {
+    syncTacticalSlowMoState();
     battle.tick(dt);
     renderer.draw(battle);
     gameAudio.tick();
@@ -1902,6 +1979,9 @@ async function load() {
         renderer?.handle(event, battle.now, battle);
       }
     } });
+    const initialBattleSettings = loadBattleSettings();
+    battle.setSpeed(initialBattleSettings.battleSpeed);
+    battle.setTacticalSlowMoEnabled(initialBattleSettings.tacticalSlowMo);
     const mobEdits = (sandbox ? readStudioDraft(MOB_DRAFT_KEY) : null) ?? saved?.mobManifest ?? null;
     const assets = await loadAssets((progress) => {
       if (loading) put(loadStatus, 'Loading artwork ' + Math.round(progress * 100) + '%');
@@ -1929,6 +2009,7 @@ async function load() {
       getRenderer: () => renderer,
       getOverworldState: () => overworldState,
       setSpeed,
+      setTacticalSlowMo,
       openOverworld,
     });
     updateZoneUI();
@@ -1952,6 +2033,23 @@ async function load() {
         };
       },
       openOverworld,
+      setOverworld3D(on) {
+        const res = overworldRenderer?.set3DEnabled(on) ?? false;
+        if (overworldActive) overworldRenderer?.draw(overworldState);
+        return res;
+      },
+      setOverworldFog(on) {
+        const res = overworldRenderer?.setFogVisible(on) ?? false;
+        if (overworldActive) overworldRenderer?.draw(overworldState);
+        return res;
+      },
+      setOverworldLayers(flags) {
+        overworldRenderer?.setLayerVisibility(flags);
+        if (overworldActive) overworldRenderer?.draw(overworldState);
+        return overworldRenderer?.glScene?.layerVisibility
+          ? { ...overworldRenderer.glScene.layerVisibility }
+          : null;
+      },
       openCamp: (view) => campMenu?.open({ view }),
       closeCamp: () => campMenu?.close(),
       get campState() { return campMenu?.getState() ?? null; },
@@ -1959,6 +2057,7 @@ async function load() {
       parry: (id) => battle.parry(id),
       setZone,
       setSpeed,
+      setTacticalSlowMo,
       toggleAuto,
       setLayout: () => 'wide',
       setStageMode(mode) {

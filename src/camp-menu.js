@@ -13,7 +13,7 @@ import {
   drawHeroGearPreview,
   drawHeroPortrait,
   renderHeroPixelFx,
-} from './hero-pixelfx.js?v=14';
+} from './hero-pixelfx.js';
 import {
   OVERWORLD_AREAS,
   createFullVitals,
@@ -245,28 +245,35 @@ function countSocketsLong(sockets) {
   return `${m}/3 Magic · ${open}/4 Slots`;
 }
 
-// Capture immutable base snapshots of HEROES and formation slots on module load
-const BASE_FORMATION = HEROES.slice(0, MAX_BATTLE_HEROES).map((h) => ({
-  x: h.x,
-  y: h.y,
-  wideX: h.wideX,
-  wideY: h.wideY,
-}));
+// Capture base snapshots of HEROES and formation slots (refreshed on createCampMenu after applyGameData)
+let BASE_FORMATION = [];
+let BASE_HERO_SPECS = new Map();
 
-const BASE_HERO_SPECS = new Map(HEROES.map((h) => [
-  h.id,
-  {
-    hp: h.hp,
-    mp: h.mp ?? 180,
-    attack: h.attack,
-    magic: h.magic,
-    def: h.def,
-    res: h.res,
-    rate: h.rate,
-    skills: [...h.skills],
-    loadout: { ...h.loadout },
-  },
-]));
+function captureBaseHeroSnapshots() {
+  BASE_FORMATION = HEROES.slice(0, MAX_BATTLE_HEROES).map((h) => ({
+    x: h.x,
+    y: h.y,
+    wideX: h.wideX,
+    wideY: h.wideY,
+  }));
+
+  BASE_HERO_SPECS = new Map(HEROES.map((h) => [
+    h.id,
+    {
+      hp: h.hp,
+      mp: h.mp ?? 180,
+      attack: h.attack,
+      magic: h.magic,
+      def: h.def,
+      res: h.res,
+      rate: h.rate,
+      skills: [...h.skills],
+      loadout: { ...h.loadout },
+    },
+  ]));
+}
+
+captureBaseHeroSnapshots();
 
 const CAMP_SLOT_TO_DOLL = {
   Weapon: 'weapon',
@@ -773,6 +780,15 @@ export function createCampMenu(deps = {}) {
   const overlay = document.getElementById('camp-menu-overlay');
   if (!overlay) return null;
 
+  captureBaseHeroSnapshots();
+  const isSandbox = Boolean(deps.studioSandbox);
+  const persistCamp = (data) => {
+    if (!isSandbox) saveCampPersistence(data);
+  };
+  const persistOverworld = (ow) => {
+    if (!isSandbox && ow) saveOverworldState(ow);
+  };
+
   const stageEl = document.getElementById('camp-stage');
   const bgCanvas = document.getElementById('cm-bg-canvas');
   const bgCtx = bgCanvas.getContext('2d', { alpha: false });
@@ -783,7 +799,7 @@ export function createCampMenu(deps = {}) {
   const wsStageEl = document.getElementById('cm-workspace-stage');
   const dragGhostEl = document.getElementById('cm-drag-ghost');
 
-  const persist = loadCampPersistence();
+  const persist = isSandbox ? createDefaultCampPersistence() : loadCampPersistence();
   const state = {
     open: false,
     view: 'party',
@@ -1086,8 +1102,8 @@ export function createCampMenu(deps = {}) {
       }
     });
 
-    if (ow) saveOverworldState(ow);
-    saveCampPersistence(persist);
+    if (ow) persistOverworld(ow);
+    persistCamp(persist);
   }
 
   function getGil() {
@@ -1097,7 +1113,7 @@ export function createCampMenu(deps = {}) {
     const ow = deps.getOverworldState?.();
     if (!ow) return;
     ow.gold = Math.max(0, (ow.gold || 0) + delta);
-    saveOverworldState(ow);
+    persistOverworld(ow);
   }
 
   function getHeroViewModel(idx) {
@@ -2432,7 +2448,9 @@ export function createCampMenu(deps = {}) {
     const rend = deps.getRenderer?.();
     const ow = deps.getOverworldState?.();
     const areaName = ow ? (OVERWORLD_AREAS[ow.areaId]?.title ?? 'Sunlit Glade') : 'Sunlit Glade';
-    const curSpeed = b?.speed ?? 1;
+    const curSpeed = Math.max(0.5, Math.min(1.5, Number(b?.speed ?? 1)));
+    const speedPct = Math.round(((curSpeed - 0.5) / 1.0) * 100);
+    const slowMoOn = Boolean(b?.tacticalSlowMoEnabled);
     const sfxOn = ga ? !ga.muted : persist.settings.uiAudio;
     const bgmOn = ga ? ga.music : true;
     const hd2dOn = rend ? rend.hd2dEnabled : true;
@@ -2443,10 +2461,26 @@ export function createCampMenu(deps = {}) {
           ${filigreeCorners(false)}
           <div class="plate-pad" style="gap:12px;">
             <div class="plate-head"><span class="plate-title">Battle &amp; Presentation</span><span class="plate-meta">240fps+</span></div>
+            <div class="sec-kv sec-kv-stack">
+              <div class="speed-head">
+                <span class="row-title">Battle Speed</span>
+                <output id="cm-speed-val" class="speed-readout" for="cm-speed-slider">${curSpeed.toFixed(1)}&times;</output>
+              </div>
+              <div class="ck-speed-slider-wrap">
+                <input id="cm-speed-slider" class="ck-speed-slider" type="range" min="0.5" max="1.5" step="0.1" value="${curSpeed.toFixed(1)}" style="--pct:${speedPct}%" aria-label="Battle speed">
+                <div class="ck-speed-ticks" aria-hidden="true">
+                  <span>0.5&times;</span>
+                  <span>1.0&times;</span>
+                  <span>1.5&times;</span>
+                </div>
+              </div>
+              <span class="row-sub">Parry timing stays locked at 0.20s in real time</span>
+            </div>
             <div class="sec-kv">
-              <span class="row-main"><span class="row-title">Battle Speed</span><span class="row-sub">Controls live ATB and combat pace</span></span>
-              <div class="speed-seg">
-                ${[1, 2, 3, 5].map((sp) => `<button type="button" class="speed-btn ${curSpeed === sp ? 'active' : ''}" data-set-speed="${sp}">${sp}&times;</button>`).join('')}
+              <span class="row-main"><span class="row-title">Tactical Slow-Mo</span><span class="row-sub">Slows battle to 0.25&times; while browsing Skills or Items</span></span>
+              <div id="cm-slowmo-seg" class="ck-slowmo-seg" role="group" aria-label="Tactical Slow-Mo">
+                <button type="button" data-slowmo="false" aria-pressed="${!slowMoOn}">Off</button>
+                <button type="button" data-slowmo="true" aria-pressed="${slowMoOn}">On</button>
               </div>
             </div>
             <div class="sec-kv">
@@ -2911,7 +2945,7 @@ export function createCampMenu(deps = {}) {
           source: 'Camp Craft',
           desc: cg.desc,
         });
-        saveCampPersistence(persist);
+        persistCamp(persist);
         playUiSound('flourish');
         state.toast = `Crafted ${cg.name} Lv.1 +0`;
         updateHeaderCounts();
@@ -2947,7 +2981,7 @@ export function createCampMenu(deps = {}) {
         if (ow?.vitals?.[heroId]) {
           const v = ow.vitals[heroId];
           v.hp = Math.min(v.maxHp, v.hp + (cur.power || 600));
-          saveOverworldState(ow);
+          persistOverworld(ow);
         }
         playUiSound('flourish');
         state.toast = `Used ${cur.name} on ${HEROES.find((h) => h.id === heroId)?.name || heroId}`;
@@ -2981,7 +3015,7 @@ export function createCampMenu(deps = {}) {
         const was = cur.tracked;
         persist.quests.forEach((q) => { q.tracked = false; });
         cur.tracked = !was;
-        saveCampPersistence(persist);
+        persistCamp(persist);
         playUiSound('confirm');
         renderWorkspaceImmediate();
       };
@@ -3022,9 +3056,22 @@ export function createCampMenu(deps = {}) {
     }
 
     // Settings
-    wsStageEl.querySelectorAll('[data-set-speed]').forEach((btn) => {
+    const cmSpeedSlider = document.getElementById('cm-speed-slider');
+    const cmSpeedVal = document.getElementById('cm-speed-val');
+    if (cmSpeedSlider) {
+      cmSpeedSlider.oninput = () => {
+        const val = deps.setSpeed?.(Number(cmSpeedSlider.value)) ?? Number(cmSpeedSlider.value);
+        const pct = Math.round(((val - 0.5) / 1.0) * 100);
+        cmSpeedSlider.style.setProperty('--pct', `${pct}%`);
+        if (cmSpeedVal) cmSpeedVal.textContent = `${val.toFixed(1)}\u00d7`;
+      };
+      cmSpeedSlider.onchange = () => {
+        playUiSound('confirm');
+      };
+    }
+    wsStageEl.querySelectorAll('#cm-slowmo-seg [data-slowmo]').forEach((btn) => {
       btn.onclick = () => {
-        deps.setSpeed?.(Number(btn.dataset.setSpeed));
+        deps.setTacticalSlowMo?.(btn.dataset.slowmo === 'true');
         playUiSound('confirm');
         renderWorkspaceImmediate();
       };
@@ -3034,7 +3081,7 @@ export function createCampMenu(deps = {}) {
       sfxBtn.onclick = () => {
         if (deps.gameAudio) deps.gameAudio.setMuted(!deps.gameAudio.muted);
         persist.settings.uiAudio = !(deps.gameAudio ? deps.gameAudio.muted : !persist.settings.uiAudio);
-        saveCampPersistence(persist);
+        persistCamp(persist);
         updateHeaderCounts();
         playUiSound('confirm');
         renderWorkspaceImmediate();
@@ -3062,7 +3109,7 @@ export function createCampMenu(deps = {}) {
       motBtn.onclick = () => {
         persist.settings.reducedMotion = !persist.settings.reducedMotion;
         syncReducedMotionClass();
-        saveCampPersistence(persist);
+        persistCamp(persist);
         playUiSound('confirm');
         renderWorkspaceImmediate();
       };
@@ -3550,7 +3597,7 @@ export function createCampMenu(deps = {}) {
   document.getElementById('cm-btn-audio-pill')?.addEventListener('click', () => {
     if (deps.gameAudio) deps.gameAudio.setMuted(!deps.gameAudio.muted);
     persist.settings.uiAudio = !persist.settings.uiAudio;
-    saveCampPersistence(persist);
+    persistCamp(persist);
     updateHeaderCounts();
     if (isSoundEnabled()) playUiSound('confirm');
     if (state.view === 'settings') renderWorkspaceImmediate();
@@ -3629,8 +3676,8 @@ export function createCampMenu(deps = {}) {
     if (state.open) paintWorkspaceCanvases(performance.now());
   }
 
-  // Apply persisted camp loadout & party order immediately on startup
-  applyCampToLiveGame();
+  // Apply persisted camp loadout & party order immediately on startup (skipped in Studio Battle Test sandbox)
+  if (!isSandbox) applyCampToLiveGame();
 
   return {
     open,

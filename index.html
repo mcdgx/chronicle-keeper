@@ -10,8 +10,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&amp;family=Geist+Mono:wght@500;600;700&amp;family=Geist+Serif:wght@400;500;600&amp;display=swap">
-  <link rel="stylesheet" href="./styles.css?v=12">
-  <script type="module" src="./src/main.js?v=12"></script>
+  <link rel="stylesheet" href="./styles.css?v=17">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./src/vendor/three.module.min.js",
+        "./src/data.js": "./src/data.js?v=17",
+        "./src/assets.js": "./src/assets.js?v=17",
+        "./src/camp-menu.js": "./src/camp-menu.js?v=17",
+        "./src/renderer.js": "./src/renderer.js?v=17",
+        "./src/hero-pixelfx.js": "./src/hero-pixelfx.js?v=17"
+      }
+    }
+  </script>
+  <script type="module" src="./src/main.js?v=17"></script>
 </head>
 <body>
   <main class="shell" data-layout="wide" aria-label="Chronicle Keeper">
@@ -26,6 +38,7 @@
       <canvas id="vfx-front" width="480" height="270" aria-hidden="true"></canvas>
       <canvas id="hd2d-frame" width="960" height="540" aria-hidden="true"></canvas>
       <canvas id="hd2d-fg" width="960" height="540" aria-hidden="true"></canvas>
+      <canvas id="overworld-3d" width="960" height="540" hidden aria-hidden="true"></canvas>
       <canvas id="overworld-canvas" width="960" height="540" hidden tabindex="0" aria-label="World Atlas"></canvas>
 
       <div id="overworld-hud" class="overworld-hud" hidden inert>
@@ -77,6 +90,7 @@
         <div id="w-hud-stage" class="wide-hud-stage">
           <div class="wide-vignette" aria-hidden="true"></div>
           <div class="wide-scrim" aria-hidden="true"></div>
+          <div class="wide-slowmo-frame" aria-hidden="true"></div>
           <div id="w-enemy-bars" class="mob-layer"></div>
           <div id="w-hero-atb" class="hero-atb-layer" aria-hidden="true"></div>
 
@@ -90,6 +104,7 @@
               <span class="pill-sep" aria-hidden="true"></span>
               <span id="w-loot-drops" class="loot-count" title="Recovered chests and pouches">0</span>
             </span>
+            <span id="w-slowmo-badge" class="pill-slowmo" hidden>SLOW 0.25&times;</span>
             <span class="pill-sep" aria-hidden="true"></span>
             <button id="w-pause" class="pill-btn" type="button" aria-label="Pause battle">Pause</button>
           </div>
@@ -290,15 +305,31 @@
             <button type="button" class="primary" id="resume" autofocus>RESUME</button>
           </div>
           <div class="pause-col-left">
-            <fieldset>
-              <legend>Battle speed</legend>
-              <div id="speeds" class="segmented">
-                <button type="button" data-speed="1">1&times;</button>
-                <button type="button" data-speed="2">2&times;</button>
-                <button type="button" data-speed="3">3&times;</button>
-                <button type="button" data-speed="5">5&times;</button>
+            <fieldset class="speed-fieldset">
+              <div class="speed-head">
+                <legend>Battle speed</legend>
+                <output id="pause-speed-val" class="speed-readout" for="pause-speed-slider">1.0&times;</output>
               </div>
+              <div class="ck-speed-slider-wrap">
+                <input id="pause-speed-slider" class="ck-speed-slider" type="range" min="0.5" max="1.5" step="0.1" value="1.0" aria-label="Battle speed">
+                <div class="ck-speed-ticks" aria-hidden="true">
+                  <span>0.5&times;</span>
+                  <span>1.0&times;</span>
+                  <span>1.5&times;</span>
+                </div>
+              </div>
+              <p class="speed-note">Parry timing stays locked at 0.20s in real time</p>
             </fieldset>
+            <div class="slowmo-row">
+              <div class="slowmo-copy">
+                <span class="slowmo-label">Tactical Slow-Mo</span>
+                <span class="slowmo-caption">Slows battle to 0.25&times; while browsing Skills or Items</span>
+              </div>
+              <div id="pause-slowmo-seg" class="ck-slowmo-seg" role="group" aria-label="Tactical Slow-Mo">
+                <button type="button" data-slowmo="false" aria-pressed="true">Off</button>
+                <button type="button" data-slowmo="true" aria-pressed="false">On</button>
+              </div>
+            </div>
             <div class="settings">
               <button type="button" id="audio-toggle" aria-pressed="true">Audio <span>ON</span></button>
               <button type="button" id="music-toggle" aria-pressed="true">Music <span>ON</span></button>

@@ -1,4 +1,4 @@
-export const SPEEDS = [1, 1.5, 2];
+export const SPEEDS = [0.5, 1, 1.5];
 export const GAME_TIME_SCALE = 0.5;
 export const MAX_BATTLE_HEROES = 4;
 
