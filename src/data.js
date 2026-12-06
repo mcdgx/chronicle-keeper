@@ -408,6 +408,44 @@ export let ABILITIES = {
     shakes: [[1.34, 5.8]],
     stealsItem: true,
   },
+  // 5 Earth Spells (ck-earth)
+  gaia_cleave: {
+    name: 'Gaia Cleave', folder: 'AoE', uses: 4, mp: 32, cast: 0.90, power: 2.75, magic: true,
+    target: 'enemy', elements: ['Earth'], effect: 'gaia-cleave', sound: 'earth',
+    waveTimes: [0.42, 0.92, 1.18],
+    waveWeights: [0.18, 0.50, 0.32],
+    hitFx: ['hit-rock-slam', 'hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture', 'hit-rubble-crush'],
+    shakes: [[0.42, 2.2], [0.92, 5.2], [1.18, 3.0]],
+  },
+  meteor_crag: {
+    name: 'Meteor Crag', folder: 'AoE', uses: 4, mp: 32, cast: 0.90, power: 2.70, magic: true,
+    target: 'enemy', elements: ['Earth'], effect: 'meteor-crag', sound: 'earth',
+    waveTimes: [0.58, 0.94],
+    waveWeights: [0.68, 0.32],
+    hitFx: ['hit-rubble-crush', 'hit-rock-slam', 'hit-shatter-burst'],
+    shakes: [[0.58, 5.6], [0.94, 2.8]],
+  },
+  seismic_fissure: {
+    name: 'Seismic Fissure', folder: 'AoE', uses: 4, mp: 36, cast: 1.0, power: 2.55, magic: true,
+    target: 'allEnemies', elements: ['Earth'], effect: 'seismic-fissure', sound: 'earth',
+    waveTimes: [0.20, 0.40, 0.62, 0.86],
+    waveWeights: [0.16, 0.20, 0.26, 0.38],
+    hitFx: ['hit-quake-cleave', 'hit-rock-slam', 'hit-rubble-crush'],
+    shakes: [[0.20, 1.8], [0.40, 2.4], [0.62, 3.2], [0.86, 4.8]],
+  },
+  monolith_impale: {
+    name: 'Monolith Impale', folder: 'Medium', uses: 5, mp: 26, cast: 0.85, power: 2.40, magic: true,
+    target: 'enemy', elements: ['Earth'], effect: 'monolith-impale', sound: 'earth',
+    waveTimes: [0.32, 0.54, 0.74, 1.08],
+    waveWeights: [0.18, 0.20, 0.22, 0.40],
+    hitFx: ['hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture'],
+    shakes: [[0.32, 2.0], [0.54, 2.2], [0.74, 2.6], [1.08, 4.6]],
+  },
+  bedrock_bastion: {
+    name: 'Bedrock Bastion', folder: 'Medium', uses: 4, mp: 28, cast: 0.85, kind: 'buff',
+    target: 'party', elements: ['Earth'], status: 'aegis', duration: 20,
+    effect: 'bedrock-bastion', sound: 'earth', hitDelay: 1.12,
+  },
 };
 
 export const DOLL_CATALOG = {
@@ -1144,6 +1182,22 @@ export const VFX = [
   'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance', 'squall-surge', 'skybreak-downdraft',
   'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
   'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',
+  // 15 Earth VFX (ck-earth)
+  'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion',
+  'hit-rock-slam', 'hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture', 'hit-rubble-crush',
+  'after-settling-rubble', 'after-cooling-fissures', 'after-dust-plume', 'after-tremor-pebbles', 'after-leyline-motes',
+  // 15 Water VFX (ck-water)
+  'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent',
+  'hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet',
+  'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
+  // 11 Fire VFX (ck-fire)
+  'inferno-pillar', 'cinder-orb', 'blazing-ring', 'dragon-jet', 'solar-brazier', 'ember-burst',
+  'cinder-dust', 'ember-updraft', 'magma-afterglow', 'ember-rain', 'ground-licks',
+  // 20 Ice VFX (ck-ice)
+  'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
+  'rime-shatter', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
+  'arctic-haze', 'shard-drift', 'frost-curtain', 'glacier-vent', 'rime-glint',
+  'hail-barrage', 'aurora-prism', 'frost-dust', 'snow-squall',
 ];
 
 const LAYERED_VFX_PARTS = new Set(LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']));
@@ -1262,6 +1316,145 @@ export const VFX_IMPACT_TIMES = {
     waveWeights: [0.28, 0.32, 0.40],
     hitFx: ['hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter'],
     shakes: [[0.72, 3.4], [1.06, 2.8], [1.44, 4.2]],
+  },
+  // 5 Main Earth VFX (ck-earth)
+  'gaia-cleave': {
+    waveTimes: [0.42, 0.92, 1.18],
+    waveWeights: [0.18, 0.50, 0.32],
+    hitFx: ['hit-rock-slam', 'hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture', 'hit-rubble-crush'],
+    shakes: [[0.42, 2.2], [0.92, 5.2], [1.18, 3.0]],
+  },
+  'meteor-crag': {
+    waveTimes: [0.58, 0.94],
+    waveWeights: [0.68, 0.32],
+    hitFx: ['hit-rubble-crush', 'hit-rock-slam', 'hit-shatter-burst'],
+    shakes: [[0.58, 5.6], [0.94, 2.8]],
+  },
+  'seismic-fissure': {
+    waveTimes: [0.20, 0.40, 0.62, 0.86],
+    waveWeights: [0.16, 0.20, 0.26, 0.38],
+    hitFx: ['hit-quake-cleave', 'hit-rock-slam', 'hit-rubble-crush'],
+    shakes: [[0.20, 1.8], [0.40, 2.4], [0.62, 3.2], [0.86, 4.8]],
+  },
+  'monolith-impale': {
+    waveTimes: [0.32, 0.54, 0.74, 1.08],
+    waveWeights: [0.18, 0.20, 0.22, 0.40],
+    hitFx: ['hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture'],
+    shakes: [[0.32, 2.0], [0.54, 2.2], [0.74, 2.6], [1.08, 4.6]],
+  },
+  'bedrock-bastion': {
+    hitDelay: 1.12,
+  },
+  // 5 Main Water VFX (ck-water)
+  'tidal-surge': {
+    waveTimes: [0.46, 0.84, 1.18, 1.56],
+    waveWeights: [0.18, 0.22, 0.34, 0.26],
+    hitFx: ['hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet'],
+    shakes: [[0.46, 2.2], [0.84, 2.8], [1.18, 4.4], [1.56, 3.0]],
+  },
+  'maelstrom-vortex': {
+    waveTimes: [0.48, 0.88, 1.32, 1.72],
+    waveWeights: [0.18, 0.22, 0.28, 0.32],
+    hitFx: ['hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet'],
+    shakes: [[0.48, 2.0], [0.88, 2.6], [1.32, 3.2], [1.72, 4.0]],
+  },
+  'abyssal-geyser': {
+    waveTimes: [0.36, 0.66, 1.10, 1.58],
+    waveWeights: [0.22, 0.32, 0.26, 0.20],
+    hitFx: ['hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet'],
+    shakes: [[0.36, 3.4], [0.66, 4.2], [1.10, 2.8], [1.58, 2.2]],
+  },
+  'monsoon-deluge': {
+    waveTimes: [0.38, 0.85, 1.24, 1.58],
+    waveWeights: [0.18, 0.28, 0.24, 0.30],
+    hitFx: ['hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet'],
+    shakes: [[0.38, 2.0], [0.85, 3.2], [1.24, 2.6], [1.58, 3.6]],
+  },
+  'hydro-torrent': {
+    waveTimes: [0.46, 0.82, 1.26],
+    waveWeights: [0.30, 0.32, 0.38],
+    hitFx: ['hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet'],
+    shakes: [[0.46, 3.2], [0.82, 3.4], [1.26, 4.2]],
+  },
+  // Combat Fire VFX (ck-fire)
+  'inferno-pillar': {
+    waveTimes: [0.46, 0.72, 1.18, 1.72],
+    waveWeights: [0.22, 0.30, 0.24, 0.24],
+    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[0.46, 3.8], [0.72, 4.4], [1.18, 3.0], [1.72, 2.8]],
+  },
+  'cinder-orb': {
+    hitDelay: 0.24,
+    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[0.24, 2.8]],
+  },
+  'blazing-ring': {
+    waveTimes: [0.26, 0.64, 1.08, 1.54],
+    waveWeights: [0.28, 0.26, 0.24, 0.22],
+    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[0.26, 4.0], [0.64, 3.2], [1.08, 2.8], [1.54, 2.4]],
+  },
+  'dragon-jet': {
+    waveTimes: [0.18, 0.52, 0.88, 1.24],
+    waveWeights: [0.22, 0.26, 0.26, 0.26],
+    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[0.18, 2.2], [0.52, 2.6], [0.88, 2.6], [1.24, 2.8]],
+  },
+  'solar-brazier': {
+    hitDelay: 0.30,
+    hitFx: ['ember-burst', 'hit-fire-1', 'hit-fire-2'],
+  },
+  'ember-burst': {
+    hitDelay: 0.12,
+    shakes: [[0.12, 2.6]],
+  },
+  // Combat Ice VFX (ck-ice)
+  'glacies-burst': {
+    waveTimes: [0.36, 0.68, 1.06, 1.48],
+    waveWeights: [0.26, 0.22, 0.34, 0.18],
+    hitFx: ['rime-shatter', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom'],
+    shakes: [[0.36, 3.4], [0.68, 2.4], [1.06, 4.4], [1.48, 2.2]],
+  },
+  'glacial-fall': {
+    waveTimes: [0.52, 0.96, 1.44],
+    waveWeights: [0.46, 0.30, 0.24],
+    hitFx: ['rime-shatter', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom'],
+    shakes: [[0.52, 4.8], [0.96, 3.0], [1.44, 2.4]],
+  },
+  'cryo-vortex': {
+    waveTimes: [0.28, 0.72, 1.18, 1.66],
+    waveWeights: [0.22, 0.26, 0.26, 0.26],
+    hitFx: ['hit-ice-slash', 'hit-ice-crack', 'hit-ice-bloom', 'rime-shatter'],
+    shakes: [[0.28, 2.2], [0.72, 2.6], [1.18, 2.8], [1.66, 3.2]],
+  },
+  'frost-scythe': {
+    waveTimes: [0.20, 0.44],
+    waveWeights: [0.42, 0.58],
+    hitFx: ['hit-ice-slash', 'hit-ice-pierce', 'rime-shatter'],
+    shakes: [[0.20, 2.4], [0.44, 3.6]],
+  },
+  'glacier-impale': {
+    waveTimes: [0.28, 0.72, 1.12, 1.44],
+    waveWeights: [0.24, 0.20, 0.24, 0.32],
+    hitFx: ['hit-ice-pierce', 'hit-ice-crack', 'rime-shatter', 'hit-ice-bloom'],
+    shakes: [[0.28, 3.2], [0.72, 2.2], [1.12, 3.0], [1.44, 4.6]],
+  },
+  'subzero-collapse': {
+    waveTimes: [0.42, 0.72, 0.94],
+    waveWeights: [0.20, 0.30, 0.50],
+    hitFx: ['hit-ice-crack', 'rime-shatter', 'hit-ice-bloom'],
+    shakes: [[0.42, 2.0], [0.72, 3.2], [0.94, 4.8]],
+  },
+  'hail-barrage': {
+    waveTimes: [0.42, 0.78, 1.16, 1.54],
+    waveWeights: [0.22, 0.26, 0.26, 0.26],
+    hitFx: ['hit-ice-pierce', 'hit-ice-slash', 'hit-ice-crack', 'rime-shatter'],
+    shakes: [[0.42, 2.2], [0.78, 2.6], [1.16, 2.8], [1.54, 3.4]],
+  },
+  'aurora-prism': {
+    hitDelay: 0.36,
+    hitFx: ['hit-ice-bloom', 'rime-shatter'],
+    shakes: [[0.36, 2.4]],
   },
 };
 

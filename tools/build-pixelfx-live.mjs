@@ -83,6 +83,60 @@ const HELPER_LIBS = [
     ],
   },
   {
+    name: 'CK_EARTH_LIB',
+    file: 'ck-earth/_lib.js',
+    exports: [
+      'CK_EARTH_PALETTE', 'buildEarthRamp', 'earthPulse', 'stoneIdx',
+      'drawTectonicSlab', 'drawTectonicMonolith', 'drawBoulderMass', 'drawStoneChunk',
+      'drawGeomanticSeal', 'makeFaultLines', 'drawFaultLines', 'drawSweptDustWave',
+      'drawEarthDustHaze', 'drawEarthDustHazeLoop', 'drawTexturedDustPlume',
+      'drawMineralSpark', 'drawSeismicFlash', 'loopedParticles',
+    ],
+  },
+  {
+    name: 'CK_WATER_LIB',
+    file: 'ck-water/_lib.js',
+    exports: [
+      'CK_WATER_PALETTE', 'buildWaterRamp', 'waterShimmer', 'waterLoopShimmer',
+      'evalWaterFlow', 'evalWaterFlowLoop', 'waterToneIndex',
+      'drawWaterField', 'drawAquaMist', 'drawAquaMistLoop',
+      'drawCausticPool', 'drawSurfArc', 'drawLiquidRibbon',
+      'drawWaterDroplet', 'drawFoamMote', 'loopedParticles',
+    ],
+  },
+  {
+    name: 'CK_FIRE_LIB',
+    file: 'ck-fire/_lib.js',
+    exports: [
+      'CK_FIRE_PALETTE', 'buildFireRamp', 'ckFlicker', 'ckLoopFlicker',
+      'boilTurbulence', 'boilTurbulenceLoop', 'heatToRampIndex',
+      'drawFireField', 'drawFireBloom', 'drawGroundHeatPool',
+      'drawCinderSpark', 'drawCurlingWisp', 'loopedParticles',
+      'makeMagmaCracks', 'drawMagmaCracks',
+    ],
+  },
+  {
+    name: 'CK_ICE_OCTO_LIB',
+    file: 'ck-ice/_octo_ice.js',
+    exports: [
+      'OCTO_ICE_PALETTE', 'buildOctoIceRamp', 'octoIdx',
+      'drawRazorIceSpear', 'drawGlassSliver', 'drawColdMistField',
+      'drawIceDustSpeck', 'drawGlacialFlashRays', 'drawColdMistLoop',
+      'loopedParticles', 'drawGlacialPolygon', 'drawGlacialCrescent',
+    ],
+  },
+  {
+    name: 'CK_ICE_LIB',
+    file: 'ck-ice/_lib.js',
+    exports: [
+      'CK_ICE_PALETTE', 'buildIceRamp', 'ckIceLoopShimmer', 'ckIceShimmer',
+      'iceIdx', 'fillIceTri', 'drawCrystalDagger', 'drawCrystal3D',
+      'drawGlassPane', 'drawDiamondSparkle', 'drawFrostSpark',
+      'drawHexSnowflake', 'drawFrostFern', 'drawFrostPool',
+      'drawIceBloom', 'loopedParticles',
+    ],
+  },
+  {
     name: 'BATTLE_MARGIN_LIB',
     custom: () => {
       const src = readFileSync(join(FX_DIR, 'skills/blossom-canopy.js'), 'utf8');
@@ -175,6 +229,45 @@ const CK_WIND_SET_EXPORTS = [
   'drawNaturalLeaf', 'drawBarometricFlash', 'loopedParticles',
 ];
 
+const CK_EARTH_EXPORTS = [
+  'CK_EARTH_PALETTE', 'buildEarthRamp', 'earthPulse', 'stoneIdx',
+  'drawTectonicSlab', 'drawTectonicMonolith', 'drawBoulderMass', 'drawStoneChunk',
+  'drawGeomanticSeal', 'makeFaultLines', 'drawFaultLines', 'drawSweptDustWave',
+  'drawEarthDustHaze', 'drawEarthDustHazeLoop', 'drawTexturedDustPlume',
+  'drawMineralSpark', 'drawSeismicFlash', 'loopedParticles',
+];
+
+const CK_WATER_EXPORTS = [
+  'CK_WATER_PALETTE', 'buildWaterRamp', 'waterShimmer', 'waterLoopShimmer',
+  'evalWaterFlow', 'evalWaterFlowLoop', 'waterToneIndex',
+  'drawWaterField', 'drawAquaMist', 'drawAquaMistLoop',
+  'drawCausticPool', 'drawSurfArc', 'drawLiquidRibbon',
+  'drawWaterDroplet', 'drawFoamMote', 'loopedParticles',
+];
+
+const CK_FIRE_EXPORTS = [
+  'CK_FIRE_PALETTE', 'buildFireRamp', 'ckFlicker', 'ckLoopFlicker',
+  'boilTurbulence', 'boilTurbulenceLoop', 'heatToRampIndex',
+  'drawFireField', 'drawFireBloom', 'drawGroundHeatPool',
+  'drawCinderSpark', 'drawCurlingWisp', 'loopedParticles',
+  'makeMagmaCracks', 'drawMagmaCracks',
+];
+
+const CK_ICE_OCTO_EXPORTS = [
+  'OCTO_ICE_PALETTE', 'buildOctoIceRamp', 'octoIdx',
+  'drawRazorIceSpear', 'drawGlassSliver', 'drawColdMistField',
+  'drawIceDustSpeck', 'drawGlacialFlashRays', 'drawColdMistLoop',
+  'loopedParticles', 'drawGlacialPolygon', 'drawGlacialCrescent',
+];
+
+const CK_ICE_EXPORTS = [
+  'CK_ICE_PALETTE', 'buildIceRamp', 'ckIceLoopShimmer', 'ckIceShimmer',
+  'iceIdx', 'fillIceTri', 'drawCrystalDagger', 'drawCrystal3D',
+  'drawGlassPane', 'drawDiamondSparkle', 'drawFrostSpark',
+  'drawHexSnowflake', 'drawFrostFern', 'drawFrostPool',
+  'drawIceBloom', 'loopedParticles',
+];
+
 // Registry of live 240fps effects bundled into src/pixelfx-live.js.
 // Adding any of the remaining effects is 1 line here!
 const EFFECT_SPECS = [
@@ -233,6 +326,71 @@ const EFFECT_SPECS = [
   { id: 'after-breeze-currents', file: 'ck-wind-set/after-breeze-currents.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'after-ground-eddies', file: 'ck-wind-set/after-ground-eddies.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'after-wind-chaff', file: 'ck-wind-set/after-wind-chaff.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  // 15 Earth VFX (ck-earth)
+  { id: 'gaia-cleave', file: 'ck-earth/gaia-cleave.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'meteor-crag', file: 'ck-earth/meteor-crag.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'seismic-fissure', file: 'ck-earth/seismic-fissure.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'monolith-impale', file: 'ck-earth/monolith-impale.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'bedrock-bastion', file: 'ck-earth/bedrock-bastion.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'hit-rock-slam', file: 'ck-earth/hit-rock-slam.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'hit-shatter-burst', file: 'ck-earth/hit-shatter-burst.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'hit-quake-cleave', file: 'ck-earth/hit-quake-cleave.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'hit-rune-fracture', file: 'ck-earth/hit-rune-fracture.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'hit-rubble-crush', file: 'ck-earth/hit-rubble-crush.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'after-settling-rubble', file: 'ck-earth/settling-rubble.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'after-cooling-fissures', file: 'ck-earth/cooling-fissures.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'after-dust-plume', file: 'ck-earth/dust-plume.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'after-tremor-pebbles', file: 'ck-earth/tremor-pebbles.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  { id: 'after-leyline-motes', file: 'ck-earth/leyline-motes.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
+  // 15 Water VFX (ck-water)
+  { id: 'tidal-surge', file: 'ck-water/tidal-surge.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'maelstrom-vortex', file: 'ck-water/maelstrom-vortex.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'abyssal-geyser', file: 'ck-water/abyssal-geyser.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'monsoon-deluge', file: 'ck-water/monsoon-deluge.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'hydro-torrent', file: 'ck-water/hydro-torrent.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'hit-splash-crown', file: 'ck-water/hit-splash-crown.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'hit-hydro-cleave', file: 'ck-water/hit-hydro-cleave.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'hit-bubble-rupture', file: 'ck-water/hit-bubble-rupture.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'hit-riptide-whirl', file: 'ck-water/hit-riptide-whirl.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'hit-pressure-jet', file: 'ck-water/hit-pressure-jet.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'after-surf-recede', file: 'ck-water/after-surf-recede.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'after-drip-settle', file: 'ck-water/after-drip-settle.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'after-caustic-pool', file: 'ck-water/after-caustic-pool.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'after-sea-spray', file: 'ck-water/after-sea-spray.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  { id: 'after-tide-eddies', file: 'ck-water/after-tide-eddies.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
+  // 11 Fire VFX (ck-fire)
+  { id: 'inferno-pillar', file: 'ck-fire/inferno-pillar.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'cinder-orb', file: 'ck-fire/cinder-orb.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'blazing-ring', file: 'ck-fire/blazing-ring.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'dragon-jet', file: 'ck-fire/dragon-jet.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'solar-brazier', file: 'ck-fire/solar-brazier.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'ember-burst', file: 'ck-fire/ember-burst.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'cinder-dust', file: 'ck-fire/cinder-dust.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'ember-updraft', file: 'ck-fire/ember-updraft.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'magma-afterglow', file: 'ck-fire/magma-afterglow.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'ember-rain', file: 'ck-fire/ember-rain.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'ground-licks', file: 'ck-fire/ground-licks.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  // 20 Ice VFX (ck-ice: 16 _octo_ice + 4 _lib)
+  { id: 'glacies-burst', file: 'ck-ice/glacies-burst.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'glacial-fall', file: 'ck-ice/glacial-fall.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'cryo-vortex', file: 'ck-ice/cryo-vortex.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'frost-scythe', file: 'ck-ice/frost-scythe.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'glacier-impale', file: 'ck-ice/glacier-impale.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'subzero-collapse', file: 'ck-ice/subzero-collapse.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'rime-shatter', file: 'ck-ice/rime-shatter.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'hit-ice-slash', file: 'ck-ice/hit-ice-slash.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'hit-ice-crack', file: 'ck-ice/hit-ice-crack.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'hit-ice-pierce', file: 'ck-ice/hit-ice-pierce.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'hit-ice-bloom', file: 'ck-ice/hit-ice-bloom.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'arctic-haze', file: 'ck-ice/arctic-haze.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'shard-drift', file: 'ck-ice/shard-drift.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'frost-curtain', file: 'ck-ice/frost-curtain.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'glacier-vent', file: 'ck-ice/glacier-vent.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'rime-glint', file: 'ck-ice/rime-glint.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
+  { id: 'hail-barrage', file: 'ck-ice/hail-barrage.js', deps: { CK_ICE_LIB: CK_ICE_EXPORTS }, splitBloom: true },
+  { id: 'aurora-prism', file: 'ck-ice/aurora-prism.js', deps: { CK_ICE_LIB: CK_ICE_EXPORTS }, splitBloom: true },
+  { id: 'frost-dust', file: 'ck-ice/frost-dust.js', deps: { CK_ICE_LIB: CK_ICE_EXPORTS }, splitBloom: true },
+  { id: 'snow-squall', file: 'ck-ice/snow-squall.js', deps: { CK_ICE_LIB: CK_ICE_EXPORTS }, splitBloom: true },
 ];
 
 function stripModule(code) {
