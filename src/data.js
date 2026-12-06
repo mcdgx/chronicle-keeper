@@ -225,6 +225,30 @@ export let ABILITIES = {
     hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
     shakes: [[0.50, 3.6], [0.84, 2.8], [1.18, 4.4]],
   },
+  volt_orb: {
+    name: 'Volt Orb', folder: 'Medium', uses: 6, mp: 24, cast: 0.75, power: 2.05, magic: true,
+    target: 'enemy', elements: ['Lightning'], effect: 'volt-orb', sound: 'thunder',
+    waveTimes: [0.34, 0.72],
+    waveWeights: [0.45, 0.55],
+    hitFx: ['spark-burst', 'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    shakes: [[0.34, 2.8], [0.72, 3.6]],
+  },
+  chain_surge: {
+    name: 'Chain Surge', folder: 'Medium', uses: 5, mp: 28, cast: 0.85, power: 2.45, magic: true,
+    target: 'enemy', elements: ['Lightning'], effect: 'chain-surge', sound: 'thunder',
+    waveTimes: [0.34, 0.78, 1.24],
+    waveWeights: [0.28, 0.32, 0.40],
+    hitFx: ['spark-burst', 'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    shakes: [[0.34, 3.0], [0.78, 3.4], [1.24, 4.4]],
+  },
+  thunder_ring: {
+    name: 'Thunder Ring', folder: 'AoE', uses: 4, mp: 34, cast: 0.90, power: 2.55, magic: true,
+    target: 'allEnemies', elements: ['Lightning'], effect: 'thunder-ring', sound: 'thunder',
+    waveTimes: [0.24, 0.62, 1.04],
+    waveWeights: [0.28, 0.32, 0.40],
+    hitFx: ['spark-burst', 'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    shakes: [[0.24, 3.2], [0.62, 3.6], [1.04, 4.6]],
+  },
   glacier_spike: {
     name: 'Glacier Spike', folder: 'Medium', uses: 6, mp: 24, cast: .85, power: 1.85, magic: true,
     elements: ['Ice'], effect: 'glacier-spike', sound: 'ice',
@@ -801,6 +825,37 @@ const runic_orrery = {
   name: 'Runic Orrery', level: 'Lv. 29', sprite: 'enemy_runic_orrery', hp: 9600, def: .30, res: .42, rate: .90,
   weak: ['Lightning', 'Dark'], resist: ['Light'], loot: 6, ai: ['Astral Beam', 'Runic Convergence'],
 };
+// Chaos Invasion enemy templates (Lv. 31–36)
+const rift_skitterer = {
+  name: 'Rift Skitterer', level: 'Lv. 31', classification: 'Chaos', color: '#d92b6b',
+  sprite: 'enemy_rift_skitterer', hp: 10800, def: .28, res: .30, rate: 1.04,
+  weak: ['Light', 'Lightning'], resist: ['Dark'], loot: 6, ai: ['Scythe Pincer', 'Prism Fracture'],
+};
+const phase_hound = {
+  name: 'Phase Hound', level: 'Lv. 32', classification: 'Chaos', color: '#d92b6b',
+  sprite: 'enemy_phase_hound', hp: 11400, def: .26, res: .28, rate: 1.08,
+  weak: ['Light', 'Ice'], resist: ['Dark', 'Fire'], loot: 6, ai: ['Rift Mauling', 'Abyssal Howl'],
+};
+const fracture_zealot = {
+  name: 'Fracture Zealot', level: 'Lv. 33', classification: 'Chaos', color: '#d92b6b',
+  sprite: 'enemy_fracture_zealot', hp: 11800, def: .24, res: .44, rate: .94,
+  weak: ['Light', 'Wind'], resist: ['Dark'], loot: 7, ai: ['Astrolabe Hex', 'Forbidden Verse'],
+};
+const null_husk = {
+  name: 'Null Husk', level: 'Lv. 34', classification: 'Chaos', color: '#d92b6b',
+  sprite: 'enemy_null_husk', hp: 13200, def: .42, res: .34, rate: .86,
+  weak: ['Light', 'Fire'], resist: ['Dark', 'Ice'], loot: 7, ai: ['Severance Cleave', 'Void Singularity'],
+};
+const astral_watcher = {
+  name: 'Astral Watcher', level: 'Lv. 35', classification: 'Chaos', color: '#d92b6b',
+  sprite: 'enemy_astral_watcher', hp: 12600, def: .32, res: .48, rate: .96,
+  weak: ['Earth', 'Lightning'], resist: ['Dark', 'Light'], loot: 7, ai: ['Ocular Rift', 'Seraphic Rupture'],
+};
+const chaos_ravager = {
+  name: 'Chaos Ravager', level: 'Lv. 36', classification: 'Chaos', color: '#d92b6b',
+  sprite: 'enemy_chaos_ravager', hp: 14400, def: .38, res: .32, rate: .98,
+  weak: ['Light', 'Ice'], resist: ['Dark', 'Fire'], loot: 8, ai: ['Rift Rend', 'Cataclysm Slam'],
+};
 
 export let ENEMY_TEMPLATES = {
   imp, cinder_hound, gloom_mimic, ashen_wraith, pyre_gargoyle, sentinel, barrow_executioner, boss,
@@ -812,6 +867,7 @@ export let ENEMY_TEMPLATES = {
   crystal_mite, cave_wisp, shale_crawler, obsidian_bat,
   mine_kobold, quartz_spider, fossil_ammonite, deep_gargoyle,
   crystal_knight, runic_orrery,
+  rift_skitterer, phase_hound, fracture_zealot, null_husk, astral_watcher, chaos_ravager,
 };
 
 export let ZONES = {
@@ -936,6 +992,30 @@ export let ZONES = {
       { name: 'Amethyst Sanctum', stage: 'caverns', enemies: [
         { template: 'crystal_knight', x: 62, y: 262, wideX: 112, wideY: 178 },
         { template: 'runic_orrery', x: 96, y: 330, wideX: 180, wideY: 208 },
+      ] },
+    ],
+  },
+  invasion: {
+    id: 'invasion',
+    title: 'Rift Invasion',
+    tag: 'Lv. 31–36',
+    intro: 'Dimensional tears spill Chaos horrors across the Citadel bridgehead.',
+    bossName: 'Chaos Ravager',
+    victoryTitle: 'Rift contained',
+    victorySummary: 'The dimensional incursion recoils back into the void.',
+    defeatSummary: 'The Rift Invasion overwhelms the vanguard. Regroup and push back.',
+    rounds: [
+      { name: 'Fracture Vanguard', stage: 'bridge', enemies: [
+        { template: 'rift_skitterer', x: 56, y: 254, wideX: 106, wideY: 172 },
+        { template: 'phase_hound', x: 96, y: 324, wideX: 176, wideY: 206 },
+      ] },
+      { name: 'Null Procession', stage: 'bridge', enemies: [
+        { template: 'fracture_zealot', x: 58, y: 258, wideX: 108, wideY: 174 },
+        { template: 'null_husk', x: 96, y: 328, wideX: 178, wideY: 208 },
+      ] },
+      { name: 'Abyssal Convergence', stage: 'bridge', enemies: [
+        { template: 'astral_watcher', x: 58, y: 258, wideX: 108, wideY: 174 },
+        { template: 'chaos_ravager', x: 96, y: 330, wideX: 178, wideY: 208 },
       ] },
     ],
   },
@@ -1185,6 +1265,72 @@ export let ENEMY_MOVES = {
     waveTimes: [0.36, 0.78], waveWeights: [0.42, 0.58],
     effect: 'volt-surge', sound: 'thunder',
   },
+  // Chaos Invasion enemy moves (240fps Dark/Void/Chaos VFX + randomized hitFx)
+  'Scythe Pincer': {
+    power: 1420, cast: 0.82, clip: 'scythe_pincer', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.24, 0.56], waveWeights: [0.46, 0.54],
+    effect: 'ck-claw-rend', hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter'],
+    shakes: [[0.24, 2.8], [0.56, 3.8]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
+  },
+  'Prism Fracture': {
+    power: 1480, magic: true, cast: 0.92, clip: 'prism_fracture', clipSpeed: 2, lunge: 'none',
+    effect: 'umbral-rend', hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter', 'hit-gravity-pinch', 'hit-eclipse-flare'],
+    shakes: [[0.54, 4.4]], sound: 'dark',
+  },
+  'Rift Mauling': {
+    power: 1460, cast: 0.80, clip: 'rift_mauling', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.22, 0.54], waveWeights: [0.44, 0.56],
+    effect: 'ck-cross-rend', hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-umbra-shatter'],
+    shakes: [[0.22, 2.8], [0.54, 4.0]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
+  },
+  'Abyssal Howl': {
+    power: 1510, magic: true, cast: 0.90, clip: 'abyssal_howl', clipSpeed: 2, lunge: 'none',
+    effect: 'shadow-needle', hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
+    shakes: [[0.54, 3.6]], sound: 'dark',
+  },
+  'Astrolabe Hex': {
+    power: 1520, magic: true, cast: 0.88, clip: 'astrolabe_hex', clipSpeed: 2, lunge: 'none',
+    effect: 'nightfall-vortex', hitFx: ['hit-gravity-pinch', 'hit-void-rend', 'hit-umbra-shatter', 'hit-black-flash', 'hit-eclipse-flare'],
+    shakes: [[0.40, 2.6], [0.82, 3.4]], sound: 'dark',
+  },
+  'Forbidden Verse': {
+    power: 1580, magic: true, cast: 0.96, clip: 'forbidden_verse', clipSpeed: 2, lunge: 'none',
+    waveTimes: [0.30, 0.68], waveWeights: [0.42, 0.58],
+    effect: 'void-collapse', hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare'],
+    shakes: [[0.30, 2.8], [0.68, 4.6]], sound: 'dark',
+  },
+  'Severance Cleave': {
+    power: 1620, cast: 0.90, clip: 'severance_cleave', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ck-heavy-sunder', hitFx: ['hit-black-flash', 'hit-umbra-shatter', 'hit-void-rend'],
+    shakes: [[0.54, 4.8]], sound: 'heavy', color: '#d92662', tintStrength: 0.35,
+  },
+  'Void Singularity': {
+    power: 1660, magic: true, cast: 0.92, clip: 'void_singularity', clipSpeed: 2, lunge: 'none',
+    effect: 'void-collapse', hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare'],
+    shakes: [[0.54, 5.0]], sound: 'dark',
+  },
+  'Ocular Rift': {
+    power: 1640, magic: true, cast: 0.88, clip: 'ocular_rift', clipSpeed: 2, lunge: 'none',
+    effect: 'cataclysm-lance', hitFx: ['hit-black-flash', 'hit-umbra-shatter', 'hit-void-rend', 'hit-gravity-pinch', 'hit-eclipse-flare'],
+    shakes: [[0.52, 4.6]], sound: 'dark',
+  },
+  'Seraphic Rupture': {
+    power: 1720, magic: true, cast: 0.96, clip: 'seraphic_rupture', clipSpeed: 2, lunge: 'none',
+    waveTimes: [0.28, 0.64], waveWeights: [0.45, 0.55],
+    effect: 'eclipse-judgment', hitFx: ['hit-eclipse-flare', 'hit-black-flash', 'hit-gravity-pinch', 'hit-void-rend', 'hit-umbra-shatter'],
+    shakes: [[0.28, 3.0], [0.64, 5.0]], sound: 'dark',
+  },
+  'Rift Rend': {
+    power: 1740, cast: 0.84, clip: 'rift_rend', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.24, 0.56], waveWeights: [0.44, 0.56],
+    effect: 'ck-cross-rend', hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter'],
+    shakes: [[0.24, 3.0], [0.56, 4.4]], sound: 'slash', color: '#d92662', tintStrength: 0.35,
+  },
+  'Cataclysm Slam': {
+    power: 1820, cast: 0.98, clip: 'cataclysm_slam', clipSpeed: 2, lunge: 'heavy',
+    effect: 'eclipse-cataclysm', hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
+    shakes: [[0.58, 5.4]], sound: 'heavy',
+  },
 };
 
 export const LAYERED_VFX = [
@@ -1236,6 +1382,9 @@ export const VFX = [
   'tempest-spear', 'storm-cage', 'arc-whip', 'fulgur-nova', 'rail-surge',
   'hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt',
   'after-channel-fade', 'after-scorch-veins', 'after-spark-settle', 'after-corona-drift', 'after-tesla-hum',
+  // 9 Additional Lightning VFX (ck-lightning)
+  'volt-orb', 'chain-surge', 'thunder-ring', 'spark-burst',
+  'static-motes', 'ion-updraft', 'volt-afterglow', 'storm-sparks', 'ground-arcs',
   // 15 Dark / Void VFX (ck-dark-set)
   'void-collapse', 'umbral-rend', 'eclipse-judgment', 'nightfall-vortex', 'cataclysm-lance',
   'hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare',
@@ -1401,6 +1550,29 @@ export const VFX_IMPACT_TIMES = {
     waveWeights: [0.56, 0.44],
     hitFx: ['hit-volt-shatter', 'hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-ground-jolt'],
     shakes: [[0.42, 4.8], [0.92, 3.4]],
+  },
+  // 4 Additional Main / Impact Lightning VFX (ck-lightning)
+  'volt-orb': {
+    waveTimes: [0.34, 0.72],
+    waveWeights: [0.45, 0.55],
+    hitFx: ['spark-burst', 'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    shakes: [[0.34, 2.8], [0.72, 3.6]],
+  },
+  'chain-surge': {
+    waveTimes: [0.34, 0.78, 1.24],
+    waveWeights: [0.28, 0.32, 0.40],
+    hitFx: ['spark-burst', 'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    shakes: [[0.34, 3.0], [0.78, 3.4], [1.24, 4.4]],
+  },
+  'thunder-ring': {
+    waveTimes: [0.24, 0.62, 1.04],
+    waveWeights: [0.28, 0.32, 0.40],
+    hitFx: ['spark-burst', 'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    shakes: [[0.24, 3.2], [0.62, 3.6], [1.04, 4.6]],
+  },
+  'spark-burst': {
+    hitDelay: 0.10,
+    shakes: [[0.10, 2.6]],
   },
   // 5 Main Dark / Void VFX (ck-dark-set)
   'void-collapse': {

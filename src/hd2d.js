@@ -2425,7 +2425,7 @@ export class Hd2dStage {
             fctx.globalAlpha = clamp01(m.skyFlash);
             fctx.drawImage(stamps.spellSkyFlashStamp, -40, 0, fw + 80, 440);
           }
-        } else if (fx.name === 'sky-judgment') {
+        } else if (fx.name === 'sky-judgment' || fx.name === 'volt-orb' || fx.name === 'chain-surge' || fx.name === 'thunder-ring') {
           hasLightning = true;
           const m = computeLightningAtmoMetrics(fx.elapsed, wallClock, fx.waveTimes);
           maxSkyFlash = Math.max(maxSkyFlash, m.skyFlash);
@@ -2509,7 +2509,7 @@ export class Hd2dStage {
         for (const fx of splitFx) {
           if (fx.name === 'flame-pillar') {
             renderOctopathFirePillarParticles(fctx, fx.elapsed, fx.x, fx.y, fx.stage);
-          } else if (fx.name === 'sky-judgment') {
+          } else if (fx.name === 'sky-judgment' || fx.name === 'volt-orb' || fx.name === 'chain-surge' || fx.name === 'thunder-ring') {
             renderOctopathLightningParticles(fctx, fx.elapsed, fx.x, fx.y, fx.stage);
           } else if (fx.name.startsWith('hit-fire-')) {
             const v = parseInt(fx.name.slice(-1), 10) || 1;

@@ -61,6 +61,7 @@ const HELPER_LIBS = [
       'drawCrackleArc', 'drawVoltSpark', 'drawAnamorphicCross',
       'makeLichtenbergCracks', 'drawLichtenbergCracks', 'loopedParticles',
       'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
+      'noise', 'noise2', 'tileNoise', 'loopNoise', 'fbm', 'WHITE',
     ],
   },
   {
@@ -271,6 +272,7 @@ const CK_LIGHTNING_EXPORTS = [
   'drawCrackleArc', 'drawVoltSpark', 'drawAnamorphicCross',
   'makeLichtenbergCracks', 'drawLichtenbergCracks', 'loopedParticles',
   'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
+  'noise', 'noise2', 'tileNoise', 'loopNoise', 'fbm', 'WHITE',
 ];
 
 const CK_DARK_SET_EXPORTS = [
@@ -403,6 +405,16 @@ const EFFECT_SPECS = [
   { id: 'after-spark-settle', file: 'ck-lightning/after-spark-settle.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
   { id: 'after-corona-drift', file: 'ck-lightning/after-corona-drift.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
   { id: 'after-tesla-hum', file: 'ck-lightning/after-tesla-hum.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  // 9 Additional Lightning VFX (ck-lightning)
+  { id: 'volt-orb', file: 'ck-lightning/volt-orb.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'chain-surge', file: 'ck-lightning/chain-surge.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'thunder-ring', file: 'ck-lightning/thunder-ring.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'spark-burst', file: 'ck-lightning/spark-burst.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'static-motes', file: 'ck-lightning/static-motes.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'ion-updraft', file: 'ck-lightning/ion-updraft.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'volt-afterglow', file: 'ck-lightning/volt-afterglow.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'storm-sparks', file: 'ck-lightning/storm-sparks.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'ground-arcs', file: 'ck-lightning/ground-arcs.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
   // 15 Dark / Void VFX (ck-dark-set)
   { id: 'void-collapse', file: 'ck-dark-set/void-collapse.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
   { id: 'umbral-rend', file: 'ck-dark-set/umbral-rend.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },

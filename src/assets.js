@@ -9,6 +9,7 @@ export const iconPath = (name) => embedded?.icons[name] ?? './assets/icons/' + n
 export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin' ? 'sb_kael' : key === 'sb_vex' ? 'armor_break' : key === 'sb_lucian' ? 'aegis_guard' : ICONS.includes(key) ? key :
   ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara', 'glacial-hailstorm': 'blizzara',
     thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara', 'sky-judgment': 'thundara',
+    'volt-orb': 'thundara', 'chain-surge': 'thundara', 'thunder-ring': 'thundara',
     meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'pyre-cleave-fx': 'sb_sera', 'comet-shower-cast': 'sb_sera', 'ancient-magic': 'sb_sera', 'grand-trinity': 'sb_sera',
     'double-slash': 'armor_break', 'triple-slash-fx': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael', 'razor-gale': 'sb_kael', 'windbreaker-charge': 'sb_kael',
     'stone-jab': 'power_break', 'quake-pillar': 'power_break', 'titan-avalanche': 'power_break', earthsplitter: 'power_break',

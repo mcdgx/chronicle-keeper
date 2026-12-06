@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { getMobEmberStyle, paintMobAmbientFx } from './mob-ambient-fx.js';
+import { getMobEmberStyle, paintMobAmbientFx, paintChaosAttackFx } from './mob-ambient-fx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=17';
 import { createLootSystem } from './loot-pixelfx.js';
 import { renderLivePixelfxCanvas, renderLivePixelfxSplit, renderPilferLive, samplePilferActorState } from './pixelfx-live.js';
@@ -79,6 +79,9 @@ const ACCELERATION = {
   'tempest-spear': 2, 'storm-cage': 2, 'arc-whip': 2, 'fulgur-nova': 2, 'rail-surge': 2,
   'hit-arc-snap': 2, 'hit-plasma-pop': 2, 'hit-fork-lash': 2, 'hit-volt-shatter': 2, 'hit-ground-jolt': 2,
   'after-channel-fade': 2, 'after-scorch-veins': 2, 'after-spark-settle': 2, 'after-corona-drift': 2, 'after-tesla-hum': 2,
+  // 9 Additional Lightning VFX (ck-lightning)
+  'volt-orb': 2, 'chain-surge': 2, 'thunder-ring': 2, 'spark-burst': 2,
+  'static-motes': 2, 'ion-updraft': 2, 'volt-afterglow': 2, 'storm-sparks': 2, 'ground-arcs': 2,
   // 15 Dark / Void VFX (ck-dark-set)
   'void-collapse': 2, 'umbral-rend': 2, 'eclipse-judgment': 2, 'nightfall-vortex': 2, 'cataclysm-lance': 2,
   'hit-black-flash': 2, 'hit-void-rend': 2, 'hit-gravity-pinch': 2, 'hit-umbra-shatter': 2, 'hit-eclipse-flare': 2,
@@ -252,6 +255,9 @@ const FX_BLOOM = {
   'tempest-spear': 2, 'storm-cage': 2, 'arc-whip': 2, 'fulgur-nova': 2, 'rail-surge': 2,
   'hit-arc-snap': 2, 'hit-plasma-pop': 2, 'hit-fork-lash': 2, 'hit-volt-shatter': 2, 'hit-ground-jolt': 2,
   'after-channel-fade': 2, 'after-scorch-veins': 2, 'after-spark-settle': 2, 'after-corona-drift': 2, 'after-tesla-hum': 2,
+  // 9 Additional Lightning VFX (ck-lightning)
+  'volt-orb': 2, 'chain-surge': 2, 'thunder-ring': 2, 'spark-burst': 2,
+  'static-motes': 2, 'ion-updraft': 2, 'volt-afterglow': 2, 'storm-sparks': 2, 'ground-arcs': 2,
   // 15 Lightning VFX (ck-lightning) — high-voltage indigo-cobalt-cyan HDR
   'tempest-spear':           { rgb: [0.34, 0.80, 1.00], bloom: 0.94, floor: 0.62, radius: 0.34, peak: 0.44, flare: 0.66, yOff: -34 },
   'storm-cage':              { rgb: [0.32, 0.78, 1.00], bloom: 0.94, floor: 0.62, radius: 0.36, peak: 0.48, flare: 0.64, yOff: -28 },
@@ -268,6 +274,16 @@ const FX_BLOOM = {
   'after-spark-settle':      { rgb: [0.36, 0.84, 1.00], bloom: 0.68, floor: 0.34, radius: 0.24, peak: 0.38, flare: 0.34, yOff: -16 },
   'after-corona-drift':      { rgb: [0.32, 0.78, 1.00], bloom: 0.66, floor: 0.34, radius: 0.26, peak: 0.48, flare: 0.32, yOff: -18 },
   'after-tesla-hum':         { rgb: [0.34, 0.80, 1.00], bloom: 0.68, floor: 0.34, radius: 0.24, peak: 0.46, flare: 0.34, yOff: -20 },
+  // 9 Additional Lightning VFX (ck-lightning)
+  'volt-orb':                { rgb: [0.36, 0.84, 1.00], bloom: 0.92, floor: 0.56, radius: 0.30, peak: 0.46, flare: 0.60, yOff: -22 },
+  'chain-surge':             { rgb: [0.34, 0.82, 1.00], bloom: 0.94, floor: 0.58, radius: 0.34, peak: 0.44, flare: 0.64, yOff: -22 },
+  'thunder-ring':            { rgb: [0.34, 0.80, 1.00], bloom: 0.94, floor: 0.64, radius: 0.36, peak: 0.42, flare: 0.64, yOff: -16 },
+  'spark-burst':             { rgb: [0.38, 0.86, 1.00], bloom: 0.88, floor: 0.38, radius: 0.22, peak: 0.18, flare: 0.54, yOff: 0 },
+  'static-motes':            { rgb: [0.36, 0.84, 1.00], bloom: 0.72, floor: 0.36, radius: 0.26, peak: 0.46, flare: 0.34, yOff: -22 },
+  'ion-updraft':             { rgb: [0.34, 0.80, 1.00], bloom: 0.76, floor: 0.42, radius: 0.26, peak: 0.46, flare: 0.38, yOff: -26 },
+  'volt-afterglow':          { rgb: [0.32, 0.78, 1.00], bloom: 0.78, floor: 0.48, radius: 0.28, peak: 0.48, flare: 0.36, yOff: -10 },
+  'storm-sparks':            { rgb: [0.36, 0.84, 1.00], bloom: 0.74, floor: 0.38, radius: 0.26, peak: 0.46, flare: 0.36, yOff: -22 },
+  'ground-arcs':             { rgb: [0.34, 0.82, 1.00], bloom: 0.80, floor: 0.48, radius: 0.28, peak: 0.44, flare: 0.40, yOff: -10 },
   // 15 Dark / Void VFX (ck-dark-set) — abyssal violet + arterial crimson HDR
   'void-collapse':           { rgb: [0.84, 0.24, 0.56], bloom: 0.92, floor: 0.60, radius: 0.36, peak: 0.42, flare: 0.62, yOff: -28 },
   'umbral-rend':             { rgb: [0.82, 0.22, 0.64], bloom: 0.88, floor: 0.52, radius: 0.32, peak: 0.34, flare: 0.56, yOff: -24 },
@@ -1528,6 +1544,7 @@ export class Renderer {
         'comet-meteor-1', 'comet-meteor-2',
         'tempest-spear', 'storm-cage',
         'after-channel-fade', 'after-scorch-veins', 'after-spark-settle', 'after-tesla-hum',
+        'thunder-ring', 'ion-updraft', 'volt-afterglow', 'ground-arcs',
         'eclipse-judgment', 'nightfall-vortex',
         'after-ink-fallout', 'after-void-scorch', 'after-umbral-motes', 'after-abyssal-drift',
         'lux-covenant', 'seraph-pinion-volley', 'sanctuary-chalice',
@@ -2437,6 +2454,7 @@ export class Renderer {
         const m = em.bone && mats[em.bone] ? mats[em.bone] : [1, 0, 0, 1, 0, 0];
         const wx = left + m[0] * ex0 + m[2] * ey0 + m[4];
         const wy = top + m[1] * ex0 + m[3] * ey0 + m[5];
+        const isChaosAttack = style === 'chaos_rift' && !['idle', 'charge', 'hurt', 'death'].includes(clip.name);
         paintMobAmbientFx({
           style,
           wx,
@@ -2445,13 +2463,32 @@ export class Renderer {
           ei,
           boss: !!unit.boss,
           enraged: !!(unit.enraged || unit.cast?.inferno),
-          charging: clip.name === 'charge',
+          charging: clip.name === 'charge' || isChaosAttack,
           cMain,
           cBright,
           emberRgb,
           rect: drawPx,
           pushGlow,
         });
+        if (isChaosAttack && ei === 0) {
+          const actDur = cfg.clips[clip.name]?.duration ?? 0.88;
+          const u = clamp(clip.time / Math.max(0.05, actDur), 0, 1);
+          paintChaosAttackFx({
+            clipName: clip.name,
+            u,
+            now: battle.now * 2,
+            cx: left + w * 0.5,
+            cy: top + h * 0.5,
+            footY: top + h - 1,
+            w,
+            h,
+            cMain,
+            cBright,
+            emberRgb,
+            rect: drawPx,
+            pushGlow,
+          });
+        }
       }
     }
     if (pivots) {
@@ -4042,7 +4079,7 @@ export class Renderer {
     const slashItems = [];
     for (const effect of this.effects) {
       const isFlame = effect.name === 'flame-pillar';
-      const isLightning = effect.name === 'sky-judgment';
+      const isLightning = effect.name === 'sky-judgment' || effect.name === 'volt-orb' || effect.name === 'chain-surge' || effect.name === 'thunder-ring';
       const isSlash = effect.name === 'sword-slash' || effect.name === 'double-slash';
       if (!isFlame && !isLightning && !isSlash) continue;
       const sheet = this.assets.effects[effect.name];
@@ -4517,7 +4554,7 @@ export class Renderer {
       if (effect.name === 'flame-pillar') {
         const m = computeFlameAtmoMetrics(elapsed / 1000, performance.now() * 0.001, effect.waveTimes);
         env = Math.min(1.25, (m.fireHeat * 0.85 + m.skyFlash * 0.45) * m.fireFlicker);
-      } else if (effect.name === 'sky-judgment') {
+      } else if (effect.name === 'sky-judgment' || effect.name === 'volt-orb' || effect.name === 'chain-surge' || effect.name === 'thunder-ring') {
         const m = computeLightningAtmoMetrics(elapsed / 1000, performance.now() * 0.001, effect.waveTimes);
         env = Math.min(1.30, (m.voltHeat * 0.85 + m.skyFlash * 0.50) * m.voltFlicker);
       } else if (effect.name === 'sword-slash' || effect.name === 'double-slash') {
