@@ -7667,156 +7667,156 @@ function loopedParticles(t, D, count, seed, make, drawFn) {
 // cut-seams. 100% original geometry — ZERO stock slash reuse, ZERO fire/lava/ember tropes,
 // ZERO Bayer dithering (out.a = 1), balanced chromatic specular bloom.
 
-/** Lush Moonlight-Steel & Twilight-Indigo Sword Ramp (9 steps: rich deep slate -> razor silver-white). */
+/** Lush Moonlight-Steel & Cobalt-Silver Sword Ramp (9 steps — ZERO near-black outer crust!). */
 const SWORD_PALETTE = [
-  "#0f172e", // 0: deep midnight iron
-  "#1b2b52", // 1: tempered twilight steel
-  "#2c487d", // 2: brushed cobalt-slate
-  "#476fa8", // 3: honed cold steel
-  "#709ad1", // 4: bright moonlight steel
-  "#a3c4eb", // 5: polished silver sheen
-  "#d2e6fa", // 6: keen specular silver
-  "#eef6ff", // 7: incandescent edge gleam
+  "#3864a8", // 0: luminous cold cobalt-steel edge
+  "#4c7ec4", // 1: tempered twilight steel
+  "#6699db", // 2: brushed steel midtone
+  "#87b6ed", // 3: honed cold steel
+  "#a9d0f7", // 4: bright moonlight steel
+  "#c9e3fc", // 5: polished silver sheen
+  "#e2f1ff", // 6: keen specular silver
+  "#f3f9ff", // 7: incandescent edge gleam
   "#ffffff", // 8: diamond cutting lip
 ];
 
-/** Feral Velvet-Crimson & Bone-Silver Claw Ramp (9 steps). */
+/** Feral Scarlet-Crimson & Bone-Silver Claw Ramp (9 steps — ZERO dark/black outline!). */
 const CLAW_PALETTE = [
-  "#260812", // 0: deep blood-ink shadow
-  "#4d0e22", // 1: dark feral crimson
-  "#801631", // 2: rich velvet scarlet
-  "#b82342", // 3: razor talon crimson
-  "#e0435b", // 4: hot feral rose-red
-  "#f57a89", // 5: keen talon highlight
-  "#ffb5be", // 6: pale rose edge
-  "#ffe3e7", // 7: bone-white gleam
+  "#941b39", // 0: rich luminous crimson edge
+  "#b82245", // 1: vibrant feral scarlet
+  "#d93052", // 2: keen talon crimson
+  "#ed4c6a", // 3: hot feral rose-red
+  "#f77289", // 4: bright talon sheen
+  "#ff9dab", // 5: keen talon highlight
+  "#ffc7d0", // 6: pale rose edge
+  "#ffe8ec", // 7: bone-white gleam
   "#ffffff", // 8: razor claw tip
 ];
 
-/** Seismic Iron, Warm Amber-Gold Shock & Sunlit Stone Ramp for Blunt/Hammer (9 steps). */
+/** Burnished Steel-Gold & Concussive Ivory Ramp for Blunt/Hammer (9 steps — ZERO charcoal/black crust!). */
 const BLUNT_PALETTE = [
-  "#1c1d24", // 0: deep forged iron shadow
-  "#383a47", // 1: heavy gunmetal iron
-  "#5e5a61", // 2: cold hammered slate
-  "#8c765a", // 3: warm impact bronze
-  "#c49c64", // 4: kinetic brass-gold
-  "#e6c483", // 5: bright shock gold
-  "#f7e4b5", // 6: concussive pale ivory
-  "#fff6de", // 7: blinding crunch core
+  "#856638", // 0: warm burnished bronze edge
+  "#a37f45", // 1: hammered kinetic bronze
+  "#c29953", // 2: rich impact brass
+  "#dbb463", // 3: kinetic amber-gold
+  "#edca78", // 4: bright shock gold
+  "#f7de97", // 5: sunlit concussive gold
+  "#fceeba", // 6: concussive pale ivory
+  "#fff7de", // 7: blinding crunch core
   "#ffffff", // 8: pure white impact flash
 ];
 
-/** Quicksilver-Teal & Obsidian-Silver Ramp for Dual Daggers (9 steps). */
+/** Quicksilver-Teal & Bright Silver Ramp for Dual Daggers (9 steps — ZERO dark outline!). */
 const DAGGER_PALETTE = [
-  "#091f29", // 0: deep shadow steel
-  "#113b4a", // 1: dark assassin teal
-  "#1a6173", // 2: keen teal-steel
-  "#2e8fa3", // 3: brisk quicksilver cyan
-  "#5cc0d1", // 4: razor stiletto gleam
-  "#9be3ed", // 5: honed silver-teal
-  "#d2f5fa", // 6: bright edge glint
+  "#1a7085", // 0: luminous teal-steel edge
+  "#248ea3", // 1: vibrant assassin teal
+  "#34adc2", // 2: keen teal-steel
+  "#50cadb", // 3: brisk quicksilver cyan
+  "#7be0ed", // 4: razor stiletto gleam
+  "#a8eef7", // 5: honed silver-teal
+  "#d2f7fc", // 6: bright edge glint
   "#effcff", // 7: needle flash
   "#ffffff", // 8: specular stiletto point
 ];
 
-/** Supersonic Ice-Silver & Royal Sky Ramp for Spear (9 steps). */
+/** Supersonic Ice-Silver & Royal Sky Ramp for Spear (9 steps — ZERO dark outline!). */
 const SPEAR_PALETTE = [
-  "#0c1b38", // 0: deep cobalt shadow
-  "#18376e", // 1: wind-cut navy
-  "#265ba8", // 2: aerodynamic azure
-  "#4087db", // 3: high-speed steel blue
-  "#73b5f5", // 4: Mach vapor silver-blue
-  "#aed6ff", // 5: bright lance sheen
-  "#daf0ff", // 6: razor needle silver
+  "#245db8", // 0: luminous cobalt-sky edge
+  "#3076d9", // 1: wind-cut azure
+  "#4792ed", // 2: aerodynamic sky blue
+  "#6bb0f7", // 3: high-speed steel blue
+  "#94caff", // 4: Mach vapor silver-blue
+  "#bde0ff", // 5: bright lance sheen
+  "#dcf0ff", // 6: razor needle silver
   "#f2faff", // 7: supersonic gleam
   "#ffffff", // 8: blinding spearhead
 ];
 
-/** Runic Hardwood & Cathedral Chime Gold Ramp for Staff (9 steps). */
+/** Runic Cathedral Chime Gold & Ivory Ramp for Staff (9 steps — ZERO dark brown crust!). */
 const STAFF_PALETTE = [
-  "#291c0d", // 0: deep oak shadow
-  "#4f3617", // 1: burnished walnut-brass
-  "#7d5824", // 2: warm runic bronze
-  "#b08035", // 3: resonant amber-gold
-  "#dbad4d", // 4: cathedral chime gold
-  "#f2d279", // 5: bright harmonic gold
-  "#faeaad", // 6: pale ivory chime
-  "#fff8db", // 7: radiant stardust core
+  "#966720", // 0: luminous runic bronze-gold edge
+  "#b88228", // 1: burnished cathedral gold
+  "#d49e35", // 2: warm runic gold
+  "#e8ba4d", // 3: resonant amber-gold
+  "#f5d26c", // 4: cathedral chime gold
+  "#fae291", // 5: bright harmonic gold
+  "#fcf0bd", // 6: pale ivory chime
+  "#fff8de", // 7: radiant stardust core
   "#ffffff", // 8: chime flash
 ];
 
-/** Gale-Emerald & Silver Fletching Ramp for Bow (9 steps). */
+/** Gale-Emerald & Silver Fletching Ramp for Bow (9 steps — ZERO dark pine outline!). */
 const BOW_PALETTE = [
-  "#09241b", // 0: deep pine shadow
-  "#124735", // 1: forest gale green
-  "#1c7557", // 2: brisk wind emerald
-  "#30a87d", // 3: keen arrow-wind teal
-  "#5ed4a5", // 4: luminous gale mint
-  "#9cedcc", // 5: silver-mint slipstream
-  "#d4faeb", // 6: crisp fletching sheen
+  "#187a56", // 0: luminous emerald gale edge
+  "#22996b", // 1: vibrant forest gale
+  "#30b882", // 2: brisk wind emerald
+  "#4fd49e", // 3: keen arrow-wind teal
+  "#7ae8ba", // 4: luminous gale mint
+  "#a8f2d4", // 5: silver-mint slipstream
+  "#d4faec", // 6: crisp fletching sheen
   "#f0fff9", // 7: bullseye gleam
   "#ffffff", // 8: razor arrow point
 ];
 
-/** Heavy Forged Iron & Molten Bronze Ramp for Greataxe / Halberd (9 steps). */
+/** Forged Copper-Bronze & Fierce Amber Ramp for Greataxe / Halberd (9 steps — ZERO soot-black edge!). */
 const AXE_PALETTE = [
-  "#1f1210", // 0: deep soot-iron
-  "#422019", // 1: dark forged rust-iron
-  "#733622", // 2: hammered bronze-iron
-  "#a8542d", // 3: heavy cleaver copper
-  "#d67e3e", // 4: fierce impact amber
-  "#f0b165", // 5: bright forged edge
-  "#fae0a5", // 6: keen metal highlight
+  "#94401f", // 0: glowing forged copper edge
+  "#b85327", // 1: hammered bronze-copper
+  "#d66b31", // 2: heavy cleaver copper
+  "#ed873e", // 3: fierce impact amber
+  "#f7a859", // 4: bright forged gold
+  "#fcc77c", // 5: bright forged edge
+  "#fde2ab", // 6: keen metal highlight
   "#fff5db", // 7: hot shear glint
   "#ffffff", // 8: blinding cleaver lip
 ];
 
-/** High-Tension Silver-Violet & Supersonic Lilac Ramp for Whip / Chain (9 steps). */
+/** High-Tension Silver-Violet & Supersonic Lilac Ramp for Whip / Chain (9 steps — ZERO near-black violet!). */
 const WHIP_PALETTE = [
-  "#1b0e33", // 0: deep midnight violet
-  "#351b63", // 1: dark tension indigo
-  "#582d9c", // 2: snapping royal violet
-  "#8249d1", // 3: taut lash amethyst
-  "#ad77f0", // 4: bright sonic lavender
-  "#d1adff", // 5: razor lash silver-lilac
-  "#ebd9ff", // 6: supersonic snap edge
+  "#5f2eb0", // 0: luminous royal violet edge
+  "#783fd1", // 1: vibrant tension indigo
+  "#9256e6", // 2: snapping royal violet
+  "#ae75f5", // 3: taut lash amethyst
+  "#c596ff", // 4: bright sonic lavender
+  "#dab8ff", // 5: razor lash silver-lilac
+  "#ecd9ff", // 6: supersonic snap edge
   "#f8f0ff", // 7: blinding whip-crack
   "#ffffff", // 8: Mach tip pop
 ];
 
-/** Martial Sunlit Ivory-Bronze & Kinetic Aura Ramp for Fist / Knuckle (9 steps). */
+/** Martial Sunlit Amber-Gold & Ivory Ramp for Fist / Knuckle (9 steps — ZERO dark brown crust!). */
 const FIST_PALETTE = [
-  "#26160c", // 0: deep martial umber
-  "#4f2b14", // 1: dark bronze impact
-  "#874a1e", // 2: fierce knuckle amber
-  "#c4722b", // 3: kinetic palm orange-gold
-  "#eba044", // 4: bright shock gold
-  "#fad078", // 5: sunlit pressure ivory
-  "#fce9b3", // 6: crisp air-palm highlight
+  "#9c521b", // 0: luminous martial bronze edge
+  "#c26b23", // 1: warm bronze impact
+  "#de862f", // 2: fierce knuckle amber
+  "#f0a344", // 3: kinetic palm orange-gold
+  "#fabf64", // 4: bright shock gold
+  "#fcd78a", // 5: sunlit pressure ivory
+  "#fdeab8", // 6: crisp air-palm highlight
   "#fff7de", // 7: blinding strike core
   "#ffffff", // 8: knuckle flash
 ];
 
-/** Backlit HD-2D Volumetric Dust & Stone Debris Ramp (7 steps: grounded dark slate -> sunlit cream). */
+/** Backlit HD-2D Volumetric Dust & Stone Debris Ramp (7 steps — soft warm slate, no pitch-black outline). */
 const DUST_PALETTE = [
-  "#1a181c", // 0: deep shadow crevice
-  "#312c30", // 1: dark shadowed dust
-  "#52494a", // 2: grounded warm-slate dust
-  "#7a6e6a", // 3: mid stone dust
-  "#a89b92", // 4: lit dust body
-  "#d4c8bc", // 5: sunlit dust rim
+  "#4c454a", // 0: soft slate shadow
+  "#635a5e", // 1: mid-dark warm dust
+  "#7d7273", // 2: grounded warm-slate dust
+  "#9c8f8a", // 3: mid stone dust
+  "#bfb2a8", // 4: lit dust body
+  "#ded3c8", // 5: sunlit dust rim
   "#f5ede4", // 6: backlit impact edge
 ];
 
-/** Silky Luminous Air-Shear Ribbon Ramp (7 steps: deep twilight mist -> moonlit silver wind). */
+/** Silky Luminous Air-Shear Ribbon Ramp (7 steps — crisp sky-silver mist, ZERO dark outline). */
 const WIND_PALETTE = [
-  "#141e36", // 0: deep air shadow
-  "#24375c", // 1: twilight draft
-  "#3d5c8a", // 2: cool slate wind
-  "#668bb8", // 3: silky silver-blue draft
-  "#9bc0e3", // 4: luminous air current
-  "#cfe6fa", // 5: crisp slipstream sheen
-  "#f2f9ff", // 6: razor wind highlight
+  "#466c9e", // 0: cool sky-slate wind
+  "#5e86ba", // 1: clear air draft
+  "#7aa2d4", // 2: silky silver-blue draft
+  "#9ec0e8", // 3: luminous air current
+  "#c2dbf5", // 4: crisp slipstream sheen
+  "#e0effc", // 5: bright air highlight
+  "#f5faff", // 6: razor wind highlight
 ];
 
 /** Build hot-first ramp H[0]=brightest .. H[n-1]=darkest + saturated glow tones (zero white-out). */
@@ -9098,25 +9098,25 @@ function loopedParticles(t, D, count, seed, make, drawFn) {
 // white-hot cutting lip (<10% area), paired hot forge collision sparks, lush saturated HDR
 // bloom (zero white-out!), zero black outlines, zero Bayer dithering (out.a = 1).
 
-/** Canonical 9-step Chronicle Keeper honed steel-azure energy ramp (deep royal wake -> white-hot edge). */
+/** Canonical 9-step Chronicle Keeper honed steel-azure energy ramp (rich luminous cobalt -> white-hot edge, ZERO black outline). */
 const CK_WEAPON_PALETTE = [
-  "#091238", // 0: deep midnight steel wake
-  "#10286e", // 1: tempered royal cobalt
-  "#184ab5", // 2: rich blade azure
-  "#247be6", // 3: electric steel sky
-  "#48b4ff", // 4: keen energy cyan
-  "#8ae0ff", // 5: silver-cyan sheen
-  "#c9f2ff", // 6: bright blade glint
-  "#edfbff", // 7: incandescent silver-white
+  "#1d4ed8", // 0: luminous royal cobalt edge (no near-black rim!)
+  "#2563eb", // 1: vivid steel sapphire
+  "#337cf5", // 2: vibrant blade azure
+  "#489bff", // 3: electric steel sky
+  "#68beff", // 4: keen energy cyan
+  "#99dcff", // 5: silver-cyan sheen
+  "#ccf0ff", // 6: bright blade glint
+  "#eefaff", // 7: incandescent silver-white
   "#ffffff", // 8: white-hot razor lip
 ];
 
-/** Canonical 7-step hot forge steel-on-steel collision spark ramp (deep amber -> blinding white). */
+/** Canonical 7-step hot forge steel-on-steel collision spark ramp (vivid vermilion -> blinding white, ZERO dark outline). */
 const CK_SPARK_PALETTE = [
-  "#8c1c08", // 0: cooling slag red
-  "#d43e0c", // 1: hot forge vermilion
-  "#ff7a18", // 2: bright ember orange
-  "#ffb32c", // 3: molten gold spark
+  "#c93412", // 0: glowing forge crimson-orange
+  "#eb5817", // 1: hot forge vermilion
+  "#ff8424", // 2: bright ember orange
+  "#ffb838", // 3: molten gold spark
   "#ffe169", // 4: bright yellow-gold
   "#fff5b8", // 5: incandescent pale gold
   "#fffef8", // 6: white-hot strike core
@@ -22742,13 +22742,15 @@ function draw(p, t, o) {
   })();
 
   const MOD_CK_HEALING_HEAL_BURST_BLOOM = (() => {
-    const { CK_HEALING_PALETTE, buildHealingRamp, healIdx, goldIdx, drawLightPetal, drawDewMote, drawRenewalRays, TAU, clamp, lerp, smooth, seg, ease, rand, rng } = HELPER_CK_HEALING_LIB;
+    const { CK_HEALING_PALETTE, buildHealingRamp, drawSilkRibbon3D, drawLightPetal, drawDewMote, drawRenewalRays, drawSanctuaryMist, TAU, clamp, lerp, smooth, seg, ease, rng } = HELPER_CK_HEALING_LIB;
 // Chronicle Keeper On-Heal Burst #1: Bloom Pop (ck-healing/heal-burst-bloom)
-// Snappy lotus petal burst on target: warm dew-pearl flash -> crisp 6-petal luminous emerald-gold
-// blossom rapidly unfurling -> fluttering detached 3D light-petals & golden starlight sparks -> 0px.
+// Sculpted 6-petal radiant emerald-gold blossom unfurling dynamically on target:
+// Warm dew-pearl starlight flash -> 6 separate slender curved emerald-gold silk-petals sweeping
+// gracefully outward from a golden heart (zero clipart daisy, <8% white core!) -> fluttering
+// 3D-tumbling luminous petals & sparkling dew-motes -> clean 0px end frame.
 const meta = {
   name: "CK Heal Burst: Bloom",
-  desc: "Snappy on-heal lotus burst: warm dew-pearl impact flash blooms into a crisp 6-petal emerald-gold flower before fluttering apart into glowing petals.",
+  desc: "Snappy on-heal lotus burst: warm starlight flash unfurls six curved emerald-gold light petals outward before fluttering apart into glowing petals and dew.",
   tags: ["ck-healing", "healing", "on-heal", "burst", "bloom", "petals", "one-shot"],
   size: [128, 128],
   origin: [64, 68],
@@ -22763,77 +22765,79 @@ const meta = {
 };
 function draw(p, t, o) {
   const ramp = buildHealingRamp(o.palette);
-  const { H, G } = ramp;
   const S = o.seed * 29;
   const CY = -6;
 
   const endFade = 1 - smooth(0.62, 0.81, t);
   if (endFade <= 0.01) return;
 
-  const impactFlash = Math.exp(-Math.pow((t - 0.06) / 0.09, 2));
-  const bloomU = ease.outCubic(seg(t, 0.02, 0.34));
-  const bloomFade = smooth(0.0, 0.06, t) * (1 - smooth(0.28, 0.56, t));
+  const impactFlash = Math.exp(-Math.pow((t - 0.07) / 0.09, 2));
+  const mistFade = smooth(0.0, 0.08, t) * (1 - smooth(0.38, 0.72, t));
 
-  // --- 1. Crisp 6-Petal Unfurling Luminous Lotus Pop ---
-  if (bloomFade > 0.02) {
-    const maxR = lerp(8, 38, bloomU);
-    const rot = t * 1.4;
-    const pad = Math.ceil(maxR + 3);
-    p.shade(-pad, CY - pad, pad, CY + pad, (x, y, out) => {
-      const dx = x;
-      const dy = y - CY;
-      const r = Math.hypot(dx, dy);
-      if (r >= maxR * 1.06) return;
-      const ang = Math.atan2(dy, dx) - rot;
-      const c3 = Math.abs(Math.cos(ang * 3));
-      const p6 = Math.pow(c3, 0.72);
-      const outerTip = maxR * (0.50 + 0.54 * p6);
-      if (r > outerTip * 1.05) return;
-
-      const rn = r / Math.max(1, outerTip);
-      const innerHole = smooth(0.10, 0.34, bloomU) * 0.44;
-      if (rn < innerHole) return;
-
-      const rim = Math.exp(-Math.pow((rn - 0.86) / 0.14, 2)) * (0.65 + 0.35 * p6);
-      const spine = Math.pow(c3, 8) * clamp(1 - rn * 0.65, 0, 1) * 0.80;
-      const body = clamp((1 - Math.abs(rn - 0.68) * 2.2) * p6, 0, 0.42);
-      const energy = (rim * 0.86 + spine * 0.78 + body) * bloomFade;
-      if (energy < 0.22) return;
-
-      const isGold = spine > 0.36 || rn < 0.48;
-      const lum = clamp(energy * 0.96, 0.20, 0.98);
-      out.c = isGold ? G[goldIdx(lum)] : H[healIdx(lum)];
-      out.a = 1;
-      out.l = isGold ? ramp.glowGold : ramp.glowMint;
-      out.k = clamp(energy * 0.34, 0.06, 0.34);
-    });
+  // --- 1. Soft Sanctuary Bloom Mist Behind the Unfurling Petals ---
+  if (mistFade > 0.02) {
+    drawSanctuaryMist(p, 0, CY, 40, 36, t, S + 7, (0.24 + 0.16 * impactFlash) * mistFade, ramp, 0.48);
   }
 
-  // --- 2. Initial Warm Dew-Pearl Starlight Flash ---
+  // --- 2. 6 Sculpted Curved Emerald-Gold Silk-Petal Strokes Unfurling Outward (ZERO Clipart Daisy!) ---
+  const petalHead = ease.outCubic(seg(t, 0.01, 0.34));
+  const petalTail = ease.inQuad(seg(t, 0.16, 0.56));
+  const petalFade = smooth(0.0, 0.06, t) * (1 - smooth(0.38, 0.60, t));
+
+  if (petalFade > 0.02 && petalHead > petalTail + 0.03) {
+    for (let i = 0; i < 6; i++) {
+      const baseAng = (i / 6) * TAU - Math.PI * 0.5 + t * 0.65;
+      const curlDir = i % 2 === 0 ? 1 : -1;
+      const isWarm = i % 2 === 0;
+      const reach = isWarm ? 38 : 34;
+
+      const sampleFn = (u) => {
+        // Graceful S-curling lotus petal filament arcing outward & gently lifting
+        const r = lerp(4, reach, ease.outSine(u));
+        const a = baseAng + curlDir * (0.42 * u * u);
+        const x = Math.cos(a) * r;
+        const y = CY + Math.sin(a) * r * 0.90 - u * 5;
+        const wMod = 0.70 + 0.45 * Math.sin(u * Math.PI);
+        return { x, y, z: 0.4, w: wMod };
+      };
+
+      drawSilkRibbon3D(p, sampleFn, petalTail, petalHead, isWarm ? 3.8 : 3.4, petalFade, ramp, {
+        steps: 12,
+        zPass: "all",
+        goldBias: isWarm ? 0.58 : 0.20,
+        shimmerT: t * 2.2 + i,
+        glowStep: 5,
+        emitK: 0.28,
+        taperPower: 0.80,
+      });
+    }
+  }
+
+  // --- 3. Crisp 4-Point Starlight Heart Flash ---
   if (impactFlash > 0.05) {
-    drawRenewalRays(p, 0, CY, 26 * impactFlash + 8, impactFlash * 0.95, 0, ramp);
+    drawRenewalRays(p, 0, CY, 25 * impactFlash + 7, impactFlash * 0.94, 0, ramp);
   }
 
-  // --- 3. 12 Detached 3D-Tumbling Luminous Petals Bursting Outward & Lifting ---
+  // --- 4. 14 Detached 3D-Tumbling Luminous Petals Bursting Outward & Lifting ---
   if (t >= 0.08) {
-    for (let i = 0; i < 12; i++) {
+    for (let i = 0; i < 14; i++) {
       const r = rng(S + 17, i);
-      const born = 0.08 + r.range(0.0, 0.10);
+      const born = 0.08 + r.range(0.0, 0.12);
       const life = r.range(0.46, 0.68);
       const age = t - born;
       if (age < 0 || age > life) continue;
       const u = age / life;
       const env = smooth(0, 0.12, u) * (1 - smooth(0.56, 1.0, u)) * endFade;
-      const ang = (i / 12) * TAU + r.range(-0.18, 0.18);
-      const dist = lerp(10, r.range(34, 52), ease.outCubic(u));
+      const ang = (i / 14) * TAU + r.range(-0.18, 0.18);
+      const dist = lerp(12, r.range(36, 52), ease.outCubic(u));
       const px = Math.cos(ang) * dist;
       const py = CY + Math.sin(ang) * dist * 0.86 - age * 22;
       if (px < -58 || px > 58 || py < -60 || py > 52) continue;
-      drawLightPetal(p, px, py, ang + age * 3.0 * r.sign(), r.range(0, TAU) + age * 8.0, r.range(3.6, 5.8), r.range(2.0, 3.2), env, i % 2 === 0 ? 1 : 0, ramp);
+      drawLightPetal(p, px, py, ang + age * 3.0 * r.sign(), r.range(0, TAU) + age * 8.0, r.range(3.6, 6.0), r.range(2.0, 3.2), env, i % 2 === 0 ? 1 : 0, ramp);
     }
   }
 
-  // --- 4. Sparkling Dew-Motes & Micro '+' Glints ---
+  // --- 5. Sparkling Dew-Motes & Micro '+' Glints ---
   for (let i = 0; i < 18; i++) {
     const r = rng(S + 83, i);
     const born = 0.04 + r.range(0.0, 0.18);
@@ -23343,17 +23347,17 @@ function draw(p, t, o) {
   })();
 
   const MOD_CK_HEALING_RENEWAL_CHALICE = (() => {
-    const { CK_HEALING_PALETTE, buildHealingRamp, healBreath, healIdx, goldIdx, drawSanctuaryMist, drawLightPetal, drawDewMote, drawRenewalRays, TAU, clamp, lerp, smooth, seg, ease, rand, rng, noise2 } = HELPER_CK_HEALING_LIB;
+    const { CK_HEALING_PALETTE, buildHealingRamp, healBreath, healIdx, goldIdx, drawSanctuaryMist, drawSilkRibbon3D, drawLightPetal, drawDewMote, drawRenewalRays, TAU, clamp, lerp, smooth, seg, ease, rng } = HELPER_CK_HEALING_LIB;
 // Chronicle Keeper Healing Main #5: Renewal Chalice (ck-healing/renewal-chalice)
-// Suspended luminous botanical prism-heart & twin expanding sculpted vitality domes:
-// 1. Converging golden-emerald light-filaments weave a floating faceted life-seed heart at center (0.00 - 0.52s)
-// 2. The radiant heart pulses twice (0.56s & 1.24s), releasing two sculpted blooming petal-shockwave
-//    rings (rich multi-tone emerald-gold light bands — NEVER thin wireframe circles!)
-// 3. Heart unfurls into a 4-point celestial starlight bloom and drifts apart into shimmering petals & dew-motes.
+// Suspended radiant botanical prism-heart & layered broken harmonic silk-light waves:
+// 1. Converging golden-emerald light threads weave a suspended celestial star-prism heart at chest height
+// 2. Two ethereal restorative pulses (0.54s & 1.22s) send layered sculpted broken crescent silk-arcs
+//    and orbiting botanical petals radiating gracefully outward (ZERO rigid hexagon polygon!)
+// 3. The heart unfurls into a serene 4-point celestial starlight bloom & drifting dew shower -> 0px.
 const meta = {
   name: "CK Renewal Chalice",
-  desc: "Floating luminous life-seed core woven from converging light threads that pulses twice with sculpted emerald-gold vitality waves before unfurling into starlight.",
-  tags: ["ck-healing", "healing", "orb", "pulse", "chalice", "heart", "spell", "one-shot"],
+  desc: "Suspended celestial life-heart woven from converging threads that pulses twice with sculpted emerald-gold crescent waves before unfurling into starlight.",
+  tags: ["ck-healing", "healing", "chalice", "pulse", "crescents", "starlight", "spell", "one-shot"],
   size: [196, 196],
   origin: [98, 108],
   duration: 2.7,
@@ -23373,87 +23377,90 @@ const UNFURL_T = 1.72;
 const END_T = 2.62;
 
 /**
- * Draw a sculpted expanding botanical vitality shock-ring (organic petal-modulated luminous band,
- * deep emerald outer glow -> bright mint/gold crest — NEVER a flat wireframe circle!).
+ * Draw a sculpted tapered luminous healing crescent arc (organic silk curvature, razor-tapered tips,
+ * jewel emerald & champagne-gold body — ZERO rigid polygon or flat wireframe!).
  */
-function drawVitalityWaveRing(p, cx, cy, radius, thick, rot, fade, warmBias, ramp) {
-  if (fade <= 0.03 || radius < 4 || thick < 0.8) return;
+function drawHarmonicArc(p, cx, cy, rad, a0, a1, maxThick, fade, warmBias, ramp) {
+  if (fade <= 0.03 || rad < 6 || a1 <= a0 + 0.05) return;
   const { H, G } = ramp;
-  const pad = Math.ceil(radius + thick + 4);
+  const pad = Math.ceil(rad + maxThick + 4);
 
   p.shade(Math.floor(cx - pad), Math.floor(cy - pad), Math.ceil(cx + pad), Math.ceil(cy + pad), (x, y, out) => {
-    const dx = x - cx;
-    const dy = y - cy;
+    const dx = x - cx, dy = y - cy;
     const r = Math.hypot(dx, dy);
-    if (r < radius - thick * 1.4 || r > radius + thick * 1.4) return;
+    if (r < rad - maxThick * 1.3 || r > rad + maxThick * 1.3) return;
+    let ang = Math.atan2(dy, dx);
+    while (ang < a0 - Math.PI) ang += TAU;
+    while (ang > a1 + Math.PI) ang -= TAU;
+    if (ang < a0 || ang > a1) return;
 
-    const ang = Math.atan2(dy, dx) - rot;
-    // Gentle 6-lobe harmonic floral undulation so the wave reads as living healing energy
-    const lobe = 0.5 + 0.5 * Math.cos(ang * 6);
-    const localR = radius * (0.94 + 0.08 * lobe);
-    const localT = thick * (0.72 + 0.42 * lobe);
-    const d = Math.abs(r - localR) / Math.max(0.8, localT);
-    if (d >= 1.15) return;
+    const u = (ang - a0) / (a1 - a0);
+    const taper = Math.sin(u * Math.PI);
+    const localT = maxThick * (0.25 + 0.75 * taper);
+    const d = Math.abs(r - rad) / Math.max(0.6, localT);
+    if (d > 1.05) return;
 
-    // Soft additive outer skirt + crisp jewel-emerald/gold crest
-    const band = Math.exp(-d * d * 2.8) * fade;
-    if (band < 0.14) {
-      out.l = warmBias > 0.5 ? ramp.glowGold : ramp.glowEmerald;
-      out.k = band * 0.8;
-      return;
-    }
+    // Sculpted cross-section: rich emerald outer wake, golden inner filament, bright leading crest
+    const core = Math.exp(-d * d * 2.5) * (0.42 + 0.58 * taper);
+    const energy = core * fade;
+    if (energy < 0.16) return;
 
-    const isGold = (lobe > 0.62 && d < 0.48) || (warmBias > 0.55 && d < 0.62);
-    const lum = clamp(0.26 + band * 0.72, 0.22, 0.96);
+    const isGold = warmBias > 0.5 ? d < 0.58 : (d < 0.34 && taper > 0.65);
+    const lum = clamp(0.24 + energy * 0.72, 0.22, 0.95);
     out.c = isGold ? G[goldIdx(lum)] : H[healIdx(lum)];
     out.a = 1;
     out.l = isGold ? ramp.glowGold : ramp.glowMint;
-    out.k = clamp(band * 0.34, 0.05, 0.34);
+    out.k = clamp(energy * 0.30, 0.05, 0.32);
   });
 }
 
 /**
- * Draw the suspended luminous faceted botanical life-seed / chalice heart at center.
+ * Draw the suspended luminous celestial chalice heart (layered emerald-gold star-chalice filigree
+ * with orbiting petal-ribbons & warm sunlit heart — NEVER a flat white daisy blob!).
  */
-function drawLifeSeedCore(p, cx, cy, rad, rot, pulse, t, fade, seed, ramp) {
-  if (fade <= 0.03 || rad < 2) return;
+function drawChaliceHeart(p, cx, cy, rad, rot, pulse, t, fade, ramp) {
+  if (fade <= 0.03 || rad < 3) return;
   const { H, G } = ramp;
-  const pad = Math.ceil(rad * 1.45 + 3);
+  const pad = Math.ceil(rad * 1.55 + 4);
 
   p.shade(Math.floor(cx - pad), Math.floor(cy - pad), Math.ceil(cx + pad), Math.ceil(cy + pad), (x, y, out) => {
-    const dx = x - cx;
-    const dy = y - cy;
+    const dx = x - cx, dy = y - cy;
     const r = Math.hypot(dx, dy);
-    if (r > rad * 1.38) return;
-
+    if (r > rad * 1.48) return;
+    const rn = r / Math.max(1, rad);
     const ang = Math.atan2(dy, dx) - rot;
-    // 6-petal luminous floating seed-bud silhouette (tapered teardrop diamond petals radiating from heart)
-    const p6 = Math.pow(Math.abs(Math.cos(ang * 3)), 0.72);
-    const edge = rad * (0.66 + 0.44 * p6);
-    if (r > edge * 1.12) return;
 
-    const rn = r / Math.max(1, edge);
-    const n1 = noise2(dx * 0.12, dy * 0.12 - t * 3.2, seed + 19);
-    const swirl = 0.5 + 0.5 * Math.sin(ang * 3 + rn * 5.0 - t * 6.0);
+    // Dual counter-rotated sleek 4-point sacred star-filigree rings (luminous emerald & champagne-gold)
+    const outerStar = 0.86 + 0.38 * Math.pow(Math.abs(Math.cos(ang * 2)), 2.2);
+    const innerStar = 0.44 + 0.26 * Math.pow(Math.abs(Math.sin(ang * 2 + rot * 2.0)), 2.0);
+    const dOut = Math.abs(rn - outerStar);
+    const dIn = Math.abs(rn - innerStar);
 
-    // Rich emerald-jade outer petals -> luminous seafoam body -> warm golden core -> tight white starlight heart
-    const petalRim = Math.exp(-Math.pow((rn - 0.88) / 0.14, 2)) * 0.72;
-    const heart = Math.exp(-rn * rn * 5.8) * (0.86 + 0.22 * pulse);
-    const interior = clamp(1 - rn * 0.85, 0, 1) * (0.44 + 0.30 * swirl + 0.18 * n1);
+    const rimOut = Math.exp(-dOut * dOut * 95) * 0.86;
+    const rimIn = Math.exp(-dIn * dIn * 85) * 0.82;
+    // Soft emerald-gold core gem heart (tight specular, rich emerald body!)
+    const heart = Math.exp(-rn * rn * 10.5) * (0.86 + 0.20 * pulse);
 
-    const energy = Math.max(petalRim * 0.78, interior, heart) * fade;
-    if (energy < 0.18) return;
+    const wash = Math.pow(clamp(1 - rn / 1.4, 0, 1), 2.0) * 0.22 * fade;
+    if (wash > 0.015) {
+      out.l = rn < 0.45 ? ramp.glowGold : ramp.glowEmerald;
+      out.k = wash;
+    }
 
-    const isGold = heart > 0.40 || (swirl > 0.72 && rn < 0.65);
-    const lum = clamp(energy * (0.90 + 0.14 * pulse), 0.20, 1.00);
+    const energy = Math.max(rimOut, rimIn, heart) * fade;
+    if (energy < 0.20) return;
+
+    const isGold = heart > 0.36 || (rimIn > rimOut && rimIn > 0.38);
+    const lum = clamp(energy * (0.88 + 0.12 * pulse), 0.22, 0.96);
     out.c = isGold ? G[goldIdx(lum)] : H[healIdx(lum)];
     out.a = 1;
-    out.l = isGold ? ramp.glowGold : rn < 0.48 ? ramp.glowMint : ramp.glowEmerald;
-    out.k = clamp((0.16 + 0.34 * heart + 0.18 * petalRim) * fade, 0.06, 0.36);
+    out.l = isGold ? ramp.glowGold : ramp.glowMint;
+    out.k = Math.max(out.k, clamp(energy * 0.30 * fade, 0.06, 0.32));
   });
 
-  p.glow(cx, cy, rad * 1.7 + 8, ramp.glowEmerald, 0.22 * fade);
-  p.glow(cx, cy, rad * 0.9 + 5, ramp.glowGold, (0.20 + 0.16 * pulse) * fade);
+  // Subtle vertical sunlit thread rising through the chalice core
+  p.glow(cx, cy, rad * 1.6 + 6, ramp.glowEmerald, 0.20 * fade);
+  p.glow(cx, cy, rad * 0.8 + 4, ramp.glowGold, (0.18 + 0.14 * pulse) * fade);
 }
 function draw(p, t, o) {
   const ramp = buildHealingRamp(o.palette);
@@ -23468,13 +23475,13 @@ function draw(p, t, o) {
   const p2Flash = Math.exp(-Math.pow((t - PULSE2_T) / 0.16, 2));
   const unfurlFlash = Math.exp(-Math.pow((t - UNFURL_T) / 0.18, 2));
 
-  // --- 1. Soft Ambient Sanctuary Halo Behind the Suspended Heart ---
+  // --- 1. Soft Ambient Sanctuary Halo ---
   const mistFade = smooth(0.04, 0.38, t) * (1 - smooth(1.85, 2.55, t));
   if (mistFade > 0.02) {
-    drawSanctuaryMist(p, 0, CY, 62, 56, t, S + 13, (0.24 + 0.16 * (p1Flash + p2Flash)) * breath * mistFade, ramp, 0.48);
+    drawSanctuaryMist(p, 0, CY, 66, 58, t, S + 13, (0.24 + 0.16 * (p1Flash + p2Flash)) * breath * mistFade, ramp, 0.48);
   }
 
-  // --- 2. Converging Golden-Emerald Weaving Threads (0.00 - 0.62s) ---
+  // --- 2. Converging Golden-Emerald Silk Weaving Threads (0.00 - 0.64s) ---
   if (t < 0.66) {
     const cu = seg(t, 0.0, 0.52);
     const cFade = smooth(0.0, 0.12, t) * (1 - smooth(0.46, 0.66, t));
@@ -23487,65 +23494,87 @@ function draw(p, t, o) {
       const py = CY + Math.sin(ang) * dist * 0.92;
       const tailAng = ang - 0.22;
       const tailDist = dist + lerp(14, 5, cu);
-      const tx = Math.cos(tailAng) * tailDist;
-      const ty = CY + Math.sin(tailAng) * tailDist * 0.92;
-      p.line(tx, ty, px, py, i % 2 === 0 ? G[2] : H[3]);
+      p.line(Math.cos(tailAng) * tailDist, CY + Math.sin(tailAng) * tailDist * 0.92, px, py, i % 2 === 0 ? G[2] : H[3]);
       drawDewMote(p, px, py, -Math.cos(ang) * 45, -Math.sin(ang) * 45, cFade, i % 4 === 0 ? "star" : "mote", ramp, 1, i % 2 === 0);
     }
   }
 
-  // --- 3. Twin Sculpted Expanding Vitality Wave Rings (Pulse 1 @ 0.54s, Pulse 2 @ 1.22s) ---
-  if (t >= PULSE1_T && t < PULSE1_T + 0.88) {
-    const u = seg(t, PULSE1_T, PULSE1_T + 0.88);
-    const r = lerp(14, 78, ease.outCubic(u));
-    const thick = lerp(7.5, 2.2, u);
-    const fade = smooth(0, 0.08, u) * (1 - smooth(0.48, 1.0, u));
-    drawVitalityWaveRing(p, 0, CY, r, thick, t * 0.9, fade, 0.35, ramp);
-  }
-  if (t >= PULSE2_T && t < PULSE2_T + 0.96) {
-    const u = seg(t, PULSE2_T, PULSE2_T + 0.96);
-    const r = lerp(16, 84, ease.outCubic(u));
-    const thick = lerp(8.5, 2.4, u);
-    const fade = smooth(0, 0.08, u) * (1 - smooth(0.52, 1.0, u));
-    drawVitalityWaveRing(p, 0, CY, r, thick, -t * 1.1 + 0.5, fade, 0.65, ramp);
+  // --- 3. Twin Orbiting Delicate Silk-Light Rings Embracing the Chalice (0.30 - 1.85s) ---
+  const orbitFade = smooth(0.30, 0.56, t) * (1 - smooth(1.52, 1.86, t));
+  if (orbitFade > 0.02) {
+    for (let k = 0; k < 2; k++) {
+      const dir = k === 0 ? 1 : -1;
+      const tilt = k === 0 ? 0.42 : -0.42;
+      const rOrb = k === 0 ? 34 : 30;
+      const sampleFn = (u) => {
+        const a = u * TAU * 0.68 + t * 2.8 * dir + k * Math.PI;
+        const lx = Math.cos(a) * rOrb;
+        const ly = Math.sin(a) * rOrb * 0.42;
+        const cs = Math.cos(tilt), sn = Math.sin(tilt);
+        return { x: lx * cs - ly * sn, y: CY + lx * sn + ly * cs, z: Math.sin(a), w: 0.9 };
+      };
+      drawSilkRibbon3D(p, sampleFn, 0, 1, 3.2, orbitFade, ramp, {
+        steps: 18, zPass: "all", goldBias: k === 0 ? 0.24 : 0.62, shimmerT: t * 1.4 + k, glowStep: 6, emitK: 0.24,
+      });
+    }
   }
 
-  // --- 4. Suspended Faceted Life-Seed Heart ---
+  // --- 4. Two Layered Broken Harmonic Crescent Vitality Waves (ZERO Solid Hexagon!) ---
+  if (t >= PULSE1_T && t < PULSE1_T + 0.92) {
+    const u = seg(t, PULSE1_T, PULSE1_T + 0.92);
+    const rOuter = lerp(16, 76, ease.outCubic(u));
+    const rInner = lerp(12, 62, ease.outQuad(u));
+    const fade = smooth(0, 0.08, u) * (1 - smooth(0.46, 1.0, u));
+    for (let i = 0; i < 4; i++) {
+      const a0 = (i / 4) * TAU + t * 1.35;
+      drawHarmonicArc(p, 0, CY, rOuter, a0, a0 + 1.05, lerp(5.2, 1.6, u), fade, 0.25, ramp);
+      const a1 = (i / 4) * TAU + 0.55 - t * 1.1;
+      drawHarmonicArc(p, 0, CY, rInner, a1, a1 + 0.85, lerp(3.4, 1.2, u), fade * 0.85, 0.72, ramp);
+    }
+  }
+  if (t >= PULSE2_T && t < PULSE2_T + 1.02) {
+    const u = seg(t, PULSE2_T, PULSE2_T + 1.02);
+    const rOuter = lerp(18, 84, ease.outCubic(u));
+    const rInner = lerp(14, 68, ease.outQuad(u));
+    const fade = smooth(0, 0.08, u) * (1 - smooth(0.48, 1.0, u)) * endFade;
+    for (let i = 0; i < 4; i++) {
+      const a0 = (i / 4) * TAU + 0.40 - t * 1.45;
+      drawHarmonicArc(p, 0, CY, rOuter, a0, a0 + 1.12, lerp(5.8, 1.8, u), fade, 0.68, ramp);
+      const a1 = (i / 4) * TAU + 0.95 + t * 1.2;
+      drawHarmonicArc(p, 0, CY, rInner, a1, a1 + 0.90, lerp(3.6, 1.3, u), fade * 0.85, 0.24, ramp);
+    }
+  }
+
+  // --- 5. Suspended Celestial Star-Chalice Heart ---
   if (t < UNFURL_T + 0.28) {
-    const grow = ease.outBack(seg(t, 0.14, 0.54), 0.4);
+    const grow = ease.outBack(seg(t, 0.14, 0.52), 0.35);
     const shrink = smooth(UNFURL_T - 0.04, UNFURL_T + 0.28, t);
     const coreFade = smooth(0.14, 0.30, t) * (1 - shrink);
-    const pulse = p1Flash * 0.8 + p2Flash * 0.95 + unfurlFlash * 0.7;
-    const rad = lerp(4, 20, grow) * (1 + 0.18 * pulse) * (1 - 0.45 * shrink) * (0.96 + 0.05 * breath);
-    drawLifeSeedCore(p, 0, CY, rad, t * 0.85, pulse, t, coreFade, S + 211, ramp);
+    const pulse = p1Flash * 0.75 + p2Flash * 0.90 + unfurlFlash * 0.65;
+    const rad = lerp(4, 19, grow) * (1 + 0.14 * pulse) * (1 - 0.45 * shrink) * (0.96 + 0.05 * breath);
+    drawChaliceHeart(p, 0, CY, rad, t * 0.75, pulse, t, coreFade, ramp);
   }
 
-  // --- 5. Celestial Starlight Glints on Pulses & Grand Unfurl ---
-  if (p1Flash > 0.08) {
-    drawRenewalRays(p, 0, CY, 24 * p1Flash + 6, p1Flash * 0.72, 0, ramp);
-  }
-  if (p2Flash > 0.08) {
-    drawRenewalRays(p, 0, CY, 30 * p2Flash + 8, p2Flash * 0.84, 0, ramp);
-  }
-  if (unfurlFlash > 0.05) {
-    drawRenewalRays(p, 0, CY, 38 * unfurlFlash + 10, unfurlFlash * 0.95, 0, ramp);
-  }
+  // --- 6. Celestial Starlight Glints on Pulses & Grand Unfurl ---
+  if (p1Flash > 0.08) drawRenewalRays(p, 0, CY, 24 * p1Flash + 6, p1Flash * 0.72, 0, ramp);
+  if (p2Flash > 0.08) drawRenewalRays(p, 0, CY, 30 * p2Flash + 8, p2Flash * 0.84, 0, ramp);
+  if (unfurlFlash > 0.05) drawRenewalRays(p, 0, CY, 38 * unfurlFlash + 10, unfurlFlash * 0.95, 0, ramp);
 
-  // --- 6. Unfurling Luminous Petals & Radiating Dew-Motes ---
+  // --- 7. Unfurling Luminous Petals & Radiating Dew-Motes ---
   if (t >= PULSE1_T) {
-    const petalCount = 26;
+    const petalCount = 28;
     for (let i = 0; i < petalCount; i++) {
       const r = rng(S + 433, i);
-      const isFinal = i >= 10;
-      const born = isFinal ? UNFURL_T + r.range(-0.04, 0.16) : (i < 5 ? PULSE1_T : PULSE2_T) + r.range(0, 0.14);
+      const isFinal = i >= 12;
+      const born = isFinal ? UNFURL_T + r.range(-0.04, 0.18) : (i < 6 ? PULSE1_T : PULSE2_T) + r.range(0, 0.16);
       const life = r.range(0.68, 1.05);
       const age = t - born;
       if (age < 0 || age > life) continue;
       const u = age / life;
       const env = smooth(0, 0.12, u) * (1 - smooth(0.58, 1.0, u)) * endFade;
 
-      const ang = (i / petalCount) * TAU + r.range(-0.22, 0.22) + age * 0.65 * r.sign();
-      const dist = lerp(8, r.range(48, 82), ease.outCubic(u));
+      const ang = (i / petalCount) * TAU + r.range(-0.22, 0.22) + age * 0.70 * r.sign();
+      const dist = lerp(10, r.range(48, 82), ease.outCubic(u));
       const px = Math.cos(ang) * dist;
       const py = CY + Math.sin(ang) * dist * 0.88 - age * 14;
       if (px < -88 || px > 88 || py < -96 || py > 76) continue;
@@ -23880,17 +23909,18 @@ function draw(p, t, o) {
   })();
 
   const MOD_CK_HEALING_VERDANT_FOUNTAIN = (() => {
-    const { CK_HEALING_PALETTE, buildHealingRamp, healBreath, healIdx, goldIdx, drawSanctuaryMist, drawSilkRibbon3D, drawDewMote, drawLightPetal, drawRenewalRays, TAU, clamp, lerp, smooth, seg, ease, rand, rng, noise2 } = HELPER_CK_HEALING_LIB;
+    const { CK_HEALING_PALETTE, buildHealingRamp, healBreath, healIdx, goldIdx, drawSanctuaryMist, drawSilkRibbon3D, drawDewMote, drawLightPetal, drawRenewalRays, TAU, clamp, lerp, smooth, seg, ease, rng, noise2 } = HELPER_CK_HEALING_LIB;
 // Chronicle Keeper Healing Main #3: Verdant Fountain (ck-healing/verdant-fountain)
-// Gushing luminous sanctuary spring & arching cascading nectar streams:
-// 1. Concentric glowing spring pool wells open on the ground (0.00 - 0.36s)
-// 2. Central pearlescent-emerald vitality spout surges gracefully upward and splits into
-//    6 symmetrical arching parabolic silk-nectar fountain streams cascading outward & down
-// 3. Streams splash into glowing emerald-gold floor rings & rebounding mist beads
-// 4. Fountain softens cleanly back into rising dew sparks & 0px end frame.
+// Fluid, organic gushing sanctuary spring & multi-tiered cascading nectar fountain:
+// 1. Rippling emerald-gold sanctuary spring pool wells open on the ground (0.00 - 0.36s)
+// 2. A living swirling central liquid-light spout surges upward (gracefully undulating S-curve,
+//    never a stiff rigid pole!) and bursts into staggered, multi-tiered arching parabolic streams
+//    of varying heights and reaches
+// 3. Cascading mist droplets, golden spray arcs, and leaping splash beads rain into the pool
+// 4. Fountain subsides softly into rising dew sparks & 0px end frame.
 const meta = {
   name: "CK Verdant Fountain",
-  desc: "Gushing healing spring welling up into a glowing central spout that arches outward in six cascading nectar streams and sparkling dew splashes.",
+  desc: "Gushing healing spring welling up into a swirling luminous vitality spout that bursts into multi-tiered arching nectar streams and sparkling dew splashes.",
   tags: ["ck-healing", "healing", "fountain", "spring", "streams", "spell", "one-shot"],
   size: [216, 200],
   origin: [108, 164],
@@ -23904,10 +23934,10 @@ const meta = {
   },
 };
 
-const SPOUT_T = 0.28;
+const SPOUT_T = 0.24;
 const END_T = 2.82;
 
-/** Draw concentric pulsing sanctuary spring basin on the ground. */
+/** Draw organic concentric pulsing sanctuary spring basin on the ground. */
 function drawSpringBasin(p, rx, ry, t, open01, fade, ramp) {
   if (fade <= 0.02 || open01 <= 0.02) return;
   const { H, G } = ramp;
@@ -23922,11 +23952,12 @@ function drawSpringBasin(p, rx, ry, t, open01, fade, ramp) {
     const r = Math.hypot(dx, dy);
     if (r >= 1.04) return;
 
-    // Outward-traveling harmonic spring ripples across the water-light basin
-    const wave = 0.5 + 0.5 * Math.sin(r * 16.0 - t * 8.5);
-    const outerRim = Math.exp(-Math.pow((r - 0.90) / 0.09, 2)) * 0.85;
-    const midRipple = Math.exp(-Math.pow((r - 0.55) / 0.12, 2)) * (0.45 + 0.45 * wave);
-    const heart = Math.exp(-r * r * 11.0) * 0.92;
+    const ang = Math.atan2(dy, dx);
+    // Gentle organic water-ripple shimmer around the spring basin
+    const ripple = 0.5 + 0.5 * Math.sin(r * 17.0 - t * 8.5 + Math.sin(ang * 3) * 0.6);
+    const outerRim = Math.exp(-Math.pow((r - 0.90) / 0.08, 2)) * (0.62 + 0.38 * ripple);
+    const midRipple = Math.exp(-Math.pow((r - 0.56) / 0.11, 2)) * (0.42 + 0.50 * ripple);
+    const heart = Math.exp(-r * r * 10.5) * 0.90;
 
     const wash = Math.pow(clamp(1 - r, 0, 1), 1.9) * 0.22 * fade;
     if (wash > 0.015) {
@@ -23934,10 +23965,10 @@ function drawSpringBasin(p, rx, ry, t, open01, fade, ramp) {
       out.k = wash;
     }
 
-    const energy = Math.max(outerRim * 0.82, midRipple * 0.76, heart * 0.90) * fade;
+    const energy = Math.max(outerRim * 0.80, midRipple * 0.74, heart * 0.88) * fade;
     if (energy < 0.22) return;
 
-    const isGold = heart > 0.38 || (midRipple > 0.52 && wave > 0.65);
+    const isGold = heart > 0.36 || (midRipple > 0.52 && ripple > 0.68);
     const lum = clamp(energy * 0.90, 0.20, 0.96);
     out.c = isGold ? G[goldIdx(lum)] : H[healIdx(lum)];
     out.a = 1;
@@ -23946,35 +23977,41 @@ function drawSpringBasin(p, rx, ry, t, open01, fade, ramp) {
   });
 }
 
-/** Draw sculpted central upward vitality fountain jet. */
-function drawCentralSpout(p, height, width, t, fade, seed, ramp) {
+/** Draw a living, swirling organic liquid-light central geyser spout (curved sway + helical crest, zero rigid pole!). */
+function drawSwirlingSpout(p, height, width, t, fade, seed, ramp) {
   if (fade <= 0.02 || height < 6) return;
   const { H, G } = ramp;
   const invH = 1 / Math.max(1, height);
-  const padX = Math.ceil(width * 1.9 + 4);
-  const yMin = Math.max(-146, -Math.ceil(height + 8));
+  const padX = Math.ceil(width * 2.4 + 10);
+  const yMin = Math.max(-146, -Math.ceil(height + 12));
 
   p.shade(-padX, yMin, padX, 8, (x, y, out) => {
     const v = -y * invH;
-    if (v < -0.05 || v > 1.04) return;
-    // Flared splash base, sleek pressurized core, blossoming crown lip
-    const profile = 0.72 + 0.55 * Math.exp(-Math.max(0, v) * 6.5) + 0.34 * smooth(0.75, 1.0, v);
-    const localW = width * profile;
-    const rn = Math.abs(x) / Math.max(1, localW);
-    if (rn > 1.25) return;
+    if (v < -0.05 || v > 1.06) return;
+    // Living fluid sway up the geyser plume
+    const sway = Math.sin(v * 4.4 - t * 7.2) * (1.5 + v * 3.8);
+    const dx = x - sway;
 
-    const n1 = noise2(x * 0.14, y * 0.075 + t * 6.8, seed + 17);
-    const wave = clamp(0.55 + 0.35 * n1, 0, 1);
-    const shape = clamp(1.02 - rn / (0.88 + 0.26 * wave), 0, 1) * (1 - smooth(0.84, 1.04, v));
+    // Sculpted vase-like liquid plume: bubbling base flare, sleek twisting waist, spraying crown plume
+    const profile = 0.62 + 0.68 * Math.exp(-Math.max(0, v) * 5.8) + 0.52 * smooth(0.66, 1.0, v);
+    const localW = width * profile;
+    const rn = Math.abs(dx) / Math.max(1, localW);
+    if (rn > 1.30) return;
+
+    const n1 = noise2(dx * 0.13, y * 0.072 + t * 7.4, seed + 17);
+    const wave = clamp(0.54 + 0.36 * n1, 0, 1);
+    const shape = clamp(1.04 - rn / (0.86 + 0.30 * wave), 0, 1) * (1 - smooth(0.80, 1.05, v + (0.5 - wave) * 0.22));
     if (shape < 0.12) return;
 
-    const core = Math.exp(-rn * rn * 6.5) * (0.48 + 0.34 * wave);
-    const lum = clamp((shape * 0.62 + core * 0.52) * fade, 0.18, 0.98);
-    const useGold = core > 0.42 && (Math.sin(v * 14 - t * 14) > 0.0);
+    // Helical golden nectar ribbon curling up through the liquid spout
+    const helix = Math.pow(0.5 + 0.5 * Math.sin(v * 11.0 - t * 11.5 + dx * 0.24), 4);
+    const core = Math.exp(-rn * rn * 6.0) * (0.42 + 0.36 * wave);
+    const lum = clamp((shape * 0.56 + core * 0.44 + helix * 0.24) * fade, 0.18, 0.96);
+    const useGold = (helix > 0.46 && rn < 0.72) || (core > 0.48 && v > 0.72);
     out.c = useGold ? G[goldIdx(lum)] : H[healIdx(lum)];
     out.a = 1;
     out.l = useGold ? ramp.glowGold : rn < 0.45 ? ramp.glowMint : ramp.glowEmerald;
-    out.k = clamp((0.16 + 0.30 * core) * fade, 0.05, 0.32);
+    out.k = clamp((0.14 + 0.28 * core + 0.18 * helix) * fade, 0.05, 0.32);
   });
 }
 function draw(p, t, o) {
@@ -23988,124 +24025,137 @@ function draw(p, t, o) {
   const basinOpen = seg(t, 0.0, 0.42);
   const basinFade = smooth(0.0, 0.14, t) * (1 - smooth(2.05, 2.75, t));
 
-  const spoutGrow = ease.outCubic(seg(t, SPOUT_T, SPOUT_T + 0.44));
-  const spoutFall = smooth(1.68, 2.38, t);
+  const spoutGrow = ease.outCubic(seg(t, SPOUT_T, SPOUT_T + 0.42));
+  const spoutFall = smooth(1.62, 2.34, t);
   const spoutEnv = smooth(SPOUT_T, SPOUT_T + 0.12, t) * (1 - spoutFall);
-  const crownFlash = Math.exp(-Math.pow((t - 0.72) / 0.18, 2));
+  const crownFlash = Math.exp(-Math.pow((t - 0.68) / 0.18, 2));
 
   // --- 1. Ground Sanctuary Spring Mist & Rippling Basin ---
   if (basinFade > 0.01) {
-    drawSanctuaryMist(p, 0, 2, 76, 24, t, S + 7, 0.24 * breath * basinFade, ramp, 0.35);
-    drawSpringBasin(p, 68, 21, t, basinOpen, basinFade, ramp);
+    drawSanctuaryMist(p, 0, 2, 78, 24, t, S + 7, 0.24 * breath * basinFade, ramp, 0.38);
+    drawSpringBasin(p, 70, 22, t, basinOpen, basinFade, ramp);
   }
 
-  // --- 2. 6 Arching Cascading Fountain Streams (Depth-Sorted Back -> Spout -> Front) ---
-  const spoutH = lerp(18, 114, spoutGrow) * (1 - 0.35 * spoutFall);
+  // --- 2. Multi-Tiered Asymmetric Cascading Fountain Streams (Natural Staggered Arcs!) ---
+  const spoutH = lerp(18, 108, spoutGrow) * (1 - 0.38 * spoutFall);
+  // 8 varied tiers: tall leaping golden inner arcs + wide gracefully sweeping emerald cascades
   const streams = [
-    { az: -Math.PI * 0.82, reach: 66, peakH: 122, w: 4.6, delay: 0.42, gold: 0.22 },
-    { az: -Math.PI * 0.50, reach: 54, peakH: 112, w: 4.0, delay: 0.48, gold: 0.48 },
-    { az: -Math.PI * 0.18, reach: 66, peakH: 122, w: 4.6, delay: 0.44, gold: 0.24 },
-    { az:  Math.PI * 0.14, reach: 70, peakH: 124, w: 5.0, delay: 0.40, gold: 0.32 },
-    { az:  Math.PI * 0.50, reach: 52, peakH: 110, w: 4.4, delay: 0.46, gold: 0.56 },
-    { az:  Math.PI * 0.86, reach: 70, peakH: 124, w: 5.0, delay: 0.42, gold: 0.26 },
+    // Back cascades
+    { az: -Math.PI * 0.78, reach: 74, peakH: 128, startFrac: 0.90, w: 4.4, delay: 0.38, dur: 1.55, gold: 0.22 },
+    { az: -Math.PI * 0.38, reach: 52, peakH: 138, startFrac: 0.94, w: 3.6, delay: 0.46, dur: 1.48, gold: 0.62 },
+    { az: -Math.PI * 0.14, reach: 78, peakH: 118, startFrac: 0.84, w: 4.2, delay: 0.42, dur: 1.52, gold: 0.24 },
+    { az: -Math.PI * 0.60, reach: 44, peakH: 102, startFrac: 0.70, w: 3.2, delay: 0.58, dur: 1.35, gold: 0.50 },
+    // Front cascades
+    { az:  Math.PI * 0.16, reach: 76, peakH: 126, startFrac: 0.92, w: 4.6, delay: 0.36, dur: 1.58, gold: 0.28 },
+    { az:  Math.PI * 0.44, reach: 46, peakH: 136, startFrac: 0.95, w: 3.8, delay: 0.50, dur: 1.45, gold: 0.64 },
+    { az:  Math.PI * 0.76, reach: 66, peakH: 114, startFrac: 0.82, w: 4.4, delay: 0.44, dur: 1.54, gold: 0.20 },
+    { az:  Math.PI * 0.92, reach: 82, peakH: 104, startFrac: 0.72, w: 3.5, delay: 0.54, dur: 1.40, gold: 0.48 },
   ];
 
   const streamStates = streams.map((st, idx) => {
-    const head = ease.outQuad(seg(t, st.delay, st.delay + 0.62));
-    const tail = ease.inQuad(seg(t, st.delay + 1.18, st.delay + 1.88));
-    const fade = smooth(st.delay, st.delay + 0.12, t) * (1 - smooth(st.delay + 1.72, st.delay + 1.98, t));
+    const head = ease.outQuad(seg(t, st.delay, st.delay + 0.56));
+    const tail = ease.inQuad(seg(t, st.delay + st.dur * 0.68, st.delay + st.dur * 1.18));
+    const fade = smooth(st.delay, st.delay + 0.12, t) * (1 - smooth(st.delay + st.dur * 0.98, st.delay + st.dur * 1.24, t));
     const cxDir = Math.cos(st.az);
-    const czDir = Math.sin(st.az); // -1 back, +1 front
+    const czDir = Math.sin(st.az);
     const sampleFn = (u) => {
-      // Parabolic fountain arc rising out of the central crown (u=0) and cascading gracefully to the basin rim (u=1)
-      const r = ease.outSine(u) * st.reach;
-      const sway = Math.sin(u * 5.0 - t * 6.5 + idx) * 1.8;
-      const x = cxDir * r + sway;
-      const z = czDir * (0.2 + 0.8 * u);
-      // Starts at crown (~ -106), arches smoothly up to -peakH, falls to floor (~ +2 + z*16)
-      const landY = 2 + czDir * st.reach * 0.24;
-      const startY = -spoutH * 0.88;
-      const arcLift = Math.sin(u * Math.PI) * (st.peakH - Math.abs(startY)) * 1.45;
+      // Sweeping parabolic cascade with organic flutter & slight spiral twist off the spout
+      const swirl = (1 - u) * 0.35 * (idx % 2 === 0 ? 1 : -1);
+      const a = st.az + swirl;
+      const r = lerp(3, st.reach, Math.pow(u, 0.84));
+      const flutter = Math.sin(u * 6.2 - t * 7.8 + idx * 1.7) * (1.4 + u * 2.6);
+      const x = Math.cos(a) * r + flutter;
+      const z = Math.sin(a) * (0.2 + 0.8 * u);
+      const landY = 2 + czDir * st.reach * 0.23;
+      const startY = -spoutH * st.startFrac;
+      const arcLift = Math.sin(u * Math.PI) * Math.max(14, st.peakH - Math.abs(startY)) * 1.38;
       const y = lerp(startY, landY, u * u) - arcLift;
-      const wMod = 0.72 + 0.32 * Math.sin(u * Math.PI);
+      // Liquid stream tapers delicately as it breaks into droplets near the floor
+      const wMod = (0.95 - 0.35 * u) * (0.72 + 0.34 * Math.sin(u * Math.PI));
       return { x, y, z, w: wMod };
     };
     return { st, idx, u0: tail, u1: head, fade, sampleFn, isBack: czDir < 0 };
   });
 
-  // 2A. Back arching streams (behind central spout)
+  // 2A. Back arching cascades
   for (const ss of streamStates) {
     if (!ss.isBack || ss.fade <= 0.02 || ss.u1 <= ss.u0 + 0.02) continue;
     drawSilkRibbon3D(p, ss.sampleFn, ss.u0, ss.u1, ss.st.w, ss.fade, ramp, {
-      steps: 20,
-      zPass: "all",
-      goldBias: ss.st.gold,
-      shimmerT: t * 1.4 + ss.idx,
-      glowStep: 5,
-      emitK: 0.22,
+      steps: 18, zPass: "all", goldBias: ss.st.gold, shimmerT: t * 1.6 + ss.idx, glowStep: 6, emitK: 0.22,
     });
   }
 
-  // --- 3. Central Pressurized Healing Spout & Crown Starlight ---
+  // --- 3. Swirling Central Healing Spout & Crown Spray Mist ---
   if (spoutEnv > 0.02) {
-    drawCentralSpout(p, spoutH, 10.5 * (0.85 + 0.15 * breath), t, spoutEnv, S + 113, ramp);
-    drawSanctuaryMist(p, 0, -spoutH * 0.85, 36, 26, t, S + 151, 0.24 * spoutEnv, ramp, 0.45);
+    drawSwirlingSpout(p, spoutH, 10.5 * (0.88 + 0.14 * breath), t, spoutEnv, S + 113, ramp);
+    drawSanctuaryMist(p, 0, -spoutH * 0.88, 42, 28, t, S + 151, 0.26 * spoutEnv, ramp, 0.48);
   }
   if (crownFlash > 0.05) {
     drawRenewalRays(p, 0, -spoutH * 0.92, 26 * crownFlash + 8, crownFlash * 0.90, 0, ramp);
   }
 
-  // 2B. Front arching streams (cascading vividly in front!)
+  // 2B. Front arching cascades
   for (const ss of streamStates) {
     if (ss.isBack || ss.fade <= 0.02 || ss.u1 <= ss.u0 + 0.02) continue;
     drawSilkRibbon3D(p, ss.sampleFn, ss.u0, ss.u1, ss.st.w, ss.fade, ramp, {
-      steps: 20,
-      zPass: "all",
-      goldBias: ss.st.gold,
-      shimmerT: t * 1.4 + ss.idx,
-      glowStep: 5,
-      emitK: 0.28,
+      steps: 18, zPass: "all", goldBias: ss.st.gold, shimmerT: t * 1.6 + ss.idx, glowStep: 5, emitK: 0.28,
     });
   }
 
-  // --- 4. Cascading Spray Droplets, Splash Rebounds & Rising Petals ---
-  const sprayCount = 54;
+  // --- 4. Rich Falling Spray Beads, Crown Mist Drops & Rebounding Splashes ---
+  const sprayCount = 68;
   for (let i = 0; i < sprayCount; i++) {
     const r = rng(S + 307, i);
-    const born = 0.56 + r.range(0.0, 1.48);
-    const life = r.range(0.58, 1.08);
+    const isArcDrop = i < 28;
+    const born = (isArcDrop ? 0.48 : 0.62) + r.range(0.0, 1.45);
+    const life = r.range(0.55, 1.05);
     const age = t - born;
     if (age < 0 || age > life) continue;
     const u = age / life;
-    const env = smooth(0, 0.12, u) * (1 - smooth(0.60, 1.0, u)) * endFade;
+    const env = smooth(0, 0.12, u) * (1 - smooth(0.58, 1.0, u)) * endFade;
 
-    const az = (i % 6) * (TAU / 6) + r.range(-0.28, 0.28);
-    const landX = Math.cos(az) * r.range(48, 74);
-    const landY = 2 + Math.sin(az) * r.range(12, 20);
-    // Splash beads leap up from stream landing points and float softly upward
-    const px = landX + Math.cos(az) * ease.outQuad(u) * r.range(8, 22);
-    const py = landY - Math.sin(u * Math.PI * 0.85) * r.range(16, 44) - u * r.range(6, 22);
-    if (px < -96 || px > 96 || py < -150 || py > 28) continue;
+    let px, py, vx, vy;
+    if (isArcDrop) {
+      // Sparkling droplets flying off the leaping crown & arching outward
+      const ang = r.range(-Math.PI * 0.92, -Math.PI * 0.08);
+      const spd = r.range(48, 118);
+      vx = Math.cos(ang) * spd;
+      vy = Math.sin(ang) * spd * 0.85;
+      px = vx * age;
+      py = -spoutH * 0.86 + vy * age + 0.5 * 190 * age * age;
+      vy += 190 * age;
+    } else {
+      // Leaping rebound droplets springing up where streams splash into the basin
+      const az = r.range(0, TAU);
+      const landR = r.range(42, 78);
+      const landX = Math.cos(az) * landR;
+      const landY = 2 + Math.sin(az) * landR * 0.24;
+      px = landX + Math.cos(az) * ease.outQuad(u) * r.range(6, 20);
+      py = landY - Math.sin(u * Math.PI * 0.85) * r.range(14, 42) - u * r.range(6, 20);
+      vx = Math.cos(az) * 18;
+      vy = -34;
+    }
+    if (px < -96 || px > 96 || py < -152 || py > 28) continue;
 
     const kind = i % 9 === 0 ? "plus" : i % 4 === 0 ? "star" : "mote";
     const tw = 0.55 + 0.45 * Math.sin(t * 16 + i * 2.9);
-    drawDewMote(p, px, py, Math.cos(az) * 18, -32, env, kind, ramp, tw, i % 3 === 0);
+    drawDewMote(p, px, py, vx, vy, env, kind, ramp, tw, i % 3 === 0);
   }
 
-  // Delicate luminous petals buoyed up from the fountain spray
-  for (let i = 0; i < 16; i++) {
+  // Luminous petals buoyed off the fountain mist
+  for (let i = 0; i < 18; i++) {
     const r = rng(S + 571, i);
-    const born = 0.65 + r.range(0.0, 1.25);
+    const born = 0.60 + r.range(0.0, 1.25);
     const life = r.range(0.88, 1.32);
     const age = t - born;
     if (age < 0 || age > life) continue;
     const u = age / life;
     const env = smooth(0, 0.14, u) * (1 - smooth(0.60, 1.0, u)) * endFade;
     const ang = r.range(0, TAU);
-    const rad = lerp(r.range(14, 34), r.range(54, 86), ease.outCubic(u));
+    const rad = lerp(r.range(12, 32), r.range(54, 86), ease.outCubic(u));
     const px = Math.cos(ang) * rad + Math.sin(age * 4 + i) * 4;
-    const py = -94 + Math.sin(ang) * 28 + age * r.range(-18, 24);
-    if (px < -96 || px > 96 || py < -150 || py > 26) continue;
+    const py = -90 + Math.sin(ang) * 28 + age * r.range(-18, 22);
+    if (px < -96 || px > 96 || py < -152 || py > 26) continue;
     drawLightPetal(p, px, py, r.range(0, TAU) + age * 2.6 * r.sign(), r.range(0, TAU) + age * 6.5, r.range(3.5, 5.8), r.range(2.0, 3.2), env, i % 2 === 0 ? 1 : 0, ramp);
   }
 }
@@ -32541,15 +32591,16 @@ function draw(p, t, o) {
   })();
 
   const MOD_CK_LIGHTNING_AFTER_SCORCH_VEINS = (() => {
-    const { CK_LIGHTNING_PALETTE, buildVoltRamp, ckVoltFlicker, drawGroundArcPool, drawCrackleArc, drawVoltSpark, makeLichtenbergCracks, drawLichtenbergCracks, clamp, smooth, rand, rng } = HELPER_CK_LIGHTNING_LIB;
-// Chronicle Keeper Lightning After-Effect #2: Scorch Veins (ck-lightning/after-scorch-veins)
-// Cooling perspective-squashed Lichtenberg floor residue:
-// Wide branching electric ground fracture web pulsing with two fading secondary voltage waves
-// + soft ground arc pool cooling from cyan to royal indigo + tiny floor snap-sparks, fading to 0px by 2.32s.
+    const { CK_LIGHTNING_PALETTE, buildVoltRamp, ckVoltFlicker, drawGroundArcPool, drawCrackleArc, drawVoltSpark, makeLichtenbergCracks, drawLichtenbergCracks, TAU, clamp, lerp, smooth, seg, ease, rand, rng } = HELPER_CK_LIGHTNING_LIB;
+// Chronicle Keeper Custom Lightning (New 15-Set) #12: After: Scorch Veins (ck-lightning/after-scorch-veins)
+// Built on the approved Sky Judgment engine (_lib.js).
+// Cooling perspective-squashed Lichtenberg electric floor fracture web: razor-readable glowing
+// cyan -> sapphire -> royal-indigo branching veins pulsing with two dying voltage surges and
+// tiny popping floor static sparks — zero blown-out white brick!
 const meta = {
   name: "CK After: Scorch Veins",
-  desc: "Cooling perspective-squashed Lichtenberg floor residue with two fading secondary voltage waves, cooling cyan-to-indigo ground pool, and floor snap-sparks.",
-  tags: ["ck-lightning", "lightning", "after-effect", "scorch", "lichtenberg", "ground", "one-shot"],
+  desc: "Cooling Lichtenberg floor residue: perspective-squashed branching electric veins pulse twice with dying voltage waves and tiny popping floor sparks before cooling cleanly to zero.",
+  tags: ["ck-lightning", "lightning", "after-effect", "ground", "lichtenberg", "residue", "one-shot"],
   size: [208, 112],
   origin: [104, 64],
   duration: 2.4,
@@ -32558,92 +32609,107 @@ const meta = {
   bg: "dark",
   options: {
     palette: CK_LIGHTNING_PALETTE,
-    seed: 47,
+    seed: 137,
   },
 };
 
-const BOUNDS      = [-92, 92, -52, 36];
-const GLOW_BOUNDS = [-74, 74, -38, 22];
+const BOUNDS      = [-96, 96, -54, 40];
+const GLOW_BOUNDS = [-74, 74, -36, 24];
 function draw(p, t, o) {
-  if (t < 0 || t >= 2.32) return;
   const ramp = buildVoltRamp(o.palette);
-  const S = (o.seed ?? 47) * 29;
+  const { H } = ramp;
+  const S = (o.seed ?? 137) * 23;
   const fl = ckVoltFlicker(t, S);
 
-  const fadeIn = smooth(0.0, 0.06, t);
-  const endFade = 1 - smooth(1.78, 2.32, t);
-  const master = fadeIn * endFade;
-  if (master <= 0.01) return;
+  const endFade = 1 - smooth(1.84, 2.32, t);
+  if (endFade <= 0.01 || t >= 2.34) return;
 
-  // Two fading secondary voltage waves riding on top of a cooling floor curve
-  const wave1 = Math.exp(-Math.pow((t - 0.28) / 0.19, 2)) * 0.56;
-  const wave2 = Math.exp(-Math.pow((t - 0.94) / 0.24, 2)) * 0.36;
-  const baseCool = (1 - smooth(0.20, 2.28, t)) * 0.62;
-  const floorEnergy = clamp((baseCool + wave1 + wave2) * master, 0, 1.05);
+  const fadeIn = smooth(0.0, 0.12, t);
+  // Two crisp residual voltage pulses rippling outward along the cooling veins (calibrated to NEVER blow out!)
+  const pulse1 = Math.exp(-Math.pow((t - 0.24) / 0.22, 2)) * 0.24;
+  const pulse2 = Math.exp(-Math.pow((t - 1.04) / 0.24, 2)) * 0.20;
+  const baseDecay = 1 - smooth(0.35, 2.28, t);
+  const energy = clamp((0.52 * baseDecay + pulse1 + pulse2) * fadeIn * endFade, 0, 0.78) * fl;
 
-  // 1. Soft ground arc pool cooling from cyan to royal indigo
-  const poolPower = clamp((baseCool * 0.72 + wave1 * 0.58 + wave2 * 0.42) * fl * master, 0, 0.85);
-  if (poolPower > 0.01) {
-    drawGroundArcPool(p, 0, 2, 76, 25, poolPower, ramp);
+  // --- 1. Subtle Soft Cobalt-Indigo Ground Under-Glow (low intensity so every crack vein reads razor-clear!) ---
+  drawGroundArcPool(p, 0, 0, 76, 24, clamp(energy * 0.26, 0, 0.20), ramp);
+
+  // --- 2. Wide Crisp Perspective Lichtenberg Floor Veins (12 primary + forked secondary roots) ---
+  const cracks = makeLichtenbergCracks(S + 19, 12, 34, 86);
+  // Render veins cleanly with subtle glow (custom calibrated pass so veins stay crisp cyan/cobalt, zero white blob!)
+  for (let ci = 0; ci < cracks.length; ci++) {
+    const c = cracks[ci];
+    const pts = c.pts;
+    for (let i = 1; i < pts.length; i++) {
+      const u = i / pts.length;
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      if (x0 < BOUNDS[0] || x0 > BOUNDS[1] || y0 < BOUNDS[2] || y0 > BOUNDS[3]) continue;
+      if (x1 < BOUNDS[0] || x1 > BOUNDS[1] || y1 < BOUNDS[2] || y1 > BOUNDS[3]) continue;
+
+      // Traveling residual voltage wave racing down each vein from center to tip
+      const wave = 0.5 + 0.5 * Math.sin(u * 5.4 - t * 6.5 + ci * 1.3);
+      const localE = clamp(energy * (0.96 - 0.54 * u) + wave * 0.20 * energy, 0, 0.88);
+      if (localE <= 0.08) continue;
+
+      // Step cleanly through pale ice-cyan -> blazing cyan -> electric sapphire -> royal indigo
+      const col =
+        localE > 0.74 ? H[2] :
+        localE > 0.54 ? H[3] :
+        localE > 0.36 ? H[4] :
+        localE > 0.22 ? H[5] :
+        localE > 0.13 ? H[6] : H[7];
+
+      p.line(x0, y0, x1, y1, col);
+      if (c.wide && i % 4 === 0 && localE > 0.28 && x1 >= GLOW_BOUNDS[0] && x1 <= GLOW_BOUNDS[1] && y1 >= GLOW_BOUNDS[2] && y1 <= GLOW_BOUNDS[3]) {
+        p.glow(x1, y1, 4.5 + 3.5 * localE, ramp.glowMid, 0.14 * localE);
+      }
+    }
   }
 
-  // 2. Wide branching perspective-squashed Lichtenberg floor residue
-  const rawCracks = makeLichtenbergCracks(S + 17, 13, 28, 76);
-  // Clamp crack points cleanly inside BOUNDS so glow nodes stay inside canvas
-  const cracks = rawCracks.map((c) => ({
-    ...c,
-    pts: c.pts.map(([cx, cy]) => [
-      clamp(cx * 1.04, BOUNDS[0] + 12, BOUNDS[1] - 12),
-      clamp(cy * 0.92 + 2, BOUNDS[2] + 12, BOUNDS[3] - 12),
-    ]),
-  }));
-
-  drawLichtenbergCracks(p, cracks, Infinity, floorEnergy, t * 2.1, ramp, BOUNDS);
-
-  // 3. Occasional short floor micro-arc snaps during the two secondary voltage waves
-  const arcEnv = clamp((wave1 * 1.4 + wave2 * 1.2) * master, 0, 1);
-  if (arcEnv > 0.14) {
-    const stepSlot = Math.floor(t * 20);
-    for (let i = 0; i < 3; i++) {
-      if (rand(S + 211, stepSlot, i) > 0.58) continue;
-      const ci = Math.floor(rand(S + 223, stepSlot, i + 5) * cracks.length);
-      const pts = cracks[ci].pts;
-      if (pts.length < 5) continue;
-      const j0 = Math.floor(rand(S + 239, stepSlot, i + 9) * (pts.length - 3));
-      const j1 = Math.min(pts.length - 1, j0 + 2);
-      const [ax, ay] = pts[j0];
-      const [bx, by] = pts[j1];
+  // --- 3. Intermittent Tiny Static Surface Arcs Snapping Across the Cooling Veins ---
+  if (t >= 0.08 && t < 1.92) {
+    const arcEnv = fadeIn * (1 - smooth(1.45, 1.92, t));
+    for (let i = 0; i < 4; i++) {
+      const cyc = t * 5.4 + i * 1.41;
+      const gen = Math.floor(cyc);
+      const u = cyc - gen;
+      const snap = Math.sin(u * Math.PI) * arcEnv;
+      if (snap <= 0.18) continue;
+      const r = rng(S + 311 + gen * 43, i);
+      const a = r.range(0, TAU);
+      const dist = r.range(16, 62);
+      const ax = Math.cos(a) * dist;
+      const ay = Math.sin(a) * dist * 0.34;
+      const bx = ax + r.range(-18, 18);
+      const by = ay + r.range(-9, 3);
       drawCrackleArc(
-        p, S + 317 + i * 19 + stepSlot * 7,
-        ax, ay - 1, bx + (rand(S, stepSlot, i) - 0.5) * 6, by - 4,
-        arcEnv * 0.78, ramp, BOUNDS,
-        { thick: 0.48, forks: 0.12, maxDepth: 0, glow: 0.24, glowBounds: GLOW_BOUNDS }
+        p, S + 409 + gen * 29 + i * 13,
+        ax, ay, bx, by,
+        snap * 0.62, ramp, BOUNDS,
+        { thick: 0.44, forks: 0.14, jag: 0.28, glow: 0.16, glowBounds: GLOW_BOUNDS }
       );
     }
   }
 
-  // 4. Tiny floor snap-sparks popping off the cooling cracks
+  // --- 4. Tiny Popping Residual Floor Sparks Lifting Off the Cracks ---
   for (let i = 0; i < 24; i++) {
-    const r = rng(S + 401, i);
-    const born = r.range(0.02, 1.35);
-    const life = r.range(0.24, 0.62);
+    const r = rng(S + 733, i);
+    const born = r.range(0.06, 1.48);
+    const life = r.range(0.28, 0.62);
     const age = t - born;
     if (age < 0 || age > life) continue;
-
-    const k = (1 - age / life) * master;
-    if (k <= 0.05) continue;
-
-    const ci = i % cracks.length;
-    const pts = cracks[ci].pts;
-    const node = pts[Math.min(pts.length - 1, Math.floor(r.range(0.2, 0.92) * pts.length))];
-    const vx = r.range(-26, 26);
-    const vy0 = -r.range(18, 46);
-    const px = node[0] + vx * age;
-    let py = node[1] + vy0 * age + 95 * age * age;
-    if (py > node[1] + 2) py = node[1] + 2 - Math.abs(py - (node[1] + 2)) * 0.35;
-    const vy = vy0 + 190 * age;
-    const twinkle = 0.55 + 0.45 * Math.sin(t * 38 + i * 2.7);
-    drawVoltSpark(p, px, py, vx, vy, k * 0.88, r.range(0.95, 1.45), ramp, twinkle, GLOW_BOUNDS);
+    const k = (1 - age / life) * endFade;
+    const a = r.range(0, TAU);
+    const dist = r.range(10, 68);
+    const sx = Math.cos(a) * dist;
+    const sy = Math.sin(a) * dist * 0.34;
+    const vx = r.range(-24, 24);
+    const vy = -r.range(24, 64);
+    const px = sx + vx * age;
+    const py = sy + vy * age + 0.5 * 90 * age * age;
+    const tw = 0.48 + 0.52 * Math.sin(t * 42 + i * 4.1);
+    drawVoltSpark(p, px, py, vx, vy + 90 * age, k * 0.82, r.chance(0.22) ? 1.9 : 1.1, ramp, tw, BOUNDS);
   }
 }
 
@@ -32794,94 +32860,127 @@ function draw(p, t, o) {
   })();
 
   const MOD_CK_LIGHTNING_AFTER_TESLA_HUM = (() => {
-    const { CK_LIGHTNING_PALETTE, buildVoltRamp, ckVoltLoopFlicker, drawGroundArcPool, makeBoltTree, writheBoltTree, inkBoltTree, drawVoltSpark, loopedParticles, TAU, clamp, wrap } = HELPER_CK_LIGHTNING_LIB;
-// Chronicle Keeper Lightning After-Effect #5: Tesla Hum (ck-lightning/after-tesla-hum)
-// Exact 0.000-seam looping ambient electrified unit aura:
-// Subtle static field hugging a fighter/tile silhouette: writheBoltTree(..., true) smooth looping
-// micro-arcs + faint pulsing drawGroundArcPool + loopedParticles rising cobalt-cyan static glints
-// (t = 0 and t = 2.0 are pixel-identical).
+    const { CK_LIGHTNING_PALETTE, buildVoltRamp, ckVoltLoopFlicker, plasmaTurbulenceLoop, drawPlasmaField, drawGroundArcPool, makeBoltTree, writheBoltTree, inkBoltTree, drawVoltSpark, loopedParticles, TAU, clamp, lerp, smooth, ease, rand, rng, wrap } = HELPER_CK_LIGHTNING_LIB;
+// Chronicle Keeper Custom Lightning (New 15-Set) #15: After: Tesla Hum (ck-lightning/after-tesla-hum)
+// Built on the approved Sky Judgment engine (_lib.js).
+// Exact 0.000-seam seamless looping electrified unit/tile aura:
+// Organic orbiting 3D-spiral micro-arcs + delicate looping indigo-cobalt-cyan ionized plasma wisps +
+// rising static spark motes + subtle pulsing floor charge pool (ZERO literal cartoon silhouette!).
 const meta = {
   name: "CK After: Tesla Hum",
-  desc: "Seamless looping ambient electrified unit aura: static micro-arcs hugging a fighter silhouette, pulsing ground arc pool, and rising cobalt-cyan static glints.",
-  tags: ["ck-lightning", "lightning", "after-effect", "tesla", "aura", "loop"],
+  desc: "Seamless looping ambient electrified aura: organic orbiting diagonal micro-arcs, delicate ionized plasma wisps, pulsing floor charge, and rising static spark motes.",
+  tags: ["ck-lightning", "lightning", "after-effect", "aura", "static", "hum", "loop"],
   size: [144, 160],
-  origin: [72, 112],
+  origin: [72, 118],
   duration: 2.0,
   loop: true,
   fps: 30,
   bg: "dark",
   options: {
     palette: CK_LIGHTNING_PALETTE,
-    seed: 89,
+    seed: 163,
   },
 };
 
-const BOUNDS      = [-60, 60, -100, 36];
-const GLOW_BOUNDS = [-46, 46, -84, 22];
-
-// Micro-arc anchors hugging an invisible unit silhouette (centered around x=0, y=-36)
-const AURA_ARCS = [
-  { x0: -18, y0: -72, x1: -24, y1: -22, bow: -7,  seedOff: 13 },
-  { x0: 18,  y0: -70, x1: 24,  y1: -18, bow: 7,   seedOff: 29 },
-  { x0: -20, y0: -48, x1: 12,  y1: -64, bow: -5,  seedOff: 43 },
-  { x0: -14, y0: -16, x1: 20,  y1: -34, bow: 5,   seedOff: 61 },
-  { x0: -10, y0: -78, x1: 14,  y1: -76, bow: -4,  seedOff: 79 },
-];
+const BOUNDS      = [-62, 62, -108, 32];
+const GLOW_BOUNDS = [-42, 42, -84, 16];
+const D           = 2.0;
 function draw(p, t, o) {
   const ramp = buildVoltRamp(o.palette);
-  const S = (o.seed ?? 89) * 19;
-  const D = meta.duration;
-  const phase = wrap(t, D) / D;
+  const S = (o.seed ?? 163) * 23;
+  const phase = wrap(t, D) / D; // exact [0..1) periodic phase -> 0.000 seam!
+  const aPhase = phase * TAU;
   const fl = ckVoltLoopFlicker(phase, S);
 
-  // 1. Faint pulsing ground arc pool around feet
-  const poolPower = (0.24 + 0.11 * Math.sin(phase * TAU * 2)) * fl;
-  drawGroundArcPool(p, 0, 10, 40, 14, poolPower, ramp);
+  // --- 1. Subtle Pulsing Floor Charge Pool ---
+  const poolPulse = 0.22 + 0.06 * Math.sin(aPhase * 2);
+  drawGroundArcPool(p, 0, 4, 42, 13, poolPulse * fl, ramp);
 
-  // 2. Smooth looping micro-arcs hugging the invisible unit silhouette
-  for (let i = 0; i < AURA_ARCS.length; i++) {
-    const a = AURA_ARCS[i];
-    const baseTree = makeBoltTree(S + a.seedOff * 17, a.x0, a.y0, a.x1, a.y1, {
-      jag: 0.24,
-      forks: 0.22,
-      maxDepth: 1,
-      bow: a.bow,
-      segLen: 3.4,
-      w: 0.96,
-    });
-    // Integer speed = 2 with isLoopPhase = true guarantees exact 0-diff at phase 0 and 1
-    const liveTree = writheBoltTree(baseTree, phase, 2.2, 5.2, 2.0, true, true);
-    const pulse = 0.36 + 0.44 * (0.5 + 0.5 * Math.sin(phase * TAU * 2 + i * 1.25));
-    inkBoltTree(p, liveTree, clamp(pulse * fl, 0, 0.88), ramp, {
-      thick: 0.54,
-      bounds: BOUNDS,
-      glowBounds: GLOW_BOUNDS,
-      glow: 0.28,
-    });
-  }
+  // --- 2. Delicate Seamless Looping Ionized Plasma Aura Wisps (rising softly around the space) ---
+  drawPlasmaField(p, -34, -92, 34, 6, (x, y) => {
+    const v = clamp(-y / 88, 0, 1);
+    const rx = 24 * (0.85 + 0.25 * Math.sin(v * Math.PI));
+    const dx = Math.abs(x) / rx;
+    if (dx > 1.35) return 0;
+    // Hollow subtle cylindrical aura (stronger along the swirling outer edges, never a solid opaque pillar!)
+    const ringBand = Math.exp(-Math.pow((dx - 0.62) / 0.34, 2));
+    const vMask = Math.sin(v * Math.PI);
+    const turb = plasmaTurbulenceLoop(x * 0.95, y * 0.95, phase, S + 29, 0.105, 0, 6, 12);
+    // Only crisp glowing electric filaments pierce the threshold
+    if (turb < 0.56) return 0;
+    const wisp = (turb - 0.56) / 0.44;
+    const val = wisp * ringBand * vMask * 0.62 * fl;
+    return val > 0.11 ? val : 0;
+  }, ramp, 0.48);
 
-  // 3. Rising cobalt-cyan static glints
-  loopedParticles(t, D, 24, S + 313, (r, i) => ({
-    ang0: (i / 24) * TAU + r.range(-0.2, 0.2),
-    rx: r.range(14, 28),
-    yStart: r.range(-12, 10),
-    vy: r.range(24, 42),
-    spin: r.sign() * r.range(1.2, 2.6),
-    life: r.range(0.85, 1.45),
-    sz: r.chance(0.20) ? 2.02 : r.range(0.95, 1.40),
-    twRate: r.int(3, 6),
-    eMax: r.range(0.48, 0.86),
-  }), (q, age, i) => {
-    const u = age / q.life;
-    const k = Math.sin(u * Math.PI) * q.eMax;
-    if (k <= 0.05) return;
-    const ang = q.ang0 + age * q.spin;
-    const px = Math.cos(ang) * q.rx;
-    const py = q.yStart - age * q.vy + Math.sin(ang) * 4;
-    if (px < GLOW_BOUNDS[0] || px > GLOW_BOUNDS[1] || py < GLOW_BOUNDS[2] || py > GLOW_BOUNDS[3]) return;
-    const twinkle = 0.55 + 0.45 * Math.sin(u * TAU * q.twRate + i * 1.7);
-    drawVoltSpark(p, px, py, -Math.sin(ang) * 18, -q.vy, k, q.sz, ramp, twinkle, GLOW_BOUNDS);
-  });
+  // --- 3. 3 Organic Looping Diagonal/Helical Micro-Arcs Orbiting Smoothly in 3D Space ---
+  // Each arc appears briefly along a tilted spiral chord, writhes seamlessly, and fades cleanly via loopedParticles!
+  loopedParticles(
+    t, D, 9, S + 211,
+    (r, i) => ({
+      life: r.range(0.34, 0.56),
+      ang0: r.range(0, TAU),
+      angSpan: r.sign() * r.range(1.15, 1.85),
+      y0: -r.range(10, 74),
+      dy: r.range(-24, 18),
+      rad: r.range(16, 34),
+      seed: S + 317 + i * 53,
+    }),
+    (q, age) => {
+      const u = age / q.life;
+      const env = Math.sin(u * Math.PI);
+      if (env <= 0.12) return;
+      const spin = u * 0.65;
+      const a0 = q.ang0 + spin;
+      const a1 = a0 + q.angSpan;
+      const x0 = Math.cos(a0) * q.rad;
+      const y0 = q.y0 + Math.sin(a0) * q.rad * 0.26;
+      const x1 = Math.cos(a1) * q.rad;
+      const y1 = q.y0 + q.dy + Math.sin(a1) * q.rad * 0.26;
+      const tree = makeBoltTree(q.seed, x0, y0, x1, y1, {
+        jag: 0.26,
+        forks: 0.28,
+        maxDepth: 1,
+        segLen: 3.6,
+      });
+      const live = writheBoltTree(tree, u, 1.8, 5.0, 2.0, true, true);
+      inkBoltTree(p, live, env * 0.78 * fl, ramp, {
+        thick: 0.52,
+        bounds: BOUNDS,
+        glowBounds: GLOW_BOUNDS,
+        glow: 0.24,
+      });
+    }
+  );
+
+  // --- 4. Seamless Looping Rising & Orbiting Static Spark Motes (22 motes) ---
+  loopedParticles(
+    t, D, 22, S + 601,
+    (r) => ({
+      life: r.range(0.75, 1.35),
+      ang0: r.range(0, TAU),
+      angSpd: r.sign() * r.range(1.4, 3.2),
+      rad0: r.range(12, 36),
+      radDrift: r.range(-6, 8),
+      y0: -r.range(0, 24),
+      rise: r.range(48, 86),
+      sz: r.chance(0.26) ? 2.0 : r.range(1.0, 1.45),
+      twFreq: r.int(4, 9),
+    }),
+    (q, age, i) => {
+      const u = age / q.life;
+      const env = smooth(0, 0.15, u) * (1 - smooth(0.68, 1.0, u));
+      if (env <= 0.04) return;
+      const ang = q.ang0 + q.angSpd * age;
+      const rad = q.rad0 + q.radDrift * u;
+      const px = Math.cos(ang) * rad;
+      const py = q.y0 - q.rise * u + Math.sin(ang) * rad * 0.22;
+      const vx = -Math.sin(ang) * rad * q.angSpd;
+      const vy = -q.rise / q.life;
+      const tw = 0.45 + 0.55 * Math.sin(u * TAU * q.twFreq + i * 2.1);
+      drawVoltSpark(p, px, py, vx, vy, env * 0.88, q.sz, ramp, tw, BOUNDS);
+    }
+  );
 }
 
     return { meta, draw };
@@ -34121,14 +34220,16 @@ function draw(p, t, o) {
   })();
 
   const MOD_CK_LIGHTNING_HIT_PLASMA_POP = (() => {
-    const { CK_LIGHTNING_PALETTE, buildVoltRamp, ckVoltFlicker, plasmaTurbulence, drawPlasmaField, makeBoltTree, writheBoltTree, inkBoltTree, drawVoltSpark, drawAnamorphicCross, TAU, clamp, lerp, smooth, seg, ease, rng } = HELPER_CK_LIGHTNING_LIB;
-// Chronicle Keeper Custom Lightning On-Hit #2: Plasma Pop (ck-lightning/hit-plasma-pop)
-// Tight overloaded boiling domain-warped indigo-cyan plasma sphere detonating outward
-// into 5 jagged radial micro-forks and 24 fast snapping diamond sparks.
+    const { CK_LIGHTNING_PALETTE, buildVoltRamp, ckVoltFlicker, plasmaTurbulence, drawPlasmaField, makeBoltTree, writheBoltTree, inkBoltTree, drawCrackleArc, drawVoltSpark, drawAnamorphicCross, TAU, clamp, lerp, smooth, seg, ease, rand, rng } = HELPER_CK_LIGHTNING_LIB;
+// Chronicle Keeper Custom Lightning (New 15-Set) #7: Hit: Plasma Pop (ck-lightning/hit-plasma-pop)
+// Built on the approved Sky Judgment boiling-plasma + crisp pixel-bolt engine (_lib.js).
+// Asymmetric overloaded plasma cell detonation: a tight turbulent indigo-cobalt-cyan plasma core
+// ruptures violently outward into 7 irregular high-velocity jagged discharge tendrils and 26 snapping
+// electric spark needles (ZERO symmetric 5-point star silhouette!).
 const meta = {
   name: "CK Hit: Plasma Pop",
-  desc: "Tight overloaded boiling domain-warped indigo-cyan plasma sphere detonating outward into 5 jagged radial micro-forks and 24 fast snapping diamond sparks.",
-  tags: ["ck-lightning", "lightning", "hit", "impact", "plasma", "pop", "one-shot"],
+  desc: "Overloaded plasma cell impact burst: a turbulent swirling indigo-cyan core ruptures violently into asymmetric jagged discharge tendrils and snapping electric spark needles.",
+  tags: ["ck-lightning", "lightning", "hit", "impact", "burst", "plasma", "one-shot"],
   size: [128, 128],
   origin: [64, 66],
   duration: 0.64,
@@ -34137,62 +34238,82 @@ const meta = {
   bg: "dark",
   options: {
     palette: CK_LIGHTNING_PALETTE,
-    seed: 53,
+    seed: 109,
   },
 };
 
 const BOUNDS      = [-56, 56, -58, 54];
 const GLOW_BOUNDS = [-38, 38, -40, 36];
+
+// Deliberately irregular angles & lengths (never a symmetric 5-point star!)
+const TENDRILS = [
+  { ang: -2.55, len: 50, thick: 0.92, delay: 0.00 },
+  { ang: -1.72, len: 34, thick: 0.66, delay: 0.02 },
+  { ang: -0.68, len: 52, thick: 0.96, delay: 0.00 },
+  { ang:  0.18, len: 36, thick: 0.68, delay: 0.03 },
+  { ang:  0.94, len: 48, thick: 0.86, delay: 0.01 },
+  { ang:  2.05, len: 42, thick: 0.78, delay: 0.02 },
+  { ang:  2.88, len: 30, thick: 0.60, delay: 0.04 },
+];
 function draw(p, t, o) {
   const ramp = buildVoltRamp(o.palette);
-  const S = (o.seed ?? 53) * 23;
+  const S = (o.seed ?? 109) * 23;
   const fl = ckVoltFlicker(t, S);
 
   const endFade = 1 - smooth(0.46, 0.60, t);
-  if (endFade <= 0.01) return;
+  if (endFade <= 0.01 || t >= 0.61) return;
 
-  const heroFrame = t < 0.05;
-  const popU = seg(t, 0.0, 0.34);
-  const popFade = (1 - smooth(0.24, 0.56, t)) * endFade;
+  const u = clamp(t / 0.60, 0, 1);
+  const hero = t < 0.045;
+  const popEnv = smooth(0, 0.015, t) * Math.pow(1 - u, 1.35) * fl;
 
-  // --- 1. Overloaded Boiling Domain-Warped Plasma Sphere ---
-  if (popFade > 0.02) {
-    const sphereR = heroFrame ? 16 : lerp(15, 31, ease.outCubic(popU));
-    const hollow = smooth(0.10, 0.34, t) * 0.55;
-    const x0 = Math.max(BOUNDS[0], Math.floor(-sphereR - 6));
-    const x1 = Math.min(BOUNDS[1], Math.ceil(sphereR + 6));
-    const y0 = Math.max(BOUNDS[2], Math.floor(-sphereR - 6));
-    const y1 = Math.min(BOUNDS[3], Math.ceil(sphereR + 6));
+  // --- 1. Rupturing Asymmetric Boiling Plasma Cell (expands & fractures into swirling eddies) ---
+  if (t < 0.52) {
+    const cellFade = smooth(0, 0.015, t) * (1 - smooth(0.24, 0.52, t));
+    const expU = ease.outCubic(seg(t, 0.0, 0.34));
+    const maxR = lerp(11, 34, expU);
+    const holeIn = smooth(0.10, 0.36, t);
+    const pad = Math.min(54, Math.ceil(maxR + 10));
 
-    drawPlasmaField(p, x0, y0, x1, y1, (x, y) => {
-      const d = Math.hypot(x, y) / Math.max(2, sphereR);
-      if (d > 1.24) return 0;
-      const turb = plasmaTurbulence(x, y, t, S + 17, 0.135, 0, -48);
-      const centerCarve = d < hollow ? (hollow - d) * 1.4 : 0;
-      const shape = clamp(1.08 - d - centerCarve + (turb - 0.42) * 0.82, 0, 1.12);
-      if (shape <= 0.06) return 0;
-      return shape * (0.36 + 0.68 * turb) * popFade * (heroFrame ? 1.15 : 0.96);
-    }, ramp, 0.68);
+    drawPlasmaField(p, -pad, -pad, pad, pad, (x, y) => {
+      // Slight elliptical tilt for organic directional rupture (never a rigid circle!)
+      const rx = x * 0.92 + y * 0.22;
+      const ry = -x * 0.22 + y * 1.06;
+      const r = Math.hypot(rx, ry);
+      if (r > maxR * 1.32) return 0;
+      const q = r / Math.max(2, maxR);
+      const turb = plasmaTurbulence(x * 1.08, y * 1.08, t, S + 17, 0.145, 0, 95);
+      // Hollow out center as the plasma shell tears apart into turbulent tendrils
+      const hollow = holeIn > 0 ? smooth(0.18, 0.62, q + turb * 0.35) : 1;
+      const shape = clamp(1.06 - q + (turb - 0.44) * 0.96, 0, 1.15) * lerp(1, hollow, holeIn * 0.85);
+      if (shape <= 0.09) return 0;
+      const coreHit = hero ? Math.exp(-q * q * 4.5) * 0.45 : 0;
+      return (shape * (0.24 + 0.58 * turb) + coreHit) * cellFade * (hero ? 1.15 : 0.92);
+    }, ramp, 0.58);
   }
 
-  // --- 2. 5 Jagged Radial Micro-Forks Detonating Outward ---
-  const forkPower = clamp(smooth(0.0, 0.018, t) * (1 - smooth(0.18, 0.48, t)) * endFade, 0, 1);
-  if (forkPower > 0.04) {
-    const reach = lerp(18, 46, ease.outQuad(seg(t, 0.0, 0.24)));
-    for (let i = 0; i < 5; i++) {
-      const ang = (i / 5) * TAU - 0.35 + (i % 2 === 0 ? 0.14 : -0.11);
-      const ex = clamp(Math.cos(ang) * reach, BOUNDS[0] + 4, BOUNDS[1] - 4);
-      const ey = clamp(Math.sin(ang) * reach, BOUNDS[2] + 4, BOUNDS[3] - 4);
-      const tree = makeBoltTree(S + 41 + i * 29, Math.cos(ang) * 4, Math.sin(ang) * 4, ex, ey, {
-        jag: 0.24,
-        forks: 0.42,
+  // --- 2. 7 Irregular Jagged High-Voltage Discharge Tendrils Bursting Outward ---
+  if (t < 0.54) {
+    const tick = Math.floor(t * 28);
+    for (let i = 0; i < TENDRILS.length; i++) {
+      const td = TENDRILS[i];
+      const age = t - td.delay;
+      if (age < 0) continue;
+      const reach = ease.outExpo(clamp(age / 0.10, 0, 1));
+      const tFade = (1 - smooth(0.24, 0.52, age)) * endFade;
+      if (tFade <= 0.04) continue;
+      const ex = clamp(Math.cos(td.ang) * td.len * reach, BOUNDS[0] + 2, BOUNDS[1] - 2);
+      const ey = clamp(Math.sin(td.ang) * td.len * reach, BOUNDS[2] + 2, BOUNDS[3] - 2);
+      const tree = makeBoltTree(S + 131 + i * 37 + (tick % 2) * 5, 0, 0, ex, ey, {
+        jag: 0.25,
+        forks: 0.44,
         maxDepth: 2,
-        segLen: 3.3,
+        segLen: 3.4,
       });
-      const live = writheBoltTree(tree, t, 2.0, 6.2, 26.0, true, false);
-      inkBoltTree(p, live, forkPower, ramp, {
-        thick: heroFrame ? 1.18 : 0.84,
-        heroFlash: heroFrame,
+      const live = writheBoltTree(tree, t + i * 0.25, 1.8, 5.4, 28.0, false, false);
+      inkBoltTree(p, live, clamp(tFade * (hero ? 1.18 : 1.0), 0, 1), ramp, {
+        thick: td.thick * (hero ? 1.25 : 0.92),
+        heroFlash: hero,
         bounds: BOUNDS,
         glowBounds: GLOW_BOUNDS,
         glow: 0.34,
@@ -34200,33 +34321,33 @@ function draw(p, t, o) {
     }
   }
 
-  // --- 3. Hero Slam Cross-Glint ---
-  if (heroFrame) {
-    drawAnamorphicCross(p, 0, 0, 34, 16, 1.0, ramp, BOUNDS);
+  // --- 3. Brief Asymmetric Anamorphic Contact Flash (0.00 - 0.16s) ---
+  if (t < 0.16) {
+    const cf = (1 - smooth(0.03, 0.16, t));
+    drawAnamorphicCross(p, 0, 0, hero ? 38 : 22 * cf, hero ? 16 : 9 * cf, cf, ramp, BOUNDS);
+  }
+  if (popEnv > 0.08) {
+    p.glow(0, 0, 30, ramp.glowMid, 0.46 * popEnv);
   }
 
-  // --- 4. 24 Fast Snapping Diamond Sparks ---
-  const count = 24;
-  for (let i = 0; i < count; i++) {
-    const r = rng(S + 409, i);
-    const born = r.range(0.0, 0.05);
-    const life = r.range(0.28, 0.55);
+  // --- 4. 26 Snapping High-Velocity Electric Spark Needles ---
+  for (let i = 0; i < 26; i++) {
+    const r = rng(S + 701, i);
+    const born = r.range(0, 0.04);
+    const life = r.range(0.24, 0.54);
     const age = t - born;
     if (age < 0 || age > life) continue;
-    const k = (1 - age / life) * endFade;
-    const ang = (i / count) * TAU + r.range(-0.22, 0.22);
-    const spd = r.range(105, 240);
-    const dragT = (1 - Math.exp(-age * 4.5)) / 4.5;
+    const k = 1 - age / life;
+    const ang = r.range(0, TAU);
+    const spd = r.range(85, 220);
+    const dragT = (1 - Math.exp(-age * 3.8)) / 3.8;
     const px = Math.cos(ang) * spd * dragT;
-    const py = Math.sin(ang) * spd * dragT;
-    const vx = Math.cos(ang) * spd * Math.exp(-age * 4.5);
-    const vy = Math.sin(ang) * spd * Math.exp(-age * 4.5);
-    const twinkle = 0.55 + 0.45 * Math.sin(t * 56 + i * 2.9);
-    const size = r.chance(0.45) ? 2.2 : r.range(1.1, 1.65);
-    drawVoltSpark(p, px, py, vx, vy, k, size, ramp, twinkle, BOUNDS);
+    const py = Math.sin(ang) * spd * dragT + age * age * 95;
+    const vx = Math.cos(ang) * spd * Math.exp(-age * 3.8);
+    const vy = Math.sin(ang) * spd * Math.exp(-age * 3.8) + age * 190;
+    const tw = 0.52 + 0.48 * Math.sin(t * 54 + i * 3.9);
+    drawVoltSpark(p, px, py, vx, vy, k * endFade, r.chance(0.26) ? 2.0 : r.range(1.0, 1.55), ramp, tw, BOUNDS);
   }
-
-  p.glow(0, 0, 24, ramp.glowMid, 0.62 * popFade * fl);
 }
 
     return { meta, draw };
@@ -50810,9 +50931,9 @@ export const FX_PACKS = [
   },
   {
     "id": "ck-dark-set",
-    "label": "Dark Set",
+    "label": "Dark / Abyss",
     "count": 15,
-    "accent": "#e7ce99"
+    "accent": "#a855f7"
   },
   {
     "id": "ck-earth",
@@ -50836,7 +50957,7 @@ export const FX_PACKS = [
     "id": "ck-healing",
     "label": "Healing",
     "count": 15,
-    "accent": "#e7ce99"
+    "accent": "#4ade80"
   },
   {
     "id": "ck-holy",
@@ -53902,7 +54023,7 @@ export const FX_CATALOG = [
     "id": "ck-healing/heal-burst-bloom",
     "pack": "ck-healing",
     "name": "CK Heal Burst: Bloom",
-    "desc": "Snappy on-heal lotus burst: warm dew-pearl impact flash blooms into a crisp 6-petal emerald-gold flower before fluttering apart into glowing petals.",
+    "desc": "Snappy on-heal lotus burst: warm starlight flash unfurls six curved emerald-gold light petals outward before fluttering apart into glowing petals and dew.",
     "tags": [
       "ck-healing",
       "healing",
@@ -54102,14 +54223,14 @@ export const FX_CATALOG = [
     "id": "ck-healing/renewal-chalice",
     "pack": "ck-healing",
     "name": "CK Renewal Chalice",
-    "desc": "Floating luminous life-seed core woven from converging light threads that pulses twice with sculpted emerald-gold vitality waves before unfurling into starlight.",
+    "desc": "Suspended celestial life-heart woven from converging threads that pulses twice with sculpted emerald-gold crescent waves before unfurling into starlight.",
     "tags": [
       "ck-healing",
       "healing",
-      "orb",
-      "pulse",
       "chalice",
-      "heart",
+      "pulse",
+      "crescents",
+      "starlight",
       "spell",
       "one-shot"
     ],
@@ -54184,7 +54305,7 @@ export const FX_CATALOG = [
     "id": "ck-healing/verdant-fountain",
     "pack": "ck-healing",
     "name": "CK Verdant Fountain",
-    "desc": "Gushing healing spring welling up into a glowing central spout that arches outward in six cascading nectar streams and sparkling dew splashes.",
+    "desc": "Gushing healing spring welling up into a swirling luminous vitality spout that bursts into multi-tiered arching nectar streams and sparkling dew splashes.",
     "tags": [
       "ck-healing",
       "healing",
@@ -56561,14 +56682,14 @@ export const FX_CATALOG = [
     "id": "ck-lightning/after-scorch-veins",
     "pack": "ck-lightning",
     "name": "CK After: Scorch Veins",
-    "desc": "Cooling perspective-squashed Lichtenberg floor residue with two fading secondary voltage waves, cooling cyan-to-indigo ground pool, and floor snap-sparks.",
+    "desc": "Cooling Lichtenberg floor residue: perspective-squashed branching electric veins pulse twice with dying voltage waves and tiny popping floor sparks before cooling cleanly to zero.",
     "tags": [
       "ck-lightning",
       "lightning",
       "after-effect",
-      "scorch",
-      "lichtenberg",
       "ground",
+      "lichtenberg",
+      "residue",
       "one-shot"
     ],
     "size": [
@@ -56594,7 +56715,7 @@ export const FX_CATALOG = [
         "#e6fbff",
         "#ffffff"
       ],
-      "seed": 47
+      "seed": 137
     }
   },
   {
@@ -56641,13 +56762,14 @@ export const FX_CATALOG = [
     "id": "ck-lightning/after-tesla-hum",
     "pack": "ck-lightning",
     "name": "CK After: Tesla Hum",
-    "desc": "Seamless looping ambient electrified unit aura: static micro-arcs hugging a fighter silhouette, pulsing ground arc pool, and rising cobalt-cyan static glints.",
+    "desc": "Seamless looping ambient electrified aura: organic orbiting diagonal micro-arcs, delicate ionized plasma wisps, pulsing floor charge, and rising static spark motes.",
     "tags": [
       "ck-lightning",
       "lightning",
       "after-effect",
-      "tesla",
       "aura",
+      "static",
+      "hum",
       "loop"
     ],
     "size": [
@@ -56656,7 +56778,7 @@ export const FX_CATALOG = [
     ],
     "origin": [
       72,
-      112
+      118
     ],
     "duration": 2,
     "loop": true,
@@ -56673,7 +56795,7 @@ export const FX_CATALOG = [
         "#e6fbff",
         "#ffffff"
       ],
-      "seed": 89
+      "seed": 163
     }
   },
   {
@@ -56964,14 +57086,14 @@ export const FX_CATALOG = [
     "id": "ck-lightning/hit-plasma-pop",
     "pack": "ck-lightning",
     "name": "CK Hit: Plasma Pop",
-    "desc": "Tight overloaded boiling domain-warped indigo-cyan plasma sphere detonating outward into 5 jagged radial micro-forks and 24 fast snapping diamond sparks.",
+    "desc": "Overloaded plasma cell impact burst: a turbulent swirling indigo-cyan core ruptures violently into asymmetric jagged discharge tendrils and snapping electric spark needles.",
     "tags": [
       "ck-lightning",
       "lightning",
       "hit",
       "impact",
+      "burst",
       "plasma",
-      "pop",
       "one-shot"
     ],
     "size": [
@@ -56997,7 +57119,7 @@ export const FX_CATALOG = [
         "#e6fbff",
         "#ffffff"
       ],
-      "seed": 53
+      "seed": 109
     }
   },
   {
@@ -57526,14 +57648,14 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#291c0d",
-        "#4f3617",
-        "#7d5824",
-        "#b08035",
-        "#dbad4d",
-        "#f2d279",
-        "#faeaad",
-        "#fff8db",
+        "#966720",
+        "#b88228",
+        "#d49e35",
+        "#e8ba4d",
+        "#f5d26c",
+        "#fae291",
+        "#fcf0bd",
+        "#fff8de",
         "#ffffff"
       ],
       "seed": 251
@@ -57567,25 +57689,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091f29",
-        "#113b4a",
-        "#1a6173",
-        "#2e8fa3",
-        "#5cc0d1",
-        "#9be3ed",
-        "#d2f5fa",
+        "#1a7085",
+        "#248ea3",
+        "#34adc2",
+        "#50cadb",
+        "#7be0ed",
+        "#a8eef7",
+        "#d2f7fc",
         "#effcff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 223
@@ -57619,25 +57741,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1f1210",
-        "#422019",
-        "#733622",
-        "#a8542d",
-        "#d67e3e",
-        "#f0b165",
-        "#fae0a5",
+        "#94401f",
+        "#b85327",
+        "#d66b31",
+        "#ed873e",
+        "#f7a859",
+        "#fcc77c",
+        "#fde2ab",
         "#fff5db",
         "#ffffff"
       ],
       "goldPalette": [
-        "#1c1d24",
-        "#383a47",
-        "#5e5a61",
-        "#8c765a",
-        "#c49c64",
-        "#e6c483",
-        "#f7e4b5",
-        "#fff6de",
+        "#856638",
+        "#a37f45",
+        "#c29953",
+        "#dbb463",
+        "#edca78",
+        "#f7de97",
+        "#fceeba",
+        "#fff7de",
         "#ffffff"
       ],
       "seed": 239
@@ -57671,25 +57793,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "warmPalette": [
-        "#1c1d24",
-        "#383a47",
-        "#5e5a61",
-        "#8c765a",
-        "#c49c64",
-        "#e6c483",
-        "#f7e4b5",
-        "#fff6de",
+        "#856638",
+        "#a37f45",
+        "#c29953",
+        "#dbb463",
+        "#edca78",
+        "#f7de97",
+        "#fceeba",
+        "#fff7de",
         "#ffffff"
       ],
       "seed": 211
@@ -57723,25 +57845,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1f1210",
-        "#422019",
-        "#733622",
-        "#a8542d",
-        "#d67e3e",
-        "#f0b165",
-        "#fae0a5",
+        "#94401f",
+        "#b85327",
+        "#d66b31",
+        "#ed873e",
+        "#f7a859",
+        "#fcc77c",
+        "#fde2ab",
         "#fff5db",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "radius": 74,
@@ -57776,25 +57898,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1c1d24",
-        "#383a47",
-        "#5e5a61",
-        "#8c765a",
-        "#c49c64",
-        "#e6c483",
-        "#f7e4b5",
-        "#fff6de",
+        "#856638",
+        "#a37f45",
+        "#c29953",
+        "#dbb463",
+        "#edca78",
+        "#f7de97",
+        "#fceeba",
+        "#fff7de",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "radius": 62,
@@ -57829,25 +57951,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#09241b",
-        "#124735",
-        "#1c7557",
-        "#30a87d",
-        "#5ed4a5",
-        "#9cedcc",
-        "#d4faeb",
+        "#187a56",
+        "#22996b",
+        "#30b882",
+        "#4fd49e",
+        "#7ae8ba",
+        "#a8f2d4",
+        "#d4faec",
         "#f0fff9",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "length": 148,
@@ -57882,14 +58004,14 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#260812",
-        "#4d0e22",
-        "#801631",
-        "#b82342",
-        "#e0435b",
-        "#f57a89",
-        "#ffb5be",
-        "#ffe3e7",
+        "#941b39",
+        "#b82245",
+        "#d93052",
+        "#ed4c6a",
+        "#f77289",
+        "#ff9dab",
+        "#ffc7d0",
+        "#ffe8ec",
         "#ffffff"
       ],
       "radius": 58,
@@ -57924,25 +58046,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091f29",
-        "#113b4a",
-        "#1a6173",
-        "#2e8fa3",
-        "#5cc0d1",
-        "#9be3ed",
-        "#d2f5fa",
+        "#1a7085",
+        "#248ea3",
+        "#34adc2",
+        "#50cadb",
+        "#7be0ed",
+        "#a8eef7",
+        "#d2f7fc",
         "#effcff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 71
@@ -57976,25 +58098,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#26160c",
-        "#4f2b14",
-        "#874a1e",
-        "#c4722b",
-        "#eba044",
-        "#fad078",
-        "#fce9b3",
+        "#9c521b",
+        "#c26b23",
+        "#de862f",
+        "#f0a344",
+        "#fabf64",
+        "#fcd78a",
+        "#fdeab8",
         "#fff7de",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 137
@@ -58027,25 +58149,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1f1210",
-        "#422019",
-        "#733622",
-        "#a8542d",
-        "#d67e3e",
-        "#f0b165",
-        "#fae0a5",
+        "#94401f",
+        "#b85327",
+        "#d66b31",
+        "#ed873e",
+        "#f7a859",
+        "#fcc77c",
+        "#fde2ab",
         "#fff5db",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 367
@@ -58078,25 +58200,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1f1210",
-        "#422019",
-        "#733622",
-        "#a8542d",
-        "#d67e3e",
-        "#f0b165",
-        "#fae0a5",
+        "#94401f",
+        "#b85327",
+        "#d66b31",
+        "#ed873e",
+        "#f7a859",
+        "#fcc77c",
+        "#fde2ab",
         "#fff5db",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 379
@@ -58130,25 +58252,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1c1d24",
-        "#383a47",
-        "#5e5a61",
-        "#8c765a",
-        "#c49c64",
-        "#e6c483",
-        "#f7e4b5",
-        "#fff6de",
+        "#856638",
+        "#a37f45",
+        "#c29953",
+        "#dbb463",
+        "#edca78",
+        "#f7de97",
+        "#fceeba",
+        "#fff7de",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 151
@@ -58181,14 +58303,14 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1c1d24",
-        "#383a47",
-        "#5e5a61",
-        "#8c765a",
-        "#c49c64",
-        "#e6c483",
-        "#f7e4b5",
-        "#fff6de",
+        "#856638",
+        "#a37f45",
+        "#c29953",
+        "#dbb463",
+        "#edca78",
+        "#f7de97",
+        "#fceeba",
+        "#fff7de",
         "#ffffff"
       ],
       "seed": 163
@@ -58222,25 +58344,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#09241b",
-        "#124735",
-        "#1c7557",
-        "#30a87d",
-        "#5ed4a5",
-        "#9cedcc",
-        "#d4faeb",
+        "#187a56",
+        "#22996b",
+        "#30b882",
+        "#4fd49e",
+        "#7ae8ba",
+        "#a8f2d4",
+        "#d4faec",
         "#f0fff9",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 173
@@ -58274,25 +58396,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#09241b",
-        "#124735",
-        "#1c7557",
-        "#30a87d",
-        "#5ed4a5",
-        "#9cedcc",
-        "#d4faeb",
+        "#187a56",
+        "#22996b",
+        "#30b882",
+        "#4fd49e",
+        "#7ae8ba",
+        "#a8f2d4",
+        "#d4faec",
         "#f0fff9",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 181
@@ -58325,14 +58447,14 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#260812",
-        "#4d0e22",
-        "#801631",
-        "#b82342",
-        "#e0435b",
-        "#f57a89",
-        "#ffb5be",
-        "#ffe3e7",
+        "#941b39",
+        "#b82245",
+        "#d93052",
+        "#ed4c6a",
+        "#f77289",
+        "#ff9dab",
+        "#ffc7d0",
+        "#ffe8ec",
         "#ffffff"
       ],
       "seed": 127
@@ -58365,14 +58487,14 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#260812",
-        "#4d0e22",
-        "#801631",
-        "#b82342",
-        "#e0435b",
-        "#f57a89",
-        "#ffb5be",
-        "#ffe3e7",
+        "#941b39",
+        "#b82245",
+        "#d93052",
+        "#ed4c6a",
+        "#f77289",
+        "#ff9dab",
+        "#ffc7d0",
+        "#ffe8ec",
         "#ffffff"
       ],
       "seed": 139
@@ -58405,25 +58527,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091f29",
-        "#113b4a",
-        "#1a6173",
-        "#2e8fa3",
-        "#5cc0d1",
-        "#9be3ed",
-        "#d2f5fa",
+        "#1a7085",
+        "#248ea3",
+        "#34adc2",
+        "#50cadb",
+        "#7be0ed",
+        "#a8eef7",
+        "#d2f7fc",
         "#effcff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 301
@@ -58456,25 +58578,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091f29",
-        "#113b4a",
-        "#1a6173",
-        "#2e8fa3",
-        "#5cc0d1",
-        "#9be3ed",
-        "#d2f5fa",
+        "#1a7085",
+        "#248ea3",
+        "#34adc2",
+        "#50cadb",
+        "#7be0ed",
+        "#a8eef7",
+        "#d2f7fc",
         "#effcff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 311
@@ -58508,25 +58630,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#26160c",
-        "#4f2b14",
-        "#874a1e",
-        "#c4722b",
-        "#eba044",
-        "#fad078",
-        "#fce9b3",
+        "#9c521b",
+        "#c26b23",
+        "#de862f",
+        "#f0a344",
+        "#fabf64",
+        "#fcd78a",
+        "#fdeab8",
         "#fff7de",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 409
@@ -58560,25 +58682,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#26160c",
-        "#4f2b14",
-        "#874a1e",
-        "#c4722b",
-        "#eba044",
-        "#fad078",
-        "#fce9b3",
+        "#9c521b",
+        "#c26b23",
+        "#de862f",
+        "#f0a344",
+        "#fabf64",
+        "#fcd78a",
+        "#fdeab8",
         "#fff7de",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 421
@@ -58612,25 +58734,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#0c1b38",
-        "#18376e",
-        "#265ba8",
-        "#4087db",
-        "#73b5f5",
-        "#aed6ff",
-        "#daf0ff",
+        "#245db8",
+        "#3076d9",
+        "#4792ed",
+        "#6bb0f7",
+        "#94caff",
+        "#bde0ff",
+        "#dcf0ff",
         "#f2faff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 317
@@ -58663,25 +58785,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#0c1b38",
-        "#18376e",
-        "#265ba8",
-        "#4087db",
-        "#73b5f5",
-        "#aed6ff",
-        "#daf0ff",
+        "#245db8",
+        "#3076d9",
+        "#4792ed",
+        "#6bb0f7",
+        "#94caff",
+        "#bde0ff",
+        "#dcf0ff",
         "#f2faff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 331
@@ -58715,14 +58837,14 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#291c0d",
-        "#4f3617",
-        "#7d5824",
-        "#b08035",
-        "#dbad4d",
-        "#f2d279",
-        "#faeaad",
-        "#fff8db",
+        "#966720",
+        "#b88228",
+        "#d49e35",
+        "#e8ba4d",
+        "#f5d26c",
+        "#fae291",
+        "#fcf0bd",
+        "#fff8de",
         "#ffffff"
       ],
       "seed": 347
@@ -58756,14 +58878,14 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#291c0d",
-        "#4f3617",
-        "#7d5824",
-        "#b08035",
-        "#dbad4d",
-        "#f2d279",
-        "#faeaad",
-        "#fff8db",
+        "#966720",
+        "#b88228",
+        "#d49e35",
+        "#e8ba4d",
+        "#f5d26c",
+        "#fae291",
+        "#fcf0bd",
+        "#fff8de",
         "#ffffff"
       ],
       "seed": 353
@@ -58796,25 +58918,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#1c1d24",
-        "#383a47",
-        "#5e5a61",
-        "#8c765a",
-        "#c49c64",
-        "#e6c483",
-        "#f7e4b5",
-        "#fff6de",
+        "#856638",
+        "#a37f45",
+        "#c29953",
+        "#dbb463",
+        "#edca78",
+        "#f7de97",
+        "#fceeba",
+        "#fff7de",
         "#ffffff"
       ],
       "seed": 101
@@ -58847,25 +58969,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#1c1d24",
-        "#383a47",
-        "#5e5a61",
-        "#8c765a",
-        "#c49c64",
-        "#e6c483",
-        "#f7e4b5",
-        "#fff6de",
+        "#856638",
+        "#a37f45",
+        "#c29953",
+        "#dbb463",
+        "#edca78",
+        "#f7de97",
+        "#fceeba",
+        "#fff7de",
         "#ffffff"
       ],
       "seed": 109
@@ -58899,25 +59021,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1b0e33",
-        "#351b63",
-        "#582d9c",
-        "#8249d1",
-        "#ad77f0",
-        "#d1adff",
-        "#ebd9ff",
+        "#5f2eb0",
+        "#783fd1",
+        "#9256e6",
+        "#ae75f5",
+        "#c596ff",
+        "#dab8ff",
+        "#ecd9ff",
         "#f8f0ff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 389
@@ -58951,25 +59073,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1b0e33",
-        "#351b63",
-        "#582d9c",
-        "#8249d1",
-        "#ad77f0",
-        "#d1adff",
-        "#ebd9ff",
+        "#5f2eb0",
+        "#783fd1",
+        "#9256e6",
+        "#ae75f5",
+        "#c596ff",
+        "#dab8ff",
+        "#ecd9ff",
         "#f8f0ff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "seed": 397
@@ -59003,25 +59125,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#0c1b38",
-        "#18376e",
-        "#265ba8",
-        "#4087db",
-        "#73b5f5",
-        "#aed6ff",
-        "#daf0ff",
+        "#245db8",
+        "#3076d9",
+        "#4792ed",
+        "#6bb0f7",
+        "#94caff",
+        "#bde0ff",
+        "#dcf0ff",
         "#f2faff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "length": 140,
@@ -59056,14 +59178,14 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#291c0d",
-        "#4f3617",
-        "#7d5824",
-        "#b08035",
-        "#dbad4d",
-        "#f2d279",
-        "#faeaad",
-        "#fff8db",
+        "#966720",
+        "#b88228",
+        "#d49e35",
+        "#e8ba4d",
+        "#f5d26c",
+        "#fae291",
+        "#fcf0bd",
+        "#fff8de",
         "#ffffff"
       ],
       "seed": 97
@@ -59096,24 +59218,24 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "windPalette": [
-        "#141e36",
-        "#24375c",
-        "#3d5c8a",
-        "#668bb8",
-        "#9bc0e3",
-        "#cfe6fa",
-        "#f2f9ff"
+        "#466c9e",
+        "#5e86ba",
+        "#7aa2d4",
+        "#9ec0e8",
+        "#c2dbf5",
+        "#e0effc",
+        "#f5faff"
       ],
       "radius": 68,
       "seed": 13
@@ -59147,25 +59269,25 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#1b0e33",
-        "#351b63",
-        "#582d9c",
-        "#8249d1",
-        "#ad77f0",
-        "#d1adff",
-        "#ebd9ff",
+        "#5f2eb0",
+        "#783fd1",
+        "#9256e6",
+        "#ae75f5",
+        "#c596ff",
+        "#dab8ff",
+        "#ecd9ff",
         "#f8f0ff",
         "#ffffff"
       ],
       "steelPalette": [
-        "#0f172e",
-        "#1b2b52",
-        "#2c487d",
-        "#476fa8",
-        "#709ad1",
-        "#a3c4eb",
-        "#d2e6fa",
-        "#eef6ff",
+        "#3864a8",
+        "#4c7ec4",
+        "#6699db",
+        "#87b6ed",
+        "#a9d0f7",
+        "#c9e3fc",
+        "#e2f1ff",
+        "#f3f9ff",
         "#ffffff"
       ],
       "length": 144,
@@ -60224,21 +60346,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"
@@ -60275,21 +60397,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"
@@ -60326,21 +60448,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"
@@ -60378,21 +60500,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"
@@ -60429,21 +60551,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"
@@ -60479,21 +60601,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"
@@ -60530,21 +60652,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"
@@ -60582,21 +60704,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"
@@ -60633,21 +60755,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"
@@ -60685,21 +60807,21 @@ export const FX_CATALOG = [
     "fps": 30,
     "options": {
       "palette": [
-        "#091238",
-        "#10286e",
-        "#184ab5",
-        "#247be6",
-        "#48b4ff",
-        "#8ae0ff",
-        "#c9f2ff",
-        "#edfbff",
+        "#1d4ed8",
+        "#2563eb",
+        "#337cf5",
+        "#489bff",
+        "#68beff",
+        "#99dcff",
+        "#ccf0ff",
+        "#eefaff",
         "#ffffff"
       ],
       "sparkPalette": [
-        "#8c1c08",
-        "#d43e0c",
-        "#ff7a18",
-        "#ffb32c",
+        "#c93412",
+        "#eb5817",
+        "#ff8424",
+        "#ffb838",
         "#ffe169",
         "#fff5b8",
         "#fffef8"

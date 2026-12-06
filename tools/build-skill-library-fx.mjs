@@ -29,9 +29,11 @@ const CORE_FILES = [
 
 const PACK_STYLE = {
   'ck-dark': { label: 'Dark / Void', accent: '#a855f7' },
+  'ck-dark-set': { label: 'Dark / Abyss', accent: '#a855f7' },
   'ck-divine': { label: 'Divine', accent: '#f5d061' },
   'ck-fire': { label: 'Fire', accent: '#ff6b35' },
   'ck-gale': { label: 'Gale', accent: '#67e8f9' },
+  'ck-healing': { label: 'Healing', accent: '#4ade80' },
   'ck-holy': { label: 'Holy', accent: '#fde047' },
   'ck-ice': { label: 'Ice', accent: '#38bdf8' },
   'ck-light': { label: 'Light', accent: '#fef08a' },
