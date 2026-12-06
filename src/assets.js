@@ -10,7 +10,7 @@ export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin'
   ({ 'frost-nova': 'blizzara', 'frost-shard': 'blizzara', 'glacier-spike': 'blizzara', 'glacial-hailstorm': 'blizzara',
     thunderclap: 'thundara', 'spark-jolt': 'thundara', 'volt-surge': 'thundara', 'thunder-tempest': 'thundara', 'sky-judgment': 'thundara',
     'volt-orb': 'thundara', 'chain-surge': 'thundara', 'thunder-ring': 'thundara',
-    meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'pyre-cleave-fx': 'sb_sera', 'comet-shower-cast': 'sb_sera', 'ancient-magic': 'sb_sera', 'grand-trinity': 'sb_sera',
+    meteor: 'sb_sera', 'flame-pillar': 'sb_sera', 'ember-snap': 'sb_sera', 'blaze-burst': 'sb_sera', 'phoenix-sweep': 'sb_sera', 'basilisk-fire-breath': 'sb_sera', 'pyre-cleave-fx': 'sb_sera', 'comet-shower-cast': 'sb_sera', 'ancient-magic': 'sb_sera', 'grand-trinity': 'sb_sera',
     'double-slash': 'armor_break', 'triple-slash-fx': 'armor_break', 'gale-slice': 'sb_kael', 'tempest-cyclone': 'sb_kael', 'razor-gale': 'sb_kael', 'windbreaker-charge': 'sb_kael',
     'stone-jab': 'power_break', 'quake-pillar': 'power_break', 'titan-avalanche': 'power_break', earthsplitter: 'power_break',
     'gaia-cleave': 'power_break', 'meteor-crag': 'power_break', 'seismic-fissure': 'power_break', 'monolith-impale': 'power_break', 'bedrock-bastion': 'aegis_guard',
@@ -23,6 +23,8 @@ export const moveIcon = (key, move) => iconPath(move.icon ?? (key === 'sb_ronin'
     'ck-claw-rend': 'armor_break', 'ck-blunt-crush': 'power_break', 'ck-dagger-flurry': 'armor_break',
     'ck-spear-pierce': 'frost_jump', 'ck-staff-strike': 'haste', 'ck-bow-shot': 'sb_kael',
     'ck-axe-cleave': 'power_break', 'ck-whip-lash': 'armor_break', 'ck-fist-combo': 'power_break',
+    'ck-bench-rime-shatter': 'blizzara', 'ck-bench-volt-judgment': 'thundara', 'ck-bench-gale-rend': 'sb_kael',
+    'ck-bench-solstice-lance': 'aegis_guard', 'ck-bench-abyssal-rend': 'armor_break',
     heal: 'curaga', 'mend-dew': 'curaga', 'verdant-grace': 'curaga', 'blossom-canopy': 'sb_lyra',
     'heal-aoe': 'sb_lyra', 'spring-mist': 'sb_lyra', 'tidal-surge': 'sb_lyra', 'moonlit-rain': 'sb_lyra' })[move.effect] ??
   (move.kind === 'guard' || move.kind === 'buff' ? 'defend' : 'attack')));

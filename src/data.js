@@ -1,4 +1,4 @@
-export const SPEEDS = [1, 2, 3, 5];
+export const SPEEDS = [1, 1.5, 2];
 export const GAME_TIME_SCALE = 0.5;
 export const MAX_BATTLE_HEROES = 4;
 
@@ -856,6 +856,28 @@ const chaos_ravager = {
   sprite: 'enemy_chaos_ravager', hp: 14400, def: .38, res: .32, rate: .98,
   weak: ['Light', 'Ice'], resist: ['Dark', 'Fire'], loot: 8, ai: ['Rift Rend', 'Cataclysm Slam'],
 };
+// Darkstone Passage enemy templates (Lv. 11–18)
+const tunnel_rat = {
+  name: 'Tunnel Rat', level: 'Lv. 11', sprite: 'enemy_tunnel_rat', hp: 3700, def: .14, res: .16, rate: .94,
+  weak: ['Fire', 'Ice'], resist: [], loot: 3, ai: ['Fang Lunge'],
+};
+const cave_goblin = {
+  name: 'Cave Goblin', level: 'Lv. 13', sprite: 'enemy_cave_goblin', hp: 4300, def: .18, res: .18, rate: .92,
+  weak: ['Ice', 'Light'], resist: ['Fire'], loot: 3, ai: ['Cleaver Rush', 'Torch Toss'],
+};
+const chasm_centipede = {
+  name: 'Chasm Centipede', level: 'Lv. 15', sprite: 'enemy_chasm_centipede', hp: 4950, def: .32, res: .20, rate: .86,
+  weak: ['Fire', 'Lightning'], resist: ['Earth'], loot: 4, ai: ['Venom Strike'],
+};
+const cave_lizard = {
+  name: 'Cave Lizard', level: 'Lv. 16', sprite: 'enemy_cave_lizard', hp: 5600, def: .36, res: .22, rate: .82,
+  weak: ['Ice', 'Water'], resist: ['Earth'], loot: 4, ai: ['Jaw Rend', 'Tail Whip'],
+};
+const cavern_basilisk = {
+  name: 'Cavern Basilisk', level: 'Lv. 18', sprite: 'enemy_cavern_basilisk', hp: 14200, def: .34, res: .26, rate: .86,
+  weak: ['Ice', 'Water'], resist: ['Fire', 'Earth'], loot: 6, boss: true, ultimate: 'Fire Breath',
+  ai: ['Basilisk Fang', 'Crushing Maul', 'Basilisk Fang'],
+};
 
 export let ENEMY_TEMPLATES = {
   imp, cinder_hound, gloom_mimic, ashen_wraith, pyre_gargoyle, sentinel, barrow_executioner, boss,
@@ -868,6 +890,7 @@ export let ENEMY_TEMPLATES = {
   mine_kobold, quartz_spider, fossil_ammonite, deep_gargoyle,
   crystal_knight, runic_orrery,
   rift_skitterer, phase_hound, fracture_zealot, null_husk, astral_watcher, chaos_ravager,
+  tunnel_rat, cave_goblin, chasm_centipede, cave_lizard, cavern_basilisk,
 };
 
 export let ZONES = {
@@ -1016,6 +1039,33 @@ export let ZONES = {
       { name: 'Abyssal Convergence', stage: 'bridge', enemies: [
         { template: 'astral_watcher', x: 58, y: 258, wideX: 108, wideY: 174 },
         { template: 'chaos_ravager', x: 96, y: 330, wideX: 178, wideY: 208 },
+      ] },
+    ],
+  },
+  passage: {
+    id: 'passage',
+    title: 'Darkstone Passage',
+    tag: 'Lv. 11–18',
+    intro: 'Five subterranean beasts lurking in torchlit stone tunnels. Face the Cavern Basilisk.',
+    bossName: 'Cavern Basilisk',
+    victoryTitle: 'Passage cleared',
+    victorySummary: 'The Cavern Basilisk falls silent.',
+    defeatSummary: 'Darkstone Passage endures. Regroup and descend again.',
+    rounds: [
+      { name: 'Damp Threshold', stage: 'caverns', enemies: [
+        { template: 'tunnel_rat', x: 56, y: 254, wideX: 106, wideY: 172 },
+        { template: 'cave_goblin', x: 96, y: 324, wideX: 176, wideY: 206 },
+      ] },
+      { name: 'Chasm Crawl', stage: 'caverns', enemies: [
+        { template: 'chasm_centipede', x: 58, y: 258, wideX: 108, wideY: 174 },
+        { template: 'tunnel_rat', x: 96, y: 328, wideX: 176, wideY: 208 },
+      ] },
+      { name: 'Sunken Ledge', stage: 'caverns', enemies: [
+        { template: 'cave_lizard', x: 58, y: 258, wideX: 108, wideY: 174 },
+        { template: 'cave_goblin', x: 96, y: 328, wideX: 178, wideY: 208 },
+      ] },
+      { name: 'Basilisk Den', stage: 'caverns', enemies: [
+        { template: 'cavern_basilisk', x: 76, y: 312, wideX: 136, wideY: 208 },
       ] },
     ],
   },
@@ -1331,6 +1381,45 @@ export let ENEMY_MOVES = {
     effect: 'eclipse-cataclysm', hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'],
     shakes: [[0.58, 5.4]], sound: 'heavy',
   },
+  'Fang Lunge': {
+    power: 710, cast: 0.72, clip: 'fang_lunge', clipSpeed: 2, lunge: 'heavy',
+    effect: 'sword-slash', sound: 'slash',
+  },
+  'Cleaver Rush': {
+    power: 790, cast: 0.80, clip: 'cleaver_rush', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.24, 0.56], waveWeights: [0.46, 0.54],
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Torch Toss': {
+    power: 830, magic: true, elements: ['Fire'], cast: 0.94, clip: 'torch_toss', clipSpeed: 2, lunge: 'none',
+    effect: 'blaze-burst', sound: 'fire',
+  },
+  'Venom Strike': {
+    power: 880, cast: 0.82, clip: 'venom_strike', clipSpeed: 2, lunge: 'heavy',
+    effect: 'knife-slice', sound: 'slash',
+  },
+  'Jaw Rend': {
+    power: 940, cast: 0.86, clip: 'jaw_rend', clipSpeed: 2, lunge: 'heavy',
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Tail Whip': {
+    power: 980, cast: 0.92, clip: 'tail_whip', clipSpeed: 2, lunge: 'heavy',
+    effect: 'stone-jab', sound: 'heavy',
+  },
+  'Basilisk Fang': {
+    power: 1080, cast: 0.82, clip: 'basilisk_fang', clipSpeed: 2, lunge: 'heavy',
+    effect: 'double-slash', sound: 'slash',
+  },
+  'Crushing Maul': {
+    power: 1260, cast: 1.08, clip: 'crushing_maul', clipSpeed: 2, lunge: 'heavy',
+    effect: 'quake-pillar', sound: 'heavy',
+  },
+  'Fire Breath': {
+    power: 1480, magic: true, party: true, elements: ['Fire'], cast: 1.15, clip: 'fire_breath', clipSpeed: 2, lunge: 'none',
+    effect: 'basilisk-fire-breath', waveTimes: [0.76, 1.08, 1.42], waveWeights: [0.28, 0.32, 0.40],
+    hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[0.72, 3.0], [1.08, 3.4], [1.42, 4.8]], sound: 'fire',
+  },
 };
 
 export const LAYERED_VFX = [
@@ -1339,7 +1428,7 @@ export const LAYERED_VFX = [
   'ancient-magic', 'sovereign-blade-strike',
 ];
 
-export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning', 'ember-snap', 'phoenix-sweep', 'frost-nova', 'glacial-hailstorm'];
+export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning', 'ember-snap', 'phoenix-sweep', 'basilisk-fire-breath', 'frost-nova', 'glacial-hailstorm'];
 
 export const VFX = [
   ...WEBGL_VFX,
@@ -1433,6 +1522,9 @@ export const VFX = [
   'hit-fist-1', 'hit-fist-2',
   // 4 Physical Melee Lingering After-Sparks (ck-melee)
   'after-sparks-steel', 'after-sparks-glint', 'after-sparks-heavy', 'after-sparks-chime',
+  // 5 Elemental Benchmark VFX (ck-benchmarks)
+  'ck-bench-rime-shatter', 'ck-bench-volt-judgment', 'ck-bench-gale-rend',
+  'ck-bench-solstice-lance', 'ck-bench-abyssal-rend',
 ];
 
 const LAYERED_VFX_PARTS = new Set(LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']));
@@ -1449,6 +1541,12 @@ export const VFX_IMPACT_TIMES = {
     waveWeights: [0.40, 0.60],
     hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
     shakes: [[0.38, 2.6], [0.64, 3.6]],
+  },
+  'basilisk-fire-breath': {
+    waveTimes: [0.76, 1.08, 1.42],
+    waveWeights: [0.28, 0.32, 0.40],
+    hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[0.72, 3.0], [1.08, 3.4], [1.42, 4.8]],
   },
   'sky-judgment': {
     waveTimes: [0.50, 0.84, 1.18],
@@ -1892,6 +1990,37 @@ export const VFX_IMPACT_TIMES = {
     hitFx: ['hit-axe-1', 'hit-axe-2', 'hit-sword-1', 'hit-sword-2'], shakes: [[0.18, 2.2], [0.32, 2.6], [0.46, 3.4]],
   },
   'ck-heavy-sunder': { hitDelay: 0.19, hitFx: ['hit-blunt-1', 'hit-blunt-2'], shakes: [[0.19, 4.4]] },
+  // 5 Elemental Benchmark VFX (ck-benchmarks)
+  'ck-bench-rime-shatter': {
+    waveTimes: [0.34, 0.96, 1.28],
+    waveWeights: [0.28, 0.28, 0.44],
+    hitFx: ['rime-shatter', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom'],
+    shakes: [[0.34, 3.2], [0.96, 2.8], [1.28, 4.6]],
+  },
+  'ck-bench-volt-judgment': {
+    waveTimes: [0.24, 0.48, 0.72],
+    waveWeights: [0.30, 0.30, 0.40],
+    hitFx: ['hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt'],
+    shakes: [[0.24, 3.4], [0.48, 3.6], [0.72, 5.0]],
+  },
+  'ck-bench-gale-rend': {
+    waveTimes: [0.20, 0.48, 0.78],
+    waveWeights: [0.26, 0.30, 0.44],
+    hitFx: ['hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter'],
+    shakes: [[0.20, 2.4], [0.48, 3.0], [0.78, 4.2]],
+  },
+  'ck-bench-solstice-lance': {
+    waveTimes: [0.36, 0.76, 1.18],
+    waveWeights: [0.44, 0.28, 0.28],
+    hitFx: ['hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime'],
+    shakes: [[0.36, 4.4], [0.76, 2.8], [1.18, 3.6]],
+  },
+  'ck-bench-abyssal-rend': {
+    waveTimes: [0.36, 0.78, 1.18],
+    waveWeights: [0.44, 0.28, 0.28],
+    hitFx: ['hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare'],
+    shakes: [[0.36, 4.6], [0.78, 3.0], [1.18, 3.8]],
+  },
 };
 
 export function resolveMoveTiming(move, effectOverride = null) {

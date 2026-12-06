@@ -1672,6 +1672,478 @@ function renderPhoenixSweepFront(ctx, L, realT) {
 }
 
 // ============================================================================
+// 3. BASILISK FIRE BREATH (key: 'basilisk-fire-breath') — 2.05s Boss Party Ult
+//    6-tone chiaroscuro molten torrent, swirling inward Charge vortex,
+//    anamorphic ignition cross-flare, floor inferno waves, magma fissures,
+//    and 110+ brazier cinder dust motes.
+// ============================================================================
+const BASILISK_DUR = 2.05;
+const BASILISK_RANK = new Uint8Array(480 * 270);
+
+function bFract(x) {
+  return x - Math.floor(x);
+}
+function bHash1(n) {
+  return bFract(Math.sin(n * 127.1 + 311.7) * 43758.5453123);
+}
+function bHash2(ix, iy, seed) {
+  const h = Math.sin(ix * 127.1 + iy * 311.7 + seed * 74.7) * 43758.5453123;
+  return h - Math.floor(h);
+}
+function bVnoise(x, y, seed) {
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = x - ix;
+  const fy = y - iy;
+  const ux = fx * fx * (3 - 2 * fx);
+  const uy = fy * fy * (3 - 2 * fy);
+  const a = bHash2(ix, iy, seed);
+  const b = bHash2(ix + 1, iy, seed);
+  const c = bHash2(ix, iy + 1, seed);
+  const d = bHash2(ix + 1, iy + 1, seed);
+  return lerp(lerp(a, b, ux), lerp(c, d, ux), uy);
+}
+function bFbmFire(x, y, seed) {
+  const w1 = bVnoise(x * 0.85, y * 0.85, seed);
+  const w2 = bVnoise(x * 0.85 + 5.2, y * 0.85 + 1.3, seed + 19);
+  const wx = x + (w1 - 0.5) * 1.65;
+  const wy = y + (w2 - 0.5) * 1.45;
+  const n1 = bVnoise(wx, wy, seed + 41);
+  const n2 = bVnoise(wx * 2.05 + 1.7, wy * 2.05 - 0.9, seed + 73);
+  const n3 = bVnoise(wx * 4.1 - 2.3, wy * 4.1 + 3.1, seed + 109);
+  return n1 * 0.54 + n2 * 0.31 + n3 * 0.15;
+}
+
+function bPutHot(frame, x, y, col, heatRank, emitHex = 0, emitK = 0) {
+  const ix = Math.round(x);
+  const iy = Math.round(y);
+  if (ix < 2 || ix > 477 || iy < 2 || iy > 267) return;
+  const idx = iy * 480 + ix;
+  if (frame.color[idx] === 0 || heatRank >= BASILISK_RANK[idx]) {
+    frame.color[idx] = col;
+    BASILISK_RANK[idx] = heatRank;
+  }
+  if (emitHex && emitK > 0.01) {
+    const d = frame.light[idx];
+    const er = Math.min(255, (d & 255) + ((emitHex & 255) * emitK) | 0);
+    const eg = Math.min(255, ((d >>> 8) & 255) + (((emitHex >>> 8) & 255) * emitK) | 0);
+    const eb = Math.min(255, ((d >>> 16) & 255) + (((emitHex >>> 16) & 255) * emitK) | 0);
+    frame.light[idx] = -16777216 | (eb << 16) | (eg << 8) | er;
+  }
+}
+
+function bHeatToTone(lut, heat, coreBoost = 0) {
+  const h = heat + coreBoost;
+  if (h >= 1.12) return [lut.core, 250, lut.gold, 0.92];
+  if (h >= 0.94) return [lut.cream, 220, lut.amber, 0.78];
+  if (h >= 0.74) return [lut.gold, 185, lut.amber, 0.62];
+  if (h >= 0.54) return [lut.amber, 145, lut.orange, 0.45];
+  if (h >= 0.36) return [lut.orange, 105, lut.orange, 0.28];
+  if (h >= 0.22) return [lut.crimson, 65, lut.crimson, 0.14];
+  return [lut.deep, 35, 0, 0];
+}
+
+function bDrawJaggedTongue(frame, lut, pts, hwStart, hwEnd, time, seed, intensity = 1, showCore = false) {
+  const n = pts.length - 1;
+  if (n < 1 || intensity <= 0.02) return;
+  let minX = 480, maxX = 0, minY = 270, maxY = 0;
+  const maxHw = Math.max(hwStart, hwEnd) * intensity + 3;
+  for (let i = 0; i <= n; i++) {
+    if (pts[i][0] < minX) minX = pts[i][0];
+    if (pts[i][0] > maxX) maxX = pts[i][0];
+    if (pts[i][1] < minY) minY = pts[i][1];
+    if (pts[i][1] > maxY) maxY = pts[i][1];
+  }
+  const x0 = Math.max(2, Math.floor(minX - maxHw));
+  const x1 = Math.min(477, Math.ceil(maxX + maxHw));
+  const y0 = Math.max(2, Math.floor(minY - maxHw));
+  const y1 = Math.min(267, Math.ceil(maxY + maxHw));
+
+  for (let sy = y0; sy <= y1; sy++) {
+    const py = sy + 0.5;
+    for (let sx = x0; sx <= x1; sx++) {
+      const px = sx + 0.5;
+      let bestQ = 99;
+      let bestF = 1;
+      for (let s = 0; s < n; s++) {
+        const ax = pts[s][0], ay = pts[s][1];
+        const bx = pts[s + 1][0], by = pts[s + 1][1];
+        const dx = bx - ax, dy = by - ay;
+        const l2 = dx * dx + dy * dy;
+        const t = l2 > 1e-5 ? clamp(((px - ax) * dx + (py - ay) * dy) / l2, 0, 1) : 0;
+        const f = (s + t) / n;
+        const hw = lerp(hwStart, hwEnd, Math.pow(f, 0.78)) * intensity;
+        if (hw < 0.35) continue;
+        const d2 = (px - (ax + dx * t)) ** 2 + (py - (ay + dy * t)) ** 2;
+        if (d2 > hw * hw * 1.45) continue;
+        const q = Math.sqrt(d2) / hw;
+        if (q < bestQ) {
+          bestQ = q;
+          bestF = f;
+        }
+      }
+      if (bestQ > 1.15 || bestF > 0.98) continue;
+      const jag = 0.16 * fsin(px * 0.85 + py * 0.65 - time * 18 + seed) * (0.35 + 0.65 * bestF);
+      const qEff = bestQ + jag;
+      if (qEff > 1.0) continue;
+      const heat = (1.0 - qEff * 0.78) * (1.0 - bestF * 0.48) * (0.85 + 0.22 * fcos(px * 0.5 - time * 24 + seed));
+      const [col, rank, eCol, eK] = bHeatToTone(lut, heat, showCore && bestF < 0.32 && qEff < 0.25 ? 0.25 : -0.05);
+      bPutHot(frame, sx, sy, col, rank, eCol, eK * intensity);
+    }
+  }
+}
+
+function bDrawSparkStreak(frame, lut, hx, hy, ux, uy, lenPx, cool, emitScale = 0.65) {
+  const steps = Math.max(1, Math.round(lenPx));
+  for (let s = 0; s <= steps; s++) {
+    const f = steps > 0 ? s / steps : 0;
+    const c = clamp(cool + f * 0.55, 0, 1);
+    const col = c < 0.22 ? lut.core : c < 0.48 ? lut.gold : c < 0.76 ? lut.amber : lut.orange;
+    const rank = c < 0.22 ? 245 : c < 0.48 ? 195 : c < 0.76 ? 150 : 100;
+    const eCol = c < 0.48 ? lut.gold : lut.amber;
+    bPutHot(frame, hx - ux * s, hy - uy * s, col, rank, eCol, emitScale * (1 - f * 0.65));
+  }
+}
+
+function bPaintChargingVortex(frame, lut, mx, my, time, strength, seedBase) {
+  if (strength <= 0.02) return;
+  const pulse = 0.88 + 0.14 * fsin(time * 22.0 + seedBase);
+  const coreR = lerp(2.6, 8.2, strength) * pulse;
+  const arms = 6;
+  for (let i = 0; i < arms; i++) {
+    const baseAng = (i / arms) * Math.PI * 2 + time * 3.4 + seedBase * 0.3;
+    const reach = (16 + (i % 2) * 8) * (0.65 + 0.45 * strength);
+    const pts = [];
+    const segs = 5;
+    for (let k = 0; k <= segs; k++) {
+      const f = k / segs;
+      const r = lerp(reach, coreR * 0.35, Math.pow(f, 0.82));
+      const ang = baseAng + (1 - f) * 1.45 + fsin(time * 10 + i * 2.1 + f * 5) * 0.18;
+      pts.push([mx + Math.cos(ang) * r, my + Math.sin(ang) * r * 0.86]);
+    }
+    bDrawJaggedTongue(frame, lut, pts.reverse(), 2.9 * strength, 0.55, time * 1.3, seedBase + i * 17, 0.96 * strength, true);
+  }
+  const pad = Math.ceil(coreR + 5);
+  const x0 = Math.max(2, Math.floor(mx - pad));
+  const x1 = Math.min(477, Math.ceil(mx + pad));
+  const y0 = Math.max(2, Math.floor(my - pad));
+  const y1 = Math.min(267, Math.ceil(my + pad));
+  for (let sy = y0; sy <= y1; sy++) {
+    const dy = sy + 0.5 - my;
+    for (let sx = x0; sx <= x1; sx++) {
+      const dx = sx + 0.5 - mx;
+      const dist = Math.hypot(dx, dy);
+      if (dist > coreR * 1.35) continue;
+      const ang = Math.atan2(dy, dx);
+      const swirl = fsin(ang * 3.0 + dist * 0.55 - time * 14.0 + seedBase);
+      const q = dist / (coreR * (1.0 + 0.16 * swirl));
+      if (q > 1.05) continue;
+      const heat = (1.16 - q * 0.88) + swirl * 0.12;
+      const [col, rank, eCol, eK] = bHeatToTone(lut, heat, q < 0.38 ? 0.22 * strength : 0);
+      bPutHot(frame, sx, sy, col, rank, eCol, eK * strength);
+    }
+  }
+  for (let i = 0; i < 26; i++) {
+    const s = seedBase * 37 + i * 13.7;
+    const u = bFract(time * (1.35 + bHash1(s) * 0.8) + bHash1(s + 3));
+    const ang = bHash1(s + 7) * Math.PI * 2 + (1 - u) * 0.9;
+    const r0 = 24 + bHash1(s + 11) * 24;
+    const r = lerp(r0, 2.0, Math.pow(u, 1.45));
+    const px = mx + Math.cos(ang) * r;
+    const py = my + Math.sin(ang) * r * 0.82;
+    const vx = -Math.cos(ang) - Math.sin(ang) * 0.35;
+    const vy = -Math.sin(ang) * 0.82 + Math.cos(ang) * 0.35;
+    const len = 2.0 + u * 4.5;
+    bDrawSparkStreak(frame, lut, px, py, vx, vy, len, clamp(0.85 - u * 0.78, 0, 1), 0.75 * strength);
+  }
+}
+
+function resolveBasiliskGeometry(L) {
+  const mx = clamp(L.sx + 44, 48, 250);
+  const my = clamp(L.sy - 56, 48, 210);
+  const targetX = clamp(L.tx + 12, mx + 90, 440);
+  const targetY = clamp(L.ty - 22, 70, 235);
+  const aimAngle = Math.atan2(targetY - my, targetX - mx);
+  const maxLen = clamp(Math.hypot(targetX - mx, targetY - my), 150, 225);
+  const floorY = clamp(L.ty + 6, 175, 245);
+  return { mx, my, aimAngle, maxLen, floorY };
+}
+
+function getBasiliskFireBreathLighting(_fx, realT, L) {
+  if (realT < 0 || realT >= BASILISK_DUR) return null;
+  const uClip = clamp(realT / BASILISK_DUR, 0, 1);
+  const { mx, my, aimAngle, maxLen, floorY } = resolveBasiliskGeometry(L);
+  const chargeEnv = smoothstep(0.04, 0.16, uClip) * (1 - smoothstep(0.35, 0.41, uClip));
+  const jetExtend = smoothstep(0.35, 0.45, uClip);
+  const jetCut = smoothstep(0.77, 0.89, uClip);
+  const jetEnv = jetExtend * (1 - jetCut);
+  const impactFlash = uClip < 0.34 || uClip > 0.56 ? 0
+    : uClip < 0.39 ? smoothstep(0.34, 0.39, uClip)
+    : Math.pow(1 - smoothstep(0.39, 0.56, uClip), 1.7);
+  const fissureAmt = smoothstep(0.38, 0.52, uClip) * (1 - smoothstep(0.84, 0.99, uClip));
+
+  const startIn = smoothstep(0.00, 0.18, realT);
+  const endOut = 1 - smoothstep(1.70, BASILISK_DUR, realT);
+  const dimBoost = 0.28 * startIn * endOut;
+  const flicker = 0.90 + 0.06 * fsin(realT * 24.0 + L.seed * 1.7) + 0.04 * fcos(realT * 34.0 - L.seed * 1.1);
+  const curLen = lerp(18, maxLen, easeOutCubic(jetExtend));
+  const lightX = jetEnv > 0.05 ? mx + Math.cos(aimAngle) * curLen * 0.62 : mx;
+  const lightY = jetEnv > 0.05 ? my + Math.sin(aimAngle) * curLen * 0.62 : my;
+
+  const floorLights = [];
+  if (chargeEnv > 0.02) {
+    floorLights.push({
+      x: mx,
+      y: L.sy + 2,
+      radius: 0.20,
+      r: 1.0, g: 0.36, b: 0.04,
+      power: clamp(chargeEnv * 0.55 * flicker, 0, 0.55),
+    });
+  }
+  if (jetEnv > 0.02 || fissureAmt > 0.02) {
+    floorLights.push({
+      x: lerp(mx + 60, L.tx, 0.65),
+      y: floorY + 2,
+      radius: 0.34,
+      r: 1.0, g: 0.34, b: 0.02,
+      power: clamp((jetEnv * 0.85 + fissureAmt * 0.45) * flicker, 0, 0.90),
+    });
+  }
+
+  return {
+    dimBoost,
+    mood: {
+      tint: [0.64, 0.20, 0.03],
+      dimBoost,
+      side: 'ally',
+      x: lightX,
+      y: clamp(lightY * (214 / 270), 64, 175),
+      radius: 175,
+      strength: clamp((chargeEnv * 0.26 + jetEnv * 0.44 + impactFlash * 0.30) * endOut, 0, 0.48),
+      skyFlash: clamp(impactFlash * 0.26, 0, 0.26),
+    },
+    floorLights,
+    elementLight: {
+      x: lightX,
+      y: lightY,
+      radius: 185,
+      intensity: clamp((chargeEnv * 0.75 + jetEnv * 1.32 + impactFlash * 0.45 + fissureAmt * 0.35) * endOut, 0, 1.45),
+      flash: clamp(impactFlash * 1.25, 0, 1.25),
+      flicker,
+      rimColor: [255, 205, 92],
+      coreColor: [255, 110, 18],
+      tintColor: [255, 122, 24],
+    },
+  };
+}
+
+function renderBasiliskFireBreathBack(ctx, L, realT) {
+  if (realT < 0 || realT >= BASILISK_DUR) return;
+  const uClip = clamp(realT / BASILISK_DUR, 0, 1);
+  const fissureAmt = smoothstep(0.38, 0.52, uClip) * (1 - smoothstep(0.84, 0.99, uClip));
+  if (fissureAmt <= 0.02) return;
+  const { passes } = ctx;
+  const { mx, maxLen, floorY } = resolveBasiliskGeometry(L);
+  if (typeof passes.drawMagmaFissures === 'function') {
+    passes.drawMagmaFissures(ctx.st, {
+      cx: (mx + maxLen * 0.68) * 2,
+      cy: (floorY + 1) * 2,
+      radius: 240,
+      amt: fissureAmt * 0.85,
+      time: realT,
+    });
+  }
+}
+
+function renderBasiliskFireBreathFront(ctx, L, realT) {
+  if (realT < 0 || realT >= BASILISK_DUR) return;
+  const { passes, pixFrame, PIXELFX_CORE } = ctx;
+  const lut = getEmberLut(PIXELFX_CORE);
+  BASILISK_RANK.fill(0);
+
+  const uClip = clamp(realT / BASILISK_DUR, 0, 1);
+  const time = realT;
+  const { mx, my, aimAngle, maxLen, floorY } = resolveBasiliskGeometry(L);
+
+  const chargeEnv = smoothstep(0.04, 0.16, uClip) * (1 - smoothstep(0.35, 0.41, uClip));
+  const jetExtend = smoothstep(0.35, 0.45, uClip);
+  const jetCut = smoothstep(0.77, 0.89, uClip);
+  const jetEnv = jetExtend * (1 - jetCut);
+  const impactFlash = uClip < 0.34 || uClip > 0.56 ? 0
+    : uClip < 0.39 ? smoothstep(0.34, 0.39, uClip)
+    : Math.pow(1 - smoothstep(0.39, 0.56, uClip), 1.7);
+
+  if (chargeEnv > 0.01) {
+    bPaintChargingVortex(pixFrame, lut, mx, my, time, chargeEnv * 1.15, 29);
+  }
+
+  const dirX = Math.cos(aimAngle);
+  const dirY = Math.sin(aimAngle);
+  const perpX = -dirY;
+  const perpY = dirX;
+  const curLen = lerp(18, maxLen, easeOutCubic(jetExtend));
+
+  if (jetEnv > 0.02) {
+    const startX = lerp(0, maxLen * 0.55, jetCut * jetCut);
+    const pad = 42;
+    const endX = mx + dirX * curLen;
+    const endY = my + dirY * curLen;
+    const x0 = Math.max(2, Math.floor(Math.min(mx, endX) - 18));
+    const x1 = Math.min(477, Math.ceil(Math.max(mx, endX) + pad));
+    const y0 = Math.max(2, Math.floor(Math.min(my, endY) - pad));
+    const y1 = Math.min(267, Math.ceil(Math.max(my, endY) + pad));
+
+    const scrollX = -time * 16.5;
+    const pulsePhase = time * 24.0;
+
+    for (let sy = y0; sy <= y1; sy++) {
+      const rdy = sy + 0.5 - my;
+      for (let sx = x0; sx <= x1; sx++) {
+        const rdx = sx + 0.5 - mx;
+        const along = rdx * dirX + rdy * dirY;
+        if (along < -7 || along > curLen + 14) continue;
+        if (along < startX - 8) continue;
+
+        const u = clamp(along / maxLen, 0, 1.15);
+        const wave = Math.sin(u * 9.5 - pulsePhase * 0.65) * (1.2 + u * 5.2);
+        const lift = -u * u * 12.0;
+        const lat = (rdx * perpX + rdy * perpY) - wave - lift;
+
+        const breathPulse = 1.0 + 0.18 * Math.sin(u * 13.0 - pulsePhase);
+        let halfH;
+        if (along < 0) {
+          const nx = -along / 7.5;
+          if (nx > 1.05) continue;
+          halfH = 5.4 * Math.sqrt(Math.max(0, 1 - nx * nx));
+        } else {
+          halfH = lerp(4.6, 26.5, Math.pow(Math.min(1, u), 0.74)) * breathPulse;
+        }
+        if (halfH < 0.7) continue;
+
+        const qY = Math.abs(lat) / halfH;
+        if (qY > 1.72) continue;
+
+        const turb = bFbmFire(along * 0.072 + scrollX, lat * 0.088, 47);
+        const fineLick = fsin(along * 0.28 - pulsePhase * 1.1 + lat * 0.34) * 0.14;
+        const edgeCarve = (turb - 0.42) * (0.55 + 1.05 * u) + fineLick;
+        const tipCut = smoothstep(0.66, 1.04, along / Math.max(24, curLen) + (0.46 - turb) * 0.42);
+        const tailCut = startX > 1 ? smoothstep(startX - 8, startX + 18, along) : 1.0;
+        const body = clamp(1.04 - (qY - edgeCarve), 0, 1.18) * (1 - tipCut) * tailCut;
+        if (body <= 0.16) continue;
+
+        const shock = Math.pow(0.5 + 0.5 * Math.sin(u * 18.0 - pulsePhase * 1.15), 4);
+        const nozzleCore = Math.exp(-u * 6.8) * Math.exp(-qY * qY * 4.5) * (1 - jetCut) * 0.58;
+        const spineCore = Math.exp(-qY * qY * 8.5) * (1 - u * 0.85) * (0.20 + 0.28 * shock) * (0.45 + 0.55 * turb);
+        const heat = body * (0.22 + 0.72 * turb) * (1 - u * 0.16) + nozzleCore + spineCore;
+        const [col, rank, eCol, eK] = bHeatToTone(lut, heat, 0);
+        bPutHot(pixFrame, sx, sy, col, rank, eCol, eK * jetEnv);
+      }
+    }
+
+    // Sculpted jagged S-curving flame tongues whipping off the torrent
+    for (let i = 0; i < 9; i++) {
+      const s = 211 + i * 31;
+      const life = bFract(time * (1.85 + bHash1(s) * 0.65) + bHash1(s + 4));
+      const along0 = lerp(18, curLen * 0.82, life);
+      if (along0 < startX) continue;
+      const side = i % 2 === 0 ? -1 : 1;
+      const bx = mx + dirX * along0 + perpX * (side * lerp(4, 15, along0 / maxLen));
+      const by = my + dirY * along0 + perpY * (side * lerp(4, 15, along0 / maxLen));
+      const len = (14 + bHash1(s + 9) * 14) * (1 - life * 0.35);
+      const curlY = -10 - bHash1(s + 13) * 14;
+      const pts = [
+        [bx, by],
+        [bx + dirX * len * 0.48, by + dirY * len * 0.48 + curlY * 0.45],
+        [bx + dirX * len * 0.92, by + dirY * len * 0.92 + curlY],
+      ];
+      bDrawJaggedTongue(pixFrame, lut, pts, 3.6 * jetEnv, 0.5, time * 1.4, s, jetEnv * (1 - life * 0.45), false);
+    }
+
+    // Floor-crash inferno waves
+    const impactEnv = smoothstep(0.42, 0.50, uClip) * (1 - smoothstep(0.78, 0.93, uClip));
+    if (impactEnv > 0.02) {
+      const hitX = clamp(mx + curLen * 0.74, mx + 70, 446);
+      for (let w = 0; w < 4; w++) {
+        const wx = hitX + (w - 1.5) * 26 + fsin(time * 9 + w * 2.1) * 4;
+        const h = (26 + (w % 2) * 14) * impactEnv * (0.85 + 0.18 * fsin(time * 16 + w * 3.1));
+        const pts = [
+          [wx - 4, floorY + 1],
+          [wx + 8, floorY - h * 0.45],
+          [wx + 18 + fsin(time * 12 + w) * 5, floorY - h],
+        ];
+        bDrawJaggedTongue(pixFrame, lut, pts, 7.2 * impactEnv, 1.2, time * 1.5, 401 + w * 23, impactEnv * 0.95, w === 1);
+      }
+    }
+  }
+
+  // Beat 4: 112 Brazier-speed 1px cinder dust motes & high-speed needle sparks
+  const sparkEnv = smoothstep(0.35, 0.42, uClip) * (1 - smoothstep(0.84, 0.99, uClip));
+  if (sparkEnv > 0.01) {
+    for (let i = 0; i < 112; i++) {
+      const s = 613 + i * 17.3;
+      const speed = 1.05 + bHash1(s) * 1.15;
+      const u = bFract(time * speed + bHash1(s + 5));
+      const isFastNeedle = i < 42;
+      if (isFastNeedle && jetEnv <= 0.05) continue;
+      if (isFastNeedle) {
+        const dist = u * (curLen + 36);
+        const spread = (bHash1(s + 9) - 0.5) * lerp(8, 48, u);
+        const px = mx + dirX * dist + perpX * spread;
+        const py = my + dirY * dist + perpY * spread - u * u * 16;
+        bDrawSparkStreak(pixFrame, lut, px, py, dirX, dirY, 2.2 + bHash1(s + 13) * 3.6, u * 0.78, 0.85 * jetEnv);
+      } else {
+        const bx = mx + 24 + bHash1(s + 17) * (maxLen + 14);
+        const by = floorY - 2 - bHash1(s + 21) * 14;
+        const driftX = fsin(time * (3.2 + bHash1(s + 25) * 2.5) + s) * 8 + u * 18;
+        const driftY = -u * (28 + bHash1(s + 29) * 34);
+        const tw = 0.5 + 0.5 * fsin(time * 24 + s);
+        const cool = clamp(u * 0.92 - tw * 0.14, 0, 1);
+        const col = cool < 0.22 ? lut.core : cool < 0.50 ? lut.gold : cool < 0.78 ? lut.amber : lut.orange;
+        bPutHot(pixFrame, bx + driftX, by + driftY, col, 215 - (cool * 100 | 0), lut.amber, sparkEnv * (1 - u) * 0.72);
+      }
+    }
+  }
+
+  // Pixel-crisp glowing scorched magma floor veins
+  const fissureAmt = smoothstep(0.38, 0.52, uClip) * (1 - smoothstep(0.84, 0.99, uClip));
+  if (fissureAmt > 0.02) {
+    for (let c = 0; c < 18; c++) {
+      const s = 907 + c * 23.1;
+      const fx = mx + 36 + bHash1(s) * (maxLen - 8);
+      const fy = floorY - 0.5 + (bHash1(s + 3) - 0.5) * 2.5;
+      const len = 3 + bHash1(s + 7) * 6;
+      const pulse = 0.72 + 0.28 * fsin(time * 9.5 + s);
+      const col = (fissureAmt * pulse) > 0.62 ? lut.gold : (fissureAmt * pulse) > 0.34 ? lut.amber : lut.orange;
+      const rank = (fissureAmt * pulse) > 0.62 ? 175 : 120;
+      for (let k = 0; k < len; k++) {
+        bPutHot(pixFrame, fx + k, fy + (bHash1(s + k * 5) - 0.5) * 1.4, col, rank, lut.orange, 0.45 * fissureAmt * pulse);
+      }
+    }
+  }
+
+  clearOuterBorder(pixFrame);
+  ctx.uploadPixelfxFrame(pixFrame);
+
+  // Anamorphic molten cross-flare on ignition
+  if (impactFlash > 0.01 && typeof passes.drawShockwaveAndFlares === 'function') {
+    const fEnv = impactFlash;
+    passes.drawShockwaveAndFlares(ctx.st, {
+      cx: mx * 2,
+      cy: my * 2,
+      rot: -0.06,
+      flareSize: (184 + 68 * (1 - fEnv)) * fEnv,
+      flareHeight: 13 * fEnv,
+      flareAlpha: fEnv * 1.25,
+      anamorphic: 5.8,
+      flareCore: [3.4, 2.6, 1.5],
+      flareRay: [2.2, 0.72, 0.18],
+      ringSize: 0,
+      ringAlpha: 0,
+    });
+  }
+}
+
+// ============================================================================
 // Registration
 // ============================================================================
 export function registerFireHybridVfx(registerHybridVfx) {
@@ -1705,5 +2177,21 @@ export function registerFireHybridVfx(registerHybridVfx) {
     getLighting: getPhoenixSweepLighting,
     renderBack: renderPhoenixSweepBack,
     renderFront: renderPhoenixSweepFront,
+  });
+
+  registerHybridVfx('basilisk-fire-breath', {
+    name: 'Fire Breath',
+    duration: BASILISK_DUR,
+    side: 'ally',
+    bloomWide: 0.72,
+    bloomTight: 0.34,
+    backBloomWide: 0.60,
+    backBloomTight: 0.24,
+    brightThresh: 0.62,
+    brightKnee: 0.44,
+    resolveLayout: resolveFireLayout,
+    getLighting: getBasiliskFireBreathLighting,
+    renderBack: renderBasiliskFireBreathBack,
+    renderFront: renderBasiliskFireBreathFront,
   });
 }

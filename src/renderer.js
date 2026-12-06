@@ -2,7 +2,7 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
-import { getMobEmberStyle, paintMobAmbientFx, paintChaosAttackFx } from './mob-ambient-fx.js';
+import { getMobEmberStyle, paintMobAmbientFx, paintChaosWholeBodyFx } from './mob-ambient-fx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=17';
 import { createLootSystem } from './loot-pixelfx.js';
 import { renderLivePixelfxCanvas, renderLivePixelfxSplit, renderPilferLive, samplePilferActorState } from './pixelfx-live.js';
@@ -23,6 +23,7 @@ const AOE_MOOD = {
   'ancient-magic': { tint: [0.46, 0.32, 0.80], dimBoost: 0.38, side: 'enemy' },
   'eclipse-cataclysm': { tint: [0.46, 0.14, 0.44], dimBoost: 0.42, side: 'enemy' },
   'phoenix-sweep': { tint: [0.95, 0.42, 0.14], dimBoost: 0.18, side: 'enemy' },
+  'basilisk-fire-breath': { tint: [0.98, 0.42, 0.12], dimBoost: 0.24, side: 'ally' },
   'thunder-tempest': { tint: [0.24, 0.44, 0.84], dimBoost: 0.34, side: 'enemy' },
   'glacial-hailstorm': { tint: [0.18, 0.58, 0.94], dimBoost: 0.24, side: 'enemy' },
   'razor-gale': { tint: [0.18, 0.78, 0.58], dimBoost: 0.16, side: 'enemy' },
@@ -130,6 +131,9 @@ const ACCELERATION = {
   'hit-fist-1': 2, 'hit-fist-2': 2,
   // 4 Physical Melee Lingering After-Sparks (ck-melee)
   'after-sparks-steel': 2, 'after-sparks-glint': 2, 'after-sparks-heavy': 2, 'after-sparks-chime': 2,
+  // 5 Elemental Benchmark VFX (ck-benchmarks)
+  'ck-bench-rime-shatter': 2, 'ck-bench-volt-judgment': 2, 'ck-bench-gale-rend': 2,
+  'ck-bench-solstice-lance': 2, 'ck-bench-abyssal-rend': 2,
 };
 for (const name of AOE_SPELLS) {
   ACCELERATION[name] = 2;
@@ -170,6 +174,7 @@ const FX_BLOOM = {
   'tidal-surge':     { rgb: [0.24, 0.82, 1.0], bloom: 0.84, floor: 0.50, radius: 0.28, peak: 0.38, flare: 0.38, yOff: -26 },
   // 9 Wide-Area Multi-Wave AoE Spells
   'phoenix-sweep':     { rgb: [1.0, 0.48, 0.14], bloom: 0.92, floor: 0.62, radius: 0.36, peak: 0.55, flare: 0.62, yOff: -34 },
+  'basilisk-fire-breath': { rgb: [1.0, 0.48, 0.14], bloom: 0.94, floor: 0.62, radius: 0.36, peak: 0.92, flare: 0.68, yOff: -32 },
   'thunder-tempest':   { rgb: [0.38, 0.74, 1.0], bloom: 0.92, floor: 0.60, radius: 0.36, peak: 0.68, flare: 0.64, yOff: -38 },
   'glacial-hailstorm': { rgb: [0.32, 0.84, 1.0], bloom: 0.88, floor: 0.56, radius: 0.35, peak: 0.70, flare: 0.54, yOff: -34 },
   'razor-gale':        { rgb: [0.28, 0.94, 0.66], bloom: 0.86, floor: 0.52, radius: 0.34, peak: 0.62, flare: 0.54, yOff: -30 },
@@ -473,6 +478,12 @@ const FX_BLOOM = {
   'after-sparks-glint':      { rgb: [0.64, 0.92, 1.00], bloom: 0.64, floor: 0.30, radius: 0.24, peak: 0.40, flare: 0.32, yOff: -20 },
   'after-sparks-heavy':      { rgb: [1.00, 0.76, 0.42], bloom: 0.68, floor: 0.36, radius: 0.24, peak: 0.40, flare: 0.34, yOff: -16 },
   'after-sparks-chime':      { rgb: [1.00, 0.86, 0.52], bloom: 0.66, floor: 0.34, radius: 0.24, peak: 0.40, flare: 0.34, yOff: -18 },
+  // 5 Elemental Benchmark VFX (ck-benchmarks)
+  'ck-bench-rime-shatter':   { rgb: [0.44, 0.88, 1.00], bloom: 0.84, floor: 0.52, radius: 0.34, peak: 0.44, flare: 0.54, yOff: -28 },
+  'ck-bench-volt-judgment':  { rgb: [0.34, 0.80, 1.00], bloom: 0.94, floor: 0.62, radius: 0.34, peak: 0.44, flare: 0.66, yOff: -34 },
+  'ck-bench-gale-rend':      { rgb: [0.32, 0.88, 0.72], bloom: 0.56, floor: 0.34, radius: 0.32, peak: 0.42, flare: 0.36, yOff: -28 },
+  'ck-bench-solstice-lance': { rgb: [1.00, 0.88, 0.42], bloom: 0.96, floor: 0.64, radius: 0.36, peak: 0.46, flare: 0.70, yOff: -34 },
+  'ck-bench-abyssal-rend':   { rgb: [0.84, 0.24, 0.56], bloom: 0.92, floor: 0.60, radius: 0.36, peak: 0.42, flare: 0.62, yOff: -28 },
 };
 const DEFAULT_BLOOM = { rgb: [1.0, 0.92, 0.72], bloom: 0.68, floor: 0.35, radius: 0.2, peak: 0.28, flare: 0.32, yOff: -18 };
 export const getEffectAcceleration = (name) => ACCELERATION[name] ?? 1;
@@ -1561,6 +1572,8 @@ export class Renderer {
         'arctic-haze', 'glacier-vent', 'rime-glint', 'hail-barrage',
         'ck-heavy-sunder', 'ck-sword-aura', 'ck-steel-afterglow',
         'ck-blunt-crush', 'after-sparks-steel', 'after-sparks-heavy', 'after-sparks-chime',
+        'ck-bench-rime-shatter', 'ck-bench-volt-judgment', 'ck-bench-gale-rend',
+        'ck-bench-solstice-lance', 'ck-bench-abyssal-rend',
       ]);
       push(effect, tx + (event.ox ?? 0) + (slash ? (flip ? shift : -shift) : 0),
         ty + (event.oy ?? 0) - (groundOrigin.has(effect) ? 0 : 11), delay, flip, event.waveTimes);
@@ -2419,9 +2432,36 @@ export class Renderer {
         preserveHotCore: true,
       }) ?? lightCanvas
       : lightCanvas;
+    const style = getMobEmberStyle(cfg);
+    const isChaosWholeBody = unit.hp > 0 && style === 'chaos_rift' && fxEnabled;
+    const [cMain, cBright] = cfg.emberColor ?? ['#ff8833', '#ffe494'];
+    const emberRgb = hexToRgb(cMain);
+    const pushGlow = this.actorGlows ? (glow) => this.actorGlows.push(glow) : undefined;
     ctx.save();
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(finalPose, 0, 0, finalPose.width, finalPose.height, drawX, drawY, logicalW, logicalH);
+    if (isChaosWholeBody) {
+      const actDur = cfg.clips[clip.name]?.duration ?? 0.88;
+      paintChaosWholeBodyFx({
+        ctx,
+        poseCanvas: finalPose,
+        drawX,
+        drawY,
+        logicalW,
+        logicalH,
+        now: battle.now * 2 + (unit.x || 0) * 0.037,
+        clipName: clip.name,
+        clipU: clamp(clip.time / Math.max(0.05, actDur), 0, 1),
+        charging: clip.name === 'charge',
+        enraged: !!(unit.enraged || unit.cast?.inferno),
+        cMain,
+        cBright,
+        emberRgb,
+        scratch: this,
+        pushGlow,
+      });
+    } else {
+      ctx.drawImage(finalPose, 0, 0, finalPose.width, finalPose.height, drawX, drawY, logicalW, logicalH);
+    }
     if (finalLight && !deferGlow) {
       ctx.globalCompositeOperation = 'lighter';
       ctx.drawImage(finalLight, 0, 0, finalLight.width, finalLight.height, drawX, drawY, logicalW, logicalH);
@@ -2432,9 +2472,6 @@ export class Renderer {
     }
     // Live 240fps PixelFX-style ambient particles & bloom spawned directly from bone-tracked weapon/core points!
     if (unit.hp > 0 && cfg.embers?.length && (embers ?? !this.reduceMotion.matches)) {
-      const style = getMobEmberStyle(cfg);
-      const [cMain, cBright] = cfg.emberColor ?? ['#ff8833', '#ffe494'];
-      const emberRgb = hexToRgb(cMain);
       const drawPx = (x, y, w, h, color, alpha = 1) => {
         if (alpha <= 0.02) return;
         if (alpha < 0.99) {
@@ -2446,7 +2483,6 @@ export class Renderer {
           this.rect(x, y, w, h, color);
         }
       };
-      const pushGlow = this.actorGlows ? (glow) => this.actorGlows.push(glow) : undefined;
       for (let ei = 0; ei < cfg.embers.length; ei++) {
         const em = cfg.embers[ei];
         if (visible?.[em.bone] === false) continue;
@@ -2470,25 +2506,6 @@ export class Renderer {
           rect: drawPx,
           pushGlow,
         });
-        if (isChaosAttack && ei === 0) {
-          const actDur = cfg.clips[clip.name]?.duration ?? 0.88;
-          const u = clamp(clip.time / Math.max(0.05, actDur), 0, 1);
-          paintChaosAttackFx({
-            clipName: clip.name,
-            u,
-            now: battle.now * 2,
-            cx: left + w * 0.5,
-            cy: top + h * 0.5,
-            footY: top + h - 1,
-            w,
-            h,
-            cMain,
-            cBright,
-            emberRgb,
-            rect: drawPx,
-            pushGlow,
-          });
-        }
       }
     }
     if (pivots) {
