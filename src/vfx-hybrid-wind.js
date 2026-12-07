@@ -218,18 +218,18 @@ int windEnergyIdx(float e) {
   if (e >= 0.14) return 7;
   return 8;
 }
-vec3 windColorAt(int idx, vec3 C[9]) {
-  if (idx <= 0) return C[0];
-  if (idx == 1) return C[1];
-  if (idx == 2) return C[2];
-  if (idx == 3) return C[3];
-  if (idx == 4) return C[4];
-  if (idx == 5) return C[5];
-  if (idx == 6) return C[6];
-  if (idx == 7) return C[7];
-  return C[8];
+vec3 windColorAt(int idx, vec4 C[9]) {
+  if (idx <= 0) return C[0].rgb;
+  if (idx == 1) return C[1].rgb;
+  if (idx == 2) return C[2].rgb;
+  if (idx == 3) return C[3].rgb;
+  if (idx == 4) return C[4].rgb;
+  if (idx == 5) return C[5].rgb;
+  if (idx == 6) return C[6].rgb;
+  if (idx == 7) return C[7].rgb;
+  return C[8].rgb;
 }
-vec4 shadeLuminousSpirit(float energy, float emitStrength, vec3 C[9], vec3 glowMid, vec3 glowDeep) {
+vec4 shadeLuminousSpirit(float energy, float emitStrength, vec4 C[9], vec3 glowMid, vec3 glowDeep) {
   if (energy <= 0.07) return vec4(0.0);
   if (energy < 0.28) {
     float f = (energy - 0.07) / 0.21;
@@ -373,7 +373,7 @@ uniform vec4 u_p0;
 uniform vec4 u_p1;
 uniform vec4 u_p2;
 uniform vec4 u_p3;
-uniform vec3 u_C[9];
+uniform vec4 u_C[9];
 uniform vec3 u_glowCore;
 uniform vec3 u_glowMist;
 uniform vec3 u_glowDeep;
@@ -1045,7 +1045,7 @@ class WindBatch {
     gl.uniform4f(p.u.u_p1, p1[0] ?? 0, p1[1] ?? 0, p1[2] ?? 0, p1[3] ?? 0);
     gl.uniform4f(p.u.u_p2, p2[0] ?? 0, p2[1] ?? 0, p2[2] ?? 0, p2[3] ?? 0);
     gl.uniform4f(p.u.u_p3, p3[0] ?? 0, p3[1] ?? 0, p3[2] ?? 0, p3[3] ?? 0);
-    gl.uniform3fv(p.u.u_C, ramp.cFlat);
+    gl.uniform4fv(p.u.u_C, ramp.cFlat);
     gl.uniform3fv(p.u.u_glowCore, ramp.glowCore);
     gl.uniform3fv(p.u.u_glowMist, ramp.glowMist);
     gl.uniform3fv(p.u.u_glowDeep, ramp.glowDeep);

@@ -180,18 +180,18 @@ int heatToIdx(float h) {
   if (h >= 0.14) return 7;
   return 8;
 }
-vec3 fireColorAt(int idx, vec3 H[9]) {
-  if (idx <= 0) return H[0];
-  if (idx == 1) return H[1];
-  if (idx == 2) return H[2];
-  if (idx == 3) return H[3];
-  if (idx == 4) return H[4];
-  if (idx == 5) return H[5];
-  if (idx == 6) return H[6];
-  if (idx == 7) return H[7];
-  return H[8];
+vec3 fireColorAt(int idx, vec4 H[9]) {
+  if (idx <= 0) return H[0].rgb;
+  if (idx == 1) return H[1].rgb;
+  if (idx == 2) return H[2].rgb;
+  if (idx == 3) return H[3].rgb;
+  if (idx == 4) return H[4].rgb;
+  if (idx == 5) return H[5].rgb;
+  if (idx == 6) return H[6].rgb;
+  if (idx == 7) return H[7].rgb;
+  return H[8].rgb;
 }
-vec3 shadeFireHeat(float heat, float emitStrength, vec3 H[9]) {
+vec3 shadeFireHeat(float heat, float emitStrength, vec4 H[9]) {
   int idx = heatToIdx(heat);
   vec3 c = fireColorAt(idx, H);
   float hotness = clamp((heat - 0.08) / 0.92, 0.0, 1.0);
@@ -214,7 +214,7 @@ uniform int u_mode;
 uniform int u_seed;
 uniform float u_time;
 uniform vec4 u_p0;
-uniform vec3 u_H[9];
+uniform vec4 u_H[9];
 uniform vec3 u_glowHot;
 uniform vec3 u_glowWarm;
 uniform vec3 u_glowDeep;
@@ -307,7 +307,7 @@ out vec4 fragColor;
 
 uniform vec2 u_origin;
 uniform float u_flipX;
-uniform vec3 u_H[9];
+uniform vec4 u_H[9];
 ${GLSL_FIRE_COMMON}
 
 void main() {
@@ -365,7 +365,7 @@ uniform vec4 u_p0;
 uniform vec4 u_p1;
 uniform vec4 u_p2;
 uniform vec4 u_p3;
-uniform vec3 u_H[9];
+uniform vec4 u_H[9];
 ${GLSL_FIRE_COMMON}
 
 float evalCrossSlashGash(float x, float y, float t, float t0, float ang, float halfLen, float curveAmt, int seedOff, int S) {
@@ -1309,7 +1309,7 @@ class FireBatch {
     gl.uniform1i(p.u.u_mode, mode);
     gl.uniform1i(p.u.u_seed, seed | 0);
     gl.uniform4f(p.u.u_p0, p0[0], p0[1], p0[2], p0[3]);
-    gl.uniform3fv(p.u.u_H, ramp.hFlat);
+    gl.uniform4fv(p.u.u_H, ramp.hFlat);
     this._drawBox(p, x0, y0, x1, y1, false);
   }
 
@@ -1327,7 +1327,7 @@ class FireBatch {
     gl.uniform4f(p.u.u_p1, p1[0], p1[1], p1[2], p1[3]);
     gl.uniform4f(p.u.u_p2, p2[0], p2[1], p2[2], p2[3]);
     gl.uniform4f(p.u.u_p3, p3[0], p3[1], p3[2], p3[3]);
-    gl.uniform3fv(p.u.u_H, ramp.hFlat);
+    gl.uniform4fv(p.u.u_H, ramp.hFlat);
     this._drawBox(p, x0, y0, x1, y1, false);
   }
 
@@ -1413,7 +1413,7 @@ class FireBatch {
     gl.useProgram(p.prog);
     gl.uniform2f(p.u.u_origin, this.ox, this.oy);
     gl.uniform1f(p.u.u_flipX, this.flipX);
-    gl.uniform3fv(p.u.u_H, ramp.hFlat);
+    gl.uniform4fv(p.u.u_H, ramp.hFlat);
     gl.bindVertexArray(inst.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, inst.buf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.data.subarray(0, this.wispCount * 12));

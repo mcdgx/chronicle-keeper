@@ -99,11 +99,12 @@ const EARTH_PAL = (() => {
   const raw = CK_EARTH_HEX.map(hexToRgb01);
   // 8-tone painterly stone colors calibrated via exact inverse-ACES (all < 1.50 -> zero haze on rock!)
   const stoneHdr = raw.slice(0, 8).map(invAcesRgb);
-  const stoneFlat = new Float32Array(24);
+  const stoneFlat = new Float32Array(32);
   for (let i = 0; i < 8; i++) {
-    stoneFlat[i * 3 + 0] = stoneHdr[i][0];
-    stoneFlat[i * 3 + 1] = stoneHdr[i][1];
-    stoneFlat[i * 3 + 2] = stoneHdr[i][2];
+    stoneFlat[i * 4 + 0] = stoneHdr[i][0];
+    stoneFlat[i * 4 + 1] = stoneHdr[i][1];
+    stoneFlat[i * 4 + 2] = stoneHdr[i][2];
+    stoneFlat[i * 4 + 3] = 1.0;
   }
   // 4-tone swept dust colors calibrated via exact inverse-ACES
   const dShadow = invAcesRgb(mixRgb(raw[1], raw[2], 0.55));
@@ -111,14 +112,14 @@ const EARTH_PAL = (() => {
   const dMid    = invAcesRgb(mixRgb(raw[4], raw[5], 0.50));
   const dLit    = invAcesRgb(mixRgb(raw[5], raw[6], 0.65));
   const dustFlat = new Float32Array([
-    ...dShadow, ...dDark, ...dMid, ...dLit,
+    ...dShadow, 1.0, ...dDark, 1.0, ...dMid, 1.0, ...dLit, 1.0,
   ]);
   // 4-tone clean pale-gold mineral leyline energy (ZERO red/orange shift under ACES!)
   const e0 = scaleRgb(raw[10], 2.35); // crisp mineral-white core
   const e1 = scaleRgb(raw[9], 1.95);  // pale mineral gold
   const e2 = scaleRgb(raw[8], 1.62);  // warm sandstone-gold (never red-orange)
   const e3 = invAcesRgb(mixRgb(raw[5], raw[8], 0.52));
-  const energyFlat = new Float32Array([...e0, ...e1, ...e2]);
+  const energyFlat = new Float32Array([...e0, 1.0, ...e1, 1.0, ...e2, 1.0]);
   const glowDeep  = scaleRgb(mixRgb(raw[5], raw[8], 0.45), 1.15);
   const glowAmber = scaleRgb(raw[8], 1.38);
   const glowHot   = scaleRgb(mixRgb(raw[9], raw[10], 0.55), 1.90);
@@ -239,15 +240,15 @@ float noise2(float x, float y, int seed) {
   float d = rand3(ix + 1, iy + 1, seed);
   return mix(mix(a, b, ux), mix(c, d, ux), uy) * 2.0 - 1.0;
 }
-vec3 stoneColor(float lum, vec3 S[8]) {
-  if (lum >= 0.90) return S[7];
-  if (lum >= 0.77) return S[6];
-  if (lum >= 0.63) return S[5];
-  if (lum >= 0.49) return S[4];
-  if (lum >= 0.36) return S[3];
-  if (lum >= 0.24) return S[2];
-  if (lum >= 0.13) return S[1];
-  return S[0];
+vec3 stoneColor(float lum, vec4 S[8]) {
+  if (lum >= 0.90) return S[7].rgb;
+  if (lum >= 0.77) return S[6].rgb;
+  if (lum >= 0.63) return S[5].rgb;
+  if (lum >= 0.49) return S[4].rgb;
+  if (lum >= 0.36) return S[3].rgb;
+  if (lum >= 0.24) return S[2].rgb;
+  if (lum >= 0.13) return S[1].rgb;
+  return S[0].rgb;
 }
 `;
 
@@ -281,8 +282,8 @@ uniform int u_seed;
 uniform int u_facetCount;
 uniform vec4 u_facetsA[14]; // u, p, sx, sy
 uniform vec4 u_facetsB[14]; // baseLit, cellOrder, 0, 0
-uniform vec3 u_stone[8];
-uniform vec3 u_energy[3];
+uniform vec4 u_stone[8];
+uniform vec4 u_energy[3];
 ${GLSL_NOISE}
 void main() {
   vec2 pix = vec2(floor(gl_FragCoord.x * 0.5), 269.0 - floor(gl_FragCoord.y * 0.5));
@@ -392,7 +393,7 @@ void main() {
 
   if (veinReach > 0.12 && fissureDist < veinW) {
     float hot = clamp((1.0 - fissureDist / max(0.01, veinW)) * veinReach, 0.0, 1.1);
-    vec3 ec = hot > 0.78 ? u_energy[0] : hot > 0.40 ? u_energy[1] : u_energy[2];
+    vec3 ec = hot > 0.78 ? u_energy[0].rgb : hot > 0.40 ? u_energy[1].rgb : u_energy[2].rgb;
     fragColor = vec4(ec, 1.0);
     return;
   }
@@ -402,7 +403,7 @@ void main() {
     float hotBand = 1.6 + 2.4 * crushGlow;
     if (dCrush < hotBand) {
       float ch = clamp((1.0 - dCrush / hotBand) * crushGlow, 0.0, 1.1);
-      vec3 ec = ch > 0.72 ? u_energy[0] : ch > 0.36 ? u_energy[1] : u_energy[2];
+      vec3 ec = ch > 0.72 ? u_energy[0].rgb : ch > 0.36 ? u_energy[1].rgb : u_energy[2].rgb;
       fragColor = vec4(ec, 1.0);
       return;
     }
@@ -473,8 +474,8 @@ uniform int u_facetCount;
 uniform float u_cuts[7];
 uniform vec4 u_facetsA[14];
 uniform vec4 u_facetsB[14]; // lit, cellOrder, 0, 0
-uniform vec3 u_stone[8];
-uniform vec3 u_energy[3];
+uniform vec4 u_stone[8];
+uniform vec4 u_energy[3];
 ${GLSL_NOISE}
 void main() {
   vec2 pix = vec2(floor(gl_FragCoord.x * 0.5), 269.0 - floor(gl_FragCoord.y * 0.5));
@@ -537,7 +538,7 @@ void main() {
 
   if (veinGlow > 0.10 && fissure < veinW) {
     float hot = clamp((1.0 - fissure / max(0.01, veinW)) * veinGlow, 0.0, 1.1);
-    vec3 ec = hot > 0.78 ? u_energy[0] : hot > 0.40 ? u_energy[1] : u_energy[2];
+    vec3 ec = hot > 0.78 ? u_energy[0].rgb : hot > 0.40 ? u_energy[1].rgb : u_energy[2].rgb;
     fragColor = vec4(ec, 1.0);
     return;
   }
@@ -601,18 +602,18 @@ out vec4 fragColor;
 
 uniform vec2 u_origin;
 uniform vec4 u_clip;
-uniform vec3 u_stone[8];
-uniform vec3 u_energy[3];
+uniform vec4 u_stone[8];
+uniform vec4 u_energy[3];
 
 vec3 stoneColor(float lum) {
-  if (lum >= 0.90) return u_stone[7];
-  if (lum >= 0.77) return u_stone[6];
-  if (lum >= 0.63) return u_stone[5];
-  if (lum >= 0.49) return u_stone[4];
-  if (lum >= 0.36) return u_stone[3];
-  if (lum >= 0.24) return u_stone[2];
-  if (lum >= 0.13) return u_stone[1];
-  return u_stone[0];
+  if (lum >= 0.90) return u_stone[7].rgb;
+  if (lum >= 0.77) return u_stone[6].rgb;
+  if (lum >= 0.63) return u_stone[5].rgb;
+  if (lum >= 0.49) return u_stone[4].rgb;
+  if (lum >= 0.36) return u_stone[3].rgb;
+  if (lum >= 0.24) return u_stone[2].rgb;
+  if (lum >= 0.13) return u_stone[1].rgb;
+  return u_stone[0].rgb;
 }
 
 void main() {
@@ -630,11 +631,11 @@ void main() {
     int ix = int(round(dx));
     int iy = int(round(dy));
     if (ix == 0 && iy == 0) {
-      fragColor = vec4(v_misc.z > 0.45 ? u_energy[1] : u_stone[6], 1.0);
+      fragColor = vec4(v_misc.z > 0.45 ? u_energy[1].rgb : u_stone[6].rgb, 1.0);
       return;
     }
-    if (ix == 1 && iy == 0) { fragColor = vec4(u_stone[3], 1.0); return; }
-    if (ix == 0 && iy == 1) { fragColor = vec4(u_stone[1], 1.0); return; }
+    if (ix == 1 && iy == 0) { fragColor = vec4(u_stone[3].rgb, 1.0); return; }
+    if (ix == 0 && iy == 1) { fragColor = vec4(u_stone[1].rgb, 1.0); return; }
     discard;
   }
 
@@ -647,12 +648,12 @@ void main() {
   float ly = ((-dx * s0 + dy * c0) / asp) * invR;
   if (lx * lx + ly * ly > 1.35) discard;
 
-  float cuts[5] = float[5](v_cutsA.x, v_cutsA.y, v_cutsA.z, v_cutsA.w, v_cutsB.x);
   float dMax = -9.0, dSecond = -9.0;
   int faceId = 0;
   for (int i = 0; i < 5; i++) {
+    float cut = i == 0 ? v_cutsA.x : i == 1 ? v_cutsA.y : i == 2 ? v_cutsA.z : i == 3 ? v_cutsA.w : v_cutsB.x;
     float fa = (float(i) / 5.0) * 6.2831853 + 0.35;
-    float proj = (lx * cos(fa) + ly * sin(fa)) / cuts[i];
+    float proj = (lx * cos(fa) + ly * sin(fa)) / cut;
     if (proj > dMax) {
       dSecond = dMax;
       dMax = proj;
@@ -699,7 +700,7 @@ uniform vec4 u_geom;     // cx, cy, rx, ry
 uniform vec4 u_params;   // dirX, time, lifeOrInt, mode (0=wave, 1=haze)
 uniform vec4 u_clip;
 uniform int u_seed;
-uniform vec3 u_dust[4];  // shadow, dark, mid, lit
+uniform vec4 u_dust[4];  // shadow, dark, mid, lit
 uniform vec3 u_glowDeep;
 uniform vec3 u_glowAmber;
 ${GLSL_NOISE}
@@ -742,7 +743,7 @@ void main() {
   if (billow < cut) discard;
 
   float lit = (-ny * 0.62 - nx * dirX * 0.18) + billow * 0.52;
-  vec3 col = lit > 0.78 ? u_dust[3] : lit > 0.50 ? u_dust[2] : lit > 0.24 ? u_dust[1] : u_dust[0];
+  vec3 col = lit > 0.78 ? u_dust[3].rgb : lit > 0.50 ? u_dust[2].rgb : lit > 0.24 ? u_dust[1].rgb : u_dust[0].rgb;
   if (lit > 0.84 && life01 > 0.55) {
     col += u_glowDeep * (0.06 * life01);
   }
@@ -975,8 +976,8 @@ class EarthBatch {
     gl.useProgram(p.prog);
     gl.uniform2f(p.u.u_origin, this.ox, this.oy);
     gl.uniform4f(p.u.u_clip, this.clip[0], this.clip[1], this.clip[2], this.clip[3]);
-    gl.uniform3fv(p.u.u_stone, EARTH_PAL.stoneFlat);
-    gl.uniform3fv(p.u.u_energy, EARTH_PAL.energyFlat);
+    gl.uniform4fv(p.u.u_stone, EARTH_PAL.stoneFlat);
+    gl.uniform4fv(p.u.u_energy, EARTH_PAL.energyFlat);
     gl.bindVertexArray(inst.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, inst.buf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.data.subarray(0, this.chunkCount * 16));
@@ -1045,7 +1046,7 @@ class EarthBatch {
     gl.uniform4f(p.u.u_params, dirX, t, lifeOrInt, mode);
     gl.uniform4f(p.u.u_clip, this.clip[0], this.clip[1], this.clip[2], this.clip[3]);
     gl.uniform1i(p.u.u_seed, seed | 0);
-    gl.uniform3fv(p.u.u_dust, EARTH_PAL.dustFlat);
+    gl.uniform4fv(p.u.u_dust, EARTH_PAL.dustFlat);
     gl.uniform3fv(p.u.u_glowDeep, EARTH_PAL.glowDeep);
     gl.uniform3fv(p.u.u_glowAmber, EARTH_PAL.glowAmber);
     gl.bindVertexArray(st.quadVAO);
@@ -1124,8 +1125,8 @@ class EarthBatch {
     gl.uniform1i(p.u.u_facetCount, fc);
     gl.uniform4fv(p.u.u_facetsA, gpu.facetsA);
     gl.uniform4fv(p.u.u_facetsB, gpu.facetsB);
-    gl.uniform3fv(p.u.u_stone, EARTH_PAL.stoneFlat);
-    gl.uniform3fv(p.u.u_energy, EARTH_PAL.energyFlat);
+    gl.uniform4fv(p.u.u_stone, EARTH_PAL.stoneFlat);
+    gl.uniform4fv(p.u.u_energy, EARTH_PAL.energyFlat);
     gl.bindVertexArray(st.quadVAO);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
@@ -1188,8 +1189,8 @@ class EarthBatch {
     gl.uniform1fv(p.u.u_cuts, gpu.cuts7);
     gl.uniform4fv(p.u.u_facetsA, gpu.facetsA);
     gl.uniform4fv(p.u.u_facetsB, gpu.facetsB);
-    gl.uniform3fv(p.u.u_stone, EARTH_PAL.stoneFlat);
-    gl.uniform3fv(p.u.u_energy, EARTH_PAL.energyFlat);
+    gl.uniform4fv(p.u.u_stone, EARTH_PAL.stoneFlat);
+    gl.uniform4fv(p.u.u_energy, EARTH_PAL.energyFlat);
     gl.bindVertexArray(st.quadVAO);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }

@@ -83,17 +83,17 @@ int waterToneIdx(float v) {
   if (v >= 0.12) return 7;
   return 8;
 }
-vec3 waterShadeColor(float lum, float emit, float emitScale, vec3 W[9], vec3 gFoam, vec3 gAqua, vec3 gDeep) {
+vec3 waterShadeColor(float lum, float emit, float emitScale, vec4 W[9], vec3 gFoam, vec3 gAqua, vec3 gDeep) {
   int idx = waterToneIdx(lum);
-  vec3 c = W[8];
-  if (idx == 0) c = W[0];
-  else if (idx == 1) c = W[1];
-  else if (idx == 2) c = W[2];
-  else if (idx == 3) c = W[3];
-  else if (idx == 4) c = W[4];
-  else if (idx == 5) c = W[5];
-  else if (idx == 6) c = W[6];
-  else if (idx == 7) c = W[7];
+  vec3 c = W[8].rgb;
+  if (idx == 0) c = W[0].rgb;
+  else if (idx == 1) c = W[1].rgb;
+  else if (idx == 2) c = W[2].rgb;
+  else if (idx == 3) c = W[3].rgb;
+  else if (idx == 4) c = W[4].rgb;
+  else if (idx == 5) c = W[5].rgb;
+  else if (idx == 6) c = W[6].rgb;
+  else if (idx == 7) c = W[7].rgb;
   float em = clamp(emit * emitScale, 0.0, 0.48);
   if (em > 0.015) {
     vec3 lc = idx <= 1 ? gFoam : idx <= 3 ? gAqua : gDeep;
@@ -163,7 +163,7 @@ uniform vec2 u_origin;
 uniform vec4 u_geom;    // cx, cy, rx, ry
 uniform vec4 u_arc;     // aCenter, aSpan, fade, maxThick
 uniform int u_seed;
-uniform vec3 u_W[9];
+uniform vec4 u_W[9];
 uniform vec3 u_glowFoam;
 uniform vec3 u_glowAqua;
 ${GLSL_NOISE_CORE}
@@ -203,15 +203,15 @@ void main() {
   else if (lum >= 0.22) idx = 6;
   else if (lum >= 0.12) idx = 7;
 
-  vec3 c = u_W[8];
-  if (idx == 0) c = u_W[0];
-  else if (idx == 1) c = u_W[1];
-  else if (idx == 2) c = u_W[2];
-  else if (idx == 3) c = u_W[3];
-  else if (idx == 4) c = u_W[4];
-  else if (idx == 5) c = u_W[5];
-  else if (idx == 6) c = u_W[6];
-  else if (idx == 7) c = u_W[7];
+  vec3 c = u_W[8].rgb;
+  if (idx == 0) c = u_W[0].rgb;
+  else if (idx == 1) c = u_W[1].rgb;
+  else if (idx == 2) c = u_W[2].rgb;
+  else if (idx == 3) c = u_W[3].rgb;
+  else if (idx == 4) c = u_W[4].rgb;
+  else if (idx == 5) c = u_W[5].rgb;
+  else if (idx == 6) c = u_W[6].rgb;
+  else if (idx == 7) c = u_W[7].rgb;
 
   if (idx <= 4) {
     float k = clamp((1.0 - q) * 0.24 * u_arc.z * taper, 0.02, 0.26);
@@ -258,7 +258,7 @@ in vec4 v_meta;
 out vec4 fragColor;
 
 uniform vec2 u_origin;
-uniform vec3 u_W[9];
+uniform vec4 u_W[9];
 ${GLSL_NOISE_CORE}
 void main() {
   vec2 pix = vec2(floor(gl_FragCoord.x * 0.5), 269.0 - floor(gl_FragCoord.y * 0.5));
@@ -302,15 +302,15 @@ void main() {
   else if (lum >= 0.22) idx = 6;
   else if (lum >= 0.12) idx = 7;
 
-  vec3 c = u_W[8];
-  if (idx == 0) c = u_W[0];
-  else if (idx == 1) c = u_W[1];
-  else if (idx == 2) c = u_W[2];
-  else if (idx == 3) c = u_W[3];
-  else if (idx == 4) c = u_W[4];
-  else if (idx == 5) c = u_W[5];
-  else if (idx == 6) c = u_W[6];
-  else if (idx == 7) c = u_W[7];
+  vec3 c = u_W[8].rgb;
+  if (idx == 0) c = u_W[0].rgb;
+  else if (idx == 1) c = u_W[1].rgb;
+  else if (idx == 2) c = u_W[2].rgb;
+  else if (idx == 3) c = u_W[3].rgb;
+  else if (idx == 4) c = u_W[4].rgb;
+  else if (idx == 5) c = u_W[5].rgb;
+  else if (idx == 6) c = u_W[6].rgb;
+  else if (idx == 7) c = u_W[7].rgb;
   fragColor = vec4(c, 1.0);
 }`,
 
@@ -328,7 +328,7 @@ uniform vec4 u_p0;
 uniform vec4 u_p1;
 uniform vec4 u_p2;
 uniform vec4 u_p3;
-uniform vec3 u_W[9];
+uniform vec4 u_W[9];
 uniform vec3 u_glowFoam;
 uniform vec3 u_glowAqua;
 uniform vec3 u_glowDeep;
@@ -658,7 +658,7 @@ class WaterBatch {
     gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(p.prog);
     gl.uniform2f(p.u.u_origin, this.ox, this.oy);
-    gl.uniform3fv(p.u.u_W, WATER_PAL.wFlat);
+    gl.uniform4fv(p.u.u_W, WATER_PAL.wFlat);
     gl.bindVertexArray(inst.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, inst.buf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.data.subarray(0, this.ribCount * 12));
@@ -706,7 +706,7 @@ class WaterBatch {
     gl.uniform4f(p.u.u_geom, cx, cy, rx, ry);
     gl.uniform4f(p.u.u_arc, aCenter, aSpan, fade, maxThick);
     gl.uniform1i(p.u.u_seed, seed | 0);
-    gl.uniform3fv(p.u.u_W, WATER_PAL.wFlat);
+    gl.uniform4fv(p.u.u_W, WATER_PAL.wFlat);
     gl.uniform3fv(p.u.u_glowFoam, WATER_PAL.glowFoam);
     gl.uniform3fv(p.u.u_glowAqua, WATER_PAL.glowAqua);
     gl.bindVertexArray(st.quadVAO);
@@ -729,7 +729,7 @@ class WaterBatch {
     gl.uniform4f(p.u.u_p0, p0[0], p0[1], p0[2], p0[3]);
     gl.uniform4f(p.u.u_p1, p1[0], p1[1], p1[2], p1[3]);
     gl.uniform4f(p.u.u_p2, p2[0], p2[1], p2[2], p2[3]);
-    gl.uniform3fv(p.u.u_W, WATER_PAL.wFlat);
+    gl.uniform4fv(p.u.u_W, WATER_PAL.wFlat);
     gl.uniform3fv(p.u.u_glowFoam, WATER_PAL.glowFoam);
     gl.uniform3fv(p.u.u_glowAqua, WATER_PAL.glowAqua);
     gl.uniform3fv(p.u.u_glowDeep, WATER_PAL.glowDeep);

@@ -1557,8 +1557,16 @@ function initContextState(canvas, withDepth) {
   if (!gl) return null;
 
   const compileShader = (type, src) => {
+    let fixedSrc = src;
+    if (fixedSrc.includes('#version 300 es') && !/\bprecision\s+highp\s+int\s*;/.test(fixedSrc)) {
+      if (/\bprecision\s+highp\s+float\s*;/.test(fixedSrc)) {
+        fixedSrc = fixedSrc.replace(/\bprecision\s+highp\s+float\s*;/, 'precision highp float;\nprecision highp int;');
+      } else {
+        fixedSrc = fixedSrc.replace('#version 300 es', '#version 300 es\nprecision highp int;');
+      }
+    }
     const sh = gl.createShader(type);
-    gl.shaderSource(sh, src);
+    gl.shaderSource(sh, fixedSrc);
     gl.compileShader(sh);
     if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
       const log = gl.getShaderInfoLog(sh);
@@ -1585,7 +1593,7 @@ function initContextState(canvas, withDepth) {
     for (let i = 0; i < count; i++) {
       const info = gl.getActiveUniform(p, i);
       const cleanName = info.name.replace(/\[0\]$/, '');
-      u[cleanName] = gl.getUniformLocation(p, cleanName);
+      u[cleanName] = gl.getUniformLocation(p, info.name) ?? gl.getUniformLocation(p, cleanName);
     }
     return { prog: p, u };
   };

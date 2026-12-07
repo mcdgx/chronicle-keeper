@@ -255,18 +255,18 @@ int meleeIdx(float val) {
   if (val >= 0.14) return 7;
   return 8;
 }
-vec3 colAt9(int idx, vec3 H[9]) {
-  if (idx <= 0) return H[0];
-  if (idx == 1) return H[1];
-  if (idx == 2) return H[2];
-  if (idx == 3) return H[3];
-  if (idx == 4) return H[4];
-  if (idx == 5) return H[5];
-  if (idx == 6) return H[6];
-  if (idx == 7) return H[7];
-  return H[8];
+vec3 colAt9(int idx, vec4 H[9]) {
+  if (idx <= 0) return H[0].rgb;
+  if (idx == 1) return H[1].rgb;
+  if (idx == 2) return H[2].rgb;
+  if (idx == 3) return H[3].rgb;
+  if (idx == 4) return H[4].rgb;
+  if (idx == 5) return H[5].rgb;
+  if (idx == 6) return H[6].rgb;
+  if (idx == 7) return H[7].rgb;
+  return H[8].rgb;
 }
-vec3 shadeWeapon(float val, float emit, vec3 H[9]) {
+vec3 shadeWeapon(float val, float emit, vec4 H[9]) {
   int idx = bladeIdx(val);
   vec3 c = colAt9(idx, H);
   if (emit > 0.0 && idx <= 6) {
@@ -276,7 +276,7 @@ vec3 shadeWeapon(float val, float emit, vec3 H[9]) {
   }
   return c;
 }
-vec3 shadeMelee(float val, float emit, vec3 H[9]) {
+vec3 shadeMelee(float val, float emit, vec4 H[9]) {
   int idx = meleeIdx(val);
   vec3 c = colAt9(idx, H);
   if (emit > 0.0 && idx <= 5) {
@@ -331,7 +331,7 @@ uniform vec4 u_p0;
 uniform vec4 u_p1;
 uniform vec4 u_p2;
 uniform vec4 u_p3;
-uniform vec3 u_H[9];
+uniform vec4 u_H[9];
 ${GLSL_WEAPON_COMMON}
 
 void main() {
@@ -814,28 +814,28 @@ void main() {
     float distIn = R - d;
     if (distIn < -0.55 || distIn > localW + 1.1) discard;
     if (distIn > localW) {
-      fragColor = vec4(u_H[4], 1.0); // INDIGO trailing wake
+      fragColor = vec4(u_H[4].rgb, 1.0); // INDIGO trailing wake
       return;
     }
     if (u > 0.52 && distIn > localW * 0.55 && sin(f * 32.0 + u22 + fSeed) < -0.18) discard;
 
     float q = distIn <= 0.0 ? 0.0 : distIn / localW;
-    vec3 cEdge = gilded ? u_H[6] : u_H[1];
-    vec3 cBody = gilded ? u_H[7] : u_H[2];
-    vec3 cMid = gilded ? u_H[8] : u_H[3];
-    vec3 cGlow = gilded ? u_H[8] : u_H[2];
+    vec3 cEdge = gilded ? u_H[6].rgb : u_H[1].rgb;
+    vec3 cBody = gilded ? u_H[7].rgb : u_H[2].rgb;
+    vec3 cMid = gilded ? u_H[8].rgb : u_H[3].rgb;
+    vec3 cGlow = gilded ? u_H[8].rgb : u_H[2].rgb;
     vec3 col;
     float lk = 0.0;
 
     if (impactHot && abs(f - midFrac) < 0.14 && q < 0.52 && goldFade > 0.1) {
-      col = (q < 0.28 && goldFade > 0.45) ? u_H[0] : (gilded ? u_H[6] : u_H[7]);
+      col = (q < 0.28 && goldFade > 0.45) ? u_H[0].rgb : (gilded ? u_H[6].rgb : u_H[7].rgb);
       lk = 0.44 * goldFade;
-      cGlow = u_H[7];
+      cGlow = u_H[7].rgb;
     } else if (isEcho) {
-      col = (q < 0.24 && u < 0.55) ? u_H[1] : (q < 0.60 ? u_H[2] : u_H[4]);
+      col = (q < 0.24 && u < 0.55) ? u_H[1].rgb : (q < 0.60 ? u_H[2].rgb : u_H[4].rgb);
       lk = q < 0.42 ? 0.16 * (1.0 - u) : 0.0;
     } else if (distIn <= 0.65 && along > 0.24 && u < 0.65) {
-      col = u_H[0];
+      col = u_H[0].rgb;
       lk = 0.36 * (1.0 - u * 0.42);
     } else if (q < 0.30 && u < 0.72) {
       col = cEdge;
@@ -844,7 +844,7 @@ void main() {
       col = cBody;
       lk = 0.16 * (1.0 - u * 0.58);
     } else {
-      col = q < 0.80 ? cMid : u_H[4];
+      col = q < 0.80 ? cMid : u_H[4].rgb;
     }
     fragColor = vec4(col + cGlow * (lk * 0.55), 1.0);
     return;
@@ -869,9 +869,9 @@ void main() {
       float perp = abs(dot(rel, nrm));
       if (perp > halfW) discard;
       float q = perp / max(0.25, halfW);
-      vec3 midCol = gilded ? u_H[7] : u_H[1];
-      vec3 edgeCol = gilded ? u_H[8] : u_H[2];
-      vec3 col = q < 0.45 ? u_H[0] : (q < 0.78 ? midCol : edgeCol);
+      vec3 midCol = gilded ? u_H[7].rgb : u_H[1].rgb;
+      vec3 edgeCol = gilded ? u_H[8].rgb : u_H[2].rgb;
+      vec3 col = q < 0.45 ? u_H[0].rgb : (q < 0.78 ? midCol : edgeCol);
       fragColor = vec4(col + edgeCol * (0.48 * (1.0 - close) * 0.5), 1.0);
       return;
     }
@@ -890,7 +890,7 @@ void main() {
       if (d > rMax) discard;
       if (erode > 0.22 && sin(x * 0.85 + y * 0.7 + ph) < erode * 1.28 - 0.62) discard;
       float dotCut = (dx * dirX + dy * dirY) / max(0.5, d);
-      vec3 col = (u < 0.52 && dotCut > 0.35 && d > rMax * 0.56) ? u_H[3] : (d < rMax * 0.55 ? u_H[4] : u_H[5]);
+      vec3 col = (u < 0.52 && dotCut > 0.35 && d > rMax * 0.56) ? u_H[3].rgb : (d < rMax * 0.55 ? u_H[4].rgb : u_H[5].rgb);
       fragColor = vec4(col, 1.0);
       return;
     }
@@ -917,13 +917,13 @@ void main() {
       float localHalfW = maxW * 0.5 * swm[si] * taper * (1.0 + 0.18 * sin(ang * 12.0 - progress * 16.0 + sa[si]));
       float dist = abs(d - (r + sdr[si] * progress * 8.0));
       if (dist > localHalfW + 0.75) continue;
-      if (dist > localHalfW) { fragColor = vec4(u_H[4], 1.0); return; }
+      if (dist > localHalfW) { fragColor = vec4(u_H[4].rgb, 1.0); return; }
       float q = dist / max(0.28, localHalfW);
       bool even = (si == 0 || si == 2 || si == 4);
       vec3 col;
-      if (q < 0.34 && taper > 0.32 && progress < 0.48) col = u_H[0] + u_H[7] * (0.28 * oneMinusP);
-      else if (q < 0.65) col = even ? (u_H[7] + u_H[8] * (0.20 * oneMinusP)) : (u_H[1] + u_H[2] * (0.18 * oneMinusP));
-      else col = even ? u_H[8] : u_H[2];
+      if (q < 0.34 && taper > 0.32 && progress < 0.48) col = u_H[0].rgb + u_H[7].rgb * (0.28 * oneMinusP);
+      else if (q < 0.65) col = even ? (u_H[7].rgb + u_H[8].rgb * (0.20 * oneMinusP)) : (u_H[1].rgb + u_H[2].rgb * (0.18 * oneMinusP));
+      else col = even ? u_H[8].rgb : u_H[2].rgb;
       fragColor = vec4(col, 1.0);
       return;
     }
@@ -1029,7 +1029,7 @@ class WeaponBatch {
     gl.uniform4f(p.u.u_p1, p1[0], p1[1], p1[2], p1[3]);
     gl.uniform4f(p.u.u_p2, p2[0], p2[1], p2[2], p2[3]);
     gl.uniform4f(p.u.u_p3, p3[0], p3[1], p3[2], p3[3]);
-    gl.uniform3fv(p.u.u_H, hFlat);
+    gl.uniform4fv(p.u.u_H, hFlat);
     this._drawBox(p, cx0, cy0, cx1, cy1, false);
   }
 

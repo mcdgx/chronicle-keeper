@@ -108,11 +108,13 @@ export function scaleRgb(rgb, k) {
 }
 
 export function packRgbArray(colors) {
-  const out = new Float32Array(colors.length * 3);
+  // Always pad to 4 floats (vec4) per entry to avoid Android Adreno/Mali uniform vec3[] packing bugs!
+  const out = new Float32Array(colors.length * 4);
   for (let i = 0; i < colors.length; i++) {
-    out[i * 3 + 0] = colors[i][0];
-    out[i * 3 + 1] = colors[i][1];
-    out[i * 3 + 2] = colors[i][2];
+    out[i * 4 + 0] = colors[i][0];
+    out[i * 4 + 1] = colors[i][1];
+    out[i * 4 + 2] = colors[i][2];
+    out[i * 4 + 3] = 1.0;
   }
   return out;
 }

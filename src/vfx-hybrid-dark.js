@@ -144,18 +144,18 @@ int darkEnergyIndex(float e) {
   if (e >= 0.09) return 1;
   return 0;
 }
-vec3 darkColorAt(int idx, vec3 D[9]) {
-  if (idx <= 0) return D[0];
-  if (idx == 1) return D[1];
-  if (idx == 2) return D[2];
-  if (idx == 3) return D[3];
-  if (idx == 4) return D[4];
-  if (idx == 5) return D[5];
-  if (idx == 6) return D[6];
-  if (idx == 7) return D[7];
-  return D[8];
+vec3 darkColorAt(int idx, vec4 D[9]) {
+  if (idx <= 0) return D[0].rgb;
+  if (idx == 1) return D[1].rgb;
+  if (idx == 2) return D[2].rgb;
+  if (idx == 3) return D[3].rgb;
+  if (idx == 4) return D[4].rgb;
+  if (idx == 5) return D[5].rgb;
+  if (idx == 6) return D[6].rgb;
+  if (idx == 7) return D[7].rgb;
+  return D[8].rgb;
 }
-vec3 writeDarkColor(int idx, float emitScale, vec3 D[9]) {
+vec3 writeDarkColor(int idx, float emitScale, vec4 D[9]) {
   vec3 c = darkColorAt(idx, D);
   if (idx >= 4) {
     float hot = (float(idx) - 3.2) / 4.8;
@@ -255,7 +255,7 @@ out vec4 fragColor;
 
 uniform vec2 u_origin;
 uniform float u_flipX;
-uniform vec3 u_D[9];
+uniform vec4 u_D[9];
 ${GLSL_DARK_COMMON}
 void main() {
   vec2 pix = vec2(floor(gl_FragCoord.x * 0.5), 269.0 - floor(gl_FragCoord.y * 0.5));
@@ -344,7 +344,7 @@ out vec4 fragColor;
 
 uniform vec2 u_origin;
 uniform float u_flipX;
-uniform vec3 u_D[9];
+uniform vec4 u_D[9];
 ${GLSL_DARK_COMMON}
 void main() {
   vec2 pix = vec2(floor(gl_FragCoord.x * 0.5), 269.0 - floor(gl_FragCoord.y * 0.5));
@@ -414,7 +414,7 @@ out vec4 fragColor;
 
 uniform vec2 u_origin;
 uniform float u_flipX;
-uniform vec3 u_D[9];
+uniform vec4 u_D[9];
 ${GLSL_DARK_COMMON}
 void main() {
   vec2 pix = vec2(floor(gl_FragCoord.x * 0.5), 269.0 - floor(gl_FragCoord.y * 0.5));
@@ -456,7 +456,7 @@ uniform vec4 u_p0;
 uniform vec4 u_p1;
 uniform vec4 u_p2;
 uniform vec4 u_p3;
-uniform vec3 u_D[9];
+uniform vec4 u_D[9];
 ${GLSL_DARK_COMMON}
 
 void main() {
@@ -487,7 +487,7 @@ void main() {
 
     float fastCoreR = ehR * 0.72;
     if (r2 < fastCoreR * fastCoreR && dissolveU < 0.25) {
-      fragColor = vec4(u_D[0], 1.0);
+      fragColor = vec4(u_D[0].rgb, 1.0);
       return;
     }
 
@@ -511,7 +511,7 @@ void main() {
     if (r < ehWarped && dissolveU < 0.72) {
       float coreRatio = r / max(1.0, ehWarped);
       if (coreRatio < 0.74) {
-        fragColor = vec4(u_D[0], 1.0);
+        fragColor = vec4(u_D[0].rgb, 1.0);
         return;
       }
       float rimT = (coreRatio - 0.74) / 0.26;
@@ -609,7 +609,7 @@ void main() {
     float norm = absP / max(0.8, totalW);
     float coreGate = (isHit ? 0.36 : 0.42) * (coreW / max(1.0, totalW)) + (isHit ? 0.12 : 0.14);
     if (norm < coreGate && turb < (isHit ? 0.65 : 0.68)) {
-      fragColor = vec4((!isHit && turb > 0.52) ? u_D[1] : u_D[0], 1.0);
+      fragColor = vec4((!isHit && turb > 0.52) ? u_D[1].rgb : u_D[0].rgb, 1.0);
       return;
     }
 
@@ -646,7 +646,7 @@ void main() {
     float moonR = sunR * (0.94 + 0.08 * turb);
     if (mr < moonR) {
       float edgeRatio = mr / max(1.0, moonR);
-      fragColor = vec4(edgeRatio < 0.72 ? u_D[0] : (edgeRatio < 0.90 ? u_D[1] : u_D[2]), 1.0);
+      fragColor = vec4(edgeRatio < 0.72 ? u_D[0].rgb : (edgeRatio < 0.90 ? u_D[1].rgb : u_D[2].rgb), 1.0);
       return;
     }
 
@@ -817,7 +817,7 @@ void main() {
     if (r >= totalR) discard;
     float norm = r / max(1.5, totalR);
     if (norm < coreNormCut && turb < coreTurbCut) {
-      fragColor = vec4(u_D[0], 1.0);
+      fragColor = vec4(u_D[0].rgb, 1.0);
       return;
     }
     float innerBand = exp(-pow((norm - bandCenter) / 0.22, 2.0));
@@ -842,7 +842,7 @@ void main() {
     if (r2 > maxR * maxR) discard;
 
     if (solidCoreR > 2.0 && r2 < solidCoreR * solidCoreR * 0.80) {
-      fragColor = vec4(u_D[0], 1.0);
+      fragColor = vec4(u_D[0].rgb, 1.0);
       return;
     }
 
@@ -865,7 +865,7 @@ void main() {
     float edgeSoft = pow(clamp(q, 0.0, 1.0), 1.35);
     float voidFold = smoothstep(0.24, 0.56, 1.0 - turb) * smoothstep(0.25, 0.75, q);
     if (voidFold > 0.38 && doppler < 0.65) {
-      fragColor = vec4(edgeSoft > 0.45 ? u_D[0] : u_D[1], 1.0);
+      fragColor = vec4(edgeSoft > 0.45 ? u_D[0].rgb : u_D[1].rgb, 1.0);
       return;
     }
     float e = clamp(edgeSoft * (0.28 + 0.72 * turb) * doppler * (0.98 + 0.35 * slam) * endFade, 0.03, 1.02);
@@ -1078,7 +1078,7 @@ class DarkBatch {
     gl.uniform4f(p.u.u_p1, p1[0], p1[1], p1[2], p1[3]);
     gl.uniform4f(p.u.u_p2, p2[0], p2[1], p2[2], p2[3]);
     gl.uniform4f(p.u.u_p3, p3[0], p3[1], p3[2], p3[3]);
-    gl.uniform3fv(p.u.u_D, ramp.dFlat);
+    gl.uniform4fv(p.u.u_D, ramp.dFlat);
     this._drawBox(p, x0, y0, x1, y1, false);
   }
 
@@ -1261,7 +1261,7 @@ class DarkBatch {
     gl.useProgram(p.prog);
     gl.uniform2f(p.u.u_origin, this.ox, this.oy);
     gl.uniform1f(p.u.u_flipX, this.flipX);
-    gl.uniform3fv(p.u.u_D, ramp.dFlat);
+    gl.uniform4fv(p.u.u_D, ramp.dFlat);
     gl.bindVertexArray(inst.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, inst.buf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.data.subarray(0, this.ribbonCount * 12));
@@ -1279,7 +1279,7 @@ class DarkBatch {
     gl.useProgram(p.prog);
     gl.uniform2f(p.u.u_origin, this.ox, this.oy);
     gl.uniform1f(p.u.u_flipX, this.flipX);
-    gl.uniform3fv(p.u.u_D, ramp.dFlat);
+    gl.uniform4fv(p.u.u_D, ramp.dFlat);
     gl.bindVertexArray(inst.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, inst.buf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.data.subarray(0, this.boltCount * 8));
@@ -1297,7 +1297,7 @@ class DarkBatch {
     gl.useProgram(p.prog);
     gl.uniform2f(p.u.u_origin, this.ox, this.oy);
     gl.uniform1f(p.u.u_flipX, this.flipX);
-    gl.uniform3fv(p.u.u_D, ramp.dFlat);
+    gl.uniform4fv(p.u.u_D, ramp.dFlat);
     gl.bindVertexArray(inst.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, inst.buf);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.data.subarray(0, this.shardCount * 8));

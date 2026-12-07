@@ -268,18 +268,18 @@ int voltToIdx(float e) {
   if (e >= 0.14) return 7;
   return 8;
 }
-vec3 voltColorAt(int idx, vec3 H[9]) {
-  if (idx <= 0) return H[0];
-  if (idx == 1) return H[1];
-  if (idx == 2) return H[2];
-  if (idx == 3) return H[3];
-  if (idx == 4) return H[4];
-  if (idx == 5) return H[5];
-  if (idx == 6) return H[6];
-  if (idx == 7) return H[7];
-  return H[8];
+vec3 voltColorAt(int idx, vec4 H[9]) {
+  if (idx <= 0) return H[0].rgb;
+  if (idx == 1) return H[1].rgb;
+  if (idx == 2) return H[2].rgb;
+  if (idx == 3) return H[3].rgb;
+  if (idx == 4) return H[4].rgb;
+  if (idx == 5) return H[5].rgb;
+  if (idx == 6) return H[6].rgb;
+  if (idx == 7) return H[7].rgb;
+  return H[8].rgb;
 }
-vec3 shadeVoltEnergy(float energy, float emitStrength, vec3 H[9]) {
+vec3 shadeVoltEnergy(float energy, float emitStrength, vec4 H[9]) {
   int idx = voltToIdx(energy);
   vec3 c = voltColorAt(idx, H);
   float hotness = clamp((energy - 0.12) / 0.88, 0.0, 1.0);
@@ -300,7 +300,7 @@ uniform float u_flipX;
 uniform int u_mode;
 uniform float u_time;
 uniform vec4 u_p0;
-uniform vec3 u_H[9];
+uniform vec4 u_H[9];
 uniform vec3 u_glowHot;
 uniform vec3 u_glowMid;
 uniform vec3 u_glowDeep;
@@ -404,7 +404,7 @@ uniform vec4 u_p0;
 uniform vec4 u_p1;
 uniform vec4 u_p2;
 uniform vec4 u_p3;
-uniform vec3 u_H[9];
+uniform vec4 u_H[9];
 ${GLSL_VOLT_COMMON}
 
 vec2 whipCurveGL(float u, float t, float phase) {
@@ -955,7 +955,7 @@ class LightningBatch {
     gl.uniform1i(p.u.u_mode, 1);
     gl.uniform1f(p.u.u_time, 0);
     gl.uniform4f(p.u.u_p0, breath, fl, 0, 0);
-    gl.uniform3fv(p.u.u_H, ramp.hFlat);
+    gl.uniform4fv(p.u.u_H, ramp.hFlat);
     this._drawBox(p, -17, -8, 17, 8);
   }
 
@@ -976,7 +976,7 @@ class LightningBatch {
     gl.uniform4f(p.u.u_p1, p1[0] ?? 0, p1[1] ?? 0, p1[2] ?? 0, p1[3] ?? 0);
     gl.uniform4f(p.u.u_p2, p2[0] ?? 0, p2[1] ?? 0, p2[2] ?? 0, p2[3] ?? 0);
     gl.uniform4f(p.u.u_p3, p3[0] ?? 0, p3[1] ?? 0, p3[2] ?? 0, p3[3] ?? 0);
-    gl.uniform3fv(p.u.u_H, ramp.hFlat);
+    gl.uniform4fv(p.u.u_H, ramp.hFlat);
     this._drawBox(p, x0, y0, x1, y1);
   }
 
