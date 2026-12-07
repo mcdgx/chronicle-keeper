@@ -66,10 +66,40 @@ export let ABILITIES = {
     ],
   },
   blizzara: {
-    name: 'Blizzara', uses: 6, mp: 24, cast: 1, power: 1.9, magic: true, elements: ['Ice'],
-    effect: 'frost-nova', sound: 'ice',
-    waveTimes: [0.56, 1.04], waveWeights: [0.42, 0.58],
-    shakes: [[0.56, 2.4], [1.04, 3.8]], hitFx: [],
+    name: 'Frost Shatter', folder: 'Low-Level', uses: 6, mp: 22, cast: 0.90, power: 1.95, magic: true, elements: ['Ice'],
+    status: 'frostbite', duration: 16,
+    effect: 'frost-shard-dart', sound: 'ice', sequentialHitFx: true,
+    waveTimes: [0.30, 0.56], waveWeights: [0.42, 0.58],
+    hitFx: ['hit-ice-pierce', 'hit-ice-crack'],
+    shakes: [[0.30, 2.8], [0.56, 4.0]],
+    fxSequence: [
+      { t: 0.00, effect: 'frost-shard-dart', anchor: 'target', ox: 0, oy: -4 },
+      { t: 0.58, effect: 'after-frost-chill', anchor: 'target', ox: 0, oy: -4 },
+    ],
+  },
+  ice_barrier: {
+    name: 'Ice Barrier', folder: 'Low-Level', uses: 6, mp: 16, cast: 0.75, kind: 'buff', target: 'ally',
+    status: 'iceBarrier', barrier: 650, duration: 20, elements: ['Ice'],
+    effect: 'ice-barrier-buff', sound: 'buff',
+    waveTimes: [0.52],
+    hitFx: ['hit-ice-crack'],
+    shakes: [[0.52, 1.6]],
+    fxSequence: [
+      { t: 0.00, effect: 'ice-barrier-buff', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.85, effect: 'after-frost-chill', anchor: 'target', ox: 0, oy: -4, dur: 1.15, fadeOut: 0.42, scale: 0.60 },
+    ],
+  },
+  blizzard_sweep: {
+    name: 'Blizzard Sweep', folder: 'Low-Level', uses: 5, mp: 26, cast: 0.90, power: 1.85, magic: true,
+    target: 'allEnemies', elements: ['Ice'],
+    effect: 'blizzard-sweep-squall', sound: 'ice',
+    waveTimes: [0.54, 1.04, 1.54], waveWeights: [0.28, 0.34, 0.38],
+    hitFx: ['hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce'],
+    shakes: [[0.54, 2.2], [1.04, 3.0], [1.54, 4.0]],
+    fxSequence: [
+      { t: 0.00, effect: 'blizzard-sweep-squall', anchor: 'target', ox: 36, oy: 10 },
+      { t: 1.40, effect: 'after-frost-chill', anchor: 'target', ox: 0, oy: 4, dur: 1.25, fadeOut: 0.42, scale: 0.85 },
+    ],
   },
   thundara: {
     name: 'Stormburst', uses: 6, mp: 22, cast: .9, power: 1.9, magic: true, elements: ['Lightning'],
@@ -235,13 +265,13 @@ export let ABILITIES = {
   },
   frost_shard: {
     name: 'Frost Shard', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Ice'], effect: 'frost-shard-dart', sound: 'ice',
-    waveTimes: [0.30], waveWeights: [1.0],
-    hitFx: ['hit-ice-crack'],
-    shakes: [[0.30, 2.8]],
+    elements: ['Ice'], effect: 'rime-shatter-cast', sound: 'ice', sequentialHitFx: true,
+    waveTimes: [0.40, 1.10], waveWeights: [0.36, 0.64],
+    hitFx: ['hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce'],
+    shakes: [[0.40, 2.8], [1.10, 4.6]],
     fxSequence: [
-      { t: 0.00, effect: 'frost-shard-dart', anchor: 'target', ox: 0, oy: -4 },
-      { t: 0.58, effect: 'after-frost-chill', anchor: 'target', ox: 0, oy: -4 },
+      { t: 0.00, effect: 'rime-shatter-cast', anchor: 'target', ox: 0, oy: 4 },
+      { t: 1.45, effect: 'after-frost-chill', anchor: 'target', ox: 0, oy: -4, dur: 1.25, fadeOut: 0.45, scale: 0.65 },
     ],
   },
   gale_slice: {
@@ -1828,9 +1858,11 @@ export const VFX = [
   'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
   'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap', 'hit-ember-glint',
   'hit-wave-flare-1', 'hit-wave-flare-2', 'hit-wave-flare-3', 'fireball-launch', 'fireball-impact',
-  // 20 Ice VFX (ck-ice)
+  // 28 Ice VFX (ck-ice)
   'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
   'rime-shatter', 'frost-shard-dart', 'after-frost-chill', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
+  'ice-barrier-buff', 'buff-ice-barrier', 'rime-shatter-cast', 'debuff-frostbite', 'blizzard-sweep-squall',
+  'hit-rime-slash', 'hit-crystal-burst', 'hit-frost-snap',
   'arctic-haze', 'shard-drift', 'frost-curtain', 'glacier-vent', 'rime-glint',
   'hail-barrage', 'aurora-prism', 'frost-dust', 'snow-squall',
   // 15 Healing VFX (ck-healing)
@@ -2404,7 +2436,7 @@ export const ICONS = [
 ];
 export const HERO_ART = [...new Set(HEROES.flatMap(({ sprite, portrait }) => [sprite, portrait]))];
 export const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite);
-export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard', 'valor', 'burn', 'overcharge', 'shock'];
+export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard', 'valor', 'burn', 'overcharge', 'shock', 'iceBarrier', 'frostbite'];
 export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis', 'material'];
 export const ITEM_RARITIES = ['common', 'uncommon', 'rare'];
 export const ITEM_ICONS = ['potion', 'mana', 'scroll', 'relic'];
@@ -2432,7 +2464,8 @@ export const MAGIC_GEMS = {
   inferno_gem: { id: 'inferno_gem', name: 'Inferno Gem', tier: 'T2', element: 'Fire', color: '#ff5a36', textColor: '#ff9d82', skills: ['blaze_burst', 'phoenix_sweep'] },
   spark_gem: { id: 'spark_gem', name: 'Spark Gem', tier: 'T1', element: 'Lightning', color: '#f7d054', textColor: '#ffe48a', skills: ['spark_jolt', 'overcharge', 'thundara', 'chain_lightning'] },
   tempest_gem: { id: 'tempest_gem', name: 'Tempest Gem', tier: 'T2', element: 'Lightning', color: '#ffe074', textColor: '#ffeda6', skills: ['volt_surge', 'volt_orb', 'chain_surge', 'thunder_ring', 'sky_judgment', 'thunder_tempest'] },
-  frost_gem: { id: 'frost_gem', name: 'Frost Gem', tier: 'T1', element: 'Ice', color: '#6bd4ff', textColor: '#a8e4ff', skills: ['frost_shard', 'blizzara', 'glacier_spike', 'glacial_hailstorm'] },
+  frost_gem: { id: 'frost_gem', name: 'Frost Gem', tier: 'T1', element: 'Ice', color: '#6bd4ff', textColor: '#a8e4ff', skills: ['frost_shard', 'ice_barrier', 'blizzara', 'blizzard_sweep'] },
+  glacial_gem: { id: 'glacial_gem', name: 'Glacial Gem', tier: 'T2', element: 'Ice', color: '#8be2ff', textColor: '#c2f0ff', skills: ['glacier_spike', 'glacial_hailstorm'] },
   zephyr_gem: { id: 'zephyr_gem', name: 'Zephyr Gem', tier: 'T1', element: 'Wind', color: '#52e0a8', textColor: '#9cf2cc', skills: ['gale_slice', 'haste', 'tempest_cyclone', 'razor_gale'] },
   stone_gem: { id: 'stone_gem', name: 'Terran Gem', tier: 'T1', element: 'Earth', color: '#dfa75c', textColor: '#f0cb90', skills: ['stone_jab', 'bedrock_bastion', 'quake_pillar', 'monolith_impale'] },
   titan_gem: { id: 'titan_gem', name: 'Titan Gem', tier: 'T2', element: 'Earth', color: '#e8b870', textColor: '#f5d7a6', skills: ['seismic_fissure', 'gaia_cleave', 'meteor_crag', 'titan_avalanche'] },
@@ -2956,6 +2989,7 @@ function checkMove(key, move, enemy) {
     optional(move.hits, (v) => whole(v, 1, 30)) && optional(move.chainHits, (v) => whole(v, 1, 20)) && optional(move.elements, textList) &&
     optional(move.target, (v) => ['enemy', 'allEnemies', 'self', 'ally', 'party'].includes(v)) &&
     optional(move.status, (v) => STATUS_NAMES.includes(v)) &&
+    optional(move.barrier, (v) => whole(v, 1, 50000)) &&
     optional(move.duration, (v) => inRange(v, 0, 300)) &&
     optional(move.effect, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) && optional(move.extra, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) &&
     optional(move.chargeEffect, (v) => VFX.includes(v) || LAYERED_VFX.includes(v)) &&

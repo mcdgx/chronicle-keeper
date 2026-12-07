@@ -155,6 +155,8 @@ export class Battle {
       hero.parryLocked = false;
       hero.parryHit = false;
       hero.parryChain = 0;
+      hero.barrierHp = 0;
+      hero.barrierMax = 0;
     }
     this.banner = { name: 'Citadel of Ash', until: 0 };
     this.stats = { actions: 0, damage: 0, bossIce: 0 };
@@ -295,6 +297,8 @@ export class Battle {
       hero.parryLocked = false;
       hero.parryHit = false;
       hero.parryChain = 0;
+      hero.barrierHp = 0;
+      hero.barrierMax = 0;
     }
     this._nextEnemyId = this.rounds[round - 1].enemies.length;
     this.enemies = this.rounds[round - 1].enemies.map((spec, index) =>
@@ -927,6 +931,23 @@ export class Battle {
     if (status === 'burn') unit.burnTick = this.combatTime + 3.0;
   }
 
+  absorbWithBarrier(hero, damage) {
+    if (!active(hero, 'iceBarrier', this.combatTime) || (hero.barrierHp ?? 0) <= 0) return damage;
+    const taken = Math.min(hero.barrierHp, damage);
+    hero.barrierHp -= taken;
+    const rem = damage - taken;
+    if (rem === 0) {
+      this.emit({ type: 'popup', target: hero, value: 'BARRIER', heal: true });
+    }
+    if (hero.barrierHp <= 0) {
+      delete hero.status.iceBarrier;
+      hero.barrierHp = 0;
+      this.emit({ type: 'popup', target: hero, value: 'SHATTER!', delay: rem > 0 ? 0.16 : 0, offset: 14 });
+      this.emit({ type: 'hitEffect', target: hero, effect: 'hit-ice-crack', ox: 0, oy: -4, flip: false, heavy: true });
+    }
+    return rem;
+  }
+
   showEffect(actor, targets, action) {
     if (action.chargeEffect) this.emit({
       type: 'effect', actor, targets: [actor], effect: action.chargeEffect,
@@ -1233,8 +1254,14 @@ export class Battle {
             anyLiving = true;
             if (wi === 0) {
               if (move.status) this.applyStatus(target, move.status, move.duration);
+              if (move.status === 'iceBarrier') {
+                const amt = move.barrier ?? 650;
+                target.barrierHp = Math.max(target.barrierHp ?? 0, amt);
+                target.barrierMax = amt;
+              }
               const buffLabel = move.status === 'overcharge' ? 'OVERCHARGE!'
                 : move.status === 'valor' ? 'VALOR!'
+                : move.status === 'iceBarrier' ? 'ICE BARRIER'
                 : move.status === 'haste' ? 'HASTE'
                 : move.name === 'Aegis Guard' ? 'AEGIS' : 'SHIELD UP';
               this.emit({ type: 'popup', target, value: buffLabel, heal: true });
@@ -1310,9 +1337,10 @@ export class Battle {
             if (critical) anyCrit = true;
             const blocked = guarded && !pierced;
             const burnDefMult = active(enemy, 'burn', this.combatTime) ? .80 : 1;
+            const frostbiteDefMult = !magic && active(enemy, 'frostbite', this.combatTime) ? .80 : 1;
             const shockResMult = magic && active(enemy, 'shock', this.combatTime) ? .80 : 1;
             const defense = (magic ? enemy.res : enemy.def *
-              (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult * shockResMult;
+              (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1) * frostbiteDefMult) * burnDefMult * shockResMult;
             const valorMult = active(hero, 'valor', this.combatTime) && (!magic || move.elements?.includes('Fire')) ? 1.25 : 1;
             const overchargeMult = overchargeHero && magic ? 1.20 : 1;
             const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
@@ -1365,7 +1393,7 @@ export class Battle {
             if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
             if (wi === 0 && move.status && enemy.hp) {
               this.applyStatus(enemy, move.status, move.duration);
-              const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : 'BREAK!';
+              const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : move.status === 'frostbite' ? 'FROSTBITE!' : 'BREAK!';
               this.emit({ type: 'popup', target: enemy, value: statusLabel, delay: .18, offset: 14 });
             }
             if (multiplier > 1) {
@@ -1505,9 +1533,10 @@ export class Battle {
           if (pierced) delete target.status.guard;
           const blocked = guarded && !pierced;
           const burnDefMult = active(target, 'burn', this.combatTime) ? .80 : 1;
+          const frostbiteDefMult = !magic && active(target, 'frostbite', this.combatTime) ? .80 : 1;
           const shockResMult = magic && active(target, 'shock', this.combatTime) ? .80 : 1;
           const defense = (magic ? target.res : target.def *
-            (active(target, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult * shockResMult;
+            (active(target, 'armorBreak', this.combatTime) ? .65 : 1) * frostbiteDefMult) * burnDefMult * shockResMult;
           const overchargeMult = overchargeHero && magic ? 1.20 : 1;
           const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
           const damage = Math.max(1, Math.round(base * (move.power / count) * overchargeMult * (1 - defense) * multiplier *
@@ -1697,9 +1726,10 @@ export class Battle {
           if (pierced) delete target.status.guard;
           const blocked = guarded && !pierced;
           const burnDefMult = active(target, 'burn', this.combatTime) ? .80 : 1;
+          const frostbiteDefMult = !magic && active(target, 'frostbite', this.combatTime) ? .80 : 1;
           const shockResMult = magic && active(target, 'shock', this.combatTime) ? .80 : 1;
           const defense = (magic ? target.res : target.def *
-            (active(target, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult * shockResMult;
+            (active(target, 'armorBreak', this.combatTime) ? .65 : 1) * frostbiteDefMult) * burnDefMult * shockResMult;
           const overchargeMult = overchargeHero && magic ? 1.20 : 1;
           const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
           const damage = Math.max(1, Math.round(base * action.power * normW[i] * overchargeMult * (1 - defense) * multiplier *
@@ -1845,10 +1875,18 @@ export class Battle {
           } else if (move.heal) {
             this.heal(target, move.heal);
           }
-          if (move.status && target.hp > 0) this.applyStatus(target, move.status, move.duration);
+          if (move.status && target.hp > 0) {
+            this.applyStatus(target, move.status, move.duration);
+            if (move.status === 'iceBarrier') {
+              const amt = move.barrier ?? 650;
+              target.barrierHp = Math.max(target.barrierHp ?? 0, amt);
+              target.barrierMax = amt;
+            }
+          }
           if (!move.heal && !move.revive) {
             const buffLabel = move.status === 'overcharge' ? 'OVERCHARGE!'
               : move.status === 'valor' ? 'VALOR!'
+              : move.status === 'iceBarrier' ? 'ICE BARRIER'
               : move.name === 'Haste' ? 'HASTE' : 'AEGIS';
             this.emit({ type: 'popup', target, value: buffLabel, heal: true });
           }
@@ -1949,9 +1987,10 @@ export class Battle {
           if (critical) anyCrit = true;
           const blocked = guarded && !pierced;
           const burnDefMult = active(enemy, 'burn', this.combatTime) ? .80 : 1;
+          const frostbiteDefMult = !magic && active(enemy, 'frostbite', this.combatTime) ? .80 : 1;
           const shockResMult = magic && active(enemy, 'shock', this.combatTime) ? .80 : 1;
           const defense = (magic ? enemy.res : enemy.def *
-            (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult * shockResMult;
+            (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1) * frostbiteDefMult) * burnDefMult * shockResMult;
           const isBow = (hero.loadout?.weapon ?? '').startsWith('bow_');
           const valorMult = active(hero, 'valor', this.combatTime) && (!magic || move.elements?.includes('Fire')) ? 1.25 : 1;
           const overchargeMult = overchargeHero && magic ? 1.20 : 1;
@@ -1989,7 +2028,7 @@ export class Battle {
           if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
           if (move.status && enemy.hp) {
             this.applyStatus(enemy, move.status, move.duration);
-            const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : 'BREAK!';
+            const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : move.status === 'frostbite' ? 'FROSTBITE!' : 'BREAK!';
             this.emit({ type: 'popup', target: enemy, value: statusLabel, delay: .24, offset: 14 });
           }
           if (multiplier > 1) {
@@ -2125,24 +2164,28 @@ export class Battle {
             const armor = Math.min(1, (magic ? hero.res : hero.def) *
               (active(hero, 'aegis', this.combatTime) ? 1.35 : 1) *
               (!magic && active(hero, 'armorBreak', this.combatTime) ? .65 : 1));
-            const attack = active(enemy, 'powerBreak', this.combatTime) ? .65 : 1;
+            const attack = (active(enemy, 'powerBreak', this.combatTime) ? .65 : 1) *
+              (active(enemy, 'frostbite', this.combatTime) ? .80 : 1);
             const row = !magic && hero.row === 'Back' ? .82 : 1;
-            const damage = Math.max(1, Math.round(move.power * normW[wi] * attack * (1 - armor) *
+            const rawDamage = Math.max(1, Math.round(move.power * normW[wi] * attack * (1 - armor) *
               (blocked ? .42 : 1) * row * (critical ? 1.5 : 1) * (enemy.enraged ? 1.1 : 1) *
               (.93 + this.random() * .14)));
-            this.stats.damage += Math.min(hero.hp, damage);
-            hero.hp = Math.max(0, hero.hp - damage);
-            hero.hitAt = this.now;
-            hero.hitDir = 1;
-            hero.hitHeavy = isLast || critical;
-            hero.hitCrit = critical;
-            st.total += damage;
-            st.hits++;
-            const popupTag = pierced ? 'PIERCE!' : blocked ? 'GUARD' : critical ? 'CRITICAL!' : '';
-            this.emit({
-              type: 'popup', target: hero, value: damage, tag: popupTag,
-              offset: (wi % 3) * 11, life: .50,
-            });
+            const damage = this.absorbWithBarrier(hero, rawDamage);
+            if (damage > 0) {
+              this.stats.damage += Math.min(hero.hp, damage);
+              hero.hp = Math.max(0, hero.hp - damage);
+              hero.hitAt = this.now;
+              hero.hitDir = 1;
+              hero.hitHeavy = isLast || critical;
+              hero.hitCrit = critical;
+              st.total += damage;
+              st.hits++;
+              const popupTag = pierced ? 'PIERCE!' : blocked ? 'GUARD' : critical ? 'CRITICAL!' : '';
+              this.emit({
+                type: 'popup', target: hero, value: damage, tag: popupTag,
+                offset: (wi % 3) * 11, life: .50,
+              });
+            }
             const wavePool = move.waveHitFx?.[wi]?.length
               ? move.waveHitFx[wi]
               : (move.hitFx?.length ? move.hitFx : null);
@@ -2280,16 +2323,20 @@ export class Battle {
         const armor = Math.min(1, (magic ? hero.res : hero.def) *
           (active(hero, 'aegis', this.combatTime) ? 1.35 : 1) *
           (!magic && active(hero, 'armorBreak', this.combatTime) ? .65 : 1));
-        const attack = active(enemy, 'powerBreak', this.combatTime) ? .65 : 1;
+        const attack = (active(enemy, 'powerBreak', this.combatTime) ? .65 : 1) *
+          (active(enemy, 'frostbite', this.combatTime) ? .80 : 1);
         const row = !magic && hero.row === 'Back' ? .82 : 1;
-        const damage = Math.round(move.power * attack * (1 - armor) * (blocked ? .42 : 1) * row *
+        const rawDamage = Math.round(move.power * attack * (1 - armor) * (blocked ? .42 : 1) * row *
           (critical ? 1.5 : 1) * (enemy.enraged ? 1.1 : 1) * (.95 + this.random() * .10));
-        this.stats.damage += Math.min(hero.hp, damage);
-        const popupTag = pierced ? 'PIERCE!' : blocked ? 'GUARD' : critical ? 'CRITICAL!' : '';
-        hero.hitDir = 1;
-        hero.hitHeavy = group || critical;
-        hero.hitCrit = critical;
-        this.hurt(hero, damage, popupTag, move.hits);
+        const damage = this.absorbWithBarrier(hero, rawDamage);
+        if (damage > 0) {
+          this.stats.damage += Math.min(hero.hp, damage);
+          const popupTag = pierced ? 'PIERCE!' : blocked ? 'GUARD' : critical ? 'CRITICAL!' : '';
+          hero.hitDir = 1;
+          hero.hitHeavy = group || critical;
+          hero.hitCrit = critical;
+          this.hurt(hero, damage, popupTag, move.hits);
+        }
         const fx = this.pickRandomHitFx(timedMove.hitFx, null);
         if (fx) {
           this.emit({
@@ -2459,6 +2506,10 @@ export class Battle {
 
     this.combatTime += step * pace;
     for (const hero of live(this.heroes)) {
+      if ((hero.barrierHp ?? 0) > 0 && !active(hero, 'iceBarrier', this.combatTime)) {
+        hero.barrierHp = 0;
+        hero.barrierMax = 0;
+      }
       if (active(hero, 'regen', this.combatTime) && this.combatTime >= hero.regenTick) {
         this.heal(hero, 185);
         hero.regenTick += 2;

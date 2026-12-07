@@ -28,6 +28,9 @@ const AOE_MOOD = {
   'spark-jolt-arc': { tint: [0.18, 0.42, 0.86], dimBoost: 0.14, side: 'enemy' },
   'thundara-strike': { tint: [0.18, 0.40, 0.84], dimBoost: 0.14, side: 'enemy' },
   'frost-shard-dart': { tint: [0.22, 0.62, 0.92], dimBoost: 0.12, side: 'enemy' },
+  'glacies-burst': { tint: [0.22, 0.66, 0.94], dimBoost: 0.18, side: 'enemy' },
+  'rime-shatter-cast': { tint: [0.22, 0.64, 0.94], dimBoost: 0.16, side: 'enemy' },
+  'blizzard-sweep-squall': { tint: [0.18, 0.58, 0.92], dimBoost: 0.22, side: 'enemy' },
   'glimmer-ray-beam': { tint: [1.0, 0.88, 0.46], dimBoost: 0.12, side: 'enemy' },
   'shadow-needle-pierce': { tint: [0.56, 0.28, 0.94], dimBoost: 0.16, side: 'enemy' },
   'mend-dew-drop': { tint: [0.40, 0.94, 0.68], dimBoost: 0.08, side: 'ally' },
@@ -137,9 +140,11 @@ const ACCELERATION = {
   'ember-valor-buff': 2, 'buff-valor': 2, 'scorch-brand-hex': 2, 'debuff-burn': 2,
   'hit-scorch-flare': 2, 'hit-ember-shatter': 2, 'hit-crimson-whip': 2, 'hit-magma-pop': 2, 'hit-solar-snap': 2, 'hit-ember-glint': 2,
   'hit-wave-flare-1': 2, 'hit-wave-flare-2': 2, 'hit-wave-flare-3': 2, 'fireball-launch': 2, 'fireball-impact': 2,
-  // 20 Ice VFX (ck-ice)
+  // 28 Ice VFX (ck-ice)
   'glacies-burst': 2, 'glacial-fall': 2, 'cryo-vortex': 2, 'frost-scythe': 2, 'glacier-impale': 2, 'subzero-collapse': 2,
   'rime-shatter': 2, 'frost-shard-dart': 2, 'after-frost-chill': 2, 'hit-ice-slash': 2, 'hit-ice-crack': 2, 'hit-ice-pierce': 2, 'hit-ice-bloom': 2,
+  'ice-barrier-buff': 2, 'buff-ice-barrier': 2, 'rime-shatter-cast': 2, 'debuff-frostbite': 2, 'blizzard-sweep-squall': 2,
+  'hit-rime-slash': 2, 'hit-crystal-burst': 2, 'hit-frost-snap': 2,
   'arctic-haze': 2, 'shard-drift': 2, 'frost-curtain': 2, 'glacier-vent': 2, 'rime-glint': 2,
   'hail-barrage': 2, 'aurora-prism': 2, 'frost-dust': 2, 'snow-squall': 2,
   // 15 Healing VFX (ck-healing)
@@ -457,6 +462,14 @@ const FX_BLOOM = {
   // 20 Ice VFX (ck-ice) — glacial frost-cyan-silver HDR
   'glacies-burst':           { rgb: [0.44, 0.88, 1.00], bloom: 0.84, floor: 0.52, radius: 0.34, peak: 0.44, flare: 0.54, yOff: -28 },
   'frost-shard-dart':        { rgb: [0.48, 0.90, 1.00], bloom: 0.78, floor: 0.42, radius: 0.26, peak: 0.32, flare: 0.50, yOff: -16 },
+  'ice-barrier-buff':        { rgb: [0.48, 0.92, 1.00], bloom: 0.78, floor: 0.44, radius: 0.26, peak: 0.42, flare: 0.48, yOff: -18 },
+  'buff-ice-barrier':        { rgb: [0.46, 0.90, 1.00], bloom: 0.64, floor: 0.32, radius: 0.22, peak: 0.40, flare: 0.34, yOff: -18 },
+  'rime-shatter-cast':       { rgb: [0.48, 0.92, 1.00], bloom: 0.84, floor: 0.48, radius: 0.30, peak: 0.44, flare: 0.54, yOff: -22 },
+  'debuff-frostbite':        { rgb: [0.42, 0.86, 1.00], bloom: 0.66, floor: 0.34, radius: 0.22, peak: 0.40, flare: 0.34, yOff: -18 },
+  'blizzard-sweep-squall':   { rgb: [0.46, 0.90, 1.00], bloom: 0.84, floor: 0.50, radius: 0.36, peak: 0.44, flare: 0.54, yOff: -26 },
+  'hit-rime-slash':          { rgb: [0.48, 0.92, 1.00], bloom: 0.78, floor: 0.36, radius: 0.21, peak: 0.18, flare: 0.46, yOff: 0 },
+  'hit-crystal-burst':       { rgb: [0.50, 0.92, 1.00], bloom: 0.80, floor: 0.36, radius: 0.22, peak: 0.18, flare: 0.48, yOff: 0 },
+  'hit-frost-snap':          { rgb: [0.46, 0.90, 1.00], bloom: 0.76, floor: 0.34, radius: 0.21, peak: 0.18, flare: 0.44, yOff: 0 },
   'after-frost-chill':       { rgb: [0.46, 0.90, 1.00], bloom: 0.66, floor: 0.34, radius: 0.22, peak: 0.38, flare: 0.34, yOff: -16 },
   'glacial-fall':            { rgb: [0.46, 0.90, 1.00], bloom: 0.86, floor: 0.54, radius: 0.34, peak: 0.42, flare: 0.56, yOff: -32 },
   'cryo-vortex':             { rgb: [0.40, 0.86, 1.00], bloom: 0.80, floor: 0.48, radius: 0.32, peak: 0.48, flare: 0.48, yOff: -24 },
@@ -1676,6 +1689,7 @@ export class Renderer {
         'inferno-pillar', 'blazing-ring', 'solar-brazier', 'ember-updraft', 'magma-afterglow', 'ground-licks',
         'meteor-slam', 'flame-vortex', 'fire-wave', 'fire-wave-surge', 'fireball-cast', 'fireball-impact', 'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
         'glacies-burst', 'glacial-fall', 'cryo-vortex', 'glacier-impale',
+        'ice-barrier-buff', 'buff-ice-barrier', 'rime-shatter-cast', 'debuff-frostbite', 'blizzard-sweep-squall',
         'arctic-haze', 'glacier-vent', 'rime-glint', 'hail-barrage',
         'ck-heavy-sunder', 'armor-break-sunder', 'ck-sword-aura', 'ck-steel-afterglow',
         'ck-blunt-crush', 'after-sparks-steel', 'after-sparks-heavy', 'after-sparks-chime',
@@ -2802,10 +2816,6 @@ export class Renderer {
     let colB = keyRgb[2] * baseW;
     let colW = baseW;
 
-    const baseShadowW = 0.42;
-    let shShearSum = light.shadowShear * baseShadowW;
-    let shW = baseShadowW;
-    let maxSpellAtten = 0;
     let spellPower = 0;
     const midY = groundY - height * 0.5;
 
@@ -2827,9 +2837,6 @@ export class Renderer {
           colG += 162 * atten;
           colB += 72 * atten;
           colW += atten;
-          const awayShear = clamp(((x - bx) / Math.max(36, Math.abs(groundY - by) + 54)) * 0.9, -0.9, 0.9);
-          shShearSum += awayShear * atten * 0.65;
-          shW += atten * 0.65;
         }
       }
       if (stageId === 'caverns') {
@@ -2848,9 +2855,6 @@ export class Renderer {
           colG += cr.rgb[1] * atten;
           colB += cr.rgb[2] * atten;
           colW += atten;
-          const awayShear = clamp(((x - cr.x) / Math.max(40, Math.abs(groundY - cr.y) + 48)) * 0.90, -0.90, 0.90);
-          shShearSum += awayShear * atten * 0.64;
-          shW += atten * 0.64;
         }
       }
     }
@@ -2872,10 +2876,6 @@ export class Renderer {
         colG += (l.g * 255) * colBoost;
         colB += (l.b * 255) * colBoost;
         colW += colBoost;
-        const awayShear = clamp(((x - l.x) / Math.max(24, Math.abs(groundY - l.y) + 42)) * 1.55, -1.55, 1.55);
-        shShearSum += awayShear * atten * 3.0;
-        shW += atten * 3.0;
-        if (atten > maxSpellAtten) maxSpellAtten = atten;
         spellPower += atten;
       }
     }
@@ -2897,10 +2897,6 @@ export class Renderer {
       colG += eg * colBoost;
       colB += eb * colBoost;
       colW += colBoost;
-      const awayShear = clamp(((x - elLight.x) / Math.max(24, Math.abs(groundY - elY) + 42)) * 1.55, -1.55, 1.55);
-      shShearSum += awayShear * atten * 3.0;
-      shW += atten * 3.0;
-      if (atten > maxSpellAtten) maxSpellAtten = atten;
       spellPower += atten;
     }
 
@@ -2921,10 +2917,6 @@ export class Renderer {
         colG += imp.rgb[1] * colBoost;
         colB += imp.rgb[2] * colBoost;
         colW += colBoost;
-        const awayShear = clamp(((x - imp.x) / Math.max(24, Math.abs(groundY - imp.y) + 42)) * 1.55, -1.55, 1.55);
-        shShearSum += awayShear * atten * 2.4;
-        shW += atten * 2.4;
-        if (atten > maxSpellAtten) maxSpellAtten = atten;
         spellPower += atten;
       }
     }
@@ -2939,9 +2931,9 @@ export class Renderer {
     out.rimPx = spellPower >= 0.25 ? 2 : 1;
     out.spellPower = spellPower;
 
-    out.shadowShear = clamp(shShearSum / Math.max(0.01, shW), -1.55, 1.55);
-    out.shadowSquash = clamp(light.shadowSquash + Math.min(0.24, maxSpellAtten * 0.26), 0.26, 0.52);
-    out.shadowAlpha = clamp((light.shadowAlpha ?? 0.58) + Math.min(0.10, spellPower * 0.12), 0.44, 0.78);
+    out.shadowShear = light.shadowShear;
+    out.shadowSquash = light.shadowSquash;
+    out.shadowAlpha = light.shadowAlpha ?? 0.58;
     out.shadowRgb = hexToRgb(light.shadowColor);
     return out;
   }
@@ -3041,7 +3033,7 @@ export class Renderer {
     ctx.restore();
   }
 
-  applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null, useHeroLayer = false, dyn = null) {
+  applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null, useHeroLayer = false, dyn = null, skipLighting = false) {
     // Tight-box black-preserving lighting (minimizes Skia GPU raster flushes & fill area!)
     const actorBuf = useHeroLayer ? this.heroActorBuf : this.actorBuf;
     const r = useHeroLayer ? this.heroRimCtx : this.rimCtx;
@@ -3062,6 +3054,7 @@ export class Renderer {
     r.clearRect(bx, topY, bw, bh);
     r.drawImage(actorBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
 
+    if (!skipLighting) {
     // 1) Multiply ambient sky-to-ground grading
     r.globalCompositeOperation = 'multiply';
     const amb = r.createLinearGradient(0, topY, 0, BUF_AY + 4);
@@ -3140,6 +3133,7 @@ export class Renderer {
         r.drawImage(actorBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
         r.globalCompositeOperation = 'source-over';
       }
+    }
     }
 
     if (hitFlashSpec) {
@@ -3684,32 +3678,35 @@ export class Renderer {
       this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, footOffset, light, shadowAlpha, hd, width, useHeroLayer, dynLight);
     }
 
-    // 2) Black-preserving multiply + soft-light character lighting + crisp directional rim + hit-flash / KO dissolve
+    // 2) Black-preserving multiply + soft-light character lighting (heroes only; mobs render pure original art + hit-flash/KO dissolve)
     let finalSprite = aBuf;
     const lightW = useHeroRig ? 86 : width;
     const lightH = useHeroRig ? 74 : height;
     const koOpts = koDissolve > 0 ? { boss: Boolean(unit.boss), stage: battle.stage } : null;
-    if (hd) finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer, dynLight);
-    else if (koDissolve > 0) {
-      finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer, dynLight);
+    if (hero && hd) {
+      finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer, dynLight, false);
+    } else if (koDissolve > 0) {
+      finalSprite = this.applyActorLighting(drawX, groundY, lightW, lightH, light, alive, hitFlash, hitFlashSpec, koDissolve, koOpts, useHeroLayer, dynLight, !hero);
     } else {
-      const elLight = this._frameElementLight;
-      const elPower = elLight ? (elLight.intensity ?? elLight.heat ?? 0) : 0;
-      if (alive && elLight && elPower > 0.04) {
-        const dist = Math.abs(drawX - elLight.x);
-        const radius = elLight.radius ?? 280;
-        const prox = Math.max(0.24, Math.min(1.0, 1 - dist / radius));
-        const flash = elLight.flash ?? 0;
-        const flicker = elLight.flicker ?? 1;
-        const rimAlpha = Math.min(0.58, (0.38 * elPower + flash * 0.30) * flicker * prox);
-        if (rimAlpha > 0.03) {
-          aCtx.save();
-          aCtx.setTransform(s, 0, 0, s, 0, 0);
-          aCtx.globalCompositeOperation = 'source-atop';
-          const [r1, g1, b1] = elLight.rimColor ?? elLight.rgb1 ?? [255, 138, 42];
-          aCtx.fillStyle = `rgba(${r1}, ${g1}, ${b1}, ${rimAlpha.toFixed(3)})`;
-          aCtx.fillRect(0, 0, BUF_W, BUF_H);
-          aCtx.restore();
+      if (hero) {
+        const elLight = this._frameElementLight;
+        const elPower = elLight ? (elLight.intensity ?? elLight.heat ?? 0) : 0;
+        if (alive && elLight && elPower > 0.04) {
+          const dist = Math.abs(drawX - elLight.x);
+          const radius = elLight.radius ?? 280;
+          const prox = Math.max(0.24, Math.min(1.0, 1 - dist / radius));
+          const flash = elLight.flash ?? 0;
+          const flicker = elLight.flicker ?? 1;
+          const rimAlpha = Math.min(0.58, (0.38 * elPower + flash * 0.30) * flicker * prox);
+          if (rimAlpha > 0.03) {
+            aCtx.save();
+            aCtx.setTransform(s, 0, 0, s, 0, 0);
+            aCtx.globalCompositeOperation = 'source-atop';
+            const [r1, g1, b1] = elLight.rimColor ?? elLight.rgb1 ?? [255, 138, 42];
+            aCtx.fillStyle = `rgba(${r1}, ${g1}, ${b1}, ${rimAlpha.toFixed(3)})`;
+            aCtx.fillRect(0, 0, BUF_W, BUF_H);
+            aCtx.restore();
+          }
         }
       }
       if (hitFlashSpec || hitFlash) {
@@ -4821,12 +4818,14 @@ export class Renderer {
     const realT = (battle.now ?? 0) / GAME_TIME_SCALE;
     const statusMap = [
       ['aegis', 'buff-aegis'],
+      ['iceBarrier', 'buff-ice-barrier'],
       ['haste', 'buff-haste'],
       ['regen', 'buff-regen'],
       ['valor', 'buff-valor'],
       ['overcharge', 'buff-overcharge'],
       ['burn', 'debuff-burn'],
       ['shock', 'debuff-shock'],
+      ['frostbite', 'debuff-frostbite'],
       ['armorBreak', 'debuff-armor-break'],
       ['powerBreak', 'debuff-power-break'],
     ];
