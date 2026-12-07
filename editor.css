@@ -371,6 +371,7 @@ button[aria-pressed="true"] { color: var(--accent); }
 .duel-stage canvas, .stage-picture canvas { width: 100% !important; height: 100%; }
 .duel-stage canvas { image-rendering: auto; }
 .duel-stage canvas.pix-vfx { image-rendering: pixelated; }
+.duel-stage canvas.hd2d-fg { mix-blend-mode: screen; }
 .duel-stage canvas + canvas { position: absolute; inset: 0; pointer-events: none; }
 .zoom-bar { display: inline-flex; gap: 5px; align-items: center; }
 .zoom-bar button { min-height: 28px; min-width: 28px; padding: 0 7px; }
@@ -528,7 +529,7 @@ dialog p { margin: 14px 0 22px; color: var(--secondary); text-align: center; fon
 }
 @media (max-width: 700px) {
   .chrome { grid-template-columns: minmax(0, 1fr); padding: 8px 10px; }
-  .chrome .actions { grid-column: 1; grid-row: 3; justify-content: flex-start; }
+  .chrome .actions { grid-column: 1; grid-row: 3; justify-content: flex-start; flex-wrap: wrap; }
   .chrome .segments button { padding-inline: 8px; }
   .studio-footer { padding-inline: 10px; }
   .workbench, .workbench.battle-running { height: auto; grid-template-columns: minmax(0, 1fr); }
@@ -1356,4 +1357,210 @@ dialog p { margin: 14px 0 22px; color: var(--secondary); text-align: center; fon
   background: var(--bg);
   border: 1px solid var(--line-strong);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+
+/* --- Monster Library Triage Bar (To Delete / To Upgrade) --- */
+.mlib-triage-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+  border-top: 1px solid var(--line);
+}
+
+.mlib-triage-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px 5px 10px;
+  border-radius: 8px;
+  border: 1px dashed var(--line-strong);
+  background: var(--raised);
+  color: var(--ink);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+
+.mlib-triage-slot.is-delete {
+  --triage-accent: #e05d67;
+  --triage-wash: rgba(224, 93, 103, 0.14);
+  --triage-glow: rgba(224, 93, 103, 0.38);
+  border-color: rgba(224, 93, 103, 0.42);
+  background: rgba(224, 93, 103, 0.07);
+}
+.mlib-triage-slot.is-upgrade {
+  --triage-accent: #e7b95a;
+  --triage-wash: rgba(231, 185, 90, 0.14);
+  --triage-glow: rgba(231, 185, 90, 0.36);
+  border-color: rgba(231, 185, 90, 0.42);
+  background: rgba(231, 185, 90, 0.07);
+}
+
+:root[data-theme="light"] .mlib-triage-slot.is-delete {
+  --triage-accent: #b42d37;
+  --triage-wash: rgba(180, 45, 55, 0.12);
+  --triage-glow: rgba(180, 45, 55, 0.28);
+  border-color: rgba(180, 45, 55, 0.36);
+  background: rgba(180, 45, 55, 0.06);
+}
+:root[data-theme="light"] .mlib-triage-slot.is-upgrade {
+  --triage-accent: #9a6914;
+  --triage-wash: rgba(154, 105, 20, 0.13);
+  --triage-glow: rgba(154, 105, 20, 0.28);
+  border-color: rgba(154, 105, 20, 0.36);
+  background: rgba(154, 105, 20, 0.06);
+}
+
+.mlib-triage-slot:hover {
+  background: var(--triage-wash);
+  border-color: var(--triage-accent);
+}
+.mlib-triage-slot[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--triage-accent);
+  background: var(--triage-wash);
+  box-shadow: inset 0 0 0 1px var(--triage-accent);
+}
+.mlib-triage-slot.is-drag-over {
+  border-style: solid;
+  border-color: var(--triage-accent);
+  background: var(--triage-wash);
+  box-shadow: 0 0 0 2px var(--triage-glow), inset 0 0 0 1px var(--triage-accent);
+  transform: translateY(-1px);
+}
+
+.mlib-triage-slot-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mlib-triage-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--triage-accent);
+  flex: none;
+}
+.mlib-triage-label {
+  font: 600 12px/1.1 var(--sans);
+  color: var(--ink);
+}
+.mlib-triage-count {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--input-bg);
+  border: 1px solid var(--line-strong);
+  color: var(--triage-accent);
+  font: 600 11px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.mlib-triage-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.mlib-triage-action {
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--input-bg);
+  color: var(--secondary);
+  font: 500 11px/1.1 var(--sans);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+.mlib-triage-action:hover:not(:disabled) {
+  background: var(--raised-hover);
+  color: var(--ink);
+  border-color: var(--line-strong);
+}
+.mlib-triage-action.is-clear:hover:not(:disabled) {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+.mlib-triage-action:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.mlib-triage-untagged {
+  margin-left: auto;
+}
+
+.mlib-tile.is-dragging {
+  opacity: 0.48;
+}
+.mlib-tile.is-tagged-delete {
+  border-color: rgba(224, 93, 103, 0.65);
+  box-shadow: inset 0 0 0 1px rgba(224, 93, 103, 0.25);
+}
+.mlib-tile.is-tagged-upgrade {
+  border-color: rgba(231, 185, 90, 0.65);
+  box-shadow: inset 0 0 0 1px rgba(231, 185, 90, 0.25);
+}
+:root[data-theme="light"] .mlib-tile.is-tagged-delete {
+  border-color: rgba(180, 45, 55, 0.62);
+}
+:root[data-theme="light"] .mlib-tile.is-tagged-upgrade {
+  border-color: rgba(154, 105, 20, 0.62);
+}
+
+.mlib-triage-badge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 6px;
+  border-radius: 4px;
+  font: 600 9.5px/1 var(--mono);
+  letter-spacing: 0.04em;
+  z-index: 2;
+}
+.mlib-triage-badge.is-delete {
+  background: rgba(140, 26, 36, 0.90);
+  border: 1px solid #e05d67;
+  color: #ffe5e7;
+}
+.mlib-triage-badge.is-upgrade {
+  background: rgba(112, 78, 16, 0.90);
+  border: 1px solid #e7b95a;
+  color: #fff3d1;
+}
+.mlib-triage-untag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  font: 700 11px/1 var(--sans);
+  cursor: pointer;
+  opacity: 0.85;
+  transition: background-color 100ms ease, opacity 100ms ease;
+}
+.mlib-triage-untag:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+@media (max-width: 700px) {
+  .mlib-toolbar { padding: 10px 10px 8px; }
+  .mlib-scroll { padding: 12px 10px 22px; }
+  .mlib-triage-slot {
+    flex: 1 1 100%;
+    padding: 6px 8px;
+  }
+  .mlib-triage-untagged {
+    margin-left: 0;
+  }
+  .mlib-grid {
+    grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+    gap: 10px;
+  }
 }

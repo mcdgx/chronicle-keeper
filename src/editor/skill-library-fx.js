@@ -313,8 +313,10 @@ export function renderSkillLibraryFxTab() {
     const filtered = FX_CATALOG.filter(matchesFilter);
     countEl.textContent = `${filtered.length} / ${FX_CATALOG.length} effects`;
 
+    const prevScrollTop = gridScroll.scrollTop;
     if (filtered.length === 0) {
       gridEl.replaceChildren(el('div', 'fx-lib-empty', 'No effects match your current filters.'));
+      gridScroll.scrollTop = prevScrollTop;
       return;
     }
 
@@ -325,6 +327,7 @@ export function renderSkillLibraryFxTab() {
       gridObserver.observe(card);
     });
     gridEl.replaceChildren(frag);
+    gridScroll.scrollTop = prevScrollTop;
   }
 
   function syncCardPlayingState() {
@@ -360,8 +363,12 @@ export function renderSkillLibraryFxTab() {
       state.optionOverrides = {};
       if (prevId) restoreCardThumb(prevId);
     }
+    const prevGridTop = gridScroll.scrollTop;
+    const prevWinY = window.scrollY;
     syncCardPlayingState();
     renderInspector();
+    gridScroll.scrollTop = prevGridTop;
+    if (window.scrollY !== prevWinY) window.scrollTo(window.scrollX, prevWinY);
     needsSingleRender = true;
     ensureLoop();
   }

@@ -57,12 +57,53 @@ const defaults = {
   showPivots: false,
   showScaleRef: true,
   renderedCount: PAGE_SIZE,
+  triageFilter: 'all', // all | delete | upgrade | untagged
+  scrollTop: 0,
 };
 
 const libraries = [false, true].map(v2 => ({ ...defaults, v2,
   title: v2 ? 'Monster Library V2' : 'Monster Library',
   base: './studio/monster-library' + (v2 ? '-v2' : ''),
+  triageKey: v2 ? 'ck-mlib-triage-v2' : 'ck-mlib-triage-v1',
+  triage: null,
 }));
+
+function ensureTriage(state) {
+  if (state.triage) return state.triage;
+  const del = new Set();
+  const upg = new Set();
+  try {
+    const raw = localStorage.getItem(state.triageKey);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed?.delete)) {
+        for (const id of parsed.delete) if (typeof id === 'string' && id) del.add(id);
+      }
+      if (Array.isArray(parsed?.upgrade)) {
+        for (const id of parsed.upgrade) if (typeof id === 'string' && id && !del.has(id)) upg.add(id);
+      }
+    }
+  } catch { /* ignore malformed storage */ }
+  state.triage = { delete: del, upgrade: upg };
+  return state.triage;
+}
+
+function saveTriage(state) {
+  const triage = ensureTriage(state);
+  try {
+    localStorage.setItem(state.triageKey, JSON.stringify({
+      delete: [...triage.delete],
+      upgrade: [...triage.upgrade],
+    }));
+  } catch { /* ignore storage quota */ }
+}
+
+function getTriageTag(state, id) {
+  const triage = ensureTriage(state);
+  if (triage.delete.has(id)) return 'delete';
+  if (triage.upgrade.has(id)) return 'upgrade';
+  return null;
+}
 let renderVersion = 0;
 let catalogTimer = 0;
 const specCache = new Map();
@@ -193,7 +234,11 @@ function solveBones(cfg, clipName, clipTime) {
 
 function filterMonsters(monsters, state) {
   const q = state.q.trim().toLowerCase();
+  const triage = ensureTriage(state);
   const out = monsters.filter((m) => {
+    if (state.triageFilter === 'delete' && !triage.delete.has(m.id)) return false;
+    if (state.triageFilter === 'upgrade' && !triage.upgrade.has(m.id)) return false;
+    if (state.triageFilter === 'untagged' && (triage.delete.has(m.id) || triage.upgrade.has(m.id))) return false;
     if (state.zone !== 'All' && m.zone !== state.zone) return false;
     if (state.weakness !== 'All' && !m.weak.includes(state.weakness)) return false;
     if (state.tier === 'boss' && !m.boss) return false;
@@ -380,7 +425,135 @@ function buildLibraryUI(catalog, report, state) {
   const countLabel = el('span', 'mlib-count');
   tierBar.append(countLabel);
 
-  topBar.append(titleGroup, filterRow, tierBar);
+  // --- TRIAGE BAR (Sticky Drag & Drop + Filter Slots) ---
+  ensureTriage(state);
+  let draggedMobId = null;
+
+  const untaggedBtn = el('button', 'skill-lib-chip mlib-triage-untagged');
+  untaggedBtn.type = 'button';
+  untaggedBtn.setAttribute('aria-pressed', String(state.triageFilter === 'untagged'));
+  untaggedBtn.addEventListener('click', () => {
+    state.triageFilter = state.triageFilter === 'untagged' ? 'all' : 'untagged';
+    state.renderedCount = PAGE_SIZE;
+    syncTriageUI();
+    refreshGrid();
+  });
+
+  function makeTriageSlot(slotKey, titleText, variantClass) {
+    const slot = el('div', `mlib-triage-slot ${variantClass}`);
+    slot.dataset.slot = slotKey;
+    slot.tabIndex = 0;
+    slot.setAttribute('role', 'button');
+    slot.setAttribute('aria-pressed', String(state.triageFilter === slotKey));
+    slot.title = `Drag monsters here or click to filter ${titleText}`;
+
+    const dot = el('span', 'mlib-triage-dot');
+    const label = el('span', 'mlib-triage-label', titleText);
+    const count = el('span', 'mlib-triage-count', '0');
+
+    const copyBtn = el('button', 'mlib-triage-action', 'Copy IDs');
+    copyBtn.type = 'button';
+    copyBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const ids = [...ensureTriage(state)[slotKey]];
+      if (!ids.length) return;
+      const text = ids.join('\n');
+      navigator.clipboard?.writeText(text).catch(() => {});
+      const prev = copyBtn.textContent;
+      copyBtn.textContent = 'Copied!';
+      setTimeout(() => { if (copyBtn.isConnected) copyBtn.textContent = prev; }, 1200);
+      report?.(`Copied ${ids.length} ${titleText} ID${ids.length === 1 ? '' : 's'} (${state.title})`);
+    });
+
+    const clearBtn = el('button', 'mlib-triage-action is-clear', 'Clear');
+    clearBtn.type = 'button';
+    clearBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const set = ensureTriage(state)[slotKey];
+      if (!set.size) return;
+      set.clear();
+      saveTriage(state);
+      syncTriageUI();
+      refreshGrid();
+      report?.(`Cleared ${titleText} list (${state.title})`);
+    });
+
+    const mainBtn = el('div', 'mlib-triage-slot-main', dot, label, count);
+    const actions = el('div', 'mlib-triage-actions', copyBtn, clearBtn);
+    slot.append(mainBtn, actions);
+
+    const toggleFilter = () => {
+      state.triageFilter = state.triageFilter === slotKey ? 'all' : slotKey;
+      state.renderedCount = PAGE_SIZE;
+      syncTriageUI();
+      refreshGrid();
+    };
+    slot.addEventListener('click', toggleFilter);
+    slot.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        toggleFilter();
+      }
+    });
+
+    let dragDepth = 0;
+    slot.addEventListener('dragenter', (ev) => {
+      ev.preventDefault();
+      dragDepth++;
+      slot.classList.add('is-drag-over');
+    });
+    slot.addEventListener('dragover', (ev) => {
+      ev.preventDefault();
+      if (ev.dataTransfer) ev.dataTransfer.dropEffect = 'move';
+      slot.classList.add('is-drag-over');
+    });
+    slot.addEventListener('dragleave', () => {
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (dragDepth === 0) slot.classList.remove('is-drag-over');
+    });
+    slot.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      dragDepth = 0;
+      slot.classList.remove('is-drag-over');
+      const mobId = ev.dataTransfer?.getData('application/x-ck-mob-id')
+        || ev.dataTransfer?.getData('text/plain')
+        || draggedMobId;
+      if (mobId) setTriageTag(mobId, slotKey);
+    });
+
+    return { slot, count, copyBtn, clearBtn };
+  }
+
+  const deleteSlot = makeTriageSlot('delete', 'To Delete', 'is-delete');
+  const upgradeSlot = makeTriageSlot('upgrade', 'To Upgrade', 'is-upgrade');
+
+  const triageBar = el('div', 'mlib-triage-bar',
+    deleteSlot.slot,
+    upgradeSlot.slot,
+    untaggedBtn,
+  );
+
+  function syncTriageUI() {
+    const triage = ensureTriage(state);
+    const delCount = triage.delete.size;
+    const upgCount = triage.upgrade.size;
+    const untaggedCount = Math.max(0, catalog.count - delCount - upgCount);
+
+    deleteSlot.count.textContent = delCount.toLocaleString('en-US');
+    deleteSlot.copyBtn.disabled = delCount === 0;
+    deleteSlot.clearBtn.disabled = delCount === 0;
+    deleteSlot.slot.setAttribute('aria-pressed', String(state.triageFilter === 'delete'));
+
+    upgradeSlot.count.textContent = upgCount.toLocaleString('en-US');
+    upgradeSlot.copyBtn.disabled = upgCount === 0;
+    upgradeSlot.clearBtn.disabled = upgCount === 0;
+    upgradeSlot.slot.setAttribute('aria-pressed', String(state.triageFilter === 'upgrade'));
+
+    untaggedBtn.textContent = `Untagged (${untaggedCount.toLocaleString('en-US')})`;
+    untaggedBtn.setAttribute('aria-pressed', String(state.triageFilter === 'untagged'));
+  }
+
+  topBar.append(titleGroup, filterRow, tierBar, triageBar);
 
   // --- LARGE ICON GALLERY GRID ---
   const scrollArea = el('div', 'mlib-scroll');
@@ -614,10 +787,53 @@ function buildLibraryUI(catalog, report, state) {
   };
   window.addEventListener('keydown', keyHandler);
 
+  function applyTileTriageVisual(tile, mobId) {
+    const tag = getTriageTag(state, mobId);
+    tile.classList.toggle('is-tagged-delete', tag === 'delete');
+    tile.classList.toggle('is-tagged-upgrade', tag === 'upgrade');
+    const preview = tile.querySelector('.mlib-tile-preview');
+    if (!preview) return;
+    preview.querySelector('.mlib-triage-badge')?.remove();
+    if (!tag) return;
+    const untag = el('span', 'mlib-triage-untag', '×');
+    untag.setAttribute('role', 'button');
+    untag.tabIndex = 0;
+    untag.setAttribute('aria-label', 'Remove tag');
+    untag.title = 'Remove tag';
+    const onUntag = (ev) => {
+      ev.stopPropagation();
+      ev.preventDefault();
+      setTriageTag(mobId, null);
+    };
+    untag.addEventListener('click', onUntag);
+    untag.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Enter' || ev.key === ' ') onUntag(ev);
+    });
+    const badge = el('span', `mlib-triage-badge is-${tag}`, tag === 'delete' ? 'DELETE' : 'UPGRADE', untag);
+    preview.append(badge);
+  }
+
+  function setTriageTag(mobId, nextTag) {
+    const triage = ensureTriage(state);
+    triage.delete.delete(mobId);
+    triage.upgrade.delete(mobId);
+    if (nextTag === 'delete') triage.delete.add(mobId);
+    else if (nextTag === 'upgrade') triage.upgrade.add(mobId);
+    saveTriage(state);
+    syncTriageUI();
+    if (state.triageFilter !== 'all') {
+      refreshGrid();
+    } else {
+      const tile = grid.querySelector(`.mlib-tile[data-id="${CSS.escape(mobId)}"]`);
+      if (tile) applyTileTriageVisual(tile, mobId);
+    }
+  }
+
   function buildTile(m) {
     const thumb = el('img', 'mlib-thumb');
     thumb.loading = 'lazy';
     thumb.decoding = 'async';
+    thumb.draggable = false;
     thumb.alt = m.name;
     thumb.src = `${state.v2 ? state.base : './assets'}/sprites/${encodeURIComponent(m.id)}.png`;
 
@@ -635,13 +851,32 @@ function buildLibraryUI(catalog, report, state) {
 
     const tile = el('button', 'mlib-tile', preview, name, meta);
     tile.type = 'button';
+    tile.draggable = true;
     tile.dataset.id = m.id;
-    tile.title = `${m.name} (${m.zone} · ${m.size[0]}×${m.size[1]}px)`;
+    tile.title = `${m.name} (${m.zone} · ${m.size[0]}×${m.size[1]}px) · Drag to To Delete / To Upgrade`;
     tile.addEventListener('click', () => openInspector(m));
+    tile.addEventListener('dragstart', (ev) => {
+      draggedMobId = m.id;
+      tile.classList.add('is-dragging');
+      if (ev.dataTransfer) {
+        ev.dataTransfer.effectAllowed = 'move';
+        ev.dataTransfer.setData('application/x-ck-mob-id', m.id);
+        ev.dataTransfer.setData('text/plain', m.id);
+      }
+    });
+    tile.addEventListener('dragend', () => {
+      draggedMobId = null;
+      tile.classList.remove('is-dragging');
+      deleteSlot.slot.classList.remove('is-drag-over');
+      upgradeSlot.slot.classList.remove('is-drag-over');
+    });
+    applyTileTriageVisual(tile, m.id);
     return tile;
   }
 
   function renderPage() {
+    const prevTop = scrollArea.scrollTop;
+    const prevLeft = scrollArea.scrollLeft;
     const slice = currentFiltered.slice(0, state.renderedCount);
     const frag = document.createDocumentFragment();
     for (const m of slice) frag.append(buildTile(m));
@@ -656,6 +891,9 @@ function buildLibraryUI(catalog, report, state) {
       frag.append(moreBtn);
     }
     grid.replaceChildren(frag);
+    scrollArea.scrollTop = prevTop;
+    scrollArea.scrollLeft = prevLeft;
+    state.scrollTop = scrollArea.scrollTop;
   }
 
   function refreshGrid() {
@@ -665,6 +903,7 @@ function buildLibraryUI(catalog, report, state) {
   }
 
   scrollArea.addEventListener('scroll', () => {
+    state.scrollTop = scrollArea.scrollTop;
     if (currentFiltered.length <= state.renderedCount) return;
     if (scrollArea.scrollTop + scrollArea.clientHeight >= scrollArea.scrollHeight - 240) {
       state.renderedCount += PAGE_SIZE;
@@ -675,25 +914,21 @@ function buildLibraryUI(catalog, report, state) {
   searchInput.addEventListener('input', () => {
     state.q = searchInput.value;
     state.renderedCount = PAGE_SIZE;
-    scrollArea.scrollTop = 0;
     refreshGrid();
   });
   zoneSelect.addEventListener('change', () => {
     state.zone = zoneSelect.value;
     state.renderedCount = PAGE_SIZE;
-    scrollArea.scrollTop = 0;
     refreshGrid();
   });
   weakSelect.addEventListener('change', () => {
     state.weakness = weakSelect.value;
     state.renderedCount = PAGE_SIZE;
-    scrollArea.scrollTop = 0;
     refreshGrid();
   });
   sortSelect.addEventListener('change', () => {
     state.sort = sortSelect.value;
     state.renderedCount = PAGE_SIZE;
-    scrollArea.scrollTop = 0;
     refreshGrid();
   });
 
@@ -716,7 +951,13 @@ function buildLibraryUI(catalog, report, state) {
     state.speed = Number(speedSelect.value);
   });
 
+  syncTriageUI();
   refreshGrid();
+  if (state.scrollTop) {
+    requestAnimationFrame(() => {
+      if (scrollArea.isConnected) scrollArea.scrollTop = state.scrollTop;
+    });
+  }
 
   let lastTs = performance.now();
   function tick(ts) {

@@ -243,7 +243,7 @@ function classificationSection(type, target, { onColorChange, onPreview } = {}) 
     if (value === '__custom__') {
       target.classification = target.classification || 'Custom';
       customInput.hidden = false;
-      customInput.focus();
+      customInput.focus({ preventScroll: true });
     } else {
       target.classification = value;
       target.color = presets[value];
@@ -713,7 +713,7 @@ function organizerRail({ title, sectionKey, scope = sectionKey, items, getSearch
   });
   const addFolder = button('+ Folder', () => {
     folderForm.hidden = !folderForm.hidden;
-    if (!folderForm.hidden) folderInput.focus();
+    if (!folderForm.hidden) folderInput.focus({ preventScroll: true });
   });
 
   function refresh() {
@@ -743,6 +743,8 @@ function organizerRail({ title, sectionKey, scope = sectionKey, items, getSearch
     count.textContent = shown.length === items.length ? format(items.length) : shown.length + ' / ' + items.length;
     labels = labels.filter((entry) => typeof entry === 'function' || entry.node.isConnected);
     onListRefresh?.();
+    const prevRailTop = list.parentElement?.scrollTop ?? 0;
+    const prevRailLeft = list.parentElement?.scrollLeft ?? 0;
     list.replaceChildren(...[...folders, ''].map((name) => {
       const group = shown.filter((entry) => folderName(getFolder(entry)) === name);
       const id = scope + ':' + name;
@@ -789,6 +791,10 @@ function organizerRail({ title, sectionKey, scope = sectionKey, items, getSearch
         refresh();
       });
     }));
+    if (list.parentElement) {
+      list.parentElement.scrollTop = prevRailTop;
+      list.parentElement.scrollLeft = prevRailLeft;
+    }
   }
 
   const sortControls = extras ? el('details', 'org-menu', el('summary', '', 'Filter & sort'),
@@ -858,6 +864,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
   vfxFront.className = 'pix-vfx';
   vfxFront.setAttribute('aria-hidden', 'true');
   const glow = canvas(960, 540, 'Effect bloom');
+  glow.className = 'hd2d-fg';
   glow.setAttribute('aria-hidden', 'true');
   const stage = el('div', 'duel-stage', bg, vfxBack, webglBack, art, heroes, webglFront, vfxFront, glow);
   const zoom = setupZoom(sectionKey, stage);
@@ -1290,7 +1297,7 @@ function monsterClassificationSection(monster, key, roster) {
   ], (value) => {
     if (value === '__custom__') {
       customRegionInput.hidden = false;
-      customRegionInput.focus();
+      customRegionInput.focus({ preventScroll: true });
     } else {
       monster.region = value;
       customRegionInput.hidden = true;
@@ -2128,11 +2135,62 @@ window.addEventListener('message', (event) => {
   sandbox.frameStatus.textContent = changed ? 'Running unsaved draft' : 'Running saved game data';
 });
 
+const SCROLL_PANE_SELECTOR = '.rail, .inspector, .center-column, .battle-sandbox, .dock-rows, .folder-list, .list, .detail, .workbench, .fx-lib-grid-scroll, .fx-lib-inspector, .fx-insp-scroll, .mlib-scroll, .mlib-modal, [data-scroll-key], [id]';
+const tabScrollCache = new Map();
+
+function scrollSignature(node) {
+  if (node.dataset?.scrollKey) return 'key:' + node.dataset.scrollKey;
+  if (node.id) return 'id:' + node.id;
+  const cls = typeof node.className === 'string' ? node.className.trim().split(/\s+/).filter(Boolean).join('.') : '';
+  return node.tagName + (cls ? '.' + cls : '');
+}
+
+function captureScrollState(root) {
+  const counts = new Map();
+  const panes = new Map();
+  for (const node of root.querySelectorAll(SCROLL_PANE_SELECTOR)) {
+    const sig = scrollSignature(node);
+    const idx = counts.get(sig) ?? 0;
+    counts.set(sig, idx + 1);
+    if (node.scrollTop || node.scrollLeft) {
+      panes.set(`${sig}#${idx}`, { top: node.scrollTop, left: node.scrollLeft });
+    }
+  }
+  return {
+    winX: window.scrollX,
+    winY: window.scrollY,
+    wsTop: workspace.scrollTop,
+    wsLeft: workspace.scrollLeft,
+    panes,
+  };
+}
+
+function restoreScrollState(root, state) {
+  if (!state) return;
+  const counts = new Map();
+  for (const node of root.querySelectorAll(SCROLL_PANE_SELECTOR)) {
+    const sig = scrollSignature(node);
+    const idx = counts.get(sig) ?? 0;
+    counts.set(sig, idx + 1);
+    const saved = state.panes.get(`${sig}#${idx}`);
+    if (saved) {
+      node.scrollTop = saved.top;
+      node.scrollLeft = saved.left;
+    }
+  }
+  workspace.scrollTop = state.wsTop;
+  workspace.scrollLeft = state.wsLeft;
+  if (window.scrollX !== state.winX || window.scrollY !== state.winY) {
+    window.scrollTo(state.winX, state.winY);
+  }
+}
+
 const lazyTabView = (name, loadMod, renderFn) => {
   const wrap = el('div', 'loading', 'Loading ' + name + '...');
   loadMod().then((mod) => {
     if (tab !== name) return;
     workspace.replaceChildren(renderFn(mod));
+    restoreScrollState(workspace, tabScrollCache.get(name));
   }).catch((error) => {
     if (tab !== name) return;
     wrap.textContent = 'Could not load ' + name + ': ' + error.message;
@@ -2146,7 +2204,8 @@ const renderers = { 'Heroes & Skills': heroesTab, Monsters: monstersTab,
   'Monster Library': () => monsterLibMod ? monsterLibMod.renderMonsterLibraryTab(report) : lazyTabView('Monster Library', loadMonsterLib, (m) => m.renderMonsterLibraryTab(report)),
   'Monster Library V2': () => monsterLibMod ? monsterLibMod.renderMonsterLibraryTab(report, true) : lazyTabView('Monster Library V2', loadMonsterLib, (m) => m.renderMonsterLibraryTab(report, true)) };
 
-function render() {
+function render(preserveScroll = true) {
+  const scrollState = preserveScroll ? captureScrollState(workspace) : tabScrollCache.get(tab);
   cancelAnimationFrame(frameId);
   skillLibMod?.stopSkillLibraryFxLoop();
   monsterLibMod?.stopMonsterLibraryLoop();
@@ -2157,15 +2216,17 @@ function render() {
   labels = [];
   byId('tabs').replaceChildren(...tabs.map((name) => button(name, () => {
     if (tab === name) return;
+    tabScrollCache.set(tab, captureScrollState(workspace));
     tab = name;
     battleTesting = false;
     elapsed = 0;
     playing = !reducedMotion.matches;
-    render();
-    byId('tabs').querySelector('[aria-pressed="true"]').focus();
+    render(false);
+    byId('tabs').querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
   }, '', name === tab)));
   byId('section-name').textContent = tab;
   workspace.replaceChildren(renderers[tab]());
+  restoreScrollState(workspace, scrollState);
   sandbox?.reload();
 }
 
