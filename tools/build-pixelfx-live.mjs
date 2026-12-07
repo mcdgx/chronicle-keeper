@@ -96,6 +96,19 @@ const HELPER_LIBS = [
     ],
   },
   {
+    name: 'CK_SPIRIT_WIND_LIB',
+    file: 'ck-spirit-wind/_lib.js',
+    exports: [
+      'CK_WIND_PALETTE', 'buildWindRamp', 'ckWindPulse', 'ckWindLoopPulse',
+      'windTurbulence', 'windTurbulenceLoop', 'windEnergyToIndex',
+      'drawWindField', 'drawWindBloom', 'drawGroundDraftPool',
+      'drawWindSpark', 'drawAeroRibbon', 'drawPixelLeaf', 'loopedParticles',
+      'makeWindScours', 'drawWindScours',
+      'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
+      'noise', 'noise2', 'tileNoise', 'loopNoise', 'fbm', 'WHITE',
+    ],
+  },
+  {
     name: 'CK_EARTH_LIB',
     file: 'ck-earth/_lib.js',
     exports: [
@@ -306,6 +319,16 @@ const CK_WIND_SET_EXPORTS = [
   'drawNaturalLeaf', 'drawBarometricFlash', 'loopedParticles',
 ];
 
+const CK_SPIRIT_WIND_EXPORTS = [
+  'CK_WIND_PALETTE', 'buildWindRamp', 'ckWindPulse', 'ckWindLoopPulse',
+  'windTurbulence', 'windTurbulenceLoop', 'windEnergyToIndex',
+  'drawWindField', 'drawWindBloom', 'drawGroundDraftPool',
+  'drawWindSpark', 'drawAeroRibbon', 'drawPixelLeaf', 'loopedParticles',
+  'makeWindScours', 'drawWindScours',
+  'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
+  'noise', 'noise2', 'tileNoise', 'loopNoise', 'fbm', 'WHITE',
+];
+
 const CK_EARTH_EXPORTS = [
   'CK_EARTH_PALETTE', 'buildEarthRamp', 'earthPulse', 'stoneIdx',
   'drawTectonicSlab', 'drawTectonicMonolith', 'drawBoulderMass', 'drawStoneChunk',
@@ -487,6 +510,11 @@ const EFFECT_SPECS = [
   { id: 'after-breeze-currents', file: 'ck-wind-set/after-breeze-currents.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'after-ground-eddies', file: 'ck-wind-set/after-ground-eddies.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'after-wind-chaff', file: 'ck-wind-set/after-wind-chaff.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'windbind-snare', file: 'ck-wind-set/windbind-snare.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'debuff-slow', file: 'ck-wind-set/debuff-slow.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'spirit-windbind-snare', file: 'ck-spirit-wind/windbind-snare.js', deps: { CK_SPIRIT_WIND_LIB: CK_SPIRIT_WIND_EXPORTS }, splitBloom: true },
+  { id: 'spirit-debuff-slow', file: 'ck-spirit-wind/debuff-slow.js', deps: { CK_SPIRIT_WIND_LIB: CK_SPIRIT_WIND_EXPORTS }, splitBloom: true },
+  { id: 'squall-sweep', file: 'ck-spirit-wind/squall-sweep.js', deps: { CK_SPIRIT_WIND_LIB: CK_SPIRIT_WIND_EXPORTS }, splitBloom: true },
   // 15 Earth VFX (ck-earth)
   { id: 'gaia-cleave', file: 'ck-earth/gaia-cleave.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
   { id: 'meteor-crag', file: 'ck-earth/meteor-crag.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
@@ -1105,6 +1133,32 @@ function compositeFrameFast(f, dstU32) {
   }
 }
 
+// Single-pass zero-alloc luminous bloom mask for Chronicle Keeper's 3-band bloom pyramid.
+function computeCkLuminousBloomFast(compU32, lightU32, ckBloomU32) {
+  ckBloomU32.fill(0);
+  const n = compU32.length;
+  for (let i = 0; i < n; i++) {
+    const c = compU32[i];
+    const l = lightU32 ? lightU32[i] : 0;
+    const a = (c >>> 24) & 255;
+    const la = (l >>> 24) & 255;
+    if (a === 0 && la === 0) continue;
+    if (a > 0) {
+      const r = c & 255;
+      const g = (c >>> 8) & 255;
+      const b = (c >>> 16) & 255;
+      const luma = r > g ? (r > b ? r : b) : (g > b ? g : b);
+      const bright = luma > 105 ? Math.min(1, (luma - 105) / 145) : 0;
+      const k = Math.max((la / 255) * 0.78, bright * bright * 0.52);
+      if (k > 0) {
+        ckBloomU32[i] = (Math.round(a * k) << 24) | (b << 16) | (g << 8) | r;
+      }
+    } else if (la > 0) {
+      ckBloomU32[i] = l;
+    }
+  }
+}
+
 // Single-pass zero-alloc composite (color + light -> compU32) + premul light split (lightU32) for 3-band bloom pyramid.
 function compositeAndSplitFast(f, compU32, lightU32) {
   compU32.fill(0);
@@ -1204,6 +1258,7 @@ function getSurface(name, seed, w, h, needSplit, optKey = '') {
       canvas, ctx, img, u32, frame,
       renderedT: -1,
       lightCanvas: null, lightCtx: null, lightImg: null, lightU32: null,
+      ckBloomCanvas: null, ckBloomCtx: null, ckBloomImg: null, ckBloomU32: null,
       splitRenderedT: -1,
     };
     surfaceCache.set(key, surf);
@@ -1218,6 +1273,17 @@ function getSurface(name, seed, w, h, needSplit, optKey = '') {
     surf.lightCtx = lctx;
     surf.lightImg = limg;
     surf.lightU32 = new Uint32Array(limg.data.buffer);
+  }
+  if (needSplit && !surf.ckBloomCanvas) {
+    const bc = document.createElement('canvas');
+    bc.width = w;
+    bc.height = h;
+    const bctx = bc.getContext('2d');
+    const bimg = bctx.createImageData(w, h);
+    surf.ckBloomCanvas = bc;
+    surf.ckBloomCtx = bctx;
+    surf.ckBloomImg = bimg;
+    surf.ckBloomU32 = new Uint32Array(bimg.data.buffer);
   }
   return surf;
 }
@@ -1280,14 +1346,17 @@ export function renderLivePixelfxSplit(name, elapsedSec, seed = 1, opts = null) 
   if (surf.splitRenderedT !== targetT) {
     drawFrameToSurface(meta, surf, targetT, seed, opts);
     compositeAndSplitFast(surf.frame, surf.u32, surf.lightU32);
+    computeCkLuminousBloomFast(surf.u32, surf.lightU32, surf.ckBloomU32);
     surf.ctx.putImageData(surf.img, 0, 0);
     surf.lightCtx.putImageData(surf.lightImg, 0, 0);
+    surf.ckBloomCtx.putImageData(surf.ckBloomImg, 0, 0);
     surf.splitRenderedT = targetT;
     surf.renderedT = targetT;
   }
   return {
     canvas: surf.canvas,
     lightCanvas: surf.lightCanvas,
+    ckBloomCanvas: surf.ckBloomCanvas,
     pivot: meta.pivot,
     w: meta.w,
     h: meta.h,

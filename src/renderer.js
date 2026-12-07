@@ -122,6 +122,7 @@ const ACCELERATION = {
   // 16 Wind VFX (ck-wind-set)
   'iaijutsu-gale': 2, 'haste-tailwind': 2, 'buff-haste': 2,
   'aero-maelstrom': 2, 'kamaitachi-cross': 2, 'zephyr-lance': 2, 'squall-surge': 2, 'skybreak-downdraft': 2, 'gale-slice-cut': 2,
+  'windbind-snare': 2, 'debuff-slow': 2,
   'hit-shear-cut': 2, 'hit-vacuum-snap': 2, 'hit-gale-spiral': 2, 'hit-mach-pierce': 2, 'hit-gust-scatter': 2,
   'after-slipstream-wake': 2, 'after-settling-leaves': 2, 'after-breeze-currents': 2, 'after-ground-eddies': 2, 'after-wind-chaff': 2,
   // 15 Earth VFX (ck-earth)
@@ -4391,7 +4392,8 @@ export class Renderer {
     const slashItems = [];
     for (const effect of this.effects) {
       const isFlame = effect.name === 'flame-pillar';
-      const isLightning = effect.name === 'sky-judgment' || effect.name === 'volt-orb' || effect.name === 'chain-surge' || effect.name === 'thunder-ring';
+      const isLightning = effect.name === 'sky-judgment' || effect.name === 'volt-orb' || effect.name === 'chain-surge' || effect.name === 'thunder-ring'
+        || effect.name === 'spark-jolt-arc' || effect.name === 'thundara-burst' || effect.name === 'overcharge-buff' || effect.name === 'chain-lightning-cast';
       const isSlash = effect.name === 'sword-slash' || effect.name === 'double-slash';
       if (!isFlame && !isLightning && !isSlash) continue;
       const sheet = this.assets.effects[effect.name];
@@ -4667,8 +4669,8 @@ export class Renderer {
       if (a > 0) {
         const r = px[i], g = px[i + 1], b = px[i + 2];
         const luma = r > g ? (r > b ? r : b) : (g > b ? g : b);
-        const bright = luma > 135 ? Math.min(1, (luma - 135) / 120) : 0;
-        const k = Math.max((la / 255) * 0.72, bright * bright * 0.45);
+        const bright = luma > 105 ? Math.min(1, (luma - 105) / 145) : 0;
+        const k = Math.max((la / 255) * 0.78, bright * bright * 0.52);
         if (k > 0) {
           od[i] = r;
           od[i + 1] = g;
@@ -4727,7 +4729,7 @@ export class Renderer {
           ? renderLivePixelfxSplit(effect.name, elapsed / 1000, effect.seed ?? 1, fxOpts)
           : renderLivePixelfxCanvas(effect.name, elapsed / 1000, effect.seed ?? 1, fxOpts);
         if (!rendered) return false;
-        const { canvas, lightCanvas = null, pivot, w, h } = rendered;
+        const { canvas, lightCanvas = null, ckBloomCanvas: prebuiltCkBloom = null, pivot, w, h } = rendered;
         const [px, py] = pivot;
         const fxScale = effect.scale ?? 1;
         const tinted = hasTint
@@ -4747,7 +4749,9 @@ export class Renderer {
         ctx.drawImage(tinted ?? canvas, -px, -py);
         ctx.restore();
         const ckBloomCanvas = sheet.splitBloom
-          ? this.buildCkLuminousBloomCanvas(tinted ?? canvas, lightCanvas, ckBloomPoolIdx++)
+          ? (tinted
+            ? this.buildCkLuminousBloomCanvas(tinted, lightCanvas, ckBloomPoolIdx++)
+            : (prebuiltCkBloom ?? this.buildCkLuminousBloomCanvas(canvas, lightCanvas, ckBloomPoolIdx++)))
           : lightCanvas;
         active.push({
           name: effect.baseName ?? effect.name,
@@ -4850,7 +4854,7 @@ export class Renderer {
         const tLoop = this.reduceMotion.matches ? 0 : (realT + ui * 0.27);
         const rendered = renderLivePixelfxSplit(fxName, tLoop, 500 + ui * 13 + si * 7);
         if (!rendered?.canvas) continue;
-        const { canvas, lightCanvas = null, pivot, w, h } = rendered;
+        const { canvas, lightCanvas = null, ckBloomCanvas: prebuiltCkBloom = null, pivot, w, h } = rendered;
         const [px, py] = pivot;
         const flipAura = !unit.commands;
         ctx.save();
@@ -4859,7 +4863,7 @@ export class Renderer {
         if (flipAura) ctx.scale(-1, 1);
         ctx.drawImage(canvas, -px, -py);
         ctx.restore();
-        const ckBloomCanvas = this.buildCkLuminousBloomCanvas(canvas, lightCanvas, poolIdx++);
+        const ckBloomCanvas = prebuiltCkBloom ?? this.buildCkLuminousBloomCanvas(canvas, lightCanvas, poolIdx++);
         const baseBloom = FX_BLOOM[fxName] ?? DEFAULT_BLOOM;
         active.push({
           name: fxName,
@@ -5636,18 +5640,18 @@ export class Renderer {
       const flashBoost = u < 0.30 ? 1.18 : 1.0;
       const thickness = (arc.heavy ? 1.24 : 1.0) * flashBoost * (0.35 + 0.65 * fade);
 
-      // 1. Thick sculpted high-voltage main plasma trunk (swelling at sharp elbows!)
+      // 1. Sleek high-voltage main plasma trunk (swelling at sharp elbows, zero thick dark border!)
       for (let i = 0; i < maxIdx; i++) {
         const segU = (i + 0.5) / (mainPts.length - 1);
-        const swell = (0.78 + 0.38 * Math.sin(segU * Math.PI) + (i % 3 === 1 ? 0.20 : 0)) * thickness;
+        const swell = (0.76 + 0.36 * Math.sin(segU * Math.PI) + (i % 3 === 1 ? 0.18 : 0)) * thickness;
         this._traceChainSegment(
           grid, touched, w, h,
           mainPts[i][0], mainPts[i][1], mainPts[i + 1][0], mainPts[i + 1][1],
-          4.8 * swell,
-          3.3 * swell,
-          2.1 * swell,
-          1.35 * swell,
-          (fade > 0.25 ? 0.85 : 0) * swell,
+          3.4 * swell,
+          2.3 * swell,
+          1.6 * swell,
+          1.15 * swell,
+          (fade > 0.25 ? 0.80 : 0) * swell,
         );
       }
 
@@ -5754,9 +5758,10 @@ export class Renderer {
       active.push({ mainPts, braids, maxIdx, ex, ey, u, alpha: fade, heavy: arc.heavy });
     }
 
-    // Flush zero-overdraw solid-pixel lightning buffer (100% opaque crisp pixel art, zero dark outlines!)
+    // Flush zero-overdraw luminous pixel lightning buffer (feathered electric sky outer rim + pure cyan/white core, zero dark-blue outline!)
     if (touched.length) {
-      const palette = ['', '#2648cc', '#2874f6', '#48ccff', '#aef5ff', '#ffffff'];
+      const palette = ['', '#38a8ff', '#5cd4ff', '#96eeff', '#d4faff', '#ffffff'];
+      const lvlAlpha = [0, 0.56, 0.88, 1, 1, 1];
       const buckets = [[], [], [], [], [], []];
       for (let i = 0; i < touched.length; i++) {
         const idx = touched[i];
@@ -5766,10 +5771,10 @@ export class Renderer {
       }
       touched.length = 0;
       ctx.save();
-      ctx.globalAlpha = 1;
       for (let lvl = 1; lvl <= 5; lvl++) {
         const list = buckets[lvl];
         if (!list.length) continue;
+        ctx.globalAlpha = lvlAlpha[lvl];
         ctx.fillStyle = palette[lvl];
         for (let i = 0; i < list.length; i++) {
           const idx = list[i];
@@ -5799,13 +5804,13 @@ export class Renderer {
       fctx.beginPath();
       fctx.moveTo(mainPts[0][0] * sxScale, mainPts[0][1] * syScale);
       for (let i = 1; i <= maxIdx; i++) fctx.lineTo(mainPts[i][0] * sxScale, mainPts[i][1] * syScale);
-      fctx.strokeStyle = `rgba(38, 72, 204, ${(alpha * 0.36).toFixed(3)})`;
-      fctx.lineWidth = heavy ? 28 : 22;
+      fctx.strokeStyle = `rgba(42, 118, 255, ${(alpha * 0.44).toFixed(3)})`;
+      fctx.lineWidth = heavy ? 30 : 24;
       fctx.stroke();
-      fctx.strokeStyle = `rgba(64, 196, 255, ${(alpha * 0.44).toFixed(3)})`;
-      fctx.lineWidth = heavy ? 14 : 11;
+      fctx.strokeStyle = `rgba(88, 214, 255, ${(alpha * 0.52).toFixed(3)})`;
+      fctx.lineWidth = heavy ? 15 : 12;
       fctx.stroke();
-      fctx.strokeStyle = `rgba(216, 250, 255, ${(alpha * 0.34).toFixed(3)})`;
+      fctx.strokeStyle = `rgba(220, 252, 255, ${(alpha * 0.38).toFixed(3)})`;
       fctx.lineWidth = heavy ? 6 : 4.5;
       fctx.stroke();
 

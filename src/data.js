@@ -246,10 +246,6 @@ export let ABILITIES = {
     waveTimes: [0.55, 1.05, 1.55], waveWeights: [0.28, 0.34, 0.38],
     hitFx: ['hit-wave-flare-1', 'hit-wave-flare-2', 'hit-wave-flare-3'],
     shakes: [[0.55, 2.2], [1.05, 3.0], [1.55, 4.0]],
-    fxSequence: [
-      { t: 0.00, effect: 'fire-wave-surge', anchor: 'target', ox: 36, oy: 10 },
-      { t: 1.40, effect: 'magma-afterglow', anchor: 'target', ox: 0, oy: 8, dur: 1.25, fadeOut: 0.42, scale: 0.85 },
-    ],
   },
   spark_jolt: {
     name: 'Spark Jolt', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
@@ -1781,7 +1777,7 @@ export const LAYERED_VFX = [
   'ancient-magic', 'sovereign-blade-strike',
 ];
 
-export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning', 'ember-snap', 'phoenix-sweep', 'basilisk-fire-breath', 'frost-nova', 'glacial-hailstorm'];
+export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning', 'ember-snap', 'phoenix-sweep', 'basilisk-fire-breath', 'frost-nova', 'glacial-hailstorm', 'fire-wave-surge'];
 
 export const VFX = [
   ...WEBGL_VFX,
@@ -1854,7 +1850,7 @@ export const VFX = [
   'inferno-pillar', 'cinder-orb', 'blazing-ring', 'dragon-jet', 'solar-brazier', 'ember-burst',
   'cinder-dust', 'ember-updraft', 'magma-afterglow', 'ember-rain', 'ground-licks',
   'flame-cleave', 'blazing-cross-cut', 'meteor-slam', 'searing-thrust', 'ignite-detonation',
-  'flame-vortex', 'fire-wave', 'fire-wave-surge', 'fireball-cast',
+  'flame-vortex', 'fire-wave', 'fireball-cast',
   'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
   'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap', 'hit-ember-glint',
   'hit-wave-flare-1', 'hit-wave-flare-2', 'hit-wave-flare-3', 'fireball-launch', 'fireball-impact',

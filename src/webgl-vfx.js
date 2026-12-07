@@ -759,6 +759,269 @@ void main() {
   fragColor = sum / 12.0;
 }`,
 
+  // Pure-GPU 1:1 port of CK Fire Wave (MOD_FIRE_WAVE_SURGE + CK_FIRE_LIB) on native 480x270 HD-2D pixel grid
+  fireWaveFS: `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+
+uniform sampler2D u_noiseTex;
+uniform vec2 u_origin;
+uniform float u_time;
+uniform float u_seed;
+uniform float u_layer;
+
+uint hStep(uint h, int n) {
+  h = (h ^ uint(n)) * 0x85ebca6bu;
+  h ^= h >> 13u;
+  h *= 0xc2b2ae35u;
+  h ^= h >> 16u;
+  return h;
+}
+
+float rand2(int a, int b) {
+  uint h = 0x9e3779b9u;
+  h = hStep(h, a);
+  h = hStep(h, b);
+  return float(h) * (1.0 / 4294967296.0);
+}
+
+float rand3(int a, int b, int c) {
+  uint h = 0x9e3779b9u;
+  h = hStep(h, a);
+  h = hStep(h, b);
+  h = hStep(h, c);
+  return float(h) * (1.0 / 4294967296.0);
+}
+
+float noise1(float x, int seed) {
+  float fl = floor(x);
+  int i = int(fl);
+  float f = x - fl;
+  float u = f * f * (3.0 - 2.0 * f);
+  return mix(rand2(i, seed), rand2(i + 1, seed), u) * 2.0 - 1.0;
+}
+
+float noise2(float x, float y, int seed) {
+  float flx = floor(x);
+  float fly = floor(y);
+  int ix = int(flx);
+  int iy = int(fly);
+  float fx = x - flx;
+  float fy = y - fly;
+  float ux = fx * fx * (3.0 - 2.0 * fx);
+  float uy = fy * fy * (3.0 - 2.0 * fy);
+  float a = rand3(ix, iy, seed);
+  float b = rand3(ix + 1, iy, seed);
+  float c = rand3(ix, iy + 1, seed);
+  float d = rand3(ix + 1, iy + 1, seed);
+  return mix(mix(a, b, ux), mix(c, d, ux), uy) * 2.0 - 1.0;
+}
+
+float boilTurbulence(float x, float y, float t, int seed, float freq, float riseSpeed) {
+  float sx = x * freq;
+  float sy = (y + t * riseSpeed) * freq;
+  float wx = noise2(sx + 11.3, sy * 0.85 - t * 0.95, seed + 13) * 1.55;
+  float wy = noise2(sx - 7.1 + t * 0.45, sy * 0.9 + 5.2, seed + 47) * 1.45;
+  float n1 = noise2(sx + wx, sy + wy, seed + 91);
+  float n2 = noise2((sx + wx * 0.72) * 2.05, (sy + wy * 0.72) * 2.05 + t * 1.9, seed + 137);
+  float billow = 0.5 + 0.36 * n1 + 0.14 * n2;
+  float ridge = 1.0 - abs(n2);
+  return clamp(billow * 0.66 + ridge * ridge * 0.34, 0.0, 1.0);
+}
+
+float ckFlicker(float t, int seed) {
+  return 0.93
+    + 0.07 * sin(t * 14.3 + float(seed) * 1.7)
+    + 0.05 * sin(t * 21.7 + float(seed) * 3.1)
+    + 0.04 * noise1(t * 9.5, seed + 19);
+}
+
+float easeOutCubic(float u) {
+  float k = 1.0 - clamp(u, 0.0, 1.0);
+  return 1.0 - k * k * k;
+}
+
+float easeInOutQuad(float u) {
+  float k = clamp(u, 0.0, 1.0);
+  return k < 0.5 ? 2.0 * k * k : 1.0 - pow(-2.0 * k + 2.0, 2.0) * 0.5;
+}
+
+vec3 ckFirePaletteHdr(float heat) {
+  // Exact 9-step CK_FIRE_PALETTE mapped via heatToRampIndex thresholds
+  vec3 c;
+  if (heat >= 0.96)      c = vec3(1.000, 0.996, 0.973); // #fffef8 white-hot core (<12%)
+  else if (heat >= 0.86) c = vec3(1.000, 0.949, 0.659); // #fff2a8 incandescent pale gold
+  else if (heat >= 0.75) c = vec3(1.000, 0.839, 0.314); // #ffd650 molten gold
+  else if (heat >= 0.62) c = vec3(1.000, 0.659, 0.133); // #ffa822 solar amber
+  else if (heat >= 0.48) c = vec3(1.000, 0.486, 0.086); // #ff7c16 fiery tangerine
+  else if (heat >= 0.35) c = vec3(1.000, 0.329, 0.063); // #ff5410 blazing orange-red
+  else if (heat >= 0.23) c = vec3(0.918, 0.220, 0.047); // #ea380c hot vermilion
+  else if (heat >= 0.14) c = vec3(0.824, 0.141, 0.039); // #d2240a vivid crimson-red
+  else                   c = vec3(0.706, 0.086, 0.031); // #b41608 luminous crimson rim
+
+  float hotness = clamp((heat - 0.08) / 0.92, 0.0, 1.0);
+  // Gentle ACES compensation + HDR emission strictly scaled by heat^2 (matches drawFireField)
+  return c * (1.16 + hotness * hotness * 0.94);
+}
+
+void main() {
+  vec2 pix = vec2(floor(gl_FragCoord.x * 0.5), 269.0 - floor(gl_FragCoord.y * 0.5));
+  if (pix.x < 2.0 || pix.x > 477.0 || pix.y < 2.0 || pix.y > 267.0) discard;
+
+  vec2 p = pix - u_origin;
+  if (p.x < -160.0 || p.x > 114.0 || p.y < -124.0 || p.y > 22.0) discard;
+
+  const float SWELL_END = 0.34;
+  const float SWEEP_END = 1.72;
+  const float DIE_END = 2.38;
+
+  float endFade = 1.0 - smoothstep(2.04, DIE_END, u_time);
+  if (endFade <= 0.01) discard;
+
+  int S = int(u_seed) * 31;
+  float fl = ckFlicker(u_time, S);
+
+  float swellK = easeOutCubic(clamp(u_time / SWELL_END, 0.0, 1.0));
+  float sweepU = easeInOutQuad(clamp((u_time - 0.14) / (SWEEP_END - 0.14), 0.0, 1.0));
+  float dieK = smoothstep(SWEEP_END - 0.14, DIE_END - 0.10, u_time);
+
+  float frontX = mix(32.0, -124.0, sweepU);
+  float wallWidth = mix(34.0, 72.0, swellK) * (1.0 - dieK * 0.35);
+  float wallH = mix(26.0, 76.0, swellK) * (0.92 + 0.12 * sin(sweepU * 3.14159265)) * (1.0 - dieK * dieK * 0.85);
+  float wallAlive = swellK * (1.0 - dieK);
+
+  float x = p.x;
+  float y = p.y;
+
+  // --- BACK LAYER: Rolling ground heat pool + warm tracked inner glow + subtle rear engulfing rim ---
+  if (u_layer < 0.5) {
+    vec3 backHdr = vec3(0.0);
+
+    // 1. Exact drawGroundHeatPool(washCx, 4, washRx, 13, 0.42 * wallAlive * fl * endFade)
+    if (wallAlive > 0.02 && y > -12.0 && y < 20.0) {
+      float washCx = clamp(frontX + wallWidth * 0.42, -108.0, 60.0);
+      float washRx = clamp(wallWidth * 0.72 + 16.0, 28.0, 76.0);
+      vec2 gd = vec2((x - washCx) / washRx, (y - 4.0) / 13.0);
+      float gDist = length(gd);
+      if (gDist < 1.0) {
+        float f = 1.0 - gDist;
+        float k = f * f * 0.42 * wallAlive * fl * endFade;
+        vec3 poolCol = f > 0.58 ? vec3(1.00, 0.88, 0.42) : f > 0.26 ? vec3(1.00, 0.54, 0.10) : vec3(0.95, 0.24, 0.05);
+        backHdr += poolCol * k * 1.45;
+      }
+    }
+
+    // 2. Warm tracked inner bloom centered inside the roaring wall (exact p.glow lines 38697-38698)
+    if (wallAlive > 0.03) {
+      float wPow = wallAlive * wallAlive * fl * endFade;
+      float d1 = length(vec2(x - clamp(frontX + wallWidth * 0.34, -124.0, 54.0), y - (-wallH * 0.34))) / 42.0;
+      if (d1 < 1.0) {
+        float f1 = 1.0 - d1;
+        backHdr += vec3(1.00, 0.56, 0.12) * (f1 * f1 * 0.44 * wPow * 1.35);
+      }
+      float d2 = length(vec2(x - clamp(frontX + wallWidth * 0.52, -120.0, 56.0), y - (-18.0))) / 52.0;
+      if (d2 < 1.0) {
+        float f2 = 1.0 - d2;
+        backHdr += vec3(0.95, 0.24, 0.05) * (f2 * f2 * 0.30 * wPow * 1.30);
+      }
+    }
+
+    // 3. Gentle fading molten floor glow behind the sweeping wave (smooth amber embers, zero red blotches)
+    float wakeLeft = frontX + 14.0;
+    if (x >= wakeLeft && x <= 86.0 && y >= -6.0 && y <= 14.0) {
+      float passFrac = clamp((32.0 - x) / 156.0, 0.0, 1.0);
+      float passT = mix(0.14, SWEEP_END, passFrac);
+      float age = u_time - passT;
+      if (age > 0.0 && age < 1.05) {
+        float au = age / 1.05;
+        float life = smoothstep(0.0, 0.12, au) * (1.0 - smoothstep(0.38, 1.0, au));
+        float yEll = exp(-pow((y - 3.0) / 6.5, 2.0));
+        float xFade = smoothstep(wakeLeft, wakeLeft + 14.0, x) * (1.0 - smoothstep(60.0, 86.0, x));
+        float crack = 0.5 + 0.5 * noise2(x * 0.11, y * 0.22, S + 173);
+        float bed = crack * life * yEll * xFade * endFade * fl * 0.46;
+        backHdr += mix(vec3(0.95, 0.24, 0.04), vec3(1.35, 0.62, 0.10), crack) * bed;
+      }
+    }
+
+    float peakB = max(backHdr.r, max(backHdr.g, backHdr.b));
+    if (peakB < 0.008) discard;
+    fragColor = vec4(backHdr, 0.0);
+    return;
+  }
+
+  // --- FRONT LAYER: Exact 1:1 MOD_FIRE_WAVE_SURGE cellular wall + blazing ground wake licks ---
+  float hWall = 0.0;
+  float backX = frontX + wallWidth;
+  if (swellK > 0.02 && wallH > 5.0 && wallAlive > 0.01 && x >= frontX - 22.0 && x <= backX + 24.0) {
+    float uX = (x - frontX) / max(12.0, wallWidth);
+    float heightProfile =
+      smoothstep(-0.18, 0.18, uX) * (1.0 - smoothstep(0.42, 1.08, uX) * 0.68) *
+      (0.86 + 0.16 * sin(uX * 3.14159265 * 2.2 - u_time * 6.5));
+    float crownNoise = noise1(x * 0.065 + u_time * 5.2, S + 41) * 0.20;
+    float localH = max(8.0, wallH * clamp(heightProfile + crownNoise, 0.08, 1.15));
+
+    float v = -y / localH;
+    if (v >= -0.22 && v <= 1.24) {
+      float leanX = sin(clamp(v, 0.0, 1.0) * 3.14159265 * 0.75) * 10.0 * swellK;
+      float shiftedUX = (x + leanX - frontX) / max(12.0, wallWidth);
+
+      float turb = boilTurbulence((x + u_time * 88.0) * 0.84, y * 0.82, u_time, S + 17, 0.088, 108.0);
+
+      float frontMask = smoothstep(-0.14, 0.24, shiftedUX + (turb - 0.42) * 0.36);
+      float backMask = 1.0 - smoothstep(0.68, 1.14, shiftedUX - (turb - 0.42) * 0.38);
+      float rightSafeFade = 1.0 - smoothstep(80.0, 106.0, x - (turb - 0.42) * 14.0);
+      float topMask = 1.0 - smoothstep(0.56, 1.12, v + (0.50 - turb) * 0.46);
+      float footMask = y > 0.0 ? clamp(1.0 - pow(y / 10.5, 2.0), 0.0, 1.0) : 1.0;
+      float dieHole = dieK > 0.04 ? (1.0 - smoothstep(0.10, 0.84, dieK * 1.22 - turb * 0.68)) : 1.0;
+
+      float body = frontMask * backMask * rightSafeFade * topMask * footMask * dieHole;
+      if (body > 0.05) {
+        float innerHeart = exp(-pow((shiftedUX - 0.34) / 0.24, 2.0))
+                         * exp(-pow((clamp(v, 0.0, 1.0) - 0.24) / 0.26, 2.0))
+                         * 0.38 * wallAlive;
+        float veins = pow(0.5 + 0.5 * sin(x * 0.14 - y * 0.16 - u_time * 11.0), 4.0) * 0.18 * body;
+        hWall = body * (0.26 + 0.56 * turb) + innerHeart + veins;
+      }
+    }
+  }
+
+  // Part B: Exact Blazing Ground Wake Licks roaring behind the wall
+  float hWake = 0.0;
+  float wakeLeft = frontX + 16.0;
+  if (swellK > 0.02 && x >= wakeLeft && x <= 96.0 && y >= -44.0 && y <= 12.0) {
+    float passFrac = clamp((32.0 - x) / 156.0, 0.0, 1.0);
+    float passT = mix(0.14, SWEEP_END, passFrac);
+    float wakeAge = u_time - passT;
+    if (wakeAge > 0.0 && wakeAge < 0.92) {
+      float wu = wakeAge / 0.92;
+      float wTail = clamp((wu - 0.32) / 0.68, 0.0, 1.0);
+      float wakeLife = smoothstep(0.0, 0.12, wu) * (1.0 - wTail * wTail);
+      if (wakeLife > 0.04) {
+        float lickWave = 0.62 + 0.38 * sin(x * 0.19 + u_time * 5.8 + float(S));
+        float lickH = (24.0 + 14.0 * lickWave) * wakeLife;
+        float wy = -y / max(5.0, lickH);
+        if (wy >= -0.28 && wy <= 1.15) {
+          float turb = boilTurbulence(x * 0.94, y * 0.90, u_time, S + 67, 0.105, 96.0);
+          float topCut = 1.0 - smoothstep(0.28, 1.04, wy + (0.48 - turb) * 0.56);
+          float footCut = y > 0.0 ? clamp(1.0 - pow(y / 8.0, 2.0), 0.0, 1.0) : 1.0;
+          float xFade = smoothstep(wakeLeft, wakeLeft + 10.0, x) * (1.0 - smoothstep(68.0, 96.0, x));
+          float wShape = topCut * footCut * xFade;
+          if (wShape > 0.05) {
+            hWake = wShape * (0.28 + 0.58 * turb) * wakeLife;
+          }
+        }
+      }
+    }
+  }
+
+  float heat = clamp((max(hWall, hWake) + min(hWall, hWake) * 0.22) * (0.94 + 0.08 * fl) * endFade, 0.0, 1.04);
+  if (heat <= 0.08) discard;
+
+  vec3 col = ckFirePaletteHdr(heat);
+  fragColor = vec4(col, 1.0);
+}`,
+
   // Crisp 1:1 480x270 Native PixelFX Foreground + Per-Pixel HDR Emission into RGBA16F
   pixelfxFS: `#version 300 es
 precision highp float;
@@ -1263,6 +1526,7 @@ function initContextState(canvas, withDepth) {
     smoke: makeProgram(SHADERS.volQuadVS, SHADERS.smokeFS),
     fire: makeProgram(SHADERS.volQuadVS, SHADERS.fireFS),
     volFirePlume: makeProgram(SHADERS.volQuadVS, SHADERS.volFirePlumeFS),
+    fireWave: makeProgram(SHADERS.quadVS, SHADERS.fireWaveFS),
     ice: makeProgram(SHADERS.iceVS, SHADERS.iceFS),
     bolt: makeProgram(SHADERS.boltVS, SHADERS.boltFS),
     particle: makeProgram(SHADERS.particleVS, SHADERS.particleFS),
@@ -3066,12 +3330,38 @@ export function drawInstancedParticles(st, particles, blend = 'add') {
   gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, n);
 }
 
+export function drawFireWaveWall(st, opts = {}) {
+  const {
+    originX = 156,
+    originY = 212,
+    time = 0,
+    seed = 229,
+    layer = 1,
+  } = opts;
+  const { gl, progs, quadVAO } = st;
+  if (layer < 0.5) {
+    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
+  } else {
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  }
+  const p = progs.fireWave;
+  gl.useProgram(p.prog);
+  bindCommonTex(st, p, 0, -1);
+  gl.uniform2f(p.u.u_origin, originX, originY);
+  gl.uniform1f(p.u.u_time, time);
+  gl.uniform1f(p.u.u_seed, seed);
+  gl.uniform1f(p.u.u_layer, layer);
+  gl.bindVertexArray(quadVAO);
+  gl.drawArrays(gl.TRIANGLES, 0, 6);
+}
+
 export const HYBRID_PASSES = {
   drawPerspectiveGroundSeal,
   drawMagmaFissures,
   drawFrostCarpet,
   drawVolumetricSmokeOrMist,
   drawVolumetricFirePlume,
+  drawFireWaveWall,
   drawPixelFxHdrLayer,
   drawShockwaveAndFlares,
   drawInstancedParticles,
@@ -3109,9 +3399,11 @@ function renderHybridLayer(st, recipe, layerName, layout, realT) {
   }
   st.canvas.hidden = false;
   const { gl, fbos } = st;
-  ensureHybridPixBuffers(st);
-  PIXELFX_CORE.clearFrame(st.hybridPixFrame);
-  st.hybridPixPainter.reset();
+  if (!recipe.pureGpu) {
+    ensureHybridPixBuffers(st);
+    PIXELFX_CORE.clearFrame(st.hybridPixFrame);
+    st.hybridPixPainter.reset();
+  }
 
   bindFBO(gl, fbos.scene);
   gl.disable(gl.DEPTH_TEST);
@@ -3124,8 +3416,8 @@ function renderHybridLayer(st, recipe, layerName, layout, realT) {
     st,
     gl,
     passes: HYBRID_PASSES,
-    pixFrame: st.hybridPixFrame,
-    pixPainter: st.hybridPixPainter,
+    pixFrame: recipe.pureGpu ? null : st.hybridPixFrame,
+    pixPainter: recipe.pureGpu ? null : st.hybridPixPainter,
     PIXELFX_CORE,
     uploadPixelfxFrame: (frame = st.hybridPixFrame) => drawPixelFxHdrLayer(st, frame),
   };
