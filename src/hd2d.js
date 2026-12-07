@@ -2560,7 +2560,11 @@ export class Hd2dStage {
 
         // 1. Multi-shaft Octopath volumetric Tyndall god-rays (Caverns cyan fissure; Woodlands golden diagonal sunbeams!)
         if (!isPassage) {
-          const shafts = isWoodlands ? [
+          const shafts = stageId === 'ruins' ? [
+            { off: -42, topW: 54, botW: 122, slant: 138, a: 0.14 },
+            { off: 34,  topW: 78, botW: 168, slant: 162, a: 0.18 },
+            { off: 112, topW: 48, botW: 104, slant: 126, a: 0.12 },
+          ] : isWoodlands ? [
             { off: -36, topW: 54, botW: 118, slant: -124, a: 0.14 },
             { off: 38,  topW: 78, botW: 164, slant: -148, a: 0.18 },
             { off: 116, topW: 48, botW: 102, slant: -116, a: 0.12 },

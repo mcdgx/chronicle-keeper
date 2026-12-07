@@ -1,0 +1,64 @@
+{
+  "id": "ruins",
+  "title": "Overgrown Ruins",
+  "horizonY": 140,
+  "layers": {
+    "sky": {
+      "depth": 0.06,
+      "blur": 0.0
+    },
+    "bg_far": {
+      "depth": 0.18,
+      "blur": 0.0
+    },
+    "bg_mid": {
+      "depth": 0.44,
+      "blur": 0.05
+    },
+    "ground": {
+      "depthStart": 0.58,
+      "depthEnd": 0.88
+    },
+    "fg_frame": {
+      "depth": 0.96,
+      "blur": 0.65
+    }
+  },
+  "lighting": {
+    "braziers": [],
+    "keyColor": [
+      1.0,
+      0.92,
+      0.7
+    ],
+    "keyDir": [
+      -0.65,
+      -0.76
+    ],
+    "godRayColor": [
+      1.0,
+      0.94,
+      0.72
+    ],
+    "godRayStrength": 0.15,
+    "godRayAngle": 1.35,
+    "dappledCanopy": 0.22,
+    "farHazeColor": [
+      0.42,
+      0.56,
+      0.48
+    ],
+    "farHazeStrength": 0.1,
+    "mistColor": [
+      0.76,
+      0.9,
+      0.78
+    ],
+    "mistStrength": 0.14,
+    "volcanicBase": 0.0,
+    "torchBase": 0.0,
+    "puddleStrength": 0.35,
+    "vignetteStrength": 0.16
+  },
+  "particles": "woodlands"
+}

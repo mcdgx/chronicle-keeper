@@ -1455,15 +1455,12 @@ export class Renderer {
       return;
     }
     if (event.type === 'popup') {
+      if (event.total) return;
       const start = now + (event.delay ?? 0);
-      if (event.total) {
-        this.popups.push({ ...event, start, offsetX: 0, offsetY: 0 });
-      } else {
-        const overlap = this.popups.filter((p) => !p.total && p.target === event.target && Math.abs(p.start - start) < 0.7).length;
-        const offsetY = (event.offset ?? 0) + (event.offset ? 0 : overlap * 14);
-        const offsetX = event.offset ? Math.round((overlap % 2 ? -1 : 1) * 10) : (overlap ? (overlap % 2 ? 9 : -9) : 0);
-        this.popups.push({ ...event, start, offsetX, offsetY });
-      }
+      const overlap = this.popups.filter((p) => p.target === event.target && Math.abs(p.start - start) < 0.7).length;
+      const offsetY = (event.offset ?? 0) + (event.offset ? 0 : overlap * 16);
+      const offsetX = event.offset ? Math.round((overlap % 2 ? -1 : 1) * 14) : (overlap ? (overlap % 2 ? 13 : -13) : 0);
+      this.popups.push({ ...event, start, offsetX, offsetY });
     }
     if (event.type === 'shake') {
       this.shake = { since: now, strength: event.strength };
@@ -5024,22 +5021,17 @@ export class Renderer {
     const panX = Math.round(this.frameCam?.panX ?? 0);
     const panY = Math.round(this.frameCam?.panY ?? 0);
     const drawOne = (popup) => {
+      if (popup.total) return false;
       const { target, start, offsetX = 0, offsetY = 0 } = popup;
       const elapsed = now - start;
       if (elapsed < 0) return true;
       const [tx, ty] = this.unitPos(target, battle);
       const shift = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
       const x = Math.round(clamp(tx + shift + offsetX - panX, 34, this.viewW - 34));
-      const top = popup.total ? this.spriteTops.get(target) ?? (ty - this.unitHeight(target)) : 0;
-      const y = Math.round(popup.total
-        ? clamp(top - 14 - panY, 20, this.viewH - 26)
-        : clamp(ty - (target.boss ? 42 : 26) - offsetY - panY, 30, this.viewH - 26));
+      const y = Math.round(clamp(ty - (target.boss ? 42 : 26) - offsetY - panY, 30, this.viewH - 26));
       return drawAnimatedPopup(ctx, { ...popup, isHeroTarget: Boolean(target.commands) }, elapsed, x, y, reduce);
     };
-    const normal = [];
-    const totals = [];
-    for (const p of this.popups) (p.total ? totals : normal).push(p);
-    this.popups = [...normal.filter(drawOne), ...totals.filter(drawOne)];
+    this.popups = this.popups.filter(drawOne);
   }
 
   cutIn(battle) {
