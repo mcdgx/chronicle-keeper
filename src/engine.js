@@ -1022,12 +1022,6 @@ export class Battle {
           tag: index === 0 ? tag : '', delay: index * .11, offset: index * 10,
         });
       }
-      if (amount > 0) {
-        this.emit({
-          type: 'popup', target, value: amount, total: true,
-          delay: (hits - 1) * .11 + .22,
-        });
-      }
     } else {
       this.emit({ type: 'popup', target, value: amount, tag, delay: 0, offset: 0 });
     }
@@ -1215,18 +1209,6 @@ export class Battle {
         },
       });
     });
-
-    const totalAt = t0 + (times[times.length - 1] + .24) * GAME_TIME_SCALE;
-    this.pendingEvents.push({
-      at: totalAt,
-      run: () => {
-        for (const st of states) {
-          if (st.hits >= 2 && st.total > 0 && st.target.hp > 0) {
-            this.emit({ type: 'popup', target: st.target, value: '+' + st.total, heal: true, total: true });
-          }
-        }
-      },
-    });
   }
 
   scheduleWaveBuff(hero, targets, move) {
@@ -1407,10 +1389,6 @@ export class Battle {
               enemy.brokenRemaining = 0;
               enemy.brokenDuration = 0;
               this.awardEnemyLoot(enemy);
-              if (st.hits >= 2 && !st.finalized) {
-                st.finalized = true;
-                this.emit({ type: 'popup', target: enemy, value: st.total, total: true, delay: area ? .16 : 0 });
-              }
             }
           }
           if (anyHit) {
@@ -1445,19 +1423,6 @@ export class Battle {
         },
       });
     });
-
-    const totalAt = t0 + (times[times.length - 1] + (area ? .24 : 0)) * GAME_TIME_SCALE;
-    this.pendingEvents.push({
-      at: totalAt,
-      run: () => {
-        for (const st of states) {
-          if (!st.finalized && st.hits >= 2 && st.total > 0) {
-            st.finalized = true;
-            this.emit({ type: 'popup', target: st.enemy, value: st.total, total: true });
-          }
-        }
-      },
-    });
   }
 
   scheduleRandomMeteorAttack(hero, move, magic) {
@@ -1467,14 +1432,6 @@ export class Battle {
     const states = new Map();
     const meteorPool = move.meteorFx?.length ? move.meteorFx : ['comet-meteor-1', 'comet-meteor-2'];
     let lastMeteor = null;
-    const flushTotals = () => {
-      for (const st of states.values()) {
-        if (!st.finalized && st.hits >= 2 && st.total > 0) {
-          st.finalized = true;
-          this.emit({ type: 'popup', target: st.enemy, value: st.total, total: true });
-        }
-      }
-    };
 
     for (let i = 0; i < count; i++) {
       const isLast = i === count - 1;
@@ -1488,7 +1445,6 @@ export class Battle {
           const alive = live(this.enemies);
           if (!alive.length) {
             slot.aborted = true;
-            flushTotals();
             return;
           }
           const enemy = alive[Math.floor(this.random() * alive.length)];
@@ -1517,7 +1473,6 @@ export class Battle {
           if (!target || target.hp <= 0) {
             const alive = live(this.enemies);
             if (!alive.length) {
-              flushTotals();
               return;
             }
             target = alive[Math.floor(this.random() * alive.length)];
@@ -1589,10 +1544,6 @@ export class Battle {
             target.brokenRemaining = 0;
             target.brokenDuration = 0;
             this.awardEnemyLoot(target);
-            if (st.hits >= 2 && !st.finalized) {
-              st.finalized = true;
-              this.emit({ type: 'popup', target, value: st.total, total: true, delay: .16 });
-            }
           }
           if (isLast || critical || target.hp <= 0) {
             this.hitStop = target.hp <= 0 ? .085 : critical ? .07 : .05;
@@ -1612,12 +1563,6 @@ export class Battle {
         },
       });
     }
-
-    const totalAt = t0 + (0.66 + (count - 1) * 0.27 + 0.30 + 0.24) * GAME_TIME_SCALE;
-    this.pendingEvents.push({
-      at: totalAt,
-      run: flushTotals,
-    });
   }
 
   scheduleChainLightningAttack(hero, action, magic) {
@@ -1638,15 +1583,6 @@ export class Battle {
     let prevTarget = null;
     const initialTarget = live(this.enemies).find((e) => e.id === hero.actTargetId) ?? null;
 
-    const flushTotals = () => {
-      for (const st of perEnemy.values()) {
-        if (!st.finalized && st.hits >= 2 && st.total > 0) {
-          st.finalized = true;
-          this.emit({ type: 'popup', target: st.enemy, value: st.total, total: true });
-        }
-      }
-    };
-
     for (let i = 0; i < N; i++) {
       const isLast = i === N - 1;
       const launchSec = launchTimes[i];
@@ -1659,7 +1595,6 @@ export class Battle {
           const living = live(this.enemies);
           if (!living.length) {
             slot.aborted = true;
-            flushTotals();
             return;
           }
           let target;
@@ -1710,7 +1645,6 @@ export class Battle {
           if (!target || target.hp <= 0) {
             const living = live(this.enemies);
             if (!living.length) {
-              flushTotals();
               return;
             }
             target = living[Math.floor(this.random() * living.length)];
@@ -1786,10 +1720,6 @@ export class Battle {
             target.cast = null;
             target.brokenRemaining = 0;
             target.brokenDuration = 0;
-            if (st.hits >= 2 && !st.finalized && st.total > 0) {
-              st.finalized = true;
-              this.emit({ type: 'popup', target, value: st.total, total: true });
-            }
           }
           if (isLast) {
             this.emit({
@@ -1809,11 +1739,6 @@ export class Battle {
         },
       });
     }
-
-    this.pendingEvents.push({
-      at: t0 + (hitTimes[N - 1] + 0.26) * GAME_TIME_SCALE,
-      run: () => flushTotals(),
-    });
   }
 
   resolveHero(hero) {
@@ -2209,10 +2134,6 @@ export class Battle {
               hero.koAt = this.now;
               hero.atb = 0;
               this.cancelCast(hero);
-              if (st.hits >= 2 && !st.finalized) {
-                st.finalized = true;
-                this.emit({ type: 'popup', target: hero, value: st.total, total: true, delay: .16 });
-              }
             }
           }
           if (anyHit) {
@@ -2232,19 +2153,6 @@ export class Battle {
           }
         },
       });
-    });
-
-    const totalAt = t0 + (times[times.length - 1] + .24) * GAME_TIME_SCALE;
-    this.pendingEvents.push({
-      at: totalAt,
-      run: () => {
-        for (const st of states) {
-          if (st.hits >= 2 && !st.finalized) {
-            st.finalized = true;
-            this.emit({ type: 'popup', target: st.hero, value: st.total, total: true });
-          }
-        }
-      },
     });
   }
 
