@@ -1842,11 +1842,16 @@ export const WEBGL_VFX = [
   'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent',
   'void-collapse', 'umbral-rend', 'eclipse-judgment', 'nightfall-vortex', 'cataclysm-lance', 'shadow-needle-pierce',
   'hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare',
+  'ck-crescent-cleave', 'ck-cross-rend', 'ck-piercing-lance', 'ck-whirlwind-reap', 'ck-heavy-sunder',
+  'armor-break-sunder', 'power-break-rend', 'ck-sword-aura',
+  'ck-sword-cleave', 'ck-claw-rend', 'ck-blunt-crush', 'ck-dagger-flurry', 'ck-spear-pierce',
+  'ck-staff-strike', 'ck-bow-shot', 'ck-axe-cleave', 'ck-whip-lash', 'ck-fist-combo',
+  'sword-slash', 'double-slash',
 ];
 
 export const VFX = [
   ...WEBGL_VFX,
-  'sword-slash', 'double-slash', 'thunderclap',
+  'thunderclap',
   'heal', 'heal-aoe', 'meteor', 'flame-pillar', 'sky-judgment',
   'spark-jolt', 'frost-shard', 'gale-slice',
   'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
@@ -1928,13 +1933,9 @@ export const VFX = [
   'sanctuary-bloom', 'celestial-canopy', 'verdant-fountain', 'blossom-waltz', 'renewal-chalice', 'mend-dew-drop', 'buff-regen',
   'heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse',
   'after-petal-settle', 'after-lotus-fade', 'after-dew-drift', 'after-sanctuary-aura', 'after-sunbeam-motes',
-  // 10 Weapon Energy & Ambient VFX (ck-weapon)
-  'ck-crescent-cleave', 'ck-cross-rend', 'ck-piercing-lance', 'ck-whirlwind-reap', 'ck-heavy-sunder',
-  'ck-blade-motes', 'ck-sword-aura', 'ck-steel-afterglow', 'ck-spark-shower', 'ck-phantom-cuts',
-  'armor-break-sunder', 'power-break-rend', 'debuff-armor-break', 'debuff-power-break',
-  // 10 Physical Melee Strikes (ck-melee)
-  'ck-sword-cleave', 'ck-claw-rend', 'ck-blunt-crush', 'ck-dagger-flurry', 'ck-spear-pierce',
-  'ck-staff-strike', 'ck-bow-shot', 'ck-axe-cleave', 'ck-whip-lash', 'ck-fist-combo',
+  // Weapon Ambient & Debuff VFX (ck-weapon; main 8 weapon skills & 10 melee strikes run pure-GPU in WEBGL_VFX)
+  'ck-blade-motes', 'ck-steel-afterglow', 'ck-spark-shower', 'ck-phantom-cuts',
+  'debuff-armor-break', 'debuff-power-break',
   // 20 Physical Melee On-Hit Bursts (ck-melee)
   'hit-sword-1', 'hit-sword-2', 'hit-claw-1', 'hit-claw-2', 'hit-blunt-1', 'hit-blunt-2',
   'hit-bow-1', 'hit-bow-2', 'hit-dagger-1', 'hit-dagger-2', 'hit-spear-1', 'hit-spear-2',
