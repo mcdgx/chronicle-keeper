@@ -5,6 +5,7 @@ import { registerFireHybridVfx } from './vfx-hybrid-fire.js';
 import { registerIceHybridVfx } from './vfx-hybrid-ice.js';
 import { registerEarthHybridVfx } from './vfx-hybrid-earth.js';
 import { registerWaterHybridVfx } from './vfx-hybrid-water.js';
+import { registerDarkHybridVfx } from './vfx-hybrid-dark.js';
 
 const W = 960;
 const H = 540;
@@ -62,6 +63,7 @@ registerFireHybridVfx(registerHybridVfx);
 registerIceHybridVfx(registerHybridVfx);
 registerEarthHybridVfx(registerHybridVfx);
 registerWaterHybridVfx(registerHybridVfx);
+registerDarkHybridVfx(registerHybridVfx);
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a, b, t) => a + (b - a) * t;

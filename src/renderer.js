@@ -1484,6 +1484,28 @@ export class Renderer {
     if (event.type === 'hitEffect') {
       const [tx, ty] = this.unitPos(event.target, battle);
       const midY = event.target.boss ? 42 : event.target.commands ? 20 : 24;
+      if (isWebglVfx(event.effect)) {
+        const hd = battle ? this.usesHd2d(battle) : this.hd2dEnabled;
+        const shift = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
+        const x = tx + shift + (event.ox ?? 0);
+        const y = ty - midY + (event.oy ?? 0);
+        this.effects.push({
+          name: event.effect,
+          baseName: event.effect,
+          webglVfx: true,
+          seed: (this._fxSeed = (this._fxSeed ?? 0) + 1),
+          x,
+          y,
+          anchors: [{ x, y, midY: 0, boss: Boolean(event.target.boss) }],
+          flip: Boolean(event.flip),
+          start: now,
+          palette: event.palette,
+          color: event.color,
+          tintStrength: event.tintStrength ?? 0,
+          hueShift: event.hueShift ?? 0,
+        });
+        return;
+      }
       this.effects.push({
         name: event.effect,
         seed: (this._fxSeed = (this._fxSeed ?? 0) + 1),
@@ -1535,6 +1557,7 @@ export class Renderer {
       });
       const fallback = AOE_ANCHORS.enemy;
       const anchors = pts.length ? pts : [{ x: fallback[0], y: fallback[1], midY: 24, boss: false }];
+      const enemyOffensive = Boolean(actor && !actor.commands && targets?.[0]?.commands);
       this.effects.push({
         name: effect,
         baseName: effect,
@@ -1544,6 +1567,12 @@ export class Renderer {
         y: anchors.reduce((s, p) => s + p.y, 0) / anchors.length,
         anchors,
         caster: { x: ax + actorShift, y: ay },
+        flip: Boolean(event.flip ?? enemyOffensive),
+        ox: event.ox ?? 0,
+        oy: event.oy ?? 0,
+        scale: event.scale ?? 1,
+        palette: event.palette,
+        group: Boolean(group),
         start: now + delay,
         waveTimes: event.waveTimes,
         primary: true,

@@ -1330,19 +1330,19 @@ export let ZONES = {
     victorySummary: 'The Cavern Basilisk falls silent.',
     defeatSummary: 'Darkstone Passage endures. Regroup and descend again.',
     rounds: [
-      { name: 'Damp Threshold', stage: 'caverns', enemies: [
+      { name: 'Damp Threshold', stage: 'passage', enemies: [
         { template: 'tunnel_rat', x: 56, y: 254, wideX: 106, wideY: 172 },
         { template: 'cave_goblin', x: 96, y: 324, wideX: 176, wideY: 206 },
       ] },
-      { name: 'Chasm Crawl', stage: 'caverns', enemies: [
+      { name: 'Chasm Crawl', stage: 'passage', enemies: [
         { template: 'chasm_centipede', x: 58, y: 258, wideX: 108, wideY: 174 },
         { template: 'tunnel_rat', x: 96, y: 328, wideX: 176, wideY: 208 },
       ] },
-      { name: 'Sunken Ledge', stage: 'caverns', enemies: [
+      { name: 'Sunken Ledge', stage: 'passage', enemies: [
         { template: 'cave_lizard', x: 58, y: 258, wideX: 108, wideY: 174 },
         { template: 'cave_goblin', x: 96, y: 328, wideX: 178, wideY: 208 },
       ] },
-      { name: 'Basilisk Den', stage: 'caverns', enemies: [
+      { name: 'Basilisk Den', stage: 'passage', enemies: [
         { template: 'cavern_basilisk', x: 76, y: 312, wideX: 136, wideY: 208 },
       ] },
     ],
@@ -1840,6 +1840,8 @@ export const WEBGL_VFX = [
   'frost-nova', 'glacial-hailstorm', 'fire-wave-surge',
   'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion', 'stone-jab-spike',
   'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent',
+  'void-collapse', 'umbral-rend', 'eclipse-judgment', 'nightfall-vortex', 'cataclysm-lance', 'shadow-needle-pierce',
+  'hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare',
 ];
 
 export const VFX = [
@@ -1888,9 +1890,7 @@ export const VFX = [
   'volt-orb', 'chain-surge', 'thunder-ring', 'spark-burst',
   'static-motes', 'ion-updraft', 'volt-afterglow', 'storm-sparks', 'ground-arcs',
   'overcharge-buff', 'buff-overcharge', 'debuff-shock', 'chain-lightning-cast',
-  // 15 Dark / Void VFX (ck-dark-set)
-  'void-collapse', 'umbral-rend', 'eclipse-judgment', 'nightfall-vortex', 'cataclysm-lance', 'shadow-needle-pierce',
-  'hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare',
+  // 5 Dark / Void After-Effects (ck-dark-set; main 6 spells + 5 hit bursts run pure-GPU in WEBGL_VFX)
   'after-spatial-scar', 'after-ink-fallout', 'after-void-scorch', 'after-umbral-motes', 'after-abyssal-drift',
   // 15 Holy / Light VFX (ck-holy)
   'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'buff-aegis', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend', 'glimmer-ray-beam',
@@ -3219,7 +3219,7 @@ export function validateGameData(overrides = {}) {
   const checkRoundsList = (list) => {
     requireData(Array.isArray(list) && list.length > 0 && list.length <= 30, 'Use 1?30 rounds.');
     for (const round of list) {
-      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'mire', 'caverns', 'classic'].includes(round.stage) &&
+      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'mire', 'caverns', 'passage', 'classic'].includes(round.stage) &&
         optional(round.folder, (v) => words(v, 48)) &&
         Array.isArray(round.enemies) && round.enemies.length > 0 && round.enemies.length <= 12, 'Each round needs a name, a stage and 1?12 monsters.');
       for (const enemy of round.enemies) {
