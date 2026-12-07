@@ -1847,6 +1847,14 @@ export const WEBGL_VFX = [
   'ck-sword-cleave', 'ck-claw-rend', 'ck-blunt-crush', 'ck-dagger-flurry', 'ck-spear-pierce',
   'ck-staff-strike', 'ck-bow-shot', 'ck-axe-cleave', 'ck-whip-lash', 'ck-fist-combo',
   'sword-slash', 'double-slash',
+  // 34 Fire Pure-GPU FX (vfx-gpu-fire)
+  'inferno-pillar', 'cinder-orb', 'blazing-ring', 'dragon-jet', 'solar-brazier',
+  'flame-cleave', 'blazing-cross-cut', 'meteor-slam', 'searing-thrust', 'ignite-detonation',
+  'flame-vortex', 'fire-wave', 'fireball-cast',
+  'fireball-launch', 'fireball-impact', 'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
+  'ember-burst', 'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap', 'hit-ember-glint',
+  'hit-wave-flare-1', 'hit-wave-flare-2', 'hit-wave-flare-3',
+  'cinder-dust', 'ember-updraft', 'magma-afterglow', 'ember-rain', 'ground-licks',
 ];
 
 export const VFX = [
@@ -1914,14 +1922,6 @@ export const VFX = [
   'spring-mist-veil',
   'hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet',
   'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
-  // 27 Fire VFX (ck-fire)
-  'inferno-pillar', 'cinder-orb', 'blazing-ring', 'dragon-jet', 'solar-brazier', 'ember-burst',
-  'cinder-dust', 'ember-updraft', 'magma-afterglow', 'ember-rain', 'ground-licks',
-  'flame-cleave', 'blazing-cross-cut', 'meteor-slam', 'searing-thrust', 'ignite-detonation',
-  'flame-vortex', 'fire-wave', 'fireball-cast',
-  'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
-  'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap', 'hit-ember-glint',
-  'hit-wave-flare-1', 'hit-wave-flare-2', 'hit-wave-flare-3', 'fireball-launch', 'fireball-impact',
   // 28 Ice VFX (ck-ice)
   'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
   'rime-shatter', 'frost-shard-dart', 'after-frost-chill', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',

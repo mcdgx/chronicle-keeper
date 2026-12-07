@@ -1,7 +1,7 @@
 import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
-import { renderMobPixelFx, renderSharpMobPoseCanvas } from './mob-pixelfx.js';
+import { renderMobPixelFx } from './mob-pixelfx.js';
 import { getMobEmberStyle, paintMobAmbientFx, paintChaosWholeBodyFx } from './mob-ambient-fx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=17';
 import { createLootSystem } from './loot-pixelfx.js';
@@ -898,6 +898,22 @@ const STAGE_LIGHT = {
     keyDir: [0, -1],
     depthTint: 'rgb(176, 192, 228)',
     depthStrength: 0.18,
+  },
+  passage: {
+    shadowColor: '#141e1c',
+    shadowAlpha: 0.68,
+    contactAlpha: 0.84,
+    shadowShear: 0.28,
+    shadowSquash: 0.30,
+    outlineFloor: 'rgb(16, 24, 22)',
+    ambientTop: 'rgb(228, 244, 236)',
+    ambientBot: 'rgb(192, 208, 200)',
+    keyColor: 'rgba(182, 236, 214, 0.24)',
+    warmColor: 'rgba(255, 184, 102, 0.22)',
+    shadeColor: 'rgba(12, 22, 20, 0.22)',
+    keyDir: [0.35, -0.94],
+    depthTint: 'rgb(172, 204, 194)',
+    depthStrength: 0.17,
   },
 };
 const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.combatTime;
@@ -2546,10 +2562,6 @@ export class Renderer {
   }
 
   renderMobPoseCanvas(cfg, parts, mats, visible, scale = 1) {
-    if (scale >= 1.5) {
-      const sharpCanvas = renderSharpMobPoseCanvas(cfg, parts, mats, visible, RIG_PAD, scale);
-      if (sharpCanvas) return sharpCanvas;
-    }
     const [w, h] = cfg.size;
     const cw = w + RIG_PAD * 2;
     const ch = h + RIG_PAD * 2;
@@ -2842,6 +2854,7 @@ export class Renderer {
       : stageId === 'sanctum' ? [255, 194, 126]
       : stageId === 'mire' ? [164, 242, 206]
       : stageId === 'caverns' ? [162, 224, 255]
+      : stageId === 'passage' ? [194, 235, 214]
       : [188, 214, 255];
 
     const baseW = 0.36;

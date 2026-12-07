@@ -138,7 +138,7 @@ async function stageSheet(name) {
 
 export async function loadAssets(report = () => {}, mobEdits = null, options = {}) {
   const studioFast = Boolean(options?.fastBoot ?? options?.studioFast) && !embedded;
-  const STAGE_IDS = ['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns'];
+  const STAGE_IDS = ['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns', 'passage'];
   const STAGE_LAYERS = ['sky', 'bg_far', 'bg_mid', 'ground', 'ground_normal', 'fg_frame'];
   const STAGE_FX = [
     'stage-brazier-flame', 'stage-woodlands-ambient', 'stage-woodlands-lantern',

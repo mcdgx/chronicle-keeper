@@ -4,6 +4,7 @@ const STAGE_KEYS = {
   sanctum: 'citadel_sanctum',
   mire: 'mire',
   caverns: 'caverns',
+  passage: 'passage',
 };
 
 const VS_3D_SRC = `
@@ -30,6 +31,7 @@ uniform float u_time;
 uniform float u_fx;
 uniform float u_mode;
 uniform float u_dim;
+uniform float u_theme;
 uniform vec2 u_texSize;
 uniform vec2 u_viewport;
 uniform vec2 u_camPan;
@@ -139,52 +141,55 @@ void main() {
     float pulseL = 0.86 + 0.14 * sin(u_time * 2.1);
     float pulseR = 0.86 + 0.14 * cos(u_time * 1.9);
 
-    vec3 colLan   = vec3(1.00, 0.58, 0.16);
-    vec3 colAmeth = vec3(0.76, 0.26, 1.00);
-    vec3 colCyan  = vec3(0.18, 0.90, 1.00);
-    vec3 colSky   = vec3(0.42, 0.82, 0.98);
+    bool isPassage = u_theme > 0.5;
+    vec3 colLan   = isPassage ? vec3(1.00, 0.52, 0.14) : vec3(1.00, 0.58, 0.16);
+    vec3 colAmeth = isPassage ? vec3(0.45, 0.24, 0.10) : vec3(0.76, 0.26, 1.00);
+    vec3 colCyan  = isPassage ? vec3(0.42, 0.22, 0.10) : vec3(0.18, 0.90, 1.00);
+    vec3 colSky   = isPassage ? vec3(0.16, 0.18, 0.24) : vec3(0.42, 0.82, 0.98);
     vec3 skyPos   = vec3(0.15, 6.4, -3.6);
 
     if (u_mode < 0.5) {
-      // FAR CAVERN ABYSS: smooth Octopath aerial scattering + luminous fissure haze (zero vertical banding!)
+      // FAR CAVERN ABYSS: smooth Octopath aerial scattering + subtle haze
       float fissure = exp(-pow((v_uv.x - 0.50) / 0.22, 2.0)) * smoothstep(0.95, 0.08, v_uv.y);
       float lowMist = smoothstep(0.28, 0.88, v_uv.y);
       float drift = 0.5 + 0.5 * sin(v_uv.x * 10.0 - u_time * 0.45) * cos(v_uv.y * 5.0 + u_time * 0.25);
-      col = albedo * vec3(0.72, 0.84, 0.98);
-      col = mix(col, vec3(0.09, 0.22, 0.34), lowMist * 0.32);
-      col += colSky * fissure * (0.20 + 0.08 * drift);
+      col = albedo * (isPassage ? vec3(0.78, 0.76, 0.82) : vec3(0.72, 0.84, 0.98));
+      col = mix(col, isPassage ? vec3(0.05, 0.05, 0.07) : vec3(0.09, 0.22, 0.34), lowMist * (isPassage ? 0.42 : 0.32));
+      col += colSky * fissure * ((isPassage ? 0.06 : 0.20) + (isPassage ? 0.02 : 0.08) * drift);
     } else if (u_mode > 0.5 && u_mode < 1.5) {
-      // DISTANT TRESTLE BRIDGE: crisp silhouette against luminous misty abyss + warm pinpoint mining lamps
+      // DISTANT ARCH / TRESTLE BRIDGE: crisp dark silhouette against deep cavern depths
       float lowMist = smoothstep(0.45, 1.0, v_uv.y);
-      float isDistLamp = smoothstep(0.50, 0.82, albedo.r) * smoothstep(0.30, 0.60, albedo.g) * smoothstep(0.44, 0.14, albedo.b);
-      col = albedo * vec3(0.62, 0.74, 0.88);
-      col = mix(col, vec3(0.16, 0.36, 0.48), lowMist * 0.36);
+      float isDistLamp = isPassage ? 0.0 : smoothstep(0.50, 0.82, albedo.r) * smoothstep(0.30, 0.60, albedo.g) * smoothstep(0.44, 0.14, albedo.b);
+      col = albedo * (isPassage ? vec3(0.58, 0.56, 0.62) : vec3(0.62, 0.74, 0.88));
+      col = mix(col, isPassage ? vec3(0.07, 0.07, 0.09) : vec3(0.16, 0.36, 0.48), lowMist * 0.36);
       col += vec3(1.00, 0.70, 0.24) * isDistLamp * (0.85 + 0.25 * sin(u_time * 6.8 + v_uv.x * 29.0)) * 0.85;
     } else if (u_mode > 1.5 && u_mode < 2.5) {
-      // LEFT AMETHYST CRYSTAL CLUSTER: deep rock shadow base + glowing translucent amethyst core + warm lantern rim
-      float isCrys = smoothstep(0.08, 0.30, albedo.b - albedo.g) * smoothstep(0.16, 0.42, albedo.r);
+      // LEFT BACK PILLAR (amethyst crystals in Caverns; dark stone stalagmite rim-lit by left torch in Passage)
+      float isCrys = isPassage ? 0.0 : smoothstep(0.08, 0.30, albedo.b - albedo.g) * smoothstep(0.16, 0.42, albedo.r);
       float lum = dot(albedo, vec3(0.3, 0.5, 0.2));
       float wave = 0.5 + 0.5 * sin(u_time * 2.2 - (1.0 - v_uv.y) * 18.0 + v_uv.x * 10.0);
       float facetSpark = pow(max(0.0, sin(v_uv.x * 38.0 + v_uv.y * 29.0 + u_time * 2.4) * cos(v_uv.x * 23.0 - v_uv.y * 41.0 - u_time * 1.9)), 8.0);
       float dLan = length(v_worldPos - u_lanL);
       float dCrys = length(v_worldPos - u_crysL);
-      vec3 rockLit = albedo * (vec3(0.36, 0.40, 0.56) + colAmeth * (0.95 / (1.0 + dCrys * dCrys * 0.35)) * pulseL + colLan * (0.85 / (1.0 + dLan * dLan * 0.30)) * flickL);
-      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colAmeth * (0.24 + 0.22 * lum * pulseL) + vec3(1.0, 0.86, 1.0) * facetSpark * 0.38;
+      vec3 ambRock = isPassage ? vec3(0.34, 0.34, 0.40) : vec3(0.36, 0.40, 0.56);
+      vec3 rockLit = albedo * (ambRock + colAmeth * ((isPassage ? 0.25 : 0.85) / (1.0 + dCrys * dCrys * 0.35)) * pulseL + colLan * ((isPassage ? 1.35 : 0.85) / (1.0 + dLan * dLan * 0.24)) * flickL);
+      vec3 crysLit = albedo * (0.96 + 0.26 * wave) + colAmeth * (0.24 + 0.22 * lum * pulseL) + vec3(1.0, 0.86, 1.0) * facetSpark * 0.38;
       col = mix(rockLit, crysLit, isCrys);
     } else if (u_mode > 2.5 && u_mode < 3.5) {
-      // RIGHT ICE-CYAN CRYSTAL CLUSTER: deep rock shadow base + glowing translucent glacial-cyan core + lantern rim
-      float isCrys = smoothstep(0.08, 0.30, albedo.b - albedo.r) * smoothstep(0.20, 0.48, albedo.g);
+      // RIGHT BACK PILLAR (cyan crystals in Caverns; dark silk-cocoon stalagmite rim-lit by right torch in Passage)
+      float isCrys = isPassage ? 0.0 : smoothstep(0.08, 0.30, albedo.b - albedo.r) * smoothstep(0.20, 0.48, albedo.g);
       float lum = dot(albedo, vec3(0.3, 0.5, 0.2));
       float wave = 0.5 + 0.5 * cos(u_time * 2.0 - (1.0 - v_uv.y) * 16.0 - v_uv.x * 10.0);
       float facetSpark = pow(max(0.0, cos(v_uv.x * 36.0 - v_uv.y * 31.0 + u_time * 2.2) * sin(v_uv.x * 27.0 + v_uv.y * 37.0 - u_time * 1.8)), 8.0);
       float dLan = length(v_worldPos - u_lanR);
       float dCrys = length(v_worldPos - u_crysR);
-      vec3 rockLit = albedo * (vec3(0.34, 0.42, 0.56) + colCyan * (0.95 / (1.0 + dCrys * dCrys * 0.35)) * pulseR + colLan * (0.80 / (1.0 + dLan * dLan * 0.28)) * flickR);
-      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colCyan * (0.24 + 0.22 * lum * pulseR) + vec3(0.86, 1.0, 1.0) * facetSpark * 0.38;
+      vec3 ambRock = isPassage ? vec3(0.34, 0.34, 0.40) : vec3(0.34, 0.42, 0.56);
+      vec3 rockLit = albedo * (ambRock + colCyan * ((isPassage ? 0.25 : 0.85) / (1.0 + dCrys * dCrys * 0.35)) * pulseR + colLan * ((isPassage ? 1.35 : 0.80) / (1.0 + dLan * dLan * 0.24)) * flickR);
+      vec3 crysLit = albedo * (0.96 + 0.26 * wave) + colCyan * (0.24 + 0.22 * lum * pulseR) + vec3(0.86, 1.0, 1.0) * facetSpark * 0.38;
       col = mix(rockLit, crysLit, isCrys);
     } else if (u_mode > 3.5 && u_mode < 4.5) {
-      // TIMBER MINE TUNNEL & HOIST: dramatic Octopath chiaroscuro — dark recesses carved by blazing amber lanterns + crystal rims
-      float isLamp = smoothstep(0.52, 0.84, albedo.r) * smoothstep(0.34, 0.64, albedo.g) * smoothstep(0.46, 0.14, albedo.b);
+      // NEAR TORCH / LANTERN PROPS: dramatic dark chiaroscuro carved by warm flickering fire torches
+      float isLamp = smoothstep(0.55, 0.86, albedo.r) * smoothstep(0.28, 0.62, albedo.g) * smoothstep(0.42, 0.12, albedo.b);
       bool isLeft = v_worldPos.x < 0.0;
       float fl = isLeft ? flickL : flickR;
       vec3 lanP = isLeft ? u_lanL : u_lanR;
@@ -192,18 +197,20 @@ void main() {
       vec3 crysC = isLeft ? colAmeth : colCyan;
       float dLan = length(v_worldPos - lanP);
       float dCrys = length(v_worldPos - crysP);
-      float lanPool = (2.15 / (1.0 + dLan * dLan * 0.38)) * fl;
-      float crysPool = (0.88 / (1.0 + dCrys * dCrys * 0.24)) * (isLeft ? pulseL : pulseR);
-      vec3 litWood = albedo * (vec3(0.36, 0.42, 0.56) + colLan * lanPool + crysC * crysPool);
-      vec3 lampCore = albedo * 1.25 + vec3(1.0, 0.76, 0.30) * fl * 0.72;
+      float lanPool = ((isPassage ? 2.25 : 2.15) / (1.0 + dLan * dLan * 0.34)) * fl;
+      float crysPool = ((isPassage ? 0.22 : 0.82) / (1.0 + dCrys * dCrys * 0.24)) * (isLeft ? pulseL : pulseR);
+      vec3 ambWood = isPassage ? vec3(0.30, 0.30, 0.36) : vec3(0.36, 0.42, 0.56);
+      vec3 litWood = albedo * (ambWood + colLan * lanPool + crysC * crysPool);
+      vec3 lampCore = albedo * 1.32 + vec3(1.0, 0.68, 0.22) * fl * 0.82;
       col = mix(litWood, lampCore, isLamp);
     } else if (u_mode > 5.5) {
-      // FOREGROUND ORE MINECART: dark timber & iron rim-lit by right lantern + radiant crystal ore chunks
-      float isOre = smoothstep(0.08, 0.28, albedo.b - albedo.r) * smoothstep(0.20, 0.46, albedo.g);
+      // FOREGROUND RIGHT PROP (ore minecart in Caverns; dark cavern rock + spider egg sacs rim-lit by right torch in Passage)
+      float isOre = isPassage ? 0.0 : smoothstep(0.08, 0.28, albedo.b - albedo.r) * smoothstep(0.20, 0.46, albedo.g);
       float facetSpark = pow(max(0.0, sin(v_uv.x * 30.0 + v_uv.y * 24.0 + u_time * 2.5)), 8.0);
       float dLan = length(v_worldPos - u_lanR);
       float dCrys = length(v_worldPos - u_crysR);
-      vec3 cartLit = albedo * (vec3(0.40, 0.46, 0.60) + colLan * (1.25 / (1.0 + dLan * dLan * 0.26)) * flickR + colCyan * (0.95 / (1.0 + dCrys * dCrys * 0.22)) * pulseR);
+      vec3 ambFg = isPassage ? vec3(0.34, 0.34, 0.40) : vec3(0.40, 0.46, 0.60);
+      vec3 cartLit = albedo * (ambFg + colLan * ((isPassage ? 1.45 : 1.25) / (1.0 + dLan * dLan * 0.24)) * flickR + colCyan * ((isPassage ? 0.18 : 0.85) / (1.0 + dCrys * dCrys * 0.22)) * pulseR);
       vec3 oreLit = albedo * 1.15 + colCyan * (0.28 + 0.18 * pulseR) + vec3(0.90, 1.0, 1.0) * facetSpark * 0.35;
       col = mix(cartLit, oreLit, isOre);
     } else if (isFloor) {
@@ -219,10 +226,15 @@ void main() {
 
       // 1. Deep grounded 3D prop contact shadows & cast shadows directly on the rock floor
       float occ = 0.0;
-      occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-5.4, -2.0), vec2(2.8, 1.6), 0.58)); // Left timber tunnel & crates
-      occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-2.9, -3.4), vec2(2.2, 1.3), 0.48)); // Left amethyst cliff overhang
-      occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.2, -2.9),  vec2(2.5, 1.4), 0.50)); // Right hoist & cliff base
-      occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.85, -1.55), vec2(1.35, 0.72), 0.64)); // Right ore minecart cast shadow
+      if (isPassage) {
+        occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-4.6, -3.2), vec2(2.4, 1.3), 0.52));
+        occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.4, -3.0), vec2(2.4, 1.3), 0.48));
+      } else {
+        occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-5.4, -2.0), vec2(2.8, 1.6), 0.58)); // Left timber tunnel & crates
+        occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-2.9, -3.4), vec2(2.2, 1.3), 0.48)); // Left amethyst cliff overhang
+        occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.2, -2.9),  vec2(2.5, 1.4), 0.50)); // Right hoist & cliff base
+        occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.85, -1.55), vec2(1.35, 0.72), 0.64)); // Right ore minecart cast shadow
+      }
       float chasmLip = smoothstep(0.18, 0.0, v_uv.y) * 0.34;
       float nearDark = smoothstep(0.72, 1.0, v_uv.y) * 0.36;
       float shadowMul = 1.0 - clamp(occ + chasmLip + nearDark, 0.0, 0.74);
@@ -240,7 +252,7 @@ void main() {
       float attCryR = (1.55 / (1.0 + dot(dCryR, dCryR) * 0.075)) * pulseR;
       float attSky  = (1.35 / (1.0 + dot(dSky, dSky)   * 0.028)) * exp(-pow(v_worldPos.x / 5.4, 2.0));
 
-      vec3 diff = vec3(0.32, 0.38, 0.54); // Moody indigo-slate cavern shadow base
+      vec3 diff = isPassage ? vec3(0.22, 0.22, 0.27) : vec3(0.32, 0.38, 0.54); // Moody cavern shadow base
       diff += colLan   * attLanL * (0.45 + 0.75 * max(0.0, dot(N, lLanL)));
       diff += colLan   * attLanR * (0.45 + 0.75 * max(0.0, dot(N, lLanR)));
       diff += colAmeth * attCryL * (0.42 + 0.72 * max(0.0, dot(N, lCryL)));
@@ -1718,7 +1730,7 @@ export class Hd2dStage {
     if (!gl.getProgramParameter(p3, gl.LINK_STATUS)) return;
 
     const uNames = [
-      'u_mvp', 'u_map', 'u_normMap', 'u_hasNorm', 'u_time', 'u_fx', 'u_mode', 'u_dim', 'u_texSize',
+      'u_mvp', 'u_map', 'u_normMap', 'u_hasNorm', 'u_time', 'u_fx', 'u_mode', 'u_dim', 'u_theme', 'u_texSize',
       'u_viewport', 'u_camPan', 'u_camPos', 'u_lanL', 'u_lanR', 'u_crysL', 'u_crysR',
       'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
       'u_fl3', 'u_fc3', 'u_fl4', 'u_fc4', 'u_fl5', 'u_fc5',
@@ -1843,6 +1855,7 @@ export class Hd2dStage {
     gl.uniform1f(p3.u_time, realNow);
     gl.uniform1f(p3.u_fx, this.layers.effects ? 1.0 : 0.0);
     gl.uniform1f(p3.u_dim, bgDim);
+    gl.uniform1f(p3.u_theme, cfg.lighting === 'passage' ? 1.0 : 0.0);
     gl.uniform2f(p3.u_viewport, vw, vh);
     gl.uniform2f(p3.u_camPan, camPanX / 480, camPanY / 270);
     gl.uniform3f(p3.u_camPos, eye[0], eye[1], eye[2]);
@@ -2039,7 +2052,8 @@ export class Hd2dStage {
     const isSanctum = stageId === 'citadel_sanctum';
     const isMire = stageId === 'mire';
     const isCaverns = stageId === 'caverns';
-    const count = isForest ? 24 : isSanctum ? 26 : isMire ? 22 : isCaverns ? 24 : 16;
+    const isPassage = stageId === 'passage';
+    const count = isForest ? 24 : isSanctum ? 26 : isMire ? 22 : (isCaverns || isPassage) ? 24 : 16;
     fctx.save();
     this.applyCamTransform(fctx, fw, fh, cam);
     fctx.globalCompositeOperation = 'lighter';
@@ -2094,6 +2108,26 @@ export class Hd2dStage {
         rgb = cyan ? '100, 240, 255' : '208, 120, 255';
         rad = 4.4 + r3 * 3.0;
         alpha = (cyan ? 0.22 : 0.19) * twinkle;
+      } else if (isPassage) {
+        // Subtle rising warm torch embers & faint cave dust motes
+        const isEmber = i % 3 === 0;
+        if (isEmber) {
+          const span = 220;
+          const speed = 10 + r3 * 16;
+          wy = 235 - (((r2 * span + t * speed) % span) + span) % span;
+          wx = (i % 2 === 0 ? 110 : 370) + (r1 - 0.5) * 90 + Math.sin(t * (1.3 + r3) + i * 2.2) * 8;
+          const fade = Math.sin(Math.max(0, Math.min(1, (235 - wy) / span)) * Math.PI);
+          rgb = '255, 162, 68';
+          rad = 3.2 + r3 * 2.2;
+          alpha = 0.26 * fade;
+        } else {
+          wx = ((r1 * 480 + t * (1.6 + r3 * 2.4) + Math.sin(t * (0.5 + r2 * 0.5) + i * 2.1) * 6) % 500 + 500) % 500 - 10;
+          wy = 28 + r2 * 212 + Math.cos(t * (0.45 + r3 * 0.4) + i * 1.9) * 5;
+          const twinkle = 0.30 + 0.70 * Math.sin(t * (1.2 + r3 * 1.4) + i * 2.9);
+          rgb = '218, 198, 172';
+          rad = 3.0 + r3 * 2.0;
+          alpha = 0.11 * twinkle;
+        }
       } else {
         // Cool moonlit atmospheric mist-motes + faint brazier sparks on Citadel Bridge
         const nearBrazier = i < 6;
@@ -2462,7 +2496,8 @@ export class Hd2dStage {
         fctx.restore();
       }
 
-      if (stageId === 'caverns') {
+      if (stageId === 'caverns' || stageId === 'passage') {
+        const isPassage = stageId === 'passage';
         const dimMul = Math.max(0.25, 1 - bgDim * 0.65);
         const flickL = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * 7.8 + Math.sin(realNow * 14.5)));
         const flickR = reduceMotion ? 1 : (0.88 + 0.12 * Math.cos(realNow * 7.1 + Math.sin(realNow * 13.0)));
@@ -2505,47 +2540,57 @@ export class Hd2dStage {
           skyTopX = 480 + shiftX * 0.5;
         }
 
-        // 1. Multi-shaft Octopath volumetric Tyndall god-rays pouring through the misty cavern fissure
-        const shafts = [
-          { off: -54, topW: 48, botW: 96, slant: -18, a: 0.13 },
-          { off: 4,   topW: 72, botW: 146, slant: 6,  a: 0.17 },
-          { off: 64,  topW: 44, botW: 88, slant: 24,  a: 0.11 },
-        ];
-        for (let si = 0; si < shafts.length; si++) {
-          const sh = shafts[si];
-          const drift = rayDrift * (si === 1 ? 1.0 : si === 0 ? 0.7 : -0.8);
-          const xTop = skyTopX + sh.off + drift;
-          const xBot = xTop + sh.slant - drift * 0.4;
-          const breath = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * (0.75 + si * 0.22) + si * 1.9));
-          const a0 = sh.a * breath * dimMul;
-          const grad = fctx.createLinearGradient(xTop, 0, xBot, 455);
-          grad.addColorStop(0, `rgba(176, 236, 255, ${a0.toFixed(3)})`);
-          grad.addColorStop(0.45, `rgba(112, 206, 248, ${(a0 * 0.56).toFixed(3)})`);
-          grad.addColorStop(1, 'rgba(56, 144, 212, 0)');
-          fctx.fillStyle = grad;
-          fctx.beginPath();
-          fctx.moveTo(xTop - sh.topW * 0.5, 0);
-          fctx.lineTo(xTop + sh.topW * 0.5, 0);
-          fctx.lineTo(xBot + sh.botW * 0.5, 455);
-          fctx.lineTo(xBot - sh.botW * 0.5, 455);
-          fctx.closePath();
-          fctx.fill();
+        // 1. Multi-shaft Octopath volumetric Tyndall god-rays (Caverns only — Passage is a dark torchlit cavern!)
+        if (!isPassage) {
+          const shafts = [
+            { off: -54, topW: 48, botW: 96, slant: -18, a: 0.13 },
+            { off: 4,   topW: 72, botW: 146, slant: 6,  a: 0.17 },
+            { off: 64,  topW: 44, botW: 88, slant: 24,  a: 0.11 },
+          ];
+          for (let si = 0; si < shafts.length; si++) {
+            const sh = shafts[si];
+            const drift = rayDrift * (si === 1 ? 1.0 : si === 0 ? 0.7 : -0.8);
+            const xTop = skyTopX + sh.off + drift;
+            const xBot = xTop + sh.slant - drift * 0.4;
+            const breath = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * (0.75 + si * 0.22) + si * 1.9));
+            const a0 = sh.a * breath * dimMul;
+            const grad = fctx.createLinearGradient(xTop, 0, xBot, 455);
+            grad.addColorStop(0, `rgba(176, 236, 255, ${a0.toFixed(3)})`);
+            grad.addColorStop(0.45, `rgba(112, 206, 248, ${(a0 * 0.56).toFixed(3)})`);
+            grad.addColorStop(1, 'rgba(56, 144, 212, 0)');
+            fctx.fillStyle = grad;
+            fctx.beginPath();
+            fctx.moveTo(xTop - sh.topW * 0.5, 0);
+            fctx.lineTo(xTop + sh.topW * 0.5, 0);
+            fctx.lineTo(xBot + sh.botW * 0.5, 455);
+            fctx.lineTo(xBot - sh.botW * 0.5, 455);
+            fctx.closePath();
+            fctx.fill();
+          }
         }
 
-        // 2. Octopath 3-tier optical bloom on hanging oil lanterns (incandescent core + warm amber + wide scatter veil)
+        // 2. Octopath 3-tier warm firelight bloom on torches (Passage) & oil lanterns (Caverns)
         const paintLanternBloom = (pt, fl) => {
-          glow(pt[0], pt[1], 188 * fl, `rgba(255, 142, 40, ${(0.18 * fl * dimMul).toFixed(3)})`, `rgba(210, 86, 18, ${(0.055 * fl * dimMul).toFixed(3)})`);
-          glow(pt[0], pt[1], 88 * fl,  `rgba(255, 204, 102, ${(0.44 * fl * dimMul).toFixed(3)})`, `rgba(255, 134, 34, ${(0.16 * fl * dimMul).toFixed(3)})`);
-          glow(pt[0], pt[1], 28 * fl,  `rgba(255, 248, 214, ${(0.62 * fl * dimMul).toFixed(3)})`, `rgba(255, 212, 118, ${(0.24 * fl * dimMul).toFixed(3)})`);
+          if (isPassage) {
+            glow(pt[0], pt[1], 92 * fl, `rgba(255, 120, 28, ${(0.12 * fl * dimMul).toFixed(3)})`, `rgba(204, 74, 14, ${(0.030 * fl * dimMul).toFixed(3)})`);
+            glow(pt[0], pt[1], 42 * fl, `rgba(255, 180, 68, ${(0.24 * fl * dimMul).toFixed(3)})`, `rgba(255, 118, 24, ${(0.080 * fl * dimMul).toFixed(3)})`);
+            glow(pt[0], pt[1], 14 * fl, `rgba(255, 236, 182, ${(0.34 * fl * dimMul).toFixed(3)})`, `rgba(255, 192, 92, ${(0.120 * fl * dimMul).toFixed(3)})`);
+          } else {
+            glow(pt[0], pt[1], 188 * fl, `rgba(255, 128, 32, ${(0.18 * fl * dimMul).toFixed(3)})`, `rgba(204, 74, 14, ${(0.055 * fl * dimMul).toFixed(3)})`);
+            glow(pt[0], pt[1], 88 * fl,  `rgba(255, 192, 82, ${(0.44 * fl * dimMul).toFixed(3)})`, `rgba(255, 122, 26, ${(0.16 * fl * dimMul).toFixed(3)})`);
+            glow(pt[0], pt[1], 28 * fl,  `rgba(255, 244, 204, ${(0.58 * fl * dimMul).toFixed(3)})`, `rgba(255, 202, 102, ${(0.22 * fl * dimMul).toFixed(3)})`);
+          }
         };
         paintLanternBloom(lanLPt, flickL);
         paintLanternBloom(lanRPt, flickR);
 
-        // 3. Octopath 2-tier atmospheric radiance on amethyst (left) & ice-cyan (right) crystals
-        glow(crysLPt[0], crysLPt[1], 210, `rgba(164, 62, 255, ${(0.16 * pCrys * dimMul).toFixed(3)})`, `rgba(104, 30, 198, ${(0.05 * pCrys * dimMul).toFixed(3)})`);
-        glow(crysLPt[0], crysLPt[1], 92,  `rgba(228, 132, 255, ${(0.28 * pCrys * dimMul).toFixed(3)})`, `rgba(154, 54, 240, ${(0.10 * pCrys * dimMul).toFixed(3)})`);
-        glow(crysRPt[0], crysRPt[1], 210, `rgba(52, 214, 255, ${(0.16 * cCrys * dimMul).toFixed(3)})`, `rgba(24, 136, 214, ${(0.05 * cCrys * dimMul).toFixed(3)})`);
-        glow(crysRPt[0], crysRPt[1], 92,  `rgba(148, 244, 255, ${(0.28 * cCrys * dimMul).toFixed(3)})`, `rgba(48, 198, 246, ${(0.10 * cCrys * dimMul).toFixed(3)})`);
+        // 3. Octopath 2-tier atmospheric radiance on amethyst & ice-cyan crystals (Caverns only — zero glowy mushrooms in Passage!)
+        if (!isPassage) {
+          glow(crysLPt[0], crysLPt[1], 210, `rgba(164, 62, 255, ${(0.16 * pCrys * dimMul).toFixed(3)})`, `rgba(104, 30, 198, ${(0.05 * pCrys * dimMul).toFixed(3)})`);
+          glow(crysLPt[0], crysLPt[1], 92,  `rgba(228, 132, 255, ${(0.28 * pCrys * dimMul).toFixed(3)})`, `rgba(154, 54, 240, ${(0.10 * pCrys * dimMul).toFixed(3)})`);
+          glow(crysRPt[0], crysRPt[1], 210, `rgba(52, 214, 255, ${(0.16 * cCrys * dimMul).toFixed(3)})`, `rgba(24, 136, 214, ${(0.05 * cCrys * dimMul).toFixed(3)})`);
+          glow(crysRPt[0], crysRPt[1], 92,  `rgba(148, 244, 255, ${(0.28 * cCrys * dimMul).toFixed(3)})`, `rgba(48, 198, 246, ${(0.10 * cCrys * dimMul).toFixed(3)})`);
+        }
 
         fctx.restore();
       }

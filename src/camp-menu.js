@@ -156,6 +156,7 @@ const STAGE_BG_PATHS = {
   citadel_of_ash: './assets/stages/citadel_bridge/bg_far.png',
   mire: './assets/stages/mire/bg_far.png',
   caverns: './assets/stages/caverns/bg_far.png',
+  passage: './assets/stages/passage/bg_far.png',
 };
 
 function lineIcon(key) {
