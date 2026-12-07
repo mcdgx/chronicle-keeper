@@ -141,27 +141,28 @@ void main() {
     float pulseL = 0.86 + 0.14 * sin(u_time * 2.1);
     float pulseR = 0.86 + 0.14 * cos(u_time * 1.9);
 
-    bool isPassage = u_theme > 0.5;
-    vec3 colLan   = isPassage ? vec3(1.00, 0.52, 0.14) : vec3(1.00, 0.58, 0.16);
-    vec3 colAmeth = isPassage ? vec3(0.45, 0.24, 0.10) : vec3(0.76, 0.26, 1.00);
-    vec3 colCyan  = isPassage ? vec3(0.42, 0.22, 0.10) : vec3(0.18, 0.90, 1.00);
-    vec3 colSky   = isPassage ? vec3(0.16, 0.18, 0.24) : vec3(0.42, 0.82, 0.98);
-    vec3 skyPos   = vec3(0.15, 6.4, -3.6);
+    bool isPassage = u_theme > 0.5 && u_theme < 1.5;
+    bool isWoodlands = u_theme > 1.5;
+    vec3 colLan   = isWoodlands ? vec3(1.00, 0.86, 0.50) : isPassage ? vec3(1.00, 0.52, 0.14) : vec3(1.00, 0.58, 0.16);
+    vec3 colAmeth = isWoodlands ? vec3(0.54, 0.72, 0.36) : isPassage ? vec3(0.45, 0.24, 0.10) : vec3(0.76, 0.26, 1.00);
+    vec3 colCyan  = isWoodlands ? vec3(0.84, 0.88, 0.56) : isPassage ? vec3(0.42, 0.22, 0.10) : vec3(0.18, 0.90, 1.00);
+    vec3 colSky   = isWoodlands ? vec3(1.00, 0.88, 0.54) : isPassage ? vec3(0.16, 0.18, 0.24) : vec3(0.42, 0.82, 0.98);
+    vec3 skyPos   = isWoodlands ? vec3(2.8, 7.2, -5.0) : vec3(0.15, 6.4, -3.6);
 
     if (u_mode < 0.5) {
-      // FAR CAVERN ABYSS: smooth Octopath aerial scattering + subtle haze
-      float fissure = exp(-pow((v_uv.x - 0.50) / 0.22, 2.0)) * smoothstep(0.95, 0.08, v_uv.y);
+      // FAR BACKDROP: smooth Octopath aerial scattering + sunlit/cavern haze
+      float fissure = exp(-pow((v_uv.x - (isWoodlands ? 0.62 : 0.50)) / (isWoodlands ? 0.32 : 0.22), 2.0)) * smoothstep(0.95, 0.08, v_uv.y);
       float lowMist = smoothstep(0.28, 0.88, v_uv.y);
       float drift = 0.5 + 0.5 * sin(v_uv.x * 10.0 - u_time * 0.45) * cos(v_uv.y * 5.0 + u_time * 0.25);
-      col = albedo * (isPassage ? vec3(0.78, 0.76, 0.82) : vec3(0.72, 0.84, 0.98));
-      col = mix(col, isPassage ? vec3(0.05, 0.05, 0.07) : vec3(0.09, 0.22, 0.34), lowMist * (isPassage ? 0.42 : 0.32));
-      col += colSky * fissure * ((isPassage ? 0.06 : 0.20) + (isPassage ? 0.02 : 0.08) * drift);
+      col = albedo * (isWoodlands ? vec3(0.98, 0.96, 0.88) : isPassage ? vec3(0.78, 0.76, 0.82) : vec3(0.72, 0.84, 0.98));
+      col = mix(col, isWoodlands ? vec3(0.48, 0.52, 0.32) : isPassage ? vec3(0.05, 0.05, 0.07) : vec3(0.09, 0.22, 0.34), lowMist * (isWoodlands ? 0.22 : isPassage ? 0.42 : 0.32));
+      col += colSky * fissure * ((isWoodlands ? 0.16 : isPassage ? 0.06 : 0.20) + (isWoodlands ? 0.05 : isPassage ? 0.02 : 0.08) * drift);
     } else if (u_mode > 0.5 && u_mode < 1.5) {
-      // DISTANT ARCH / TRESTLE BRIDGE: crisp dark silhouette against deep cavern depths
+      // MID-DEPTH ARCH / GROVE: atmospheric aerial perspective
       float lowMist = smoothstep(0.45, 1.0, v_uv.y);
-      float isDistLamp = isPassage ? 0.0 : smoothstep(0.50, 0.82, albedo.r) * smoothstep(0.30, 0.60, albedo.g) * smoothstep(0.44, 0.14, albedo.b);
-      col = albedo * (isPassage ? vec3(0.58, 0.56, 0.62) : vec3(0.62, 0.74, 0.88));
-      col = mix(col, isPassage ? vec3(0.07, 0.07, 0.09) : vec3(0.16, 0.36, 0.48), lowMist * 0.36);
+      float isDistLamp = (isPassage || isWoodlands) ? 0.0 : smoothstep(0.50, 0.82, albedo.r) * smoothstep(0.30, 0.60, albedo.g) * smoothstep(0.44, 0.14, albedo.b);
+      col = albedo * (isWoodlands ? vec3(0.94, 0.92, 0.84) : isPassage ? vec3(0.58, 0.56, 0.62) : vec3(0.62, 0.74, 0.88));
+      col = mix(col, isWoodlands ? vec3(0.54, 0.58, 0.36) : isPassage ? vec3(0.07, 0.07, 0.09) : vec3(0.16, 0.36, 0.48), lowMist * (isWoodlands ? 0.24 : 0.36));
       col += vec3(1.00, 0.70, 0.24) * isDistLamp * (0.85 + 0.25 * sin(u_time * 6.8 + v_uv.x * 29.0)) * 0.85;
     } else if (u_mode > 1.5 && u_mode < 2.5) {
       // LEFT BACK PILLAR (amethyst crystals in Caverns; dark stone stalagmite rim-lit by left torch in Passage)
@@ -188,21 +189,27 @@ void main() {
       vec3 crysLit = albedo * (0.96 + 0.26 * wave) + colCyan * (0.24 + 0.22 * lum * pulseR) + vec3(0.86, 1.0, 1.0) * facetSpark * 0.38;
       col = mix(rockLit, crysLit, isCrys);
     } else if (u_mode > 3.5 && u_mode < 4.5) {
-      // NEAR TORCH / LANTERN PROPS: dramatic dark chiaroscuro carved by warm flickering fire torches
-      float isLamp = smoothstep(0.55, 0.86, albedo.r) * smoothstep(0.28, 0.62, albedo.g) * smoothstep(0.42, 0.12, albedo.b);
-      bool isLeft = v_worldPos.x < 0.0;
-      float fl = isLeft ? flickL : flickR;
-      vec3 lanP = isLeft ? u_lanL : u_lanR;
-      vec3 crysP = isLeft ? u_crysL : u_crysR;
-      vec3 crysC = isLeft ? colAmeth : colCyan;
-      float dLan = length(v_worldPos - lanP);
-      float dCrys = length(v_worldPos - crysP);
-      float lanPool = ((isPassage ? 2.25 : 2.15) / (1.0 + dLan * dLan * 0.34)) * fl;
-      float crysPool = ((isPassage ? 0.22 : 0.82) / (1.0 + dCrys * dCrys * 0.24)) * (isLeft ? pulseL : pulseR);
-      vec3 ambWood = isPassage ? vec3(0.30, 0.30, 0.36) : vec3(0.36, 0.42, 0.56);
-      vec3 litWood = albedo * (ambWood + colLan * lanPool + crysC * crysPool);
-      vec3 lampCore = albedo * 1.32 + vec3(1.0, 0.68, 0.22) * fl * 0.82;
-      col = mix(litWood, lampCore, isLamp);
+      // NEAR PROPS: sunlit dappled foliage/stone in Woodlands; torch/lantern chiaroscuro in Caverns & Passage
+      if (isWoodlands) {
+        float dapple = 0.92 + 0.09 * sin(v_worldPos.x * 1.4 + u_time * 0.75) * cos(v_worldPos.y * 1.2 - u_time * 0.55);
+        float sunRim = smoothstep(0.35, 0.85, dot(albedo, vec3(0.38, 0.48, 0.14)));
+        col = albedo * (vec3(0.92, 0.94, 0.84) * dapple + colSky * (0.14 * sunRim));
+      } else {
+        float isLamp = smoothstep(0.55, 0.86, albedo.r) * smoothstep(0.28, 0.62, albedo.g) * smoothstep(0.42, 0.12, albedo.b);
+        bool isLeft = v_worldPos.x < 0.0;
+        float fl = isLeft ? flickL : flickR;
+        vec3 lanP = isLeft ? u_lanL : u_lanR;
+        vec3 crysP = isLeft ? u_crysL : u_crysR;
+        vec3 crysC = isLeft ? colAmeth : colCyan;
+        float dLan = length(v_worldPos - lanP);
+        float dCrys = length(v_worldPos - crysP);
+        float lanPool = ((isPassage ? 2.25 : 2.15) / (1.0 + dLan * dLan * 0.34)) * fl;
+        float crysPool = ((isPassage ? 0.22 : 0.82) / (1.0 + dCrys * dCrys * 0.24)) * (isLeft ? pulseL : pulseR);
+        vec3 ambWood = isPassage ? vec3(0.30, 0.30, 0.36) : vec3(0.36, 0.42, 0.56);
+        vec3 litWood = albedo * (ambWood + colLan * lanPool + crysC * crysPool);
+        vec3 lampCore = albedo * 1.32 + vec3(1.0, 0.68, 0.22) * fl * 0.82;
+        col = mix(litWood, lampCore, isLamp);
+      }
     } else if (u_mode > 5.5) {
       // FOREGROUND RIGHT PROP (ore minecart in Caverns; dark cavern rock + spider egg sacs rim-lit by right torch in Passage)
       float isOre = isPassage ? 0.0 : smoothstep(0.08, 0.28, albedo.b - albedo.r) * smoothstep(0.20, 0.46, albedo.g);
@@ -226,7 +233,10 @@ void main() {
 
       // 1. Deep grounded 3D prop contact shadows & cast shadows directly on the rock floor
       float occ = 0.0;
-      if (isPassage) {
+      if (isWoodlands) {
+        occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-4.8, -3.2), vec2(2.6, 1.4), 0.46));
+        occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.4, -3.0), vec2(2.4, 1.3), 0.44));
+      } else if (isPassage) {
         occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-4.6, -3.2), vec2(2.4, 1.3), 0.52));
         occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.4, -3.0), vec2(2.4, 1.3), 0.48));
       } else {
@@ -252,12 +262,18 @@ void main() {
       float attCryR = (1.55 / (1.0 + dot(dCryR, dCryR) * 0.075)) * pulseR;
       float attSky  = (1.35 / (1.0 + dot(dSky, dSky)   * 0.028)) * exp(-pow(v_worldPos.x / 5.4, 2.0));
 
-      vec3 diff = isPassage ? vec3(0.22, 0.22, 0.27) : vec3(0.32, 0.38, 0.54); // Moody cavern shadow base
-      diff += colLan   * attLanL * (0.45 + 0.75 * max(0.0, dot(N, lLanL)));
-      diff += colLan   * attLanR * (0.45 + 0.75 * max(0.0, dot(N, lLanR)));
-      diff += colAmeth * attCryL * (0.42 + 0.72 * max(0.0, dot(N, lCryL)));
-      diff += colCyan  * attCryR * (0.42 + 0.72 * max(0.0, dot(N, lCryR)));
-      diff += colSky   * attSky  * (0.50 + 0.65 * max(0.0, dot(N, lSky)));
+      vec3 diff = isWoodlands
+        ? vec3(0.54, 0.58, 0.46) * (0.90 + 0.12 * sin(v_worldPos.x * 1.15 + u_time * 0.65) * cos(v_worldPos.z * 1.35 - u_time * 0.45))
+        : isPassage ? vec3(0.22, 0.22, 0.27) : vec3(0.32, 0.38, 0.54); // Moody shadow base
+      if (isWoodlands) {
+        diff += colSky * attSky * (0.58 + 0.65 * max(0.0, dot(N, lSky)));
+      } else {
+        diff += colLan   * attLanL * (0.45 + 0.75 * max(0.0, dot(N, lLanL)));
+        diff += colLan   * attLanR * (0.45 + 0.75 * max(0.0, dot(N, lLanR)));
+        diff += colAmeth * attCryL * (0.42 + 0.72 * max(0.0, dot(N, lCryL)));
+        diff += colCyan  * attCryR * (0.42 + 0.72 * max(0.0, dot(N, lCryR)));
+        diff += colSky   * attSky  * (0.50 + 0.65 * max(0.0, dot(N, lSky)));
+      }
 
       // Toksvig-style Specular AA prevents flashing normal-map specular lines when moving!
 #ifdef GL_OES_standard_derivatives
@@ -1855,7 +1871,7 @@ export class Hd2dStage {
     gl.uniform1f(p3.u_time, realNow);
     gl.uniform1f(p3.u_fx, this.layers.effects ? 1.0 : 0.0);
     gl.uniform1f(p3.u_dim, bgDim);
-    gl.uniform1f(p3.u_theme, cfg.lighting === 'passage' ? 1.0 : 0.0);
+    gl.uniform1f(p3.u_theme, cfg.lighting === 'woodlands' ? 2.0 : cfg.lighting === 'passage' ? 1.0 : 0.0);
     gl.uniform2f(p3.u_viewport, vw, vh);
     gl.uniform2f(p3.u_camPan, camPanX / 480, camPanY / 270);
     gl.uniform3f(p3.u_camPos, eye[0], eye[1], eye[2]);
@@ -2496,8 +2512,9 @@ export class Hd2dStage {
         fctx.restore();
       }
 
-      if (stageId === 'caverns' || stageId === 'passage') {
+      if (stageId === 'caverns' || stageId === 'passage' || (stageId === 'woodlands' && is3DStage)) {
         const isPassage = stageId === 'passage';
+        const isWoodlands = stageId === 'woodlands';
         const dimMul = Math.max(0.25, 1 - bgDim * 0.65);
         const flickL = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * 7.8 + Math.sin(realNow * 14.5)));
         const flickR = reduceMotion ? 1 : (0.88 + 0.12 * Math.cos(realNow * 7.1 + Math.sin(realNow * 13.0)));
@@ -2540,9 +2557,13 @@ export class Hd2dStage {
           skyTopX = 480 + shiftX * 0.5;
         }
 
-        // 1. Multi-shaft Octopath volumetric Tyndall god-rays (Caverns only — Passage is a dark torchlit cavern!)
+        // 1. Multi-shaft Octopath volumetric Tyndall god-rays (Caverns cyan fissure; Woodlands golden diagonal sunbeams!)
         if (!isPassage) {
-          const shafts = [
+          const shafts = isWoodlands ? [
+            { off: -36, topW: 54, botW: 118, slant: -124, a: 0.14 },
+            { off: 38,  topW: 78, botW: 164, slant: -148, a: 0.18 },
+            { off: 116, topW: 48, botW: 102, slant: -116, a: 0.12 },
+          ] : [
             { off: -54, topW: 48, botW: 96, slant: -18, a: 0.13 },
             { off: 4,   topW: 72, botW: 146, slant: 6,  a: 0.17 },
             { off: 64,  topW: 44, botW: 88, slant: 24,  a: 0.11 },
@@ -2555,9 +2576,15 @@ export class Hd2dStage {
             const breath = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * (0.75 + si * 0.22) + si * 1.9));
             const a0 = sh.a * breath * dimMul;
             const grad = fctx.createLinearGradient(xTop, 0, xBot, 455);
-            grad.addColorStop(0, `rgba(176, 236, 255, ${a0.toFixed(3)})`);
-            grad.addColorStop(0.45, `rgba(112, 206, 248, ${(a0 * 0.56).toFixed(3)})`);
-            grad.addColorStop(1, 'rgba(56, 144, 212, 0)');
+            if (isWoodlands) {
+              grad.addColorStop(0, `rgba(255, 236, 168, ${a0.toFixed(3)})`);
+              grad.addColorStop(0.45, `rgba(246, 206, 112, ${(a0 * 0.54).toFixed(3)})`);
+              grad.addColorStop(1, 'rgba(196, 162, 74, 0)');
+            } else {
+              grad.addColorStop(0, `rgba(176, 236, 255, ${a0.toFixed(3)})`);
+              grad.addColorStop(0.45, `rgba(112, 206, 248, ${(a0 * 0.56).toFixed(3)})`);
+              grad.addColorStop(1, 'rgba(56, 144, 212, 0)');
+            }
             fctx.fillStyle = grad;
             fctx.beginPath();
             fctx.moveTo(xTop - sh.topW * 0.5, 0);
@@ -2570,22 +2597,24 @@ export class Hd2dStage {
         }
 
         // 2. Octopath 3-tier warm firelight bloom on torches (Passage) & oil lanterns (Caverns)
-        const paintLanternBloom = (pt, fl) => {
-          if (isPassage) {
-            glow(pt[0], pt[1], 92 * fl, `rgba(255, 120, 28, ${(0.12 * fl * dimMul).toFixed(3)})`, `rgba(204, 74, 14, ${(0.030 * fl * dimMul).toFixed(3)})`);
-            glow(pt[0], pt[1], 42 * fl, `rgba(255, 180, 68, ${(0.24 * fl * dimMul).toFixed(3)})`, `rgba(255, 118, 24, ${(0.080 * fl * dimMul).toFixed(3)})`);
-            glow(pt[0], pt[1], 14 * fl, `rgba(255, 236, 182, ${(0.34 * fl * dimMul).toFixed(3)})`, `rgba(255, 192, 92, ${(0.120 * fl * dimMul).toFixed(3)})`);
-          } else {
-            glow(pt[0], pt[1], 188 * fl, `rgba(255, 128, 32, ${(0.18 * fl * dimMul).toFixed(3)})`, `rgba(204, 74, 14, ${(0.055 * fl * dimMul).toFixed(3)})`);
-            glow(pt[0], pt[1], 88 * fl,  `rgba(255, 192, 82, ${(0.44 * fl * dimMul).toFixed(3)})`, `rgba(255, 122, 26, ${(0.16 * fl * dimMul).toFixed(3)})`);
-            glow(pt[0], pt[1], 28 * fl,  `rgba(255, 244, 204, ${(0.58 * fl * dimMul).toFixed(3)})`, `rgba(255, 202, 102, ${(0.22 * fl * dimMul).toFixed(3)})`);
-          }
-        };
-        paintLanternBloom(lanLPt, flickL);
-        paintLanternBloom(lanRPt, flickR);
+        if (!isWoodlands) {
+          const paintLanternBloom = (pt, fl) => {
+            if (isPassage) {
+              glow(pt[0], pt[1], 92 * fl, `rgba(255, 120, 28, ${(0.12 * fl * dimMul).toFixed(3)})`, `rgba(204, 74, 14, ${(0.030 * fl * dimMul).toFixed(3)})`);
+              glow(pt[0], pt[1], 42 * fl, `rgba(255, 180, 68, ${(0.24 * fl * dimMul).toFixed(3)})`, `rgba(255, 118, 24, ${(0.080 * fl * dimMul).toFixed(3)})`);
+              glow(pt[0], pt[1], 14 * fl, `rgba(255, 236, 182, ${(0.34 * fl * dimMul).toFixed(3)})`, `rgba(255, 192, 92, ${(0.120 * fl * dimMul).toFixed(3)})`);
+            } else {
+              glow(pt[0], pt[1], 188 * fl, `rgba(255, 128, 32, ${(0.18 * fl * dimMul).toFixed(3)})`, `rgba(204, 74, 14, ${(0.055 * fl * dimMul).toFixed(3)})`);
+              glow(pt[0], pt[1], 88 * fl,  `rgba(255, 192, 82, ${(0.44 * fl * dimMul).toFixed(3)})`, `rgba(255, 122, 26, ${(0.16 * fl * dimMul).toFixed(3)})`);
+              glow(pt[0], pt[1], 28 * fl,  `rgba(255, 244, 204, ${(0.58 * fl * dimMul).toFixed(3)})`, `rgba(255, 202, 102, ${(0.22 * fl * dimMul).toFixed(3)})`);
+            }
+          };
+          paintLanternBloom(lanLPt, flickL);
+          paintLanternBloom(lanRPt, flickR);
+        }
 
-        // 3. Octopath 2-tier atmospheric radiance on amethyst & ice-cyan crystals (Caverns only — zero glowy mushrooms in Passage!)
-        if (!isPassage) {
+        // 3. Octopath 2-tier atmospheric radiance on amethyst & ice-cyan crystals (Caverns only)
+        if (!isPassage && !isWoodlands) {
           glow(crysLPt[0], crysLPt[1], 210, `rgba(164, 62, 255, ${(0.16 * pCrys * dimMul).toFixed(3)})`, `rgba(104, 30, 198, ${(0.05 * pCrys * dimMul).toFixed(3)})`);
           glow(crysLPt[0], crysLPt[1], 92,  `rgba(228, 132, 255, ${(0.28 * pCrys * dimMul).toFixed(3)})`, `rgba(154, 54, 240, ${(0.10 * pCrys * dimMul).toFixed(3)})`);
           glow(crysRPt[0], crysRPt[1], 210, `rgba(52, 214, 255, ${(0.16 * cCrys * dimMul).toFixed(3)})`, `rgba(24, 136, 214, ${(0.05 * cCrys * dimMul).toFixed(3)})`);
