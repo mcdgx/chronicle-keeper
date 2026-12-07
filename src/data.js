@@ -156,37 +156,94 @@ export let ABILITIES = {
   },
   spark_jolt: {
     name: 'Spark Jolt', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
-    elements: ['Lightning'], effect: 'spark-jolt', sound: 'thunder', hitDelay: 0.04,
+    elements: ['Lightning'], effect: 'spark-jolt-arc', sound: 'thunder',
+    sequentialHitFx: true,
+    waveTimes: [0.18, 0.46], waveWeights: [0.64, 0.36],
+    hitFx: ['hit-volt-shatter', 'hit-ground-jolt'],
+    shakes: [[0.18, 3.0], [0.46, 2.0]],
+    fxSequence: [
+      { t: 0.00, effect: 'spark-jolt-arc', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.60, effect: 'after-spark-settle', anchor: 'target', ox: 0, oy: -4 },
+    ],
   },
   frost_shard: {
     name: 'Frost Shard', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Ice'], effect: 'frost-shard', sound: 'ice', hitDelay: 0.23,
+    elements: ['Ice'], effect: 'frost-shard-dart', sound: 'ice',
+    waveTimes: [0.30], waveWeights: [1.0],
+    hitFx: ['hit-ice-crack'],
+    shakes: [[0.30, 2.8]],
+    fxSequence: [
+      { t: 0.00, effect: 'frost-shard-dart', anchor: 'target', ox: 0, oy: -4 },
+      { t: 0.58, effect: 'after-frost-chill', anchor: 'target', ox: 0, oy: -4 },
+    ],
   },
   gale_slice: {
     name: 'Gale Slice', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
-    elements: ['Wind'], effect: 'gale-slice', sound: 'wind',
-    waveTimes: [0.09, 0.22], waveWeights: [0.46, 0.54],
+    elements: ['Wind'], effect: 'gale-slice-cut', sound: 'wind',
+    sequentialHitFx: true,
+    waveTimes: [0.20, 0.44], waveWeights: [0.45, 0.55],
+    hitFx: ['hit-shear-cut', 'hit-gale-spiral'],
+    shakes: [[0.20, 2.2], [0.44, 3.2]],
+    fxSequence: [
+      { t: 0.00, effect: 'gale-slice-cut', anchor: 'target', ox: 0, oy: -4 },
+      { t: 0.56, effect: 'after-settling-leaves', anchor: 'target', ox: 0, oy: 4 },
+    ],
   },
   stone_jab: {
     name: 'Stone Jab', folder: 'Low-Level', uses: 8, mp: 12, cast: .7, power: 1.4, magic: true,
-    elements: ['Earth'], effect: 'stone-jab', sound: 'earth', hitDelay: 0.16,
+    elements: ['Earth'], effect: 'stone-jab-spike', sound: 'earth',
+    waveTimes: [0.24], waveWeights: [1.0],
+    hitFx: ['hit-rock-slam', 'hit-shatter-burst'],
+    shakes: [[0.24, 3.4]],
+    fxSequence: [
+      { t: 0.00, effect: 'stone-jab-spike', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.55, effect: 'after-settling-rubble', anchor: 'target', ox: 0, oy: 4 },
+    ],
   },
   glimmer_ray: {
     name: 'Glimmer Ray', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Light'], effect: 'glimmer-ray', sound: 'holy', hitDelay: 0.21,
+    elements: ['Light'], effect: 'glimmer-ray-beam', sound: 'holy',
+    waveTimes: [0.24], waveWeights: [1.0],
+    hitFx: ['hit-holy-flare'],
+    shakes: [[0.24, 2.6]],
+    fxSequence: [
+      { t: 0.00, effect: 'glimmer-ray-beam', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.52, effect: 'after-benediction-rise', anchor: 'target', ox: 0, oy: 0, dur: 1.25, fadeOut: 0.45, scale: 0.60 },
+    ],
   },
   shadow_needle: {
     name: 'Shadow Needle', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
-    elements: ['Dark'], effect: 'shadow-needle', sound: 'dark', hitDelay: 0.24,
+    elements: ['Dark'], effect: 'shadow-needle-pierce', sound: 'dark',
+    waveTimes: [0.26], waveWeights: [1.0],
+    hitFx: ['hit-umbra-shatter'],
+    hitFxPalette: ['#03030a', '#08091f', '#14123e', '#251966', '#422199', '#6e30c9', '#a44ef5', '#cf9cff', '#f5eeff'],
+    shakes: [[0.26, 2.8]],
+    fxSequence: [
+      { t: 0.00, effect: 'shadow-needle-pierce', anchor: 'target', ox: 0, oy: -4 },
+      { t: 0.48, effect: 'after-umbral-motes', anchor: 'target', ox: 0, oy: -4, dur: 1.25, fadeOut: 0.45, scale: 0.60, palette: ['#03030a', '#08091f', '#14123e', '#251966', '#422199', '#6e30c9', '#a44ef5', '#cf9cff', '#f5eeff'] },
+    ],
   },
   mend_dew: {
     name: 'Mend Dew', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, kind: 'heal',
-    target: 'ally', heal: 750, effect: 'mend-dew', sound: 'heal', hitDelay: 0.28,
+    target: 'ally', heal: 750, effect: 'mend-dew-drop', sound: 'heal',
+    waveTimes: [0.36], waveWeights: [1.0],
+    hitFx: ['heal-burst-dew'],
+    fxSequence: [
+      { t: 0.00, effect: 'mend-dew-drop', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.58, effect: 'after-dew-drift', anchor: 'target', ox: 0, oy: 4, dur: 1.25, fadeOut: 0.45, scale: 0.60 },
+    ],
   },
   spring_mist: {
     name: 'Spring Mist', folder: 'Low-Level', uses: 8, mp: 12, cast: .7, kind: 'heal',
     target: 'ally', heal: 680, elements: ['Water'], status: 'regen', duration: 12,
-    effect: 'spring-mist', sound: 'heal', hitDelay: 0.26,
+    effect: 'spring-mist-veil', sound: 'heal',
+    waveTimes: [0.38], waveWeights: [1.0],
+    hitFx: ['heal-burst-dew'],
+    hitFxPalette: ['#0e5478', '#14749c', '#1c96bc', '#2ab8d2', '#4ad8df', '#7ceee9', '#b4faf3', '#e2fffc', '#ffffff'],
+    fxSequence: [
+      { t: 0.00, effect: 'spring-mist-veil', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.62, effect: 'after-drip-settle', anchor: 'target', ox: 0, oy: 4, scale: 0.60 },
+    ],
   },
   spear_pierce: {
     name: 'Spear Pierce', folder: 'Weapon', uses: 8, mp: 10, cast: .6, power: 1.25,
@@ -1666,8 +1723,8 @@ export const VFX = [
   'pilfer-fx',
   'hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
-  // 15 Lightning VFX (ck-lightning)
-  'thundara-strike', 'thundara-burst',
+  // 16 Lightning VFX (ck-lightning)
+  'spark-jolt-arc', 'thundara-strike', 'thundara-burst',
   'tempest-spear', 'storm-cage', 'arc-whip', 'fulgur-nova', 'rail-surge',
   'hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt',
   'after-channel-fade', 'after-scorch-veins', 'after-spark-settle', 'after-corona-drift', 'after-tesla-hum',
@@ -1675,24 +1732,24 @@ export const VFX = [
   'volt-orb', 'chain-surge', 'thunder-ring', 'spark-burst',
   'static-motes', 'ion-updraft', 'volt-afterglow', 'storm-sparks', 'ground-arcs',
   // 15 Dark / Void VFX (ck-dark-set)
-  'void-collapse', 'umbral-rend', 'eclipse-judgment', 'nightfall-vortex', 'cataclysm-lance',
+  'void-collapse', 'umbral-rend', 'eclipse-judgment', 'nightfall-vortex', 'cataclysm-lance', 'shadow-needle-pierce',
   'hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare',
   'after-spatial-scar', 'after-ink-fallout', 'after-void-scorch', 'after-umbral-motes', 'after-abyssal-drift',
   // 15 Holy / Light VFX (ck-holy)
-  'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'buff-aegis', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
+  'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'buff-aegis', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend', 'glimmer-ray-beam',
   'hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
   'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil', 'after-benediction-rise',
   // 15 Wind VFX (ck-wind-set)
   'haste-tailwind', 'buff-haste',
-  'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance', 'squall-surge', 'skybreak-downdraft',
+  'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance', 'squall-surge', 'skybreak-downdraft', 'gale-slice-cut',
   'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
   'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',
   // 15 Earth VFX (ck-earth)
-  'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion',
+  'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion', 'stone-jab-spike',
   'hit-rock-slam', 'hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture', 'hit-rubble-crush',
   'after-settling-rubble', 'after-cooling-fissures', 'after-dust-plume', 'after-tremor-pebbles', 'after-leyline-motes',
   // 15 Water VFX (ck-water)
-  'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent',
+  'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent', 'spring-mist-veil',
   'hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet',
   'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
   // 23 Fire VFX (ck-fire)
@@ -1703,11 +1760,11 @@ export const VFX = [
   'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap',
   // 20 Ice VFX (ck-ice)
   'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
-  'rime-shatter', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
+  'rime-shatter', 'frost-shard-dart', 'after-frost-chill', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
   'arctic-haze', 'shard-drift', 'frost-curtain', 'glacier-vent', 'rime-glint',
   'hail-barrage', 'aurora-prism', 'frost-dust', 'snow-squall',
   // 15 Healing VFX (ck-healing)
-  'sanctuary-bloom', 'celestial-canopy', 'verdant-fountain', 'blossom-waltz', 'renewal-chalice',
+  'sanctuary-bloom', 'celestial-canopy', 'verdant-fountain', 'blossom-waltz', 'renewal-chalice', 'mend-dew-drop', 'buff-regen',
   'heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse',
   'after-petal-settle', 'after-lotus-fade', 'after-dew-drift', 'after-sanctuary-aura', 'after-sunbeam-motes',
   // 10 Weapon Energy & Ambient VFX (ck-weapon)
