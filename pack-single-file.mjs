@@ -24,7 +24,7 @@ function collectLosslessWebpDir(relDir) {
     '  raw = open(p, "rb").read()',
     '  im = Image.open(io.BytesIO(raw))',
     '  buf = io.BytesIO()',
-    '  im.save(buf, format="WEBP", lossless=True, quality=100, method=4)',
+    '  im.save(buf, format="WEBP", lossless=True, quality=100, method=6)',
     '  wb = buf.getvalue()',
     '  if len(wb) < len(raw):',
     '    out[f[:-4]] = "data:image/webp;base64," + base64.b64encode(wb).decode("ascii")',
@@ -103,7 +103,7 @@ const embedded = {
   studio,
   sprites: embeddedSprites,
   icons: collectDir('assets/icons', '.png'),
-  atlas: collectDir('assets/atlas', '.png'),
+  atlas: collectLosslessWebpDir('assets/atlas'),
   vfxPng: collectLosslessWebpDir('assets/vfx'),
   vfxJson: collectDir('assets/vfx', '.json'),
   doll: {
@@ -117,7 +117,7 @@ const embedded = {
   },
   heroRig: embeddedHeroRig,
   mobs: embeddedMobs,
-  stages: Object.fromEntries(['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns', 'passage'].map((id) => {
+  stages: Object.fromEntries(['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns', 'passage', 'ruins'].map((id) => {
     const imgs = collectLosslessWebpDir(`assets/stages/${id}`);
     return [id, {
       manifest: JSON.parse(readFileSync(join(root, `assets/stages/${id}/stage.json`), 'utf8')),
@@ -131,7 +131,7 @@ const embedded = {
       parts: collectLosslessWebpDir(`assets/stages/${id}/parts`),
     }];
   })),
-  stageFxPng: collectDir('assets/stages/fx', '.png'),
+  stageFxPng: collectLosslessWebpDir('assets/stages/fx'),
   stageFxJson: collectDir('assets/stages/fx', '.json'),
   audio: collectDir('assets/audio', '.mp3'),
   sfx: collectDir('assets/audio/sfx', '.mp3'),

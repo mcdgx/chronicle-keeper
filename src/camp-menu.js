@@ -157,6 +157,7 @@ const STAGE_BG_PATHS = {
   mire: './assets/stages/mire/bg_far.png',
   caverns: './assets/stages/caverns/bg_far.png',
   passage: './assets/stages/passage/bg_far.png',
+  ruins: './assets/stages/ruins/bg_far.png',
 };
 
 function lineIcon(key) {

@@ -1314,6 +1314,7 @@ const STAGE_KEY_TO_ASSET_ID = {
   mire: 'mire',
   caverns: 'caverns',
   passage: 'passage',
+  ruins: 'ruins',
   citadel: 'citadel_bridge',
 };
 

@@ -871,20 +871,19 @@ vec3 invAcesFire(vec3 cRaw) {
 }
 
 vec3 ckFirePaletteHdr(float heat) {
-  // Rich saturated 9-step flame ramp with tight incandescent core (<12% area) & ZERO milky washout
+  // Classic bright fiery orange -> solar amber -> molten gold flame (crimson ONLY on thin outer tips!)
   vec3 c;
-  if (heat >= 0.95)      c = vec3(1.000, 0.985, 0.910); // tight white-gold heart
-  else if (heat >= 0.85) c = vec3(1.000, 0.880, 0.360); // molten gold
-  else if (heat >= 0.72) c = vec3(1.000, 0.680, 0.140); // solar amber
-  else if (heat >= 0.58) c = vec3(1.000, 0.460, 0.070); // fiery tangerine
-  else if (heat >= 0.44) c = vec3(0.960, 0.280, 0.045); // blazing orange-red
-  else if (heat >= 0.30) c = vec3(0.840, 0.150, 0.035); // vivid crimson
-  else if (heat >= 0.18) c = vec3(0.640, 0.075, 0.028); // deep ember crimson
-  else                   c = vec3(0.420, 0.035, 0.022); // dark volcanic rim
+  if (heat >= 0.93)      c = vec3(1.000, 0.992, 0.930); // #fffded tight white-hot heart
+  else if (heat >= 0.82) c = vec3(1.000, 0.945, 0.620); // #fff19e bright pale gold
+  else if (heat >= 0.68) c = vec3(1.000, 0.835, 0.290); // #ffd54a molten gold
+  else if (heat >= 0.52) c = vec3(1.000, 0.655, 0.125); // #ffa720 vivid solar amber
+  else if (heat >= 0.36) c = vec3(1.000, 0.485, 0.080); // #ff7c14 fiery orange
+  else if (heat >= 0.22) c = vec3(0.980, 0.335, 0.055); // #fa550e hot orange-red
+  else                   c = vec3(0.840, 0.165, 0.038); // #d62a0a thin crimson outer rim
 
   vec3 base = invAcesFire(c);
-  float hot = clamp((heat - 0.62) / 0.38, 0.0, 1.0);
-  return base * (1.0 + hot * hot * 0.78);
+  float hot = clamp((heat - 0.52) / 0.48, 0.0, 1.0);
+  return base * (1.04 + hot * hot * 0.72);
 }
 
 void main() {
@@ -1001,12 +1000,12 @@ void main() {
 
       float body = frontMask * backMask * rightSafeFade * leftSafeFade * topMask * footMask * dieHole;
       if (body > 0.05) {
-        // Tight incandescent breaking-lip ribbon + sculpted cellular flame ribs (keeps rich crimson/orange outer body!)
-        float lipHeart = exp(-pow((uX - 0.24) / 0.20, 2.0))
-                       * exp(-pow((clamp(v, 0.0, 1.0) - 0.30) / 0.24, 2.0))
-                       * 0.30 * wallAlive;
-        float veins = pow(0.5 + 0.5 * sin(waveX * 0.13 - y * 0.15 - u_time * 12.0), 4.0) * 0.16 * body;
-        hWall = body * (0.20 + 0.58 * turb) + lipHeart + veins;
+        // Bright molten-gold core + fiery orange body with thin crimson outer tongues
+        float lipHeart = exp(-pow((uX - 0.28) / 0.24, 2.0))
+                       * exp(-pow((clamp(v, 0.0, 1.0) - 0.26) / 0.26, 2.0))
+                       * 0.36 * wallAlive;
+        float veins = pow(0.5 + 0.5 * sin(waveX * 0.13 - y * 0.15 - u_time * 12.0), 4.0) * 0.18 * body;
+        hWall = body * (0.28 + 0.58 * turb) + lipHeart + veins;
       }
     }
   }
@@ -1033,7 +1032,7 @@ void main() {
           float xFade = smoothstep(wakeLeft, wakeLeft + 14.0, x) * (1.0 - smoothstep(88.0, 140.0, x - (turb - 0.50) * 28.0));
           float wShape = topCut * footCut * xFade;
           if (wShape > 0.04) {
-            hWake = wShape * (0.22 + 0.56 * turb) * wakeLife;
+            hWake = wShape * (0.30 + 0.56 * turb) * wakeLife;
           }
         }
       }

@@ -21,7 +21,7 @@ const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 
 const slots = { weapon: 'Weapons', outfit: 'Outfits', gloves: 'Gloves', shoes: 'Shoes', headgear: 'Headgear', cape: 'Capes', hair: 'Hair (Cosmetic)' };
 const slotLabels = { weapon: 'Weapon', outfit: 'Outfit', gloves: 'Gloves', shoes: 'Shoes', headgear: 'Headgear', cape: 'Cape', hair: 'Hair (Cosmetic)' };
 const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)', material: 'Material / Loot' };
-const stageNames = { forest: 'Sunlit Glade', bridge: 'Bridge', sanctum: 'Sanctum', mire: 'Mire of Whispers', caverns: 'Glimmerdeep Caverns', passage: 'Darkstone Passage', classic: 'Classic 2D' };
+const stageNames = { forest: 'Sunlit Glade', ruins: 'Overgrown Ruins', bridge: 'Bridge', sanctum: 'Sanctum', mire: 'Mire of Whispers', caverns: 'Glimmerdeep Caverns', passage: 'Darkstone Passage', classic: 'Classic 2D' };
 const heroPoseNames = {
   idle: 'Idle',
   attack: 'Attack',
@@ -822,7 +822,7 @@ function paintBackdrop(painter, stage, targetCtx = null) {
     ctx.drawImage(assets.sprites.battle_bg_vertical, 0, 28, 270, 250, 0, 0, 480, 270);
     return null;
   }
-  const sid = { forest: 'woodlands', bridge: 'citadel_bridge', sanctum: 'citadel_sanctum', mire: 'mire', caverns: 'caverns', passage: 'passage' }[stage];
+  const sid = { forest: 'woodlands', ruins: 'ruins', bridge: 'citadel_bridge', sanctum: 'citadel_sanctum', mire: 'mire', caverns: 'caverns', passage: 'passage' }[stage];
   const backdrop = assets.stages[sid];
   if (sid && !backdrop?.ground) assets.ensureStage?.(sid);
   for (const layer of ['sky', 'bg_far', 'bg_mid', 'ground']) {

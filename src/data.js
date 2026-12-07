@@ -1127,9 +1127,37 @@ const cave_lizard = {
   weak: ['Ice', 'Water'], resist: ['Earth'], loot: 4, ai: ['Jaw Rend', 'Tail Whip'],
 };
 const cavern_basilisk = {
-  name: 'Cavern Basilisk', level: 'Lv. 18', sprite: 'enemy_cavern_basilisk', hp: 14200, def: .34, res: .26, rate: .86,
+  name: 'Cavern Basilisk', level: 'Lv. 15', sprite: 'enemy_cavern_basilisk', hp: 14200, def: .34, res: .26, rate: .86,
   weak: ['Ice', 'Water'], resist: ['Fire', 'Earth'], loot: 6, boss: true, ultimate: 'Fire Breath',
   ai: ['Basilisk Fang', 'Crushing Maul', 'Basilisk Fang'],
+};
+const hollow_broodmother = {
+  name: 'Hollow Broodmother', level: 'Lv. 10', region: 'Darkstone Passage',
+  sprite: 'enemy_hollow_broodmother', hp: 11800, def: 0.28, res: 0.24, rate: 0.90,
+  weak: ['Fire', 'Light'], resist: ['Dark', 'Earth'], loot: 6, boss: true,
+  ultimate: 'Venom Brood Deluge',
+  ai: ['Guillotine Cleave', 'Pounce Scissor', 'Venom Brood Deluge'],
+};
+const whispering_willow_hag = {
+  name: 'Whispering Willow-Hag', level: 'Lv. 15', region: 'Mire of Whispers',
+  sprite: 'enemy_whispering_willow_hag', hp: 16800, def: 0.28, res: 0.42, rate: 0.92,
+  weak: ['Fire', 'Light'], resist: ['Dark', 'Water'], loot: 7, boss: true,
+  ultimate: 'Choir of Drowned Lanterns',
+  ai: ['Staff Toll', 'Fen Hex', 'Choir of Drowned Lanterns'],
+};
+const drowned_bell_keeper = {
+  name: 'The Drowned Bell-Keeper', level: 'Lv. 16', region: 'Mire of Whispers',
+  sprite: 'enemy_drowned_bell_keeper', hp: 18400, def: 0.44, res: 0.32, rate: 0.84,
+  weak: ['Lightning', 'Light'], resist: ['Water', 'Dark'], loot: 7, boss: true,
+  ultimate: 'Dirge of the Sunken Bell',
+  ai: ['Drowned Halberd Cleave', 'Bell-Clapper Execution', 'Dirge of the Sunken Bell'],
+};
+const miremaw_bog_leviathan = {
+  name: 'Miremaw, Bog Leviathan', level: 'Lv. 20', region: 'Mire of Whispers',
+  sprite: 'enemy_miremaw_bog_leviathan', hp: 24500, def: 0.46, res: 0.30, rate: 0.86,
+  weak: ['Ice', 'Lightning'], resist: ['Water', 'Earth'], loot: 8, boss: true,
+  ultimate: 'Mirebreaker Deluge',
+  ai: ['Apex Jaw Snap', 'Bog-Crusher Claw Slam', 'Mirebreaker Deluge'],
 };
 // Extra Quest: Bandit Trail enemy templates (Lv. 6–10)
 const bandit_swordsman = {
@@ -1157,7 +1185,8 @@ export let ENEMY_TEMPLATES = {
   mine_kobold, quartz_spider, fossil_ammonite, deep_gargoyle,
   crystal_knight, runic_orrery,
   rift_skitterer, phase_hound, fracture_zealot, null_husk, astral_watcher, chaos_ravager, rift_born_warden, rift_sovereign,
-  tunnel_rat, cave_goblin, chasm_centipede, cave_lizard, cavern_basilisk,
+  tunnel_rat, cave_goblin, chasm_centipede, cave_lizard, cavern_basilisk, hollow_broodmother,
+  whispering_willow_hag, drowned_bell_keeper, miremaw_bog_leviathan,
   bandit_swordsman, bandit_crossbowman, bandit_captain,
 };
 
@@ -1193,7 +1222,7 @@ export let ZONES = {
         { template: 'thorn_treant', x: 60, y: 264, wideX: 106, wideY: 176 },
         { template: 'creeping_root', x: 94, y: 344, wideX: 178, wideY: 212 },
       ] },
-      { name: 'Moss Golem', stage: 'forest', enemies: [
+      { name: 'Moss Golem', stage: 'ruins', enemies: [
         { template: 'moss_golem', x: 76, y: 320, wideX: 136, wideY: 210 },
       ] },
     ],
@@ -1231,7 +1260,7 @@ export let ZONES = {
     title: 'Mire of Whispers',
     tag: 'Lv. 11–18',
     intro: 'Ten marsh horrors lurking beneath drowned lanterns and misted reeds.',
-    bossName: 'Rotting Knight',
+    bossName: 'Whispering Willow-Hag',
     victoryTitle: 'Mire cleared',
     victorySummary: 'The drowned marsh falls silent.',
     defeatSummary: 'The Mire of Whispers claims the trail. Regroup and press on.',
@@ -1255,6 +1284,9 @@ export let ZONES = {
       { name: 'Gallows Causeway', stage: 'mire', enemies: [
         { template: 'plague_heron', x: 60, y: 258, wideX: 110, wideY: 176 },
         { template: 'rotting_knight', x: 96, y: 332, wideX: 178, wideY: 210 },
+      ] },
+      { name: 'Whispering Willow', stage: 'mire', enemies: [
+        { template: 'whispering_willow_hag', x: 76, y: 314, wideX: 136, wideY: 208 },
       ] },
     ],
   },
@@ -1324,10 +1356,10 @@ export let ZONES = {
     id: 'passage',
     title: 'Darkstone Passage',
     tag: 'Lv. 11–18',
-    intro: 'Five subterranean beasts lurking in torchlit stone tunnels. Face the Cavern Basilisk.',
-    bossName: 'Cavern Basilisk',
+    intro: 'Subterranean horrors lurking in torchlit stone tunnels. Face the Hollow Broodmother and Cavern Basilisk.',
+    bossName: 'Hollow Broodmother',
     victoryTitle: 'Passage cleared',
-    victorySummary: 'The Cavern Basilisk falls silent.',
+    victorySummary: 'The Hollow Broodmother and Cavern Basilisk fall silent.',
     defeatSummary: 'Darkstone Passage endures. Regroup and descend again.',
     rounds: [
       { name: 'Damp Threshold', stage: 'passage', enemies: [
@@ -1342,8 +1374,29 @@ export let ZONES = {
         { template: 'cave_lizard', x: 58, y: 258, wideX: 108, wideY: 174 },
         { template: 'cave_goblin', x: 96, y: 328, wideX: 178, wideY: 208 },
       ] },
-      { name: 'Basilisk Den', stage: 'passage', enemies: [
+      { name: 'Broodmother Nest', stage: 'caverns', enemies: [
+        { template: 'hollow_broodmother', x: 76, y: 312, wideX: 136, wideY: 208 },
+      ] },
+      { name: 'Secret Lair: Basilisk Den', stage: 'passage', enemies: [
         { template: 'cavern_basilisk', x: 76, y: 312, wideX: 136, wideY: 208 },
+      ] },
+    ],
+  },
+  mire_depths: {
+    id: 'mire_depths',
+    title: 'Extra: Sunken Belfry & Mire Depths',
+    tag: 'Lv. 16–20',
+    intro: 'Descend into the flooded belfry and bog abyss to challenge The Drowned Bell-Keeper and Miremaw.',
+    bossName: 'Miremaw, Bog Leviathan',
+    victoryTitle: 'Mire Depths conquered',
+    victorySummary: 'The Sunken Belfry falls silent and Miremaw sinks beneath the bog.',
+    defeatSummary: 'The Mire Depths claim the expedition. Regroup and descend again.',
+    rounds: [
+      { name: 'Sunken Belfry', stage: 'mire', enemies: [
+        { template: 'drowned_bell_keeper', x: 76, y: 314, wideX: 136, wideY: 208 },
+      ] },
+      { name: 'Secret Lair: Miremaw', stage: 'mire', enemies: [
+        { template: 'miremaw_bog_leviathan', x: 82, y: 318, wideX: 142, wideY: 210 },
       ] },
     ],
   },
@@ -1796,6 +1849,91 @@ export let ENEMY_MOVES = {
     effect: 'basilisk-fire-breath', waveTimes: [0.76, 1.08, 1.42], waveWeights: [0.28, 0.32, 0.40],
     hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
     shakes: [[0.72, 3.0], [1.08, 3.4], [1.42, 4.8]], sound: 'fire',
+  },
+  // Hollow Broodmother (Darkstone Passage)
+  'Guillotine Cleave': {
+    power: 780, cast: 0.86, clip: 'attack', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ck-claw-rend', effectDelay: 0.25, hitDelay: 0.36,
+    hitFx: ['hit-claw-1', 'hit-claw-2'], shakes: [[0.36, 4.2]], sound: 'slash',
+  },
+  'Pounce Scissor': {
+    power: 860, cast: 0.92, clip: 'double_strike', clipSpeed: 2, lunge: 'double',
+    effect: 'ck-cross-rend', effectDelay: 0.08,
+    waveTimes: [0.18, 0.48], waveWeights: [0.44, 0.56],
+    hitFx: ['hit-claw-1', 'hit-claw-2'], shakes: [[0.18, 3.0], [0.48, 4.0]], sound: 'slash',
+  },
+  'Venom Brood Deluge': {
+    power: 1180, party: true, magic: true, elements: ['Dark'], cast: 1.12, clip: 'special', clipSpeed: 2, lunge: 'none',
+    effect: 'nightfall-vortex', effectDelay: 0.08, hitDelay: 0.48,
+    waveTimes: [0.48, 0.88, 1.28, 1.66], waveWeights: [0.22, 0.24, 0.26, 0.28],
+    color: '#4be8a8', tintStrength: 0.45,
+    hitFx: ['hit-void-rend', 'hit-umbra-shatter'],
+    shakes: [[0.48, 3.2], [0.88, 3.6], [1.28, 4.0], [1.66, 4.8]], sound: 'dark',
+  },
+  // Whispering Willow-Hag (Mire of Whispers)
+  'Staff Toll': {
+    power: 960, cast: 0.88, clip: 'attack', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ck-staff-strike', effectDelay: 0.20, hitDelay: 0.35,
+    hitFx: ['hit-staff-1', 'hit-staff-2'], shakes: [[0.35, 3.8]], sound: 'slash',
+  },
+  'Fen Hex': {
+    power: 1120, magic: true, elements: ['Dark'], cast: 0.96, clip: 'spell_cast', clipSpeed: 2, lunge: 'none',
+    effect: 'umbral-rend', effectDelay: 0.25, hitDelay: 0.39,
+    color: '#6ef2d6', tintStrength: 0.45,
+    hitFx: ['hit-void-rend', 'hit-umbra-shatter'], shakes: [[0.39, 4.2]], sound: 'dark',
+  },
+  'Choir of Drowned Lanterns': {
+    power: 1380, party: true, magic: true, elements: ['Dark', 'Water'], cast: 1.16, clip: 'special', clipSpeed: 2, lunge: 'none',
+    effect: 'nightfall-vortex', effectDelay: 0.08, hitDelay: 0.48,
+    waveTimes: [0.48, 0.88, 1.28, 1.66], waveWeights: [0.22, 0.24, 0.26, 0.28],
+    color: '#6ef2d6', tintStrength: 0.45,
+    hitFx: ['hit-void-rend', 'hit-black-flash', 'hit-umbra-shatter'],
+    shakes: [[0.48, 3.4], [0.88, 3.8], [1.28, 4.2], [1.66, 5.0]], sound: 'dark',
+    summon: {
+      pool: ['will_o_wisp', 'drowned_acolyte', 'rotting_knight'],
+      count: 3,
+      maxAlive: 4,
+      maxSummoned: 6,
+      effect: 'hit-void-rend',
+    },
+  },
+  // The Drowned Bell-Keeper (Mire Depths)
+  'Drowned Halberd Cleave': {
+    power: 1080, cast: 0.90, clip: 'attack', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ck-axe-cleave', effectDelay: 0.20, hitDelay: 0.35,
+    hitFx: ['hit-axe-1', 'hit-axe-2'], shakes: [[0.35, 4.4]], sound: 'heavy',
+  },
+  'Bell-Clapper Execution': {
+    power: 1280, cast: 1.02, clip: 'heavy_strike', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ck-heavy-sunder', effectDelay: 0.26, hitDelay: 0.45,
+    hitFx: ['hit-blunt-1', 'hit-blunt-2'], shakes: [[0.45, 5.2]], sound: 'heavy',
+  },
+  'Dirge of the Sunken Bell': {
+    power: 1520, party: true, magic: true, elements: ['Dark', 'Water'], status: 'armorBreak', duration: 14,
+    cast: 1.18, clip: 'special', clipSpeed: 2, lunge: 'none',
+    effect: 'void-collapse', color: '#6ef2d6', tintStrength: 0.45,
+    waveTimes: [0.28, 0.50], waveWeights: [0.38, 0.62],
+    hitFx: ['hit-gravity-pinch', 'hit-void-rend', 'hit-eclipse-flare'],
+    shakes: [[0.28, 4.6], [0.50, 6.0]], sound: 'dark',
+  },
+  // Miremaw, Bog Leviathan (Mire Depths)
+  'Apex Jaw Snap': {
+    power: 1340, cast: 0.88, clip: 'attack', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ck-claw-rend', effectDelay: 0.21, hitDelay: 0.32,
+    hitFx: ['hit-claw-1', 'hit-claw-2'], shakes: [[0.32, 4.6]], sound: 'slash',
+  },
+  'Bog-Crusher Claw Slam': {
+    power: 1560, cast: 1.04, clip: 'heavy_strike', clipSpeed: 2, lunge: 'heavy',
+    effect: 'ck-heavy-sunder', effectDelay: 0.24, hitDelay: 0.43,
+    hitFx: ['hit-rock-slam', 'hit-blunt-2'], shakes: [[0.43, 5.6]], sound: 'heavy',
+  },
+  'Mirebreaker Deluge': {
+    power: 1860, party: true, magic: true, elements: ['Earth', 'Water'], status: 'armorBreak', duration: 16,
+    cast: 1.22, clip: 'special', clipSpeed: 2, lunge: 'none',
+    effect: 'monsoon-deluge', effectDelay: 0.12, color: '#4ec4a8', tintStrength: 0.35,
+    waveTimes: [0.50, 0.84, 1.18], waveWeights: [0.28, 0.32, 0.40],
+    hitFx: ['hit-splash-crown', 'hit-rock-slam', 'hit-hydro-cleave'],
+    shakes: [[0.50, 4.6], [0.84, 5.0], [1.18, 6.0]], sound: 'earth',
   },
   'Captain Cleave': {
     power: 720, cast: 0.90, clip: 'captain_cleave', clipSpeed: 2, lunge: 'double',
@@ -3219,7 +3357,7 @@ export function validateGameData(overrides = {}) {
   const checkRoundsList = (list) => {
     requireData(Array.isArray(list) && list.length > 0 && list.length <= 30, 'Use 1?30 rounds.');
     for (const round of list) {
-      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'mire', 'caverns', 'passage', 'classic'].includes(round.stage) &&
+      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'mire', 'caverns', 'passage', 'ruins', 'classic'].includes(round.stage) &&
         optional(round.folder, (v) => words(v, 48)) &&
         Array.isArray(round.enemies) && round.enemies.length > 0 && round.enemies.length <= 12, 'Each round needs a name, a stage and 1?12 monsters.');
       for (const enemy of round.enemies) {

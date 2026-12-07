@@ -5,6 +5,7 @@ const STAGE_KEYS = {
   mire: 'mire',
   caverns: 'caverns',
   passage: 'passage',
+  ruins: 'ruins',
 };
 
 const VS_3D_SRC = `
@@ -1871,7 +1872,7 @@ export class Hd2dStage {
     gl.uniform1f(p3.u_time, realNow);
     gl.uniform1f(p3.u_fx, this.layers.effects ? 1.0 : 0.0);
     gl.uniform1f(p3.u_dim, bgDim);
-    gl.uniform1f(p3.u_theme, cfg.lighting === 'woodlands' ? 2.0 : cfg.lighting === 'passage' ? 1.0 : 0.0);
+    gl.uniform1f(p3.u_theme, (cfg.lighting === 'woodlands' || cfg.lighting === 'ruins') ? 2.0 : cfg.lighting === 'passage' ? 1.0 : 0.0);
     gl.uniform2f(p3.u_viewport, vw, vh);
     gl.uniform2f(p3.u_camPan, camPanX / 480, camPanY / 270);
     gl.uniform3f(p3.u_camPos, eye[0], eye[1], eye[2]);
@@ -2064,7 +2065,7 @@ export class Hd2dStage {
     if (!this.layers.effects || !this.layers.lighting) return;
     const fw = this.fgCanvas.width;
     const fh = this.fgCanvas.height;
-    const isForest = stageId === 'woodlands';
+    const isForest = stageId === 'woodlands' || stageId === 'ruins';
     const isSanctum = stageId === 'citadel_sanctum';
     const isMire = stageId === 'mire';
     const isCaverns = stageId === 'caverns';
@@ -2224,7 +2225,7 @@ export class Hd2dStage {
     this.ensureStageTextures(stageId);
 
     this.horizonY = manifest.horizonY ?? 140;
-    const isForest = stageId === 'woodlands';
+    const isForest = stageId === 'woodlands' || stageId === 'ruins';
     const isSanctum = stageId === 'citadel_sanctum';
     const enraged = battle.enemies?.some((e) => e.enraged && e.hp > 0);
     const targetVolc = isForest ? 0.0 : isSanctum ? (enraged ? 1.15 : L.volcanicBase) : round === 2 ? 0.18 : L.volcanicBase;
@@ -2512,9 +2513,9 @@ export class Hd2dStage {
         fctx.restore();
       }
 
-      if (stageId === 'caverns' || stageId === 'passage' || (stageId === 'woodlands' && is3DStage)) {
+      if (stageId === 'caverns' || stageId === 'passage' || ((stageId === 'woodlands' || stageId === 'ruins') && is3DStage)) {
         const isPassage = stageId === 'passage';
-        const isWoodlands = stageId === 'woodlands';
+        const isWoodlands = stageId === 'woodlands' || stageId === 'ruins';
         const dimMul = Math.max(0.25, 1 - bgDim * 0.65);
         const flickL = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * 7.8 + Math.sin(realNow * 14.5)));
         const flickR = reduceMotion ? 1 : (0.88 + 0.12 * Math.cos(realNow * 7.1 + Math.sin(realNow * 13.0)));
