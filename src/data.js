@@ -1010,6 +1010,16 @@ const plague_heron = {
   name: 'Plague Heron', level: 'Lv. 17', sprite: 'enemy_plague_heron', hp: 5400, def: .22, res: .24, rate: .94,
   weak: ['Fire', 'Wind'], resist: ['Dark'], loot: 4, ai: ['Beak Skewer', 'Miasma Gust'],
 };
+const bogbone_archer = {
+  name: 'Bogbone Archer', level: 'Lv. 14', classification: 'Undead', sprite: 'enemy_bogbone_archer',
+  hp: 4450, def: .18, res: .20, rate: .96, weak: ['Fire', 'Light'], resist: ['Dark'], loot: 4,
+  ai: ['Mire Shot', 'Bog Hex Volley'],
+};
+const mirebone_raider = {
+  name: 'Mirebone Raider', level: 'Lv. 16', classification: 'Undead', sprite: 'enemy_mirebone_raider',
+  hp: 5350, def: .34, res: .18, rate: .84, weak: ['Fire', 'Light'], resist: ['Dark'], loot: 4,
+  ai: ['Bog Cleave', 'Shield Bash & Rip'],
+};
 const rotting_knight = {
   name: 'Rotting Knight', level: 'Lv. 18', sprite: 'enemy_rotting_knight', hp: 6400, def: .38, res: .22, rate: .76,
   weak: ['Fire', 'Light'], resist: ['Dark'], loot: 5, ai: ['Rust Cleave', 'Dread Bastion'],
@@ -1142,7 +1152,7 @@ export let ENEMY_TEMPLATES = {
   briarhorn_moose, leaf_mantis, elder_rootling, stoneback_tortoise,
   thorn_treant, creeping_root, moss_golem,
   bog_leech, will_o_wisp, mire_toadstool, fen_stalker,
-  drowned_acolyte, mire_crab, plague_heron, rotting_knight,
+  drowned_acolyte, mire_crab, bogbone_archer, mirebone_raider, plague_heron, rotting_knight,
   crystal_mite, cave_wisp, shale_crawler, obsidian_bat,
   mine_kobold, quartz_spider, fossil_ammonite, deep_gargoyle,
   crystal_knight, runic_orrery,
@@ -1220,7 +1230,7 @@ export let ZONES = {
     id: 'mire',
     title: 'Mire of Whispers',
     tag: 'Lv. 11–18',
-    intro: 'Eight marsh horrors lurking beneath drowned lanterns and misted reeds.',
+    intro: 'Ten marsh horrors lurking beneath drowned lanterns and misted reeds.',
     bossName: 'Rotting Knight',
     victoryTitle: 'Mire cleared',
     victorySummary: 'The drowned marsh falls silent.',
@@ -1237,6 +1247,10 @@ export let ZONES = {
       { name: 'Drowned Cloister', stage: 'mire', enemies: [
         { template: 'drowned_acolyte', x: 60, y: 260, wideX: 110, wideY: 176 },
         { template: 'mire_crab', x: 96, y: 334, wideX: 178, wideY: 210 },
+      ] },
+      { name: 'Sunken Ossuary', stage: 'mire', enemies: [
+        { template: 'bogbone_archer', x: 58, y: 256, wideX: 108, wideY: 174 },
+        { template: 'mirebone_raider', x: 96, y: 328, wideX: 178, wideY: 208 },
       ] },
       { name: 'Gallows Causeway', stage: 'mire', enemies: [
         { template: 'plague_heron', x: 60, y: 258, wideX: 110, wideY: 176 },
@@ -1532,6 +1546,26 @@ export let ENEMY_MOVES = {
   'Dread Bastion': {
     power: 980, magic: true, cast: 1.12, clip: 'dread_bastion', lunge: 'none',
     effect: 'umbral-rend', sound: 'dark',
+  },
+  'Mire Shot': {
+    power: 840, cast: 0.90, clip: 'mire_shot', clipSpeed: 2, lunge: 'none',
+    hitDelay: 0.46, effect: 'ck-bow-shot', hitFx: ['hit-bow-1', 'hit-bow-2'],
+    shakes: [[0.46, 2.6]], sound: 'slash',
+  },
+  'Bog Hex Volley': {
+    power: 890, magic: true, cast: 1.05, clip: 'bog_hex_volley', clipSpeed: 2, lunge: 'none',
+    waveTimes: [0.48, 0.72], waveWeights: [0.44, 0.56], effect: 'shadow-needle-pierce',
+    hitFx: ['hit-dark-1', 'hit-dark-2', 'hit-dark-3'], shakes: [[0.48, 2.2], [0.72, 3.2]], sound: 'dark',
+  },
+  'Bog Cleave': {
+    power: 940, cast: 0.92, clip: 'bog_cleave', clipSpeed: 2, lunge: 'heavy',
+    hitDelay: 0.46, effect: 'ck-axe-cleave', hitFx: ['hit-axe-1', 'hit-axe-2'],
+    shakes: [[0.46, 3.6]], sound: 'heavy',
+  },
+  'Shield Bash & Rip': {
+    power: 980, cast: 1.06, clip: 'mire_bash_rend', clipSpeed: 2, lunge: 'double',
+    waveTimes: [0.36, 0.68], waveWeights: [0.42, 0.58], effect: 'ck-cross-rend',
+    hitFx: ['hit-blunt-1', 'hit-sword-2'], shakes: [[0.36, 2.8], [0.68, 3.8]], sound: 'slash',
   },
   // Glimmerdeep Caverns enemy moves
   'Crystal Bite': {
