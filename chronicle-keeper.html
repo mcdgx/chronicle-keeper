@@ -419,17 +419,16 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   background: linear-gradient(180deg, rgba(6, 8, 14, 0.20) 0%, transparent 18%);
 }
 
-/* Top Combined Status + Gold/Loot Pill (Locked Horizontally Centered at Top Middle) */
+/* Top Combined Status + Gold/Loot Pill (Top-Left) */
 .top-pill {
   position: absolute;
   top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  height: 22px;
+  left: 10px;
+  height: 24px;
   padding: 0 8px;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--obs);
-  border: 1px solid rgba(228, 201, 142, 0.24);
+  border: 1px solid rgba(228, 201, 142, 0.26);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 244, 214, 0.14);
   display: inline-flex;
   align-items: center;
@@ -546,13 +545,13 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 
 /* ==========================================================================
-   1. BOSS BAR — TOP-LEFT (10px, 10px), Forged Blade/Bevel Frame
+   1. BOSS BAR — TOP-LEFT (below #w-top-pill), Forged Blade/Bevel Frame
    ========================================================================== */
 .boss-hud {
   position: absolute;
-  top: 10px;
+  top: 40px;
   left: 10px;
-  width: 312px;
+  width: 280px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -919,18 +918,17 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 
 /* ==========================================================================
-   3. HERO STATUS HUD — Top-Right, ZERO WINDOW, Compact
-   (178px wide, ~28px row height, Arts 5-Seg Dual-Tier Bar)
+   3. HERO STATUS HUD — Top-Right, Obsidian Rows (204px wide)
    ========================================================================== */
 .party-hud {
   position: absolute;
   top: 10px;
   right: 10px;
-  width: 186px;
+  width: 204px;
   padding-left: 3px;
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   contain: layout style paint;
   z-index: 6;
 }
@@ -938,9 +936,9 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   position: relative;
   width: 100%;
   min-height: 28px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
+  border: 1px solid rgba(214, 222, 240, 0.14);
+  border-radius: 7px;
+  background: rgba(11, 13, 20, 0.76);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -948,12 +946,13 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   grid-template-columns: 22px 1fr;
   align-items: center;
   gap: 6px;
-  padding: 3px 5px 3px 7px;
+  padding: 4px 6px 4px 7px;
   cursor: pointer;
-  transition: transform var(--dur-hover) var(--ease), opacity var(--dur-hover) var(--ease), background-color var(--dur-hover) var(--ease);
+  transition: transform var(--dur-hover) var(--ease), opacity var(--dur-hover) var(--ease), background-color var(--dur-hover) var(--ease), border-color var(--dur-hover) var(--ease);
 }
 .hero-strip:hover {
-  transform: translateX(-2px);
+  background: rgba(16, 19, 29, 0.88);
+  border-color: rgba(228, 201, 142, 0.42);
 }
 .hero-strip:active {
   transform: translateY(1px);
@@ -966,8 +965,8 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   content: "";
   position: absolute;
   left: 0;
-  top: 2px;
-  bottom: 2px;
+  top: 3px;
+  bottom: 3px;
   width: 2.5px;
   border-radius: 2px;
   background: transparent;
@@ -977,26 +976,27 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   background: var(--hp-mint);
 }
 .hero-strip.active {
-  transform: translateX(-2px);
-  background: rgba(228, 201, 142, 0.11);
-  box-shadow: inset 0 0 0 1px rgba(228, 201, 142, 0.55);
+  transform: translateX(-3px);
+  background: rgba(22, 20, 16, 0.92);
+  border-color: rgba(228, 201, 142, 0.76);
+  box-shadow: inset 2px 0 0 #e4c98e, 0 4px 12px rgba(0, 0, 0, 0.55);
 }
 .hero-strip.active::before {
   width: 3px;
   background: var(--brass-bright);
 }
 .hero-strip.switchable:hover {
-  background: rgba(247, 214, 126, 0.12);
-  box-shadow: inset 0 0 0 1px rgba(248, 216, 130, 0.52);
+  background: rgba(247, 214, 126, 0.14);
+  border-color: rgba(248, 216, 130, 0.56);
 }
 .hero-strip.ready::after {
   content: "";
   position: absolute;
-  left: 4px;
-  right: 0;
+  left: 6px;
+  right: 4px;
   bottom: 0;
   height: 1px;
-  background: linear-gradient(90deg, rgba(246, 214, 134, 0.68), transparent 85%);
+  background: linear-gradient(90deg, rgba(246, 214, 134, 0.55), transparent 85%);
   pointer-events: none;
 }
 
@@ -1069,12 +1069,12 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .h-top-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   gap: 4px;
 }
 .h-name {
-  font: 600 9.5px/1 var(--serif);
+  font: 600 9.5px/1 var(--sans);
   color: var(--ivory);
   text-shadow: var(--ink-outline);
   white-space: nowrap;
@@ -1086,11 +1086,24 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .h-ready-tag {
   font: 700 6.5px/1 var(--mono);
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: #ffe394;
-  text-shadow: var(--ink-outline);
+  text-shadow: none;
   opacity: 0;
   transition: opacity 140ms var(--ease);
+  flex: none;
+}
+.h-ready-tag:empty {
+  display: none;
+}
+.h-hp-val {
+  margin-left: auto;
+  font: 600 8.5px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: #dcf7e7;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  flex: none;
 }
 .hero-strip.ready:not(.active) .h-ready-tag {
   opacity: 0.96;
@@ -1114,29 +1127,43 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 .h-bar-stack {
   display: flex;
   flex-direction: column;
-  gap: 1.5px;
+  gap: 2px;
 }
 .h-hp-bevel,
 .h-mp-bevel {
   position: relative;
   width: 100%;
-  background: #07090e;
-  padding: 1px;
-  clip-path: polygon(3px 0%, 100% 0%, calc(100% - 3px) 100%, 0% 100%);
-  box-shadow: inset 0 0 0 1px rgba(228, 201, 142, 0.28);
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.92));
+  background: #090c12;
+  overflow: hidden;
 }
-.h-hp-bevel { height: 9.5px; }
-.h-mp-bevel { height: 8.5px; }
+.h-hp-bevel { height: 4px; border-radius: 2px; }
+.h-mp-line {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.h-mp-line .h-mp-bevel {
+  flex: 1 1 auto;
+  width: auto;
+  height: 3px;
+  border-radius: 1.5px;
+}
+.h-mp-val {
+  font: 600 7.5px/1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: #a8d4ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
+  white-space: nowrap;
+  flex: none;
+}
 
 .h-hp-track,
 .h-mp-track {
   position: relative;
   width: 100%;
   height: 100%;
-  background: #0b0e16;
+  background: transparent;
   overflow: hidden;
-  clip-path: polygon(2.5px 0%, 100% 0%, calc(100% - 2.5px) 100%, 0% 100%);
 }
 .h-hp-ghost {
   position: absolute;
@@ -1172,61 +1199,31 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   transition: transform 160ms var(--ease);
 }
 
-.h-bar-num {
-  position: absolute;
-  inset: 0 6px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font: italic 700 10px/1 var(--mono);
-  color: #fffef9;
-  text-shadow: 0 0 2px #000, 1.5px 1.5px 0 #000, -1.5px -1.5px 0 #000, 1.5px -1.5px 0 #000, -1.5px 1.5px 0 #000;
-  pointer-events: none;
-  white-space: nowrap;
-}
-.h-bar-tag {
-  display: inline-block;
-  transform: scale(0.42);
-  transform-origin: left center;
-  opacity: 0.92;
-  letter-spacing: 0.04em;
-}
-.h-hp-val,
-.h-mp-val {
-  display: inline-block;
-  transform: scale(0.44);
-  transform-origin: right center;
-  letter-spacing: 0.02em;
-}
-
-/* 5-Segment Dual-Tier Beveled Slanted ARTS Bar */
+/* 5-Segment Dual-Tier ARTS Pips */
 .h-arts-row {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 2px;
-  height: 5.5px;
+  height: 3.5px;
   margin-top: 0.5px;
-  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.92));
 }
 .h-arts-row.max-arts {
-  filter: drop-shadow(0 0 4px rgba(255, 107, 168, 0.65)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.95));
+  filter: drop-shadow(0 0 4px rgba(255, 107, 168, 0.65));
 }
 .arts-seg {
   position: relative;
-  background: linear-gradient(180deg, #988662 0%, #2c313f 50%, #7d6841 100%);
-  padding: 1px;
-  clip-path: polygon(2.5px 0%, 100% 0%, calc(100% - 2.5px) 100%, 0% 100%);
+  border-radius: 1.5px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
 }
 .h-arts-row.max-arts .arts-seg {
-  background: linear-gradient(180deg, #ffb4d2 0%, #5c223c 50%, #d45b8b 100%);
+  background: rgba(255, 180, 210, 0.24);
 }
 .arts-seg-well {
   position: relative;
   width: 100%;
   height: 100%;
-  background: #0a0f1c;
   overflow: hidden;
-  clip-path: polygon(2px 0%, 100% 0%, calc(100% - 2px) 100%, 0% 100%);
 }
 .arts-seg-fill {
   position: absolute;
@@ -1305,153 +1302,213 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 
 /* ==========================================================================
-   5. ACTION MENU — Shortened Space, NO Numbers, Pulled Right
+   5. TWO-THUMB BATTLE CONTROLS — Left-Thumb Dock + Right-Thumb Stack
    ========================================================================== */
-.cmd-anchor {
+.left-thumb-dock {
   position: absolute;
-  right: 6px;
-  bottom: 8px;
+  left: 10px;
+  bottom: 10px;
   display: flex;
-  align-items: flex-end;
-  gap: 5px;
+  align-items: center;
+  gap: 6px;
   pointer-events: none;
-  contain: layout style paint;
   z-index: 8;
 }
-.cmd-panel {
+.lt-btn {
   pointer-events: auto;
-  width: 124px;
-  padding: 5px;
-  border-radius: 7px;
-  background: rgba(11, 13, 20, 0.92);
-  border: 1px solid rgba(196, 206, 228, 0.18);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 244, 214, 0.08),
-    0 6px 18px rgba(2, 4, 10, 0.65);
-  opacity: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1.5px;
-  transition: border-color var(--dur-hover) var(--ease), opacity var(--dur-hover) var(--ease);
-}
-.cmd-panel.is-ready {
-  opacity: 1;
-  border-color: rgba(228, 201, 142, 0.56);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 240, 198, 0.24),
-    0 8px 20px rgba(2, 4, 10, 0.72);
-}
-.cmd-panel:hover {
-  border-color: rgba(228, 201, 142, 0.58);
-}
-.cmd-head {
-  display: flex;
+  position: relative;
+  height: 44px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: rgba(11, 13, 20, 0.90);
+  border: 1px solid rgba(214, 222, 240, 0.18);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 244, 214, 0.08);
+  color: var(--ivory);
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 1px 3px 3px;
-  margin-bottom: 1px;
-  border-bottom: 1px solid rgba(228, 201, 142, 0.22);
+  gap: 7px;
+  font: 500 11px/1 var(--sans);
+  cursor: pointer;
+  transition: transform 90ms var(--ease), border-color 140ms var(--ease), background-color 140ms var(--ease), opacity 140ms var(--ease);
 }
-.cmd-hero-wrap {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  flex: 1;
-  min-width: 0;
+.lt-btn:not([aria-disabled="true"]):hover {
+  background: var(--obs-hi);
+  border-color: rgba(228, 201, 142, 0.52);
 }
-.cmd-port {
-  width: 16px;
-  height: 16px;
-  border-radius: 2px;
+.lt-btn:not([aria-disabled="true"]):active {
+  transform: scale(0.97);
+}
+.lt-switch[aria-disabled="true"] {
+  opacity: 0.92;
+  cursor: default;
+}
+.lt-switch[aria-disabled="true"] .lt-switch-icon {
+  opacity: 0.35;
+}
+.lt-btn.lt-defend {
+  width: auto;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+}
+.lt-defend[aria-disabled="true"] {
+  opacity: 0.48;
+  pointer-events: none;
+}
+.left-thumb-dock .cmd-hero-nav {
+  display: none !important;
+}
+.lt-btn.on {
+  background: rgba(24, 46, 62, 0.94);
+  border-color: rgba(114, 212, 255, 0.78);
+  color: #e2f7ff;
+  box-shadow: inset 0 1px 0 rgba(180, 238, 255, 0.25), 0 4px 14px rgba(0, 0, 0, 0.6);
+}
+.lt-port {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
   background: #080a10;
   border: 1px solid rgba(228, 201, 142, 0.45);
   image-rendering: pixelated;
   flex: none;
   display: block;
 }
-.cmd-hero-nav {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 12px;
-  height: 14px;
-  padding: 0;
-  border-radius: 3px;
-  border: 1px solid rgba(228, 201, 142, 0.45);
-  background: rgba(246, 214, 134, 0.12);
+.lt-hero {
+  font: 600 10.5px/1 var(--serif);
   color: var(--brass);
-  font: 700 11px/1 var(--sans);
-  cursor: pointer;
-  flex: none;
-  transition: background-color 110ms var(--ease), border-color 110ms var(--ease), color 110ms var(--ease), transform 90ms var(--ease);
-}
-.cmd-hero-nav[hidden] {
-  display: none;
-}
-.cmd-hero-nav:hover {
-  background: rgba(246, 214, 134, 0.26);
-  border-color: rgba(255, 232, 166, 0.85);
-  color: #fff6d6;
-}
-.cmd-hero-nav:active {
-  transform: scale(0.92);
-}
-.cmd-hero-nav:focus-visible {
-  outline: 1.5px solid #fff2c6;
-  outline-offset: 1px;
-}
-.cmd-hero {
-  flex: 1;
-  min-width: 0;
-  font: 600 10px/1 var(--serif);
-  color: var(--brass);
+  max-width: 72px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.cmd-hero:empty::before {
+.lt-hero:empty::before {
   content: "Party";
   color: var(--stone);
 }
+.lt-switch-icon {
+  font: 600 11px/1 var(--mono);
+  color: var(--stone);
+  flex: none;
+}
+.lt-shield-ico {
+  width: 15px;
+  height: 15px;
+  stroke: var(--brass);
+  flex: none;
+}
+.lt-defend.on .lt-shield-ico {
+  stroke: #8ee2ff;
+}
+
+.cmd-anchor {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  pointer-events: none;
+  z-index: 8;
+}
+.cmd-panel {
+  pointer-events: auto;
+  width: 104px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  display: flex;
+  flex-direction: column;
+  transition: opacity var(--dur-hover) var(--ease);
+}
+.cmd-cats {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
 .cmd-panel:not(.is-ready) .cmd-btn {
-  opacity: 0.62;
+  opacity: 0.56;
   color: #a9b1c2;
-  border-color: rgba(196, 206, 228, 0.08);
-  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(196, 206, 228, 0.12);
 }
 .cmd-panel:not(.is-ready) .cmd-keycap {
   opacity: 0.45;
 }
-
-.cmd-cats {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5px;
-}
 .cmd-btn {
+  position: relative;
   width: 100%;
-  height: 22px;
-  padding: 0 5px 0 6px;
-  border-radius: 5px;
-  border: 1px solid transparent;
-  background: transparent;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(214, 222, 240, 0.18);
+  background: rgba(11, 13, 20, 0.90);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.52);
   color: var(--ivory);
-  font: 500 10.5px/1 var(--sans);
+  font: 500 11px/1 var(--sans);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 5px;
+  gap: 6px;
   cursor: pointer;
   transition:
-    transform var(--dur-hover) var(--ease),
+    transform 90ms var(--ease),
     opacity var(--dur-hover) var(--ease),
     background-color var(--dur-hover) var(--ease),
-    border-color var(--dur-hover) var(--ease);
+    border-color var(--dur-hover) var(--ease),
+    box-shadow var(--dur-hover) var(--ease);
 }
+.cmd-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex: none;
+}
+.dot-i { background: var(--stone); }
+.dot-m { background: #3b82e6; }
+.dot-a { background: #e83b6e; }
 .cmd-btn-label {
   flex: 1;
   text-align: left;
+}
+.cmd-btn-arts.arts-ready:not([aria-disabled="true"]) {
+  border-color: rgba(232, 59, 110, 0.72);
+  box-shadow: inset 0 -2px 0 #e83b6e, 0 4px 14px rgba(0, 0, 0, 0.55);
+}
+.cmd-btn-arts.arts-overdrive:not([aria-disabled="true"]) {
+  border-color: rgba(246, 214, 113, 0.88);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 204, 0.24),
+    inset 0 -2px 0 #e83b6e,
+    0 0 14px rgba(232, 59, 110, 0.38);
+  color: #fff6dc;
+}
+.cmd-btn-atk {
+  height: 48px;
+  justify-content: center;
+  background: linear-gradient(155deg, rgba(48, 39, 24, 0.96), rgba(18, 17, 22, 0.96));
+  border: 1px solid rgba(228, 201, 142, 0.68);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 204, 0.24),
+    inset 0 -2px 0 #e4c98e,
+    0 6px 18px rgba(0, 0, 0, 0.62);
+  font: 600 12.5px/1 var(--serif);
+  color: #fff6dc;
+}
+.cmd-btn-atk .cmd-btn-label {
+  flex: 0 1 auto;
+}
+.cmd-btn-atk .cmd-keycap {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  margin: 0;
+}
+.cmd-atk-ico {
+  width: 14px;
+  height: 14px;
+  stroke: #f6d671;
+  flex: none;
 }
 .cmd-keycap {
   display: inline-flex;
@@ -1468,22 +1525,32 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   font-variant-numeric: tabular-nums;
   flex: none;
 }
+@media (pointer: coarse) {
+  .cmd-keycap { display: none; }
+}
 .cmd-btn:not([aria-disabled="true"]):hover {
-  background: rgba(228, 201, 142, 0.12);
-  border-color: rgba(228, 201, 142, 0.34);
+  background: rgba(228, 201, 142, 0.14);
+  border-color: rgba(228, 201, 142, 0.45);
+}
+.cmd-btn-atk:not([aria-disabled="true"]):hover {
+  background: linear-gradient(155deg, rgba(64, 52, 30, 0.98), rgba(24, 21, 26, 0.98));
+  border-color: rgba(246, 214, 113, 0.86);
 }
 .cmd-btn:not([aria-disabled="true"]):active {
-  transform: translateY(1px);
-  transition-duration: var(--dur-press);
+  transform: scale(0.97);
 }
 .cmd-btn.selected:not([aria-disabled="true"]),
 .cmd-btn[aria-expanded="true"]:not([aria-disabled="true"]) {
   background: #231e15;
-  border-color: rgba(228, 201, 142, 0.54);
+  border-color: rgba(228, 201, 142, 0.78);
   color: #fff6dc;
   box-shadow:
     inset 0 1px 0 rgba(255, 240, 198, 0.22),
     inset 0 -2px 0 #e4c98e;
+}
+.cmd-btn-atk.selected:not([aria-disabled="true"]) {
+  background: linear-gradient(155deg, rgba(54, 44, 26, 0.98), rgba(20, 18, 24, 0.98));
+  border-color: rgba(246, 214, 113, 0.82);
 }
 .cmd-btn.selected:not([aria-disabled="true"]) .cmd-keycap,
 .cmd-btn[aria-expanded="true"]:not([aria-disabled="true"]) .cmd-keycap,
@@ -1496,20 +1563,23 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   opacity: 0.42;
 }
 
-/* Smooth Slide-Out Submenu Drawer */
+/* Smooth Slide-Out Submenu Drawer (slides cleanly to the left of the stack at right: 120px) */
 .cmd-drawer {
-  width: 196px;
-  max-height: 232px;
-  padding: 5px;
-  border-radius: 7px;
+  position: absolute;
+  right: 110px;
+  bottom: 0;
+  width: 216px;
+  max-height: 236px;
+  padding: 6px;
+  border-radius: 9px;
   background: var(--obs-hi);
-  border: 1px solid rgba(228, 201, 142, 0.42);
+  border: 1px solid rgba(228, 201, 142, 0.5);
   box-shadow:
     inset 0 1px 0 rgba(255, 244, 214, 0.16),
-    0 8px 22px rgba(2, 4, 10, 0.72);
+    0 10px 26px rgba(2, 4, 10, 0.74);
   display: flex;
   flex-direction: column;
-  gap: 1.5px;
+  gap: 4px;
   opacity: 0;
   visibility: hidden;
   transform: translateX(8px);
@@ -1567,17 +1637,17 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 }
 .drawer-item {
   width: 100%;
-  min-height: 22px;
-  padding: 2px 5px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  background: transparent;
+  min-height: 28px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(214, 222, 240, 0.10);
+  background: rgba(255, 255, 255, 0.03);
   color: var(--ivory);
-  font: 500 10px/1.1 var(--sans);
+  font: 500 10.5px/1.1 var(--sans);
   display: grid;
-  grid-template-columns: 14px minmax(0, 1fr) 42px;
+  grid-template-columns: 14px minmax(0, 1fr) 44px;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   text-align: left;
   cursor: pointer;
   flex-shrink: 0;
@@ -4933,8 +5003,15 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
     transform-origin: top center;
     transform: translateX(-50%) scale(var(--field-scale, 1));
   }
-  .boss-hud {
+  .top-pill {
     top: max(8px, env(safe-area-inset-top));
+    left: max(10px, env(safe-area-inset-left));
+    height: 24px;
+    font-size: 10px;
+    padding: 0 8px;
+  }
+  .boss-hud {
+    top: calc(max(8px, env(safe-area-inset-top)) + 30px);
     left: max(10px, env(safe-area-inset-left));
     width: 240px;
   }
@@ -4943,67 +5020,37 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
   }
   .boss-name { font-size: 11px; }
   .boss-hp-num { font-size: 10.5px; }
-  .top-pill {
-    top: max(8px, env(safe-area-inset-top));
-    height: 24px;
-    font-size: 10.5px;
-    padding: 0 9px;
-  }
   .pill-zone,
   .pill-zone + .pill-sep {
     display: none;
   }
   .pill-btn,
   .pill-loot {
-    font-size: 10.5px;
+    font-size: 10px;
   }
 
   .party-hud {
     top: max(8px, env(safe-area-inset-top));
-    right: max(8px, env(safe-area-inset-right));
-    width: 196px;
+    right: max(10px, env(safe-area-inset-right));
+    width: 176px;
     gap: 4px;
   }
-  .hero-strip {
-    min-height: 28px;
-    padding: 2px 5px 2px 6px;
+  .left-thumb-dock {
+    left: max(10px, env(safe-area-inset-left));
+    bottom: max(10px, env(safe-area-inset-bottom));
   }
-  .h-name {
-    font-size: 10.5px;
-  }
-  .h-ready-tag {
-    font-size: 10px;
-    padding: 1px 4px;
-  }
-  .h-hp-bevel { height: 12px; }
-  .h-mp-bevel { height: 11px; }
-  .h-bar-num,
-  .h-bar-tag {
-    font-size: 10px;
-  }
-
   .cmd-anchor {
-    right: max(8px, env(safe-area-inset-right));
-    bottom: max(8px, env(safe-area-inset-bottom));
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
   }
   .cmd-panel {
-    width: 132px;
-  }
-  .cmd-hero {
-    font-size: 11px;
-  }
-  .cmd-btn {
-    height: 23px;
-    font-size: 11px;
-  }
-  .cmd-keycap {
-    font-size: 10px;
-    min-width: 15px;
-    height: 15px;
+    width: 104px;
   }
   .cmd-drawer {
-    width: 200px;
-    max-height: 196px;
+    right: 110px;
+    bottom: 0;
+    width: 216px;
+    max-height: 216px;
   }
   .drawer-item {
     font-size: 10.5px;
@@ -5530,6 +5577,22 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
 
           <div id="w-party" class="party-hud" aria-label="Party status"></div>
 
+          <div id="w-left-dock" class="left-thumb-dock" aria-label="Left-thumb battle controls">
+            <button id="w-switch-hero" class="lt-btn lt-switch" type="button" aria-label="Switch ready hero (Tab)" title="Switch ready hero (Tab)">
+              <canvas id="w-cmd-portrait" class="lt-port" width="22" height="22" aria-hidden="true"></canvas>
+              <span id="w-cmd-hero" class="lt-hero" aria-live="polite"></span>
+              <span class="lt-switch-icon" aria-hidden="true">&#x21BB;</span>
+              <span class="cmd-keycap" aria-hidden="true">Tab</span>
+            </button>
+            <button id="w-defend-btn" type="button" class="lt-btn lt-defend cmd-btn" data-action="defend" data-slot="4" aria-label="Defend (4)" title="Defend (4)">
+              <svg class="lt-shield-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span class="cmd-btn-label">Defend</span>
+              <span class="cmd-keycap" aria-hidden="true">4</span>
+            </button>
+            <button id="w-cmd-prev" class="cmd-hero-nav" type="button" hidden aria-label="Previous ready hero" title="Previous ready hero">&lsaquo;</button>
+            <button id="w-cmd-next" class="cmd-hero-nav" type="button" hidden aria-label="Next ready hero (Tab)" title="Next ready hero (Tab)">&rsaquo;</button>
+          </div>
+
           <div class="cmd-anchor" aria-label="Battle commands">
             <div id="w-drawer" class="cmd-drawer" inert>
               <div class="drawer-head">
@@ -5540,34 +5603,26 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
             </div>
 
             <div id="w-cmd-panel" class="cmd-panel">
-              <div class="cmd-head">
-                <div class="cmd-hero-wrap">
-                  <canvas id="w-cmd-portrait" class="cmd-port" width="22" height="22" aria-hidden="true"></canvas>
-                  <button id="w-cmd-prev" class="cmd-hero-nav" type="button" hidden aria-label="Previous ready hero" title="Previous ready hero">&lsaquo;</button>
-                  <span id="w-cmd-hero" class="cmd-hero" aria-live="polite"></span>
-                  <button id="w-cmd-next" class="cmd-hero-nav" type="button" hidden aria-label="Next ready hero (Tab)" title="Next ready hero (Tab)">&rsaquo;</button>
-                </div>
-              </div>
               <div id="w-cats" class="cmd-cats" role="group" aria-label="Battle actions">
-                <button type="button" class="cmd-btn selected" data-action="attack">
-                  <span class="cmd-btn-label">Attack</span>
-                  <span class="cmd-keycap" aria-hidden="true">1</span>
+                <button type="button" class="cmd-btn" data-cat="items" data-slot="5">
+                  <span class="cmd-dot dot-i" aria-hidden="true"></span>
+                  <span class="cmd-btn-label">Items</span>
+                  <span class="cmd-keycap" aria-hidden="true">5</span>
                 </button>
-                <button type="button" class="cmd-btn" data-cat="skills">
+                <button type="button" class="cmd-btn" data-cat="skills" data-slot="2">
+                  <span class="cmd-dot dot-m" aria-hidden="true"></span>
                   <span class="cmd-btn-label">Magic</span>
                   <span class="cmd-keycap" aria-hidden="true">2</span>
                 </button>
-                <button type="button" class="cmd-btn" data-cat="sb">
+                <button type="button" class="cmd-btn cmd-btn-arts" data-cat="sb" data-slot="3">
+                  <span class="cmd-dot dot-a" aria-hidden="true"></span>
                   <span class="cmd-btn-label">Arts</span>
                   <span class="cmd-keycap" aria-hidden="true">3</span>
                 </button>
-                <button type="button" class="cmd-btn" data-action="defend">
-                  <span class="cmd-btn-label">Defend</span>
-                  <span class="cmd-keycap" aria-hidden="true">4</span>
-                </button>
-                <button type="button" class="cmd-btn" data-cat="items">
-                  <span class="cmd-btn-label">Items</span>
-                  <span class="cmd-keycap" aria-hidden="true">5</span>
+                <button type="button" class="cmd-btn cmd-btn-atk selected" data-action="attack" data-slot="1">
+                  <svg class="cmd-atk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>
+                  <span class="cmd-btn-label">Attack</span>
+                  <span class="cmd-keycap" aria-hidden="true">1</span>
                 </button>
               </div>
             </div>
@@ -78171,6 +78226,7 @@ uniform float u_fx;
 uniform float u_mode;
 uniform float u_dim;
 uniform vec2 u_texSize;
+uniform vec2 u_viewport;
 uniform vec2 u_camPan;
 uniform vec3 u_camPos;
 uniform vec3 u_lanL;
@@ -78184,7 +78240,56 @@ uniform vec4 u_fl3; uniform vec4 u_fc3;
 uniform vec4 u_fl4; uniform vec4 u_fc4;
 uniform vec4 u_fl5; uniform vec4 u_fc5;
 
-float hash3d(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Sharp-bilinear pixel-art AA: keeps every texel razor-sharp while anti-aliasing ONLY the 1-screen-pixel boundary
+vec4 samplePixelSharp(sampler2D tex, vec2 uv, vec2 texSize) {
+  vec2 texel = uv * texSize;
+#ifdef GL_OES_standard_derivatives
+  vec2 fw = max(fwidth(texel), vec2(0.001));
+#else
+  vec2 fw = vec2(0.5);
+#endif
+  vec2 i = floor(texel - 0.5);
+  vec2 f = fract(texel - 0.5);
+  vec2 smoothF = clamp((f - 0.5) / min(fw, vec2(1.0)) + 0.5, 0.0, 1.0);
+  return texture2D(tex, (i + 0.5 + smoothF) / texSize);
+}
+
+// Hybrid sharp-bilinear + 4-tap rotated-grid anisotropic supersampling for tilted 3D floors (eliminates scanline shimmer!)
+vec4 sampleFloorAA(sampler2D tex, vec2 uv, vec2 texSize) {
+#ifdef GL_OES_standard_derivatives
+  vec2 du = dFdx(uv);
+  vec2 dv = dFdy(uv);
+  vec2 fw = abs(du * texSize) + abs(dv * texSize);
+  float minRate = max(fw.x, fw.y);
+  vec4 sharp = samplePixelSharp(tex, uv, texSize);
+  if (minRate <= 1.05) return sharp;
+  vec4 ss = 0.25 * (
+    texture2D(tex, uv + (-0.375 * du - 0.125 * dv)) +
+    texture2D(tex, uv + ( 0.125 * du - 0.375 * dv)) +
+    texture2D(tex, uv + ( 0.375 * du + 0.125 * dv)) +
+    texture2D(tex, uv + (-0.125 * du + 0.375 * dv))
+  );
+  return mix(sharp, ss, smoothstep(1.05, 1.65, minRate));
+#else
+  return texture2D(tex, uv);
+#endif
+}
+
+// 4-tap rotated-grid normal/gloss filter so Sobel floor bevels never strobe in lines during camera movement
+vec4 sampleNormAA(sampler2D tex, vec2 uv) {
+#ifdef GL_OES_standard_derivatives
+  vec2 du = dFdx(uv);
+  vec2 dv = dFdy(uv);
+  return 0.25 * (
+    texture2D(tex, uv + (-0.375 * du - 0.125 * dv)) +
+    texture2D(tex, uv + ( 0.125 * du - 0.375 * dv)) +
+    texture2D(tex, uv + ( 0.375 * du + 0.125 * dv)) +
+    texture2D(tex, uv + (-0.125 * du + 0.375 * dv))
+  );
+#else
+  return texture2D(tex, uv);
+#endif
+}
 
 vec3 dynLightAt(vec2 suv, vec4 fl, vec4 fc) {
   if (fl.z <= 0.001 || fc.w <= 0.001) return vec3(0.0);
@@ -78206,13 +78311,16 @@ vec3 octoTonemap(vec3 c) {
 }
 
 void main() {
-  vec4 smp = texture2D(u_map, v_uv);
-  if (u_mode >= 0.5 && (u_mode <= 4.5 || u_mode >= 5.5) && smp.a < 0.5) discard;
-  vec3 albedo = smp.rgb;
+  bool isCutout = (u_mode >= 0.5 && (u_mode <= 4.5 || u_mode >= 5.5));
+  bool isFloor = (u_mode > 4.5 && u_mode < 5.5);
+  vec4 smp = isFloor ? sampleFloorAA(u_map, v_uv, u_texSize) : samplePixelSharp(u_map, v_uv, u_texSize);
+  if (isCutout && smp.a < 0.02) discard;
+  vec3 albedo = isCutout ? clamp(smp.rgb / max(smp.a, 0.001), 0.0, 1.0) : smp.rgb;
   vec3 col = albedo;
 
-  // Screen UV in Chronicle Keeper's 480x270 top-down coordinates synced with battle camera pan
-  vec2 suv = vec2(gl_FragCoord.x / 480.0, 1.0 - gl_FragCoord.y / 270.0) + u_camPan;
+  // Screen UV in Chronicle Keeper's top-down coordinates synced with battle camera pan
+  vec2 screenUV = vec2(gl_FragCoord.x / u_viewport.x, 1.0 - gl_FragCoord.y / u_viewport.y);
+  vec2 suv = screenUV + u_camPan;
   vec3 spellLight = dynLightAt(suv, u_fl0, u_fc0)
                   + dynLightAt(suv, u_fl1, u_fc1)
                   + dynLightAt(suv, u_fl2, u_fc2)
@@ -78233,10 +78341,10 @@ void main() {
     vec3 skyPos   = vec3(0.15, 6.4, -3.6);
 
     if (u_mode < 0.5) {
-      // FAR CAVERN ABYSS: lush Octopath aerial scattering + luminous fissure haze
+      // FAR CAVERN ABYSS: smooth Octopath aerial scattering + luminous fissure haze (zero vertical banding!)
       float fissure = exp(-pow((v_uv.x - 0.50) / 0.22, 2.0)) * smoothstep(0.95, 0.08, v_uv.y);
       float lowMist = smoothstep(0.28, 0.88, v_uv.y);
-      float drift = sin(floor(v_uv.x * 64.0 - u_time * 1.5) * 0.26) * 0.5 + 0.5;
+      float drift = 0.5 + 0.5 * sin(v_uv.x * 10.0 - u_time * 0.45) * cos(v_uv.y * 5.0 + u_time * 0.25);
       col = albedo * vec3(0.72, 0.84, 0.98);
       col = mix(col, vec3(0.09, 0.22, 0.34), lowMist * 0.32);
       col += colSky * fissure * (0.20 + 0.08 * drift);
@@ -78252,22 +78360,22 @@ void main() {
       float isCrys = smoothstep(0.08, 0.30, albedo.b - albedo.g) * smoothstep(0.16, 0.42, albedo.r);
       float lum = dot(albedo, vec3(0.3, 0.5, 0.2));
       float wave = 0.5 + 0.5 * sin(u_time * 2.2 - (1.0 - v_uv.y) * 18.0 + v_uv.x * 10.0);
-      float glint = step(0.985, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.6))));
+      float facetSpark = pow(max(0.0, sin(v_uv.x * 38.0 + v_uv.y * 29.0 + u_time * 2.4) * cos(v_uv.x * 23.0 - v_uv.y * 41.0 - u_time * 1.9)), 8.0);
       float dLan = length(v_worldPos - u_lanL);
       float dCrys = length(v_worldPos - u_crysL);
       vec3 rockLit = albedo * (vec3(0.36, 0.40, 0.56) + colAmeth * (0.95 / (1.0 + dCrys * dCrys * 0.35)) * pulseL + colLan * (0.85 / (1.0 + dLan * dLan * 0.30)) * flickL);
-      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colAmeth * (0.24 + 0.22 * lum * pulseL) + vec3(1.0, 0.86, 1.0) * glint * 0.42;
+      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colAmeth * (0.24 + 0.22 * lum * pulseL) + vec3(1.0, 0.86, 1.0) * facetSpark * 0.38;
       col = mix(rockLit, crysLit, isCrys);
     } else if (u_mode > 2.5 && u_mode < 3.5) {
       // RIGHT ICE-CYAN CRYSTAL CLUSTER: deep rock shadow base + glowing translucent glacial-cyan core + lantern rim
       float isCrys = smoothstep(0.08, 0.30, albedo.b - albedo.r) * smoothstep(0.20, 0.48, albedo.g);
       float lum = dot(albedo, vec3(0.3, 0.5, 0.2));
       float wave = 0.5 + 0.5 * cos(u_time * 2.0 - (1.0 - v_uv.y) * 16.0 - v_uv.x * 10.0);
-      float glint = step(0.985, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.6))));
+      float facetSpark = pow(max(0.0, cos(v_uv.x * 36.0 - v_uv.y * 31.0 + u_time * 2.2) * sin(v_uv.x * 27.0 + v_uv.y * 37.0 - u_time * 1.8)), 8.0);
       float dLan = length(v_worldPos - u_lanR);
       float dCrys = length(v_worldPos - u_crysR);
       vec3 rockLit = albedo * (vec3(0.34, 0.42, 0.56) + colCyan * (0.95 / (1.0 + dCrys * dCrys * 0.35)) * pulseR + colLan * (0.80 / (1.0 + dLan * dLan * 0.28)) * flickR);
-      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colCyan * (0.24 + 0.22 * lum * pulseR) + vec3(0.86, 1.0, 1.0) * glint * 0.42;
+      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colCyan * (0.24 + 0.22 * lum * pulseR) + vec3(0.86, 1.0, 1.0) * facetSpark * 0.38;
       col = mix(rockLit, crysLit, isCrys);
     } else if (u_mode > 3.5 && u_mode < 4.5) {
       // TIMBER MINE TUNNEL & HOIST: dramatic Octopath chiaroscuro — dark recesses carved by blazing amber lanterns + crystal rims
@@ -78287,19 +78395,19 @@ void main() {
     } else if (u_mode > 5.5) {
       // FOREGROUND ORE MINECART: dark timber & iron rim-lit by right lantern + radiant crystal ore chunks
       float isOre = smoothstep(0.08, 0.28, albedo.b - albedo.r) * smoothstep(0.20, 0.46, albedo.g);
-      float glint = step(0.984, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.5))));
+      float facetSpark = pow(max(0.0, sin(v_uv.x * 30.0 + v_uv.y * 24.0 + u_time * 2.5)), 8.0);
       float dLan = length(v_worldPos - u_lanR);
       float dCrys = length(v_worldPos - u_crysR);
       vec3 cartLit = albedo * (vec3(0.40, 0.46, 0.60) + colLan * (1.25 / (1.0 + dLan * dLan * 0.26)) * flickR + colCyan * (0.95 / (1.0 + dCrys * dCrys * 0.22)) * pulseR);
-      vec3 oreLit = albedo * 1.15 + colCyan * (0.28 + 0.18 * pulseR) + vec3(0.90, 1.0, 1.0) * glint * 0.40;
+      vec3 oreLit = albedo * 1.15 + colCyan * (0.28 + 0.18 * pulseR) + vec3(0.90, 1.0, 1.0) * facetSpark * 0.35;
       col = mix(cartLit, oreLit, isOre);
-    } else if (u_mode > 4.5 && u_mode < 5.5) {
-      // 3D TILTED MINE FLOOR: TRUE OCTOPATH CHIAROSCURO + BLINN-PHONG SPECULAR + GROUNDED 3D PROP SHADOWS
+    } else if (isFloor) {
+      // 3D TILTED MINE FLOOR: TRUE OCTOPATH CHIAROSCURO + ANTI-ALIASED BLINN-PHONG SPECULAR + GROUNDED 3D PROP SHADOWS
       vec3 N = vec3(0.0, 1.0, 0.0);
       float gloss = 0.08;
       if (u_hasNorm > 0.5) {
-        vec4 ns = texture2D(u_normMap, v_uv);
-        N = normalize(vec3((ns.r - 0.5) * 2.6, 1.0, (ns.g - 0.5) * 2.6));
+        vec4 ns = sampleNormAA(u_normMap, v_uv);
+        N = normalize(vec3((ns.r - 0.5) * 2.2, 1.0, (ns.g - 0.5) * 2.2));
         gloss = ns.b;
       }
       vec3 V = normalize(u_camPos - v_worldPos);
@@ -78314,7 +78422,7 @@ void main() {
       float nearDark = smoothstep(0.72, 1.0, v_uv.y) * 0.36;
       float shadowMul = 1.0 - clamp(occ + chasmLip + nearDark, 0.0, 0.74);
 
-      // 2. True 3D point lights (diffuse + Blinn-Phong specular glints on rails, wet stone & puddles!)
+      // 2. True 3D point lights (diffuse + specular-AA Blinn-Phong glints on rails, wet stone & puddles!)
       vec3 dLanL = u_lanL - v_worldPos; vec3 lLanL = normalize(dLanL);
       vec3 dLanR = u_lanR - v_worldPos; vec3 lLanR = normalize(dLanR);
       vec3 dCryL = u_crysL - v_worldPos; vec3 lCryL = normalize(dCryL);
@@ -78334,9 +78442,15 @@ void main() {
       diff += colCyan  * attCryR * (0.42 + 0.72 * max(0.0, dot(N, lCryR)));
       diff += colSky   * attSky  * (0.50 + 0.65 * max(0.0, dot(N, lSky)));
 
-      // Crisp Octopath Blinn-Phong wet specular reflections (rails + wet stone bevels + jagged puddles)
-      float specPow = mix(18.0, 38.0, smoothstep(0.10, 0.70, gloss));
-      float specGain = 0.08 + gloss * 0.72;
+      // Toksvig-style Specular AA prevents flashing normal-map specular lines when moving!
+#ifdef GL_OES_standard_derivatives
+      float nVar = dot(fwidth(N), fwidth(N));
+      float specAA = 1.0 / (1.0 + nVar * 10.0);
+#else
+      float specAA = 1.0;
+#endif
+      float specPow = mix(16.0, 32.0, smoothstep(0.10, 0.70, gloss)) * (0.55 + 0.45 * specAA);
+      float specGain = (0.08 + gloss * 0.72) * specAA;
       vec3 spec = vec3(0.0);
       spec += colLan   * attLanL * pow(max(0.0, dot(N, normalize(lLanL + V))), specPow) * 0.55;
       spec += colLan   * attLanR * pow(max(0.0, dot(N, normalize(lLanR + V))), specPow) * 0.55;
@@ -78361,7 +78475,6 @@ void main() {
     }
 
     // Soft Octopath theater vignette framing the lit cavern stage
-    vec2 screenUV = vec2(gl_FragCoord.x / 480.0, 1.0 - gl_FragCoord.y / 270.0);
     vec2 vigD = (screenUV - vec2(0.50, 0.48)) * vec2(1.18, 1.16);
     float vig = smoothstep(0.36, 1.05, dot(vigD, vigD));
     col *= (1.0 - vig * 0.34);
@@ -78369,21 +78482,12 @@ void main() {
     col = octoTonemap(col);
   }
 
-  if (u_mode < 4.5 || u_mode > 5.5) {
+  if (!isFloor) {
     col += spellLight * (u_mode < 1.5 ? 0.16 : 0.28);
   }
   col *= (1.0 - clamp(u_dim, 0.0, 0.72) * 0.68);
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-}
-`;
-
-const FS_BLIT_SRC = `
-precision mediump float;
-varying vec2 v_uv;
-uniform sampler2D u_tex;
-void main() {
-  // FBO texture has row 0 at bottom, so flip Y from VS_SRC's top-down v_uv
-  gl_FragColor = texture2D(u_tex, vec2(v_uv.x, 1.0 - v_uv.y));
+  float outA = isCutout ? smp.a : 1.0;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), outA);
 }
 `;
 
@@ -79695,7 +79799,7 @@ class Hd2dStage {
     this.wide = true;
     this.frctx = frameCanvas ? frameCanvas.getContext('2d') : null;
     this.fctx = fgCanvas ? fgCanvas.getContext('2d') : null;
-    this.gl = bgCanvas ? bgCanvas.getContext('webgl', { antialias: true, alpha: false }) : null;
+    this.gl = bgCanvas ? bgCanvas.getContext('webgl', { antialias: true, alpha: false, depth: true }) : null;
     this.fallbackCtx = !this.gl && bgCanvas ? bgCanvas.getContext('2d') : null;
     this.prog = null;
     this.textures = {};
@@ -79796,11 +79900,11 @@ class Hd2dStage {
 
   init3DGL(stages, compile, makeTex) {
     const gl = this.gl;
+    this.hasDeriv3d = Boolean(gl.getExtension('OES_standard_derivatives'));
     const vs3 = compile(gl.VERTEX_SHADER, VS_3D_SRC);
-    const fs3 = compile(gl.FRAGMENT_SHADER, FS_3D_SRC);
-    const vsB = compile(gl.VERTEX_SHADER, VS_SRC);
-    const fsB = compile(gl.FRAGMENT_SHADER, FS_BLIT_SRC);
-    if (!vs3 || !fs3 || !vsB || !fsB) return;
+    const fs3Src = (this.hasDeriv3d ? '#extension GL_OES_standard_derivatives : enable\n' : '') + FS_3D_SRC;
+    const fs3 = compile(gl.FRAGMENT_SHADER, fs3Src);
+    if (!vs3 || !fs3) return;
 
     const p3 = gl.createProgram();
     gl.attachShader(p3, vs3);
@@ -79808,15 +79912,9 @@ class Hd2dStage {
     gl.linkProgram(p3);
     if (!gl.getProgramParameter(p3, gl.LINK_STATUS)) return;
 
-    const pB = gl.createProgram();
-    gl.attachShader(pB, vsB);
-    gl.attachShader(pB, fsB);
-    gl.linkProgram(pB);
-    if (!gl.getProgramParameter(pB, gl.LINK_STATUS)) return;
-
     const uNames = [
       'u_mvp', 'u_map', 'u_normMap', 'u_hasNorm', 'u_time', 'u_fx', 'u_mode', 'u_dim', 'u_texSize',
-      'u_camPan', 'u_camPos', 'u_lanL', 'u_lanR', 'u_crysL', 'u_crysR',
+      'u_viewport', 'u_camPan', 'u_camPos', 'u_lanL', 'u_lanR', 'u_crysL', 'u_crysR',
       'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
       'u_fl3', 'u_fc3', 'u_fl4', 'u_fc4', 'u_fl5', 'u_fc5',
     ];
@@ -79826,35 +79924,24 @@ class Hd2dStage {
       a_uv3: gl.getAttribLocation(p3, 'a_uv3'),
       ...Object.fromEntries(uNames.map((n) => [n, gl.getUniformLocation(p3, n)])),
     };
-    this.progBlit = {
-      handle: pB,
-      a_pos: gl.getAttribLocation(pB, 'a_pos'),
-      u_tex: gl.getUniformLocation(pB, 'u_tex'),
-    };
     this.quad3dBuf = gl.createBuffer();
 
-    // Native 480x270 FBO with NEAREST filtering so 3D perspective pixels stay locked 1:1 to battle pixels
-    const fboTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, fboTex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 480, 270, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-
-    const depthRb = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 480, 270);
-
-    const fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    this.fbo3d = { fbo, tex: fboTex, depthRb };
+    const makeTex3D = (img, premultiply = false) => {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      return tex;
+    };
 
     this.textures3d = {};
     this._makeTex = makeTex;
+    this._makeTex3D = makeTex3D;
     for (const [id, st] of Object.entries(stages)) {
       const cfg = st?.rig?.hd2d3d;
       if (!cfg?.layers?.length || !st?.parts) continue;
@@ -79863,9 +79950,10 @@ class Hd2dStage {
         const img = st.parts[layer.part];
         if (!img) continue;
         const normImg = layer.normal ? st.parts[layer.normal] : null;
+        const isCutout = layer.kind !== 'floor' && layer.mode !== 0;
         map[layer.part] = {
-          tex: makeTex(img, true),
-          normTex: normImg ? makeTex(normImg, true) : null,
+          tex: makeTex3D(img, isCutout),
+          normTex: normImg ? makeTex3D(normImg, false) : null,
           w: img.naturalWidth || img.width || 192,
           h: img.naturalHeight || img.height || 192,
         };
@@ -79879,9 +79967,8 @@ class Hd2dStage {
   draw3DStage(stageId, cfg, realNow, floorLights, bgDim, cam, reduceMotion = false) {
     const gl = this.gl;
     const p3 = this.prog3d;
-    const pB = this.progBlit;
     const texMap = this.textures3d?.[stageId];
-    if (!gl || !p3 || !pB || !this.fbo3d || !texMap) return false;
+    if (!gl || !p3 || !texMap) return false;
 
     const camPanX = cam?.panX ?? 0;
     const camPanY = cam?.panY ?? 0;
@@ -79934,21 +80021,24 @@ class Hd2dStage {
     const mvp = mat4Mul(proj, view);
     this._last3DMvp = mvp;
 
-    // 1. Render all 3D layers into crisp 480x270 NEAREST framebuffer with hardware depth test
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo3d.fbo);
-    gl.viewport(0, 0, 480, 270);
+    // Render directly to full 960x540 HD-2D canvas with sharp-bilinear pixel-art AA + 4-tap anisotropic floor AA
+    const vw = this.bgCanvas.width;
+    const vh = this.bgCanvas.height;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, vw, vh);
     const bgc = cfg.bgColor ?? [0.02, 0.03, 0.06];
     gl.clearColor(bgc[0], bgc[1], bgc[2], 1.0);
+    gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    gl.disable(gl.BLEND);
 
     gl.useProgram(p3.handle);
     gl.uniformMatrix4fv(p3.u_mvp, false, mvp);
     gl.uniform1f(p3.u_time, realNow);
     gl.uniform1f(p3.u_fx, this.layers.effects ? 1.0 : 0.0);
     gl.uniform1f(p3.u_dim, bgDim);
+    gl.uniform2f(p3.u_viewport, vw, vh);
     gl.uniform2f(p3.u_camPan, camPanX / 480, camPanY / 270);
     gl.uniform3f(p3.u_camPos, eye[0], eye[1], eye[2]);
 
@@ -79987,13 +80077,33 @@ class Hd2dStage {
     gl.uniform1i(p3.u_map, 0);
     gl.uniform1i(p3.u_normMap, 1);
 
+    // Order passes strictly back-to-front with floor depth write so AA alpha cutouts never clip or darken edges
+    let floorBackZ = -4.25;
     for (const layer of cfg.layers) {
-      if (layer.mode === 0 && !this.layers.sky && !this.layers.far) continue;
-      if (layer.mode === 5 && !this.layers.ground) continue;
-      if ((layer.mode >= 1 && layer.mode <= 4 || layer.mode === 6) && !this.layers.mid) continue;
+      if (layer.kind === 'floor') {
+        floorBackZ = Math.min(floorBackZ, layer.pos[2] - layer.size[1] * 0.5);
+      }
+    }
+    const backdrops = [];
+    const backProps = [];
+    const floors = [];
+    const frontProps = [];
+    for (const layer of cfg.layers) {
+      if (layer.mode === 0) backdrops.push(layer);
+      else if (layer.kind === 'floor') floors.push(layer);
+      else if (layer.pos[2] <= floorBackZ + 0.05) backProps.push(layer);
+      else frontProps.push(layer);
+    }
+    backProps.sort((a, b) => a.pos[2] - b.pos[2]);
+    frontProps.sort((a, b) => a.pos[2] - b.pos[2]);
+
+    const drawLayer = (layer) => {
+      if (layer.mode === 0 && !this.layers.sky && !this.layers.far) return;
+      if (layer.mode === 5 && !this.layers.ground) return;
+      if ((layer.mode >= 1 && layer.mode <= 4 || layer.mode === 6) && !this.layers.mid) return;
 
       const tRec = texMap[layer.part];
-      if (!tRec) continue;
+      if (!tRec) return;
       const [px, py, pz] = layer.pos;
       const [sw, sh] = layer.size;
       const hw = sw * 0.5;
@@ -80001,7 +80111,6 @@ class Hd2dStage {
 
       let verts;
       if (layer.kind === 'floor') {
-        // Horizontal XZ plane at y = py: far edge (pz - hh) maps to uv.y = 0, near edge -> uv.y = 1
         verts = new Float32Array([
           px - hw, py, pz - hh, 0, 0,
           px + hw, py, pz - hh, 1, 0,
@@ -80011,7 +80120,6 @@ class Hd2dStage {
           px + hw, py, pz + hh, 1, 1,
         ]);
       } else {
-        // Upright XY billboard plane at z = pz: top (py + hh) maps to uv.y = 0, bottom (py - hh) -> uv.y = 1
         verts = new Float32Array([
           px - hw, py + hh, pz, 0, 0,
           px + hw, py + hh, pz, 1, 0,
@@ -80035,24 +80143,35 @@ class Hd2dStage {
       gl.uniform2f(p3.u_texSize, tRec.w, tRec.h);
       gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STREAM_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
-    }
+    };
 
-    // 2. Blit crisp 480x270 FBO onto 960x540 #hd2d-bg with gl.NEAREST (exact 2x crisp battle pixels!)
+    // Pass 1: Opaque far chasm backdrop
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    for (const l of backdrops) drawLayer(l);
+
+    // Pass 2: Distant props behind the floor edge (bridge, amethyst & cyan crystal cliffs)
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    for (const l of backProps) drawLayer(l);
+
+    // Pass 3: Opaque tilted 3D mine floor (writes depth so foreground props clip cleanly at contact!)
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    for (const l of floors) drawLayer(l);
+
+    // Pass 4: Standing mid/foreground props (tunnel, hoist, ore minecart)
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    for (const l of frontProps) drawLayer(l);
+
+    // Restore default 2.5D WebGL state for other stages
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
     gl.disable(gl.DEPTH_TEST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.bgCanvas.width, this.bgCanvas.height);
-
     gl.disableVertexAttribArray(p3.a_uv3);
-    gl.useProgram(pB.handle);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf);
-    gl.enableVertexAttribArray(pB.a_pos);
-    gl.vertexAttribPointer(pB.a_pos, 2, gl.FLOAT, false, 0, 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.fbo3d.tex);
-    gl.uniform1i(pB.u_tex, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-    // 3. Restore default 2.5D program & vertex attrib state for other stages
     gl.useProgram(this.prog2dHandle);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf);
     gl.enableVertexAttribArray(this.prog2dPosLoc);
@@ -80217,14 +80336,16 @@ class Hd2dStage {
     }
     const cfg = st.rig?.hd2d3d;
     if (this.prog3d && this.textures3d && !this.textures3d[stageId] && cfg?.layers?.length && st.parts) {
+      const make3 = this._makeTex3D || ((im) => this._makeTex(im, false));
       const map = {};
       for (const layer of cfg.layers) {
         const img = st.parts[layer.part];
         if (!img) continue;
         const normImg = layer.normal ? st.parts[layer.normal] : null;
+        const isCutout = layer.kind !== 'floor' && layer.mode !== 0;
         map[layer.part] = {
-          tex: this._makeTex(img, true),
-          normTex: normImg ? this._makeTex(normImg, true) : null,
+          tex: make3(img, isCutout),
+          normTex: normImg ? make3(normImg, false) : null,
           w: img.naturalWidth || img.width || 192,
           h: img.naturalHeight || img.height || 192,
         };
@@ -102020,7 +102141,9 @@ const wideCmdPanel = byId('w-cmd-panel');
 const wideCmdPortrait = byId('w-cmd-portrait');
 const wideCmdPrev = byId('w-cmd-prev');
 const wideCmdNext = byId('w-cmd-next');
-const wideCatBtns = [...document.querySelectorAll('#w-cats .cmd-btn')];
+const wideSwitchHeroBtn = byId('w-switch-hero');
+const wideDefendBtn = byId('w-defend-btn');
+const wideCatBtns = [...document.querySelectorAll('#wide-hud .cmd-btn')];
 const widePartyNodes = new Map();
 let cmdPortraitKey = '';
 
@@ -102035,6 +102158,7 @@ function cycleReadyHero(dir = 1) {
 
 if (wideCmdPrev) wideCmdPrev.addEventListener('click', () => cycleReadyHero(-1));
 if (wideCmdNext) wideCmdNext.addEventListener('click', () => cycleReadyHero(1));
+if (wideSwitchHeroBtn) wideSwitchHeroBtn.addEventListener('click', () => cycleReadyHero(1));
 
 function syncHeroPortrait(node, unit) {
   const parts = renderer?.assets?.heroRig?.parts;
@@ -102063,16 +102187,17 @@ function ensureWideParty() {
         (keyLabel ? '<span class="h-parry-key" aria-hidden="true">' + keyLabel + '</span>' : '') +
       '</div>' +
       '<div class="h-col">' +
-        '<div class="h-top-row"><span class="h-name"></span><span class="h-ready-tag"></span></div>' +
+        '<div class="h-top-row"><span class="h-name"></span><span class="h-ready-tag"></span><span class="h-hp-val"></span></div>' +
         '<div class="h-bar-stack">' +
           '<div class="h-hp-bevel"><div class="h-hp-track">' +
             '<div class="h-hp-ghost"></div><div class="h-hp-fill"></div>' +
-            '<div class="h-bar-num"><span class="h-bar-tag">HP</span><span class="h-hp-val"></span></div>' +
           '</div></div>' +
-          '<div class="h-mp-bevel"><div class="h-mp-track">' +
-            '<div class="h-mp-fill"></div>' +
-            '<div class="h-bar-num"><span class="h-bar-tag">MP</span><span class="h-mp-val"></span></div>' +
-          '</div></div>' +
+          '<div class="h-mp-line">' +
+            '<div class="h-mp-bevel"><div class="h-mp-track">' +
+              '<div class="h-mp-fill"></div>' +
+            '</div></div>' +
+            '<span class="h-mp-val"></span>' +
+          '</div>' +
           '<div class="h-arts-row">' + segHtml.repeat(5) + '</div>' +
         '</div>' +
       '</div>';
@@ -102294,7 +102419,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     attribute(wideBossHud, 'aria-hidden', !isBossRound);
     if (isBossRound) {
       put(wideBossName, boss.name);
-      put(wideBossHpTxt, boss.hp.toLocaleString('en-US'));
+      put(wideBossHpTxt, boss.hp.toLocaleString('en-US') + ' / ' + boss.maxHp.toLocaleString('en-US'));
       const hpRatio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
       updateGhostMeter(bossGhostState, hpRatio, wideBossHpFill, wideBossHpGhost, battle.round);
       if (wideBossPoiseRow) {
@@ -102353,7 +102478,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     if (!node) continue;
     syncHeroPortrait(node, unit);
     put(node.name, unit.name);
-    put(node.hpVal, unit.hp.toLocaleString('en-US') + ' / ' + unit.maxHp.toLocaleString('en-US'));
+    put(node.hpVal, unit.hp.toLocaleString('en-US') + '/' + unit.maxHp.toLocaleString('en-US'));
     const hpRatio = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
     const hpPct = Math.round(hpRatio * 100);
     const isCrit = unit.hp > 0 && hpPct <= 25;
@@ -102364,7 +102489,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
 
     const mpRatio = unit.maxMp ? Math.max(0, Math.min(1, unit.mp / unit.maxMp)) : 0;
     fillMeter(node.mpFill, mpRatio);
-    put(node.mpVal, unit.mp + ' / ' + unit.maxMp);
+    if (node.mpVal) put(node.mpVal, unit.mp + '/' + unit.maxMp);
 
     const artsVal = Math.max(0, Math.min(10, unit.arts ?? (unit.sb / 20)));
     node.artsRow.classList.toggle('max-arts', artsVal >= 10);
@@ -102404,17 +102529,27 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     }
   }
   const canSwitch = Boolean(canAct && canSkip && readyCount > 1);
-  if (wideCmdPrev) wideCmdPrev.hidden = !canSwitch;
-  if (wideCmdNext) wideCmdNext.hidden = !canSwitch;
+  if (wideCmdPrev && !wideSwitchHeroBtn) wideCmdPrev.hidden = !canSwitch;
+  if (wideCmdNext && !wideSwitchHeroBtn) wideCmdNext.hidden = !canSwitch;
+  if (wideSwitchHeroBtn) attribute(wideSwitchHeroBtn, 'aria-disabled', !canSwitch);
+  if (wideDefendBtn) {
+    const isGuarding = Boolean(hero && (hero.status?.guard ?? 0) > battle.combatTime);
+    wideDefendBtn.classList.toggle('on', isGuarding);
+  }
   const cmdHeroEl = byId('w-cmd-hero');
   if (cmdHeroEl) {
     put(cmdHeroEl, hero ? hero.name : '');
   }
+  const activeArts = hero ? Math.max(0, Math.min(10, hero.arts ?? (hero.sb / 20))) : 0;
   for (const btn of wideCatBtns) {
     const cat = btn.dataset.cat;
     const action = btn.dataset.action;
     attribute(btn, 'aria-disabled', !canAct);
     if (cat) attribute(btn, 'aria-expanded', openDrawerCat === cat);
+    if (cat === 'sb') {
+      btn.classList.toggle('arts-ready', Boolean(canAct && activeArts >= 5));
+      btn.classList.toggle('arts-overdrive', Boolean(canAct && activeArts >= 10));
+    }
     const isSelected = Boolean(canAct && ((cat && openDrawerCat === cat) || (!openDrawerCat && action === 'attack')));
     btn.classList.toggle('selected', isSelected);
   }
@@ -103558,10 +103693,8 @@ byId('title-fullscreen')?.addEventListener('click', () => toggleFullscreenLandsc
 byId('rotate-fs-btn')?.addEventListener('click', () => enterFullscreenLandscape());
 document.addEventListener('fullscreenchange', syncFullscreenUi);
 document.addEventListener('webkitfullscreenchange', syncFullscreenUi);
-function triggerActionSlot(index) {
-  if (!battle.interactive || battle.auto || !battle.activeHero) return;
-  const btn = wideCatBtns[index];
-  if (!btn) return;
+function triggerActionBtn(btn) {
+  if (!btn || !battle.interactive || battle.auto || !battle.activeHero) return;
   const action = btn.dataset.action;
   if (action) {
     openDrawerCat = null;
@@ -103576,8 +103709,13 @@ function triggerActionSlot(index) {
     updateHud();
   }
 }
-wideCatBtns.forEach((btn, index) => {
-  btn.addEventListener('click', () => triggerActionSlot(index));
+function triggerActionSlot(index) {
+  const slot = String(index + 1);
+  const btn = wideCatBtns.find((b) => b.dataset.slot === slot) ?? wideCatBtns[index];
+  triggerActionBtn(btn);
+}
+wideCatBtns.forEach((btn) => {
+  btn.addEventListener('click', () => triggerActionBtn(btn));
 });
 pauseMenu.addEventListener('cancel', (event) => {
   event.preventDefault();
@@ -103683,6 +103821,9 @@ window.addEventListener('keydown', (event) => {
   } else if (key === ' ' && !(event.target instanceof HTMLButtonElement)) {
     event.preventDefault();
     setPaused(true);
+  } else if (key === 'f') {
+    event.preventDefault();
+    toggleFullscreenLandscape();
   } else if (key === 'a') {
     event.preventDefault();
     toggleAuto();

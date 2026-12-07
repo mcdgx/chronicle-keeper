@@ -495,7 +495,9 @@ const wideCmdPanel = byId('w-cmd-panel');
 const wideCmdPortrait = byId('w-cmd-portrait');
 const wideCmdPrev = byId('w-cmd-prev');
 const wideCmdNext = byId('w-cmd-next');
-const wideCatBtns = [...document.querySelectorAll('#w-cats .cmd-btn')];
+const wideSwitchHeroBtn = byId('w-switch-hero');
+const wideDefendBtn = byId('w-defend-btn');
+const wideCatBtns = [...document.querySelectorAll('#wide-hud .cmd-btn')];
 const widePartyNodes = new Map();
 let cmdPortraitKey = '';
 
@@ -510,6 +512,7 @@ function cycleReadyHero(dir = 1) {
 
 if (wideCmdPrev) wideCmdPrev.addEventListener('click', () => cycleReadyHero(-1));
 if (wideCmdNext) wideCmdNext.addEventListener('click', () => cycleReadyHero(1));
+if (wideSwitchHeroBtn) wideSwitchHeroBtn.addEventListener('click', () => cycleReadyHero(1));
 
 function syncHeroPortrait(node, unit) {
   const parts = renderer?.assets?.heroRig?.parts;
@@ -538,16 +541,17 @@ function ensureWideParty() {
         (keyLabel ? '<span class="h-parry-key" aria-hidden="true">' + keyLabel + '</span>' : '') +
       '</div>' +
       '<div class="h-col">' +
-        '<div class="h-top-row"><span class="h-name"></span><span class="h-ready-tag"></span></div>' +
+        '<div class="h-top-row"><span class="h-name"></span><span class="h-ready-tag"></span><span class="h-hp-val"></span></div>' +
         '<div class="h-bar-stack">' +
           '<div class="h-hp-bevel"><div class="h-hp-track">' +
             '<div class="h-hp-ghost"></div><div class="h-hp-fill"></div>' +
-            '<div class="h-bar-num"><span class="h-bar-tag">HP</span><span class="h-hp-val"></span></div>' +
           '</div></div>' +
-          '<div class="h-mp-bevel"><div class="h-mp-track">' +
-            '<div class="h-mp-fill"></div>' +
-            '<div class="h-bar-num"><span class="h-bar-tag">MP</span><span class="h-mp-val"></span></div>' +
-          '</div></div>' +
+          '<div class="h-mp-line">' +
+            '<div class="h-mp-bevel"><div class="h-mp-track">' +
+              '<div class="h-mp-fill"></div>' +
+            '</div></div>' +
+            '<span class="h-mp-val"></span>' +
+          '</div>' +
           '<div class="h-arts-row">' + segHtml.repeat(5) + '</div>' +
         '</div>' +
       '</div>';
@@ -769,7 +773,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     attribute(wideBossHud, 'aria-hidden', !isBossRound);
     if (isBossRound) {
       put(wideBossName, boss.name);
-      put(wideBossHpTxt, boss.hp.toLocaleString('en-US'));
+      put(wideBossHpTxt, boss.hp.toLocaleString('en-US') + ' / ' + boss.maxHp.toLocaleString('en-US'));
       const hpRatio = Math.max(0, Math.min(1, boss.hp / boss.maxHp));
       updateGhostMeter(bossGhostState, hpRatio, wideBossHpFill, wideBossHpGhost, battle.round);
       if (wideBossPoiseRow) {
@@ -828,7 +832,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     if (!node) continue;
     syncHeroPortrait(node, unit);
     put(node.name, unit.name);
-    put(node.hpVal, unit.hp.toLocaleString('en-US') + ' / ' + unit.maxHp.toLocaleString('en-US'));
+    put(node.hpVal, unit.hp.toLocaleString('en-US') + '/' + unit.maxHp.toLocaleString('en-US'));
     const hpRatio = Math.max(0, Math.min(1, unit.hp / unit.maxHp));
     const hpPct = Math.round(hpRatio * 100);
     const isCrit = unit.hp > 0 && hpPct <= 25;
@@ -839,7 +843,7 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
 
     const mpRatio = unit.maxMp ? Math.max(0, Math.min(1, unit.mp / unit.maxMp)) : 0;
     fillMeter(node.mpFill, mpRatio);
-    put(node.mpVal, unit.mp + ' / ' + unit.maxMp);
+    if (node.mpVal) put(node.mpVal, unit.mp + '/' + unit.maxMp);
 
     const artsVal = Math.max(0, Math.min(10, unit.arts ?? (unit.sb / 20)));
     node.artsRow.classList.toggle('max-arts', artsVal >= 10);
@@ -879,17 +883,27 @@ function updateWideHud(hero, name, charging, enraging, showAction, canSkip) {
     }
   }
   const canSwitch = Boolean(canAct && canSkip && readyCount > 1);
-  if (wideCmdPrev) wideCmdPrev.hidden = !canSwitch;
-  if (wideCmdNext) wideCmdNext.hidden = !canSwitch;
+  if (wideCmdPrev && !wideSwitchHeroBtn) wideCmdPrev.hidden = !canSwitch;
+  if (wideCmdNext && !wideSwitchHeroBtn) wideCmdNext.hidden = !canSwitch;
+  if (wideSwitchHeroBtn) attribute(wideSwitchHeroBtn, 'aria-disabled', !canSwitch);
+  if (wideDefendBtn) {
+    const isGuarding = Boolean(hero && (hero.status?.guard ?? 0) > battle.combatTime);
+    wideDefendBtn.classList.toggle('on', isGuarding);
+  }
   const cmdHeroEl = byId('w-cmd-hero');
   if (cmdHeroEl) {
     put(cmdHeroEl, hero ? hero.name : '');
   }
+  const activeArts = hero ? Math.max(0, Math.min(10, hero.arts ?? (hero.sb / 20))) : 0;
   for (const btn of wideCatBtns) {
     const cat = btn.dataset.cat;
     const action = btn.dataset.action;
     attribute(btn, 'aria-disabled', !canAct);
     if (cat) attribute(btn, 'aria-expanded', openDrawerCat === cat);
+    if (cat === 'sb') {
+      btn.classList.toggle('arts-ready', Boolean(canAct && activeArts >= 5));
+      btn.classList.toggle('arts-overdrive', Boolean(canAct && activeArts >= 10));
+    }
     const isSelected = Boolean(canAct && ((cat && openDrawerCat === cat) || (!openDrawerCat && action === 'attack')));
     btn.classList.toggle('selected', isSelected);
   }
@@ -2033,10 +2047,8 @@ byId('title-fullscreen')?.addEventListener('click', () => toggleFullscreenLandsc
 byId('rotate-fs-btn')?.addEventListener('click', () => enterFullscreenLandscape());
 document.addEventListener('fullscreenchange', syncFullscreenUi);
 document.addEventListener('webkitfullscreenchange', syncFullscreenUi);
-function triggerActionSlot(index) {
-  if (!battle.interactive || battle.auto || !battle.activeHero) return;
-  const btn = wideCatBtns[index];
-  if (!btn) return;
+function triggerActionBtn(btn) {
+  if (!btn || !battle.interactive || battle.auto || !battle.activeHero) return;
   const action = btn.dataset.action;
   if (action) {
     openDrawerCat = null;
@@ -2051,8 +2063,13 @@ function triggerActionSlot(index) {
     updateHud();
   }
 }
-wideCatBtns.forEach((btn, index) => {
-  btn.addEventListener('click', () => triggerActionSlot(index));
+function triggerActionSlot(index) {
+  const slot = String(index + 1);
+  const btn = wideCatBtns.find((b) => b.dataset.slot === slot) ?? wideCatBtns[index];
+  triggerActionBtn(btn);
+}
+wideCatBtns.forEach((btn) => {
+  btn.addEventListener('click', () => triggerActionBtn(btn));
 });
 pauseMenu.addEventListener('cancel', (event) => {
   event.preventDefault();
@@ -2158,6 +2175,9 @@ window.addEventListener('keydown', (event) => {
   } else if (key === ' ' && !(event.target instanceof HTMLButtonElement)) {
     event.preventDefault();
     setPaused(true);
+  } else if (key === 'f') {
+    event.preventDefault();
+    toggleFullscreenLandscape();
   } else if (key === 'a') {
     event.preventDefault();
     toggleAuto();

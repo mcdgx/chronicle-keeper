@@ -152,6 +152,22 @@
 
           <div id="w-party" class="party-hud" aria-label="Party status"></div>
 
+          <div id="w-left-dock" class="left-thumb-dock" aria-label="Left-thumb battle controls">
+            <button id="w-switch-hero" class="lt-btn lt-switch" type="button" aria-label="Switch ready hero (Tab)" title="Switch ready hero (Tab)">
+              <canvas id="w-cmd-portrait" class="lt-port" width="22" height="22" aria-hidden="true"></canvas>
+              <span id="w-cmd-hero" class="lt-hero" aria-live="polite"></span>
+              <span class="lt-switch-icon" aria-hidden="true">&#x21BB;</span>
+              <span class="cmd-keycap" aria-hidden="true">Tab</span>
+            </button>
+            <button id="w-defend-btn" type="button" class="lt-btn lt-defend cmd-btn" data-action="defend" data-slot="4" aria-label="Defend (4)" title="Defend (4)">
+              <svg class="lt-shield-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span class="cmd-btn-label">Defend</span>
+              <span class="cmd-keycap" aria-hidden="true">4</span>
+            </button>
+            <button id="w-cmd-prev" class="cmd-hero-nav" type="button" hidden aria-label="Previous ready hero" title="Previous ready hero">&lsaquo;</button>
+            <button id="w-cmd-next" class="cmd-hero-nav" type="button" hidden aria-label="Next ready hero (Tab)" title="Next ready hero (Tab)">&rsaquo;</button>
+          </div>
+
           <div class="cmd-anchor" aria-label="Battle commands">
             <div id="w-drawer" class="cmd-drawer" inert>
               <div class="drawer-head">
@@ -162,34 +178,26 @@
             </div>
 
             <div id="w-cmd-panel" class="cmd-panel">
-              <div class="cmd-head">
-                <div class="cmd-hero-wrap">
-                  <canvas id="w-cmd-portrait" class="cmd-port" width="22" height="22" aria-hidden="true"></canvas>
-                  <button id="w-cmd-prev" class="cmd-hero-nav" type="button" hidden aria-label="Previous ready hero" title="Previous ready hero">&lsaquo;</button>
-                  <span id="w-cmd-hero" class="cmd-hero" aria-live="polite"></span>
-                  <button id="w-cmd-next" class="cmd-hero-nav" type="button" hidden aria-label="Next ready hero (Tab)" title="Next ready hero (Tab)">&rsaquo;</button>
-                </div>
-              </div>
               <div id="w-cats" class="cmd-cats" role="group" aria-label="Battle actions">
-                <button type="button" class="cmd-btn selected" data-action="attack">
-                  <span class="cmd-btn-label">Attack</span>
-                  <span class="cmd-keycap" aria-hidden="true">1</span>
+                <button type="button" class="cmd-btn" data-cat="items" data-slot="5">
+                  <span class="cmd-dot dot-i" aria-hidden="true"></span>
+                  <span class="cmd-btn-label">Items</span>
+                  <span class="cmd-keycap" aria-hidden="true">5</span>
                 </button>
-                <button type="button" class="cmd-btn" data-cat="skills">
+                <button type="button" class="cmd-btn" data-cat="skills" data-slot="2">
+                  <span class="cmd-dot dot-m" aria-hidden="true"></span>
                   <span class="cmd-btn-label">Magic</span>
                   <span class="cmd-keycap" aria-hidden="true">2</span>
                 </button>
-                <button type="button" class="cmd-btn" data-cat="sb">
+                <button type="button" class="cmd-btn cmd-btn-arts" data-cat="sb" data-slot="3">
+                  <span class="cmd-dot dot-a" aria-hidden="true"></span>
                   <span class="cmd-btn-label">Arts</span>
                   <span class="cmd-keycap" aria-hidden="true">3</span>
                 </button>
-                <button type="button" class="cmd-btn" data-action="defend">
-                  <span class="cmd-btn-label">Defend</span>
-                  <span class="cmd-keycap" aria-hidden="true">4</span>
-                </button>
-                <button type="button" class="cmd-btn" data-cat="items">
-                  <span class="cmd-btn-label">Items</span>
-                  <span class="cmd-keycap" aria-hidden="true">5</span>
+                <button type="button" class="cmd-btn cmd-btn-atk selected" data-action="attack" data-slot="1">
+                  <svg class="cmd-atk-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>
+                  <span class="cmd-btn-label">Attack</span>
+                  <span class="cmd-keycap" aria-hidden="true">1</span>
                 </button>
               </div>
             </div>
