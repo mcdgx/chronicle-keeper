@@ -1,4 +1,4 @@
-import { DOLL_CATALOG, HERO_ART, ICONS, MOB_ART, VFX, applyMobEdits } from './data.js';
+import { DOLL_CATALOG, HERO_ART, ICONS, MOB_ART, VFX, applyMobEdits, sanitizeMobEdits } from './data.js';
 import { LIVE_PIXELFX_META, isLivePixelfx } from './pixelfx-live.js';
 import { getWebglVfxDuration, isWebglVfx } from './webgl-vfx.js';
 
@@ -166,7 +166,7 @@ export async function loadAssets(report = () => {}, mobEdits = null, options = {
       embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=17'),
       ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
     ]);
-    results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
+    results.mobs.manifest = applyMobEdits(mobManifest, sanitizeMobEdits(mobManifest, mobEdits));
     results.heroRig.manifest = heroRigManifest;
     for (const mobId of Object.keys(mobManifest)) results.mobs.parts[mobId] = {};
     STAGE_IDS.forEach((id, idx) => { results.stages[id].rig = stageRigs[idx]; });
@@ -240,7 +240,7 @@ export async function loadAssets(report = () => {}, mobEdits = null, options = {
     json('./assets/stages/' + INITIAL_STAGE_ID + '/rig.json'),
     json('./assets/doll/manifest.json'),
   ]);
-  results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
+  results.mobs.manifest = applyMobEdits(mobManifest, sanitizeMobEdits(mobManifest, mobEdits));
   results.heroRig.manifest = heroRigManifest;
   results.doll.manifest = dollManifest;
   for (const mobId of Object.keys(mobManifest)) results.mobs.parts[mobId] = {};

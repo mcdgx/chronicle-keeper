@@ -1,7 +1,7 @@
 import { DOLL_CATALOG, EFFECT_CHOICES, GAME_TIME_SCALE, ICONS, MAX_BATTLE_HEROES, MONSTER_CLASSES, MONSTER_CLASSIFICATIONS,
   SKILL_CLASSIFICATIONS, SOUND_CUES, STATUS_NAMES, VFX, applyMobEdits, classificationColor,
   exportGameData, inferMonsterClass, inferMonsterClassification, inferMonsterRegion, inferSkillClassification, isArtAbility, mergeGameUpdate,
-  mergeMobUpdate, monsterClassColor, moveKind, resolveMoveTiming, validateGameData } from '../data.js';
+  mergeMobUpdate, monsterClassColor, moveKind, resolveMoveTiming, sanitizeMobEdits, validateGameData } from '../data.js';
 import { GAME_BASE_KEY, GAME_DRAFT_KEY, MOB_BASE_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, moveIcon,
   readStudioDraft } from '../assets.js';
 import { Hd2dStage } from '../hd2d.js';
@@ -2239,33 +2239,8 @@ reset.addEventListener('click', () => {
 resetDialog.addEventListener('close', () => { if (resetDialog.returnValue === 'reset') persist('reset'); });
 
 function mergeSafeMobDraft(baseManifest, rawDraft) {
-  if (!rawDraft || typeof rawDraft !== 'object') return baseManifest;
-  const filtered = {};
-  for (const [id, changes] of Object.entries(rawDraft)) {
-    const base = baseManifest[id];
-    if (!base || !changes || typeof changes !== 'object') continue;
-    if (Array.isArray(changes.size) && (changes.size[0] !== base.size[0] || changes.size[1] !== base.size[1])) continue;
-    if (Array.isArray(changes.layers) && changes.layers.join('|') !== base.layers.join('|')) continue;
-    const bones = {};
-    if (changes.bones && typeof changes.bones === 'object') {
-      for (const [bKey, bVal] of Object.entries(changes.bones)) {
-        const pivot = bVal?.pivot;
-        if (Object.hasOwn(base.bones, bKey) && Array.isArray(pivot) && pivot.length === 2 &&
-            pivot.every((v) => Number.isFinite(v) && v >= -256 && v <= 512)) {
-          bones[bKey] = { pivot: pivot.slice() };
-        }
-      }
-    }
-    const clips = {};
-    if (changes.clips && typeof changes.clips === 'object') {
-      for (const [cKey, cVal] of Object.entries(changes.clips)) {
-        if (Object.hasOwn(base.clips, cKey) && Number.isFinite(cVal?.duration) && cVal.duration >= .05 && cVal.duration <= 30) {
-          clips[cKey] = { duration: cVal.duration };
-        }
-      }
-    }
-    filtered[id] = { bones, clips, ...(typeof changes.emberStyle === 'string' && changes.emberStyle ? { emberStyle: changes.emberStyle } : {}) };
-  }
+  const filtered = sanitizeMobEdits(baseManifest, rawDraft);
+  if (!filtered) return baseManifest;
   try {
     return applyMobEdits(baseManifest, filtered);
   } catch {
