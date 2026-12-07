@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "verify:art": "node tools/verify-animation-craft.mjs"
+    "verify:art": "node tools/verify-animation-craft.mjs",
+    "verify:preview": "node tools/verify-skill-preview.mjs",
+    "build:fx-lib": "node tools/build-skill-library-fx.mjs"
   }
 }
