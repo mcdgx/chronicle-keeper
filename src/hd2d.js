@@ -31,6 +31,7 @@ uniform float u_fx;
 uniform float u_mode;
 uniform float u_dim;
 uniform vec2 u_texSize;
+uniform vec2 u_viewport;
 uniform vec2 u_camPan;
 uniform vec3 u_camPos;
 uniform vec3 u_lanL;
@@ -44,7 +45,56 @@ uniform vec4 u_fl3; uniform vec4 u_fc3;
 uniform vec4 u_fl4; uniform vec4 u_fc4;
 uniform vec4 u_fl5; uniform vec4 u_fc5;
 
-float hash3d(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+// Sharp-bilinear pixel-art AA: keeps every texel razor-sharp while anti-aliasing ONLY the 1-screen-pixel boundary
+vec4 samplePixelSharp(sampler2D tex, vec2 uv, vec2 texSize) {
+  vec2 texel = uv * texSize;
+#ifdef GL_OES_standard_derivatives
+  vec2 fw = max(fwidth(texel), vec2(0.001));
+#else
+  vec2 fw = vec2(0.5);
+#endif
+  vec2 i = floor(texel - 0.5);
+  vec2 f = fract(texel - 0.5);
+  vec2 smoothF = clamp((f - 0.5) / min(fw, vec2(1.0)) + 0.5, 0.0, 1.0);
+  return texture2D(tex, (i + 0.5 + smoothF) / texSize);
+}
+
+// Hybrid sharp-bilinear + 4-tap rotated-grid anisotropic supersampling for tilted 3D floors (eliminates scanline shimmer!)
+vec4 sampleFloorAA(sampler2D tex, vec2 uv, vec2 texSize) {
+#ifdef GL_OES_standard_derivatives
+  vec2 du = dFdx(uv);
+  vec2 dv = dFdy(uv);
+  vec2 fw = abs(du * texSize) + abs(dv * texSize);
+  float minRate = max(fw.x, fw.y);
+  vec4 sharp = samplePixelSharp(tex, uv, texSize);
+  if (minRate <= 1.05) return sharp;
+  vec4 ss = 0.25 * (
+    texture2D(tex, uv + (-0.375 * du - 0.125 * dv)) +
+    texture2D(tex, uv + ( 0.125 * du - 0.375 * dv)) +
+    texture2D(tex, uv + ( 0.375 * du + 0.125 * dv)) +
+    texture2D(tex, uv + (-0.125 * du + 0.375 * dv))
+  );
+  return mix(sharp, ss, smoothstep(1.05, 1.65, minRate));
+#else
+  return texture2D(tex, uv);
+#endif
+}
+
+// 4-tap rotated-grid normal/gloss filter so Sobel floor bevels never strobe in lines during camera movement
+vec4 sampleNormAA(sampler2D tex, vec2 uv) {
+#ifdef GL_OES_standard_derivatives
+  vec2 du = dFdx(uv);
+  vec2 dv = dFdy(uv);
+  return 0.25 * (
+    texture2D(tex, uv + (-0.375 * du - 0.125 * dv)) +
+    texture2D(tex, uv + ( 0.125 * du - 0.375 * dv)) +
+    texture2D(tex, uv + ( 0.375 * du + 0.125 * dv)) +
+    texture2D(tex, uv + (-0.125 * du + 0.375 * dv))
+  );
+#else
+  return texture2D(tex, uv);
+#endif
+}
 
 vec3 dynLightAt(vec2 suv, vec4 fl, vec4 fc) {
   if (fl.z <= 0.001 || fc.w <= 0.001) return vec3(0.0);
@@ -66,13 +116,16 @@ vec3 octoTonemap(vec3 c) {
 }
 
 void main() {
-  vec4 smp = texture2D(u_map, v_uv);
-  if (u_mode >= 0.5 && (u_mode <= 4.5 || u_mode >= 5.5) && smp.a < 0.5) discard;
-  vec3 albedo = smp.rgb;
+  bool isCutout = (u_mode >= 0.5 && (u_mode <= 4.5 || u_mode >= 5.5));
+  bool isFloor = (u_mode > 4.5 && u_mode < 5.5);
+  vec4 smp = isFloor ? sampleFloorAA(u_map, v_uv, u_texSize) : samplePixelSharp(u_map, v_uv, u_texSize);
+  if (isCutout && smp.a < 0.02) discard;
+  vec3 albedo = isCutout ? clamp(smp.rgb / max(smp.a, 0.001), 0.0, 1.0) : smp.rgb;
   vec3 col = albedo;
 
-  // Screen UV in Chronicle Keeper's 480x270 top-down coordinates synced with battle camera pan
-  vec2 suv = vec2(gl_FragCoord.x / 480.0, 1.0 - gl_FragCoord.y / 270.0) + u_camPan;
+  // Screen UV in Chronicle Keeper's top-down coordinates synced with battle camera pan
+  vec2 screenUV = vec2(gl_FragCoord.x / u_viewport.x, 1.0 - gl_FragCoord.y / u_viewport.y);
+  vec2 suv = screenUV + u_camPan;
   vec3 spellLight = dynLightAt(suv, u_fl0, u_fc0)
                   + dynLightAt(suv, u_fl1, u_fc1)
                   + dynLightAt(suv, u_fl2, u_fc2)
@@ -93,10 +146,10 @@ void main() {
     vec3 skyPos   = vec3(0.15, 6.4, -3.6);
 
     if (u_mode < 0.5) {
-      // FAR CAVERN ABYSS: lush Octopath aerial scattering + luminous fissure haze
+      // FAR CAVERN ABYSS: smooth Octopath aerial scattering + luminous fissure haze (zero vertical banding!)
       float fissure = exp(-pow((v_uv.x - 0.50) / 0.22, 2.0)) * smoothstep(0.95, 0.08, v_uv.y);
       float lowMist = smoothstep(0.28, 0.88, v_uv.y);
-      float drift = sin(floor(v_uv.x * 64.0 - u_time * 1.5) * 0.26) * 0.5 + 0.5;
+      float drift = 0.5 + 0.5 * sin(v_uv.x * 10.0 - u_time * 0.45) * cos(v_uv.y * 5.0 + u_time * 0.25);
       col = albedo * vec3(0.72, 0.84, 0.98);
       col = mix(col, vec3(0.09, 0.22, 0.34), lowMist * 0.32);
       col += colSky * fissure * (0.20 + 0.08 * drift);
@@ -112,22 +165,22 @@ void main() {
       float isCrys = smoothstep(0.08, 0.30, albedo.b - albedo.g) * smoothstep(0.16, 0.42, albedo.r);
       float lum = dot(albedo, vec3(0.3, 0.5, 0.2));
       float wave = 0.5 + 0.5 * sin(u_time * 2.2 - (1.0 - v_uv.y) * 18.0 + v_uv.x * 10.0);
-      float glint = step(0.985, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.6))));
+      float facetSpark = pow(max(0.0, sin(v_uv.x * 38.0 + v_uv.y * 29.0 + u_time * 2.4) * cos(v_uv.x * 23.0 - v_uv.y * 41.0 - u_time * 1.9)), 8.0);
       float dLan = length(v_worldPos - u_lanL);
       float dCrys = length(v_worldPos - u_crysL);
       vec3 rockLit = albedo * (vec3(0.36, 0.40, 0.56) + colAmeth * (0.95 / (1.0 + dCrys * dCrys * 0.35)) * pulseL + colLan * (0.85 / (1.0 + dLan * dLan * 0.30)) * flickL);
-      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colAmeth * (0.24 + 0.22 * lum * pulseL) + vec3(1.0, 0.86, 1.0) * glint * 0.42;
+      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colAmeth * (0.24 + 0.22 * lum * pulseL) + vec3(1.0, 0.86, 1.0) * facetSpark * 0.38;
       col = mix(rockLit, crysLit, isCrys);
     } else if (u_mode > 2.5 && u_mode < 3.5) {
       // RIGHT ICE-CYAN CRYSTAL CLUSTER: deep rock shadow base + glowing translucent glacial-cyan core + lantern rim
       float isCrys = smoothstep(0.08, 0.30, albedo.b - albedo.r) * smoothstep(0.20, 0.48, albedo.g);
       float lum = dot(albedo, vec3(0.3, 0.5, 0.2));
       float wave = 0.5 + 0.5 * cos(u_time * 2.0 - (1.0 - v_uv.y) * 16.0 - v_uv.x * 10.0);
-      float glint = step(0.985, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.6))));
+      float facetSpark = pow(max(0.0, cos(v_uv.x * 36.0 - v_uv.y * 31.0 + u_time * 2.2) * sin(v_uv.x * 27.0 + v_uv.y * 37.0 - u_time * 1.8)), 8.0);
       float dLan = length(v_worldPos - u_lanR);
       float dCrys = length(v_worldPos - u_crysR);
       vec3 rockLit = albedo * (vec3(0.34, 0.42, 0.56) + colCyan * (0.95 / (1.0 + dCrys * dCrys * 0.35)) * pulseR + colLan * (0.80 / (1.0 + dLan * dLan * 0.28)) * flickR);
-      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colCyan * (0.24 + 0.22 * lum * pulseR) + vec3(0.86, 1.0, 1.0) * glint * 0.42;
+      vec3 crysLit = albedo * (0.96 + 0.28 * wave) + colCyan * (0.24 + 0.22 * lum * pulseR) + vec3(0.86, 1.0, 1.0) * facetSpark * 0.38;
       col = mix(rockLit, crysLit, isCrys);
     } else if (u_mode > 3.5 && u_mode < 4.5) {
       // TIMBER MINE TUNNEL & HOIST: dramatic Octopath chiaroscuro — dark recesses carved by blazing amber lanterns + crystal rims
@@ -147,19 +200,19 @@ void main() {
     } else if (u_mode > 5.5) {
       // FOREGROUND ORE MINECART: dark timber & iron rim-lit by right lantern + radiant crystal ore chunks
       float isOre = smoothstep(0.08, 0.28, albedo.b - albedo.r) * smoothstep(0.20, 0.46, albedo.g);
-      float glint = step(0.984, hash3d(vec2(floor(v_uv.x * u_texSize.x), floor(v_uv.y * u_texSize.y) + floor(u_time * 3.5))));
+      float facetSpark = pow(max(0.0, sin(v_uv.x * 30.0 + v_uv.y * 24.0 + u_time * 2.5)), 8.0);
       float dLan = length(v_worldPos - u_lanR);
       float dCrys = length(v_worldPos - u_crysR);
       vec3 cartLit = albedo * (vec3(0.40, 0.46, 0.60) + colLan * (1.25 / (1.0 + dLan * dLan * 0.26)) * flickR + colCyan * (0.95 / (1.0 + dCrys * dCrys * 0.22)) * pulseR);
-      vec3 oreLit = albedo * 1.15 + colCyan * (0.28 + 0.18 * pulseR) + vec3(0.90, 1.0, 1.0) * glint * 0.40;
+      vec3 oreLit = albedo * 1.15 + colCyan * (0.28 + 0.18 * pulseR) + vec3(0.90, 1.0, 1.0) * facetSpark * 0.35;
       col = mix(cartLit, oreLit, isOre);
-    } else if (u_mode > 4.5 && u_mode < 5.5) {
-      // 3D TILTED MINE FLOOR: TRUE OCTOPATH CHIAROSCURO + BLINN-PHONG SPECULAR + GROUNDED 3D PROP SHADOWS
+    } else if (isFloor) {
+      // 3D TILTED MINE FLOOR: TRUE OCTOPATH CHIAROSCURO + ANTI-ALIASED BLINN-PHONG SPECULAR + GROUNDED 3D PROP SHADOWS
       vec3 N = vec3(0.0, 1.0, 0.0);
       float gloss = 0.08;
       if (u_hasNorm > 0.5) {
-        vec4 ns = texture2D(u_normMap, v_uv);
-        N = normalize(vec3((ns.r - 0.5) * 2.6, 1.0, (ns.g - 0.5) * 2.6));
+        vec4 ns = sampleNormAA(u_normMap, v_uv);
+        N = normalize(vec3((ns.r - 0.5) * 2.2, 1.0, (ns.g - 0.5) * 2.2));
         gloss = ns.b;
       }
       vec3 V = normalize(u_camPos - v_worldPos);
@@ -174,7 +227,7 @@ void main() {
       float nearDark = smoothstep(0.72, 1.0, v_uv.y) * 0.36;
       float shadowMul = 1.0 - clamp(occ + chasmLip + nearDark, 0.0, 0.74);
 
-      // 2. True 3D point lights (diffuse + Blinn-Phong specular glints on rails, wet stone & puddles!)
+      // 2. True 3D point lights (diffuse + specular-AA Blinn-Phong glints on rails, wet stone & puddles!)
       vec3 dLanL = u_lanL - v_worldPos; vec3 lLanL = normalize(dLanL);
       vec3 dLanR = u_lanR - v_worldPos; vec3 lLanR = normalize(dLanR);
       vec3 dCryL = u_crysL - v_worldPos; vec3 lCryL = normalize(dCryL);
@@ -194,9 +247,15 @@ void main() {
       diff += colCyan  * attCryR * (0.42 + 0.72 * max(0.0, dot(N, lCryR)));
       diff += colSky   * attSky  * (0.50 + 0.65 * max(0.0, dot(N, lSky)));
 
-      // Crisp Octopath Blinn-Phong wet specular reflections (rails + wet stone bevels + jagged puddles)
-      float specPow = mix(18.0, 38.0, smoothstep(0.10, 0.70, gloss));
-      float specGain = 0.08 + gloss * 0.72;
+      // Toksvig-style Specular AA prevents flashing normal-map specular lines when moving!
+#ifdef GL_OES_standard_derivatives
+      float nVar = dot(fwidth(N), fwidth(N));
+      float specAA = 1.0 / (1.0 + nVar * 10.0);
+#else
+      float specAA = 1.0;
+#endif
+      float specPow = mix(16.0, 32.0, smoothstep(0.10, 0.70, gloss)) * (0.55 + 0.45 * specAA);
+      float specGain = (0.08 + gloss * 0.72) * specAA;
       vec3 spec = vec3(0.0);
       spec += colLan   * attLanL * pow(max(0.0, dot(N, normalize(lLanL + V))), specPow) * 0.55;
       spec += colLan   * attLanR * pow(max(0.0, dot(N, normalize(lLanR + V))), specPow) * 0.55;
@@ -221,7 +280,6 @@ void main() {
     }
 
     // Soft Octopath theater vignette framing the lit cavern stage
-    vec2 screenUV = vec2(gl_FragCoord.x / 480.0, 1.0 - gl_FragCoord.y / 270.0);
     vec2 vigD = (screenUV - vec2(0.50, 0.48)) * vec2(1.18, 1.16);
     float vig = smoothstep(0.36, 1.05, dot(vigD, vigD));
     col *= (1.0 - vig * 0.34);
@@ -229,21 +287,12 @@ void main() {
     col = octoTonemap(col);
   }
 
-  if (u_mode < 4.5 || u_mode > 5.5) {
+  if (!isFloor) {
     col += spellLight * (u_mode < 1.5 ? 0.16 : 0.28);
   }
   col *= (1.0 - clamp(u_dim, 0.0, 0.72) * 0.68);
-  gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
-}
-`;
-
-const FS_BLIT_SRC = `
-precision mediump float;
-varying vec2 v_uv;
-uniform sampler2D u_tex;
-void main() {
-  // FBO texture has row 0 at bottom, so flip Y from VS_SRC's top-down v_uv
-  gl_FragColor = texture2D(u_tex, vec2(v_uv.x, 1.0 - v_uv.y));
+  float outA = isCutout ? smp.a : 1.0;
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0), outA);
 }
 `;
 
@@ -1555,7 +1604,7 @@ export class Hd2dStage {
     this.wide = true;
     this.frctx = frameCanvas ? frameCanvas.getContext('2d') : null;
     this.fctx = fgCanvas ? fgCanvas.getContext('2d') : null;
-    this.gl = bgCanvas ? bgCanvas.getContext('webgl', { antialias: true, alpha: false }) : null;
+    this.gl = bgCanvas ? bgCanvas.getContext('webgl', { antialias: true, alpha: false, depth: true }) : null;
     this.fallbackCtx = !this.gl && bgCanvas ? bgCanvas.getContext('2d') : null;
     this.prog = null;
     this.textures = {};
@@ -1656,11 +1705,11 @@ export class Hd2dStage {
 
   init3DGL(stages, compile, makeTex) {
     const gl = this.gl;
+    this.hasDeriv3d = Boolean(gl.getExtension('OES_standard_derivatives'));
     const vs3 = compile(gl.VERTEX_SHADER, VS_3D_SRC);
-    const fs3 = compile(gl.FRAGMENT_SHADER, FS_3D_SRC);
-    const vsB = compile(gl.VERTEX_SHADER, VS_SRC);
-    const fsB = compile(gl.FRAGMENT_SHADER, FS_BLIT_SRC);
-    if (!vs3 || !fs3 || !vsB || !fsB) return;
+    const fs3Src = (this.hasDeriv3d ? '#extension GL_OES_standard_derivatives : enable\n' : '') + FS_3D_SRC;
+    const fs3 = compile(gl.FRAGMENT_SHADER, fs3Src);
+    if (!vs3 || !fs3) return;
 
     const p3 = gl.createProgram();
     gl.attachShader(p3, vs3);
@@ -1668,15 +1717,9 @@ export class Hd2dStage {
     gl.linkProgram(p3);
     if (!gl.getProgramParameter(p3, gl.LINK_STATUS)) return;
 
-    const pB = gl.createProgram();
-    gl.attachShader(pB, vsB);
-    gl.attachShader(pB, fsB);
-    gl.linkProgram(pB);
-    if (!gl.getProgramParameter(pB, gl.LINK_STATUS)) return;
-
     const uNames = [
       'u_mvp', 'u_map', 'u_normMap', 'u_hasNorm', 'u_time', 'u_fx', 'u_mode', 'u_dim', 'u_texSize',
-      'u_camPan', 'u_camPos', 'u_lanL', 'u_lanR', 'u_crysL', 'u_crysR',
+      'u_viewport', 'u_camPan', 'u_camPos', 'u_lanL', 'u_lanR', 'u_crysL', 'u_crysR',
       'u_fl0', 'u_fc0', 'u_fl1', 'u_fc1', 'u_fl2', 'u_fc2',
       'u_fl3', 'u_fc3', 'u_fl4', 'u_fc4', 'u_fl5', 'u_fc5',
     ];
@@ -1686,35 +1729,24 @@ export class Hd2dStage {
       a_uv3: gl.getAttribLocation(p3, 'a_uv3'),
       ...Object.fromEntries(uNames.map((n) => [n, gl.getUniformLocation(p3, n)])),
     };
-    this.progBlit = {
-      handle: pB,
-      a_pos: gl.getAttribLocation(pB, 'a_pos'),
-      u_tex: gl.getUniformLocation(pB, 'u_tex'),
-    };
     this.quad3dBuf = gl.createBuffer();
 
-    // Native 480x270 FBO with NEAREST filtering so 3D perspective pixels stay locked 1:1 to battle pixels
-    const fboTex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, fboTex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 480, 270, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-
-    const depthRb = gl.createRenderbuffer();
-    gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
-    gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, 480, 270);
-
-    const fbo = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, fboTex, 0);
-    gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    this.fbo3d = { fbo, tex: fboTex, depthRb };
+    const makeTex3D = (img, premultiply = false) => {
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+      if (img) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      if (premultiply) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      return tex;
+    };
 
     this.textures3d = {};
     this._makeTex = makeTex;
+    this._makeTex3D = makeTex3D;
     for (const [id, st] of Object.entries(stages)) {
       const cfg = st?.rig?.hd2d3d;
       if (!cfg?.layers?.length || !st?.parts) continue;
@@ -1723,9 +1755,10 @@ export class Hd2dStage {
         const img = st.parts[layer.part];
         if (!img) continue;
         const normImg = layer.normal ? st.parts[layer.normal] : null;
+        const isCutout = layer.kind !== 'floor' && layer.mode !== 0;
         map[layer.part] = {
-          tex: makeTex(img, true),
-          normTex: normImg ? makeTex(normImg, true) : null,
+          tex: makeTex3D(img, isCutout),
+          normTex: normImg ? makeTex3D(normImg, false) : null,
           w: img.naturalWidth || img.width || 192,
           h: img.naturalHeight || img.height || 192,
         };
@@ -1739,9 +1772,8 @@ export class Hd2dStage {
   draw3DStage(stageId, cfg, realNow, floorLights, bgDim, cam, reduceMotion = false) {
     const gl = this.gl;
     const p3 = this.prog3d;
-    const pB = this.progBlit;
     const texMap = this.textures3d?.[stageId];
-    if (!gl || !p3 || !pB || !this.fbo3d || !texMap) return false;
+    if (!gl || !p3 || !texMap) return false;
 
     const camPanX = cam?.panX ?? 0;
     const camPanY = cam?.panY ?? 0;
@@ -1794,21 +1826,24 @@ export class Hd2dStage {
     const mvp = mat4Mul(proj, view);
     this._last3DMvp = mvp;
 
-    // 1. Render all 3D layers into crisp 480x270 NEAREST framebuffer with hardware depth test
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo3d.fbo);
-    gl.viewport(0, 0, 480, 270);
+    // Render directly to full 960x540 HD-2D canvas with sharp-bilinear pixel-art AA + 4-tap anisotropic floor AA
+    const vw = this.bgCanvas.width;
+    const vh = this.bgCanvas.height;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, vw, vh);
     const bgc = cfg.bgColor ?? [0.02, 0.03, 0.06];
     gl.clearColor(bgc[0], bgc[1], bgc[2], 1.0);
+    gl.depthMask(true);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    gl.disable(gl.BLEND);
 
     gl.useProgram(p3.handle);
     gl.uniformMatrix4fv(p3.u_mvp, false, mvp);
     gl.uniform1f(p3.u_time, realNow);
     gl.uniform1f(p3.u_fx, this.layers.effects ? 1.0 : 0.0);
     gl.uniform1f(p3.u_dim, bgDim);
+    gl.uniform2f(p3.u_viewport, vw, vh);
     gl.uniform2f(p3.u_camPan, camPanX / 480, camPanY / 270);
     gl.uniform3f(p3.u_camPos, eye[0], eye[1], eye[2]);
 
@@ -1847,13 +1882,33 @@ export class Hd2dStage {
     gl.uniform1i(p3.u_map, 0);
     gl.uniform1i(p3.u_normMap, 1);
 
+    // Order passes strictly back-to-front with floor depth write so AA alpha cutouts never clip or darken edges
+    let floorBackZ = -4.25;
     for (const layer of cfg.layers) {
-      if (layer.mode === 0 && !this.layers.sky && !this.layers.far) continue;
-      if (layer.mode === 5 && !this.layers.ground) continue;
-      if ((layer.mode >= 1 && layer.mode <= 4 || layer.mode === 6) && !this.layers.mid) continue;
+      if (layer.kind === 'floor') {
+        floorBackZ = Math.min(floorBackZ, layer.pos[2] - layer.size[1] * 0.5);
+      }
+    }
+    const backdrops = [];
+    const backProps = [];
+    const floors = [];
+    const frontProps = [];
+    for (const layer of cfg.layers) {
+      if (layer.mode === 0) backdrops.push(layer);
+      else if (layer.kind === 'floor') floors.push(layer);
+      else if (layer.pos[2] <= floorBackZ + 0.05) backProps.push(layer);
+      else frontProps.push(layer);
+    }
+    backProps.sort((a, b) => a.pos[2] - b.pos[2]);
+    frontProps.sort((a, b) => a.pos[2] - b.pos[2]);
+
+    const drawLayer = (layer) => {
+      if (layer.mode === 0 && !this.layers.sky && !this.layers.far) return;
+      if (layer.mode === 5 && !this.layers.ground) return;
+      if ((layer.mode >= 1 && layer.mode <= 4 || layer.mode === 6) && !this.layers.mid) return;
 
       const tRec = texMap[layer.part];
-      if (!tRec) continue;
+      if (!tRec) return;
       const [px, py, pz] = layer.pos;
       const [sw, sh] = layer.size;
       const hw = sw * 0.5;
@@ -1861,7 +1916,6 @@ export class Hd2dStage {
 
       let verts;
       if (layer.kind === 'floor') {
-        // Horizontal XZ plane at y = py: far edge (pz - hh) maps to uv.y = 0, near edge -> uv.y = 1
         verts = new Float32Array([
           px - hw, py, pz - hh, 0, 0,
           px + hw, py, pz - hh, 1, 0,
@@ -1871,7 +1925,6 @@ export class Hd2dStage {
           px + hw, py, pz + hh, 1, 1,
         ]);
       } else {
-        // Upright XY billboard plane at z = pz: top (py + hh) maps to uv.y = 0, bottom (py - hh) -> uv.y = 1
         verts = new Float32Array([
           px - hw, py + hh, pz, 0, 0,
           px + hw, py + hh, pz, 1, 0,
@@ -1895,24 +1948,35 @@ export class Hd2dStage {
       gl.uniform2f(p3.u_texSize, tRec.w, tRec.h);
       gl.bufferData(gl.ARRAY_BUFFER, verts, gl.STREAM_DRAW);
       gl.drawArrays(gl.TRIANGLES, 0, 6);
-    }
+    };
 
-    // 2. Blit crisp 480x270 FBO onto 960x540 #hd2d-bg with gl.NEAREST (exact 2x crisp battle pixels!)
+    // Pass 1: Opaque far chasm backdrop
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    for (const l of backdrops) drawLayer(l);
+
+    // Pass 2: Distant props behind the floor edge (bridge, amethyst & cyan crystal cliffs)
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    for (const l of backProps) drawLayer(l);
+
+    // Pass 3: Opaque tilted 3D mine floor (writes depth so foreground props clip cleanly at contact!)
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    for (const l of floors) drawLayer(l);
+
+    // Pass 4: Standing mid/foreground props (tunnel, hoist, ore minecart)
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.depthMask(false);
+    for (const l of frontProps) drawLayer(l);
+
+    // Restore default 2.5D WebGL state for other stages
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
     gl.disable(gl.DEPTH_TEST);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, this.bgCanvas.width, this.bgCanvas.height);
-
     gl.disableVertexAttribArray(p3.a_uv3);
-    gl.useProgram(pB.handle);
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf);
-    gl.enableVertexAttribArray(pB.a_pos);
-    gl.vertexAttribPointer(pB.a_pos, 2, gl.FLOAT, false, 0, 0);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, this.fbo3d.tex);
-    gl.uniform1i(pB.u_tex, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 6);
-
-    // 3. Restore default 2.5D program & vertex attrib state for other stages
     gl.useProgram(this.prog2dHandle);
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quadBuf);
     gl.enableVertexAttribArray(this.prog2dPosLoc);
@@ -2077,14 +2141,16 @@ export class Hd2dStage {
     }
     const cfg = st.rig?.hd2d3d;
     if (this.prog3d && this.textures3d && !this.textures3d[stageId] && cfg?.layers?.length && st.parts) {
+      const make3 = this._makeTex3D || ((im) => this._makeTex(im, false));
       const map = {};
       for (const layer of cfg.layers) {
         const img = st.parts[layer.part];
         if (!img) continue;
         const normImg = layer.normal ? st.parts[layer.normal] : null;
+        const isCutout = layer.kind !== 'floor' && layer.mode !== 0;
         map[layer.part] = {
-          tex: this._makeTex(img, true),
-          normTex: normImg ? this._makeTex(normImg, true) : null,
+          tex: make3(img, isCutout),
+          normTex: normImg ? make3(normImg, false) : null,
           w: img.naturalWidth || img.width || 192,
           h: img.naturalHeight || img.height || 192,
         };
