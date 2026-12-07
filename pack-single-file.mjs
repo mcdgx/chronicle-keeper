@@ -138,12 +138,14 @@ const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
 const css = readFileSync(join(root, 'styles.css'), 'utf8');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 
-const modules = ['data', 'pixelfx-live', 'vfx-hybrid-fire', 'vfx-hybrid-ice', 'vfx-hybrid-earth', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'mob-ambient-fx', 'renderer', 'overworld', 'camp-menu', 'main'];
+const modules = ['data', 'pixelfx-live', 'vfx-gpu-core', 'vfx-hybrid-fire', 'vfx-hybrid-ice', 'vfx-hybrid-earth', 'vfx-hybrid-water', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'mob-ambient-fx', 'renderer', 'overworld', 'camp-menu', 'main'];
 const exportsByModule = {
   'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit, extractPixelfxLightCanvas, samplePilferTrajectory, samplePilferActorState, renderPilferLive, PIXELFX_CORE, frameToHdrBuffers',
+  'vfx-gpu-core': 'TAU, PIX_W, PIX_H, clamp, lerp, wrap, seg, smooth, bump, ease, hash, rand, Rng, rng, noise1, noise2, invAcesChan, hexToRgb01, mixRgb, invAcesRgb, scaleRgb, packRgbArray, resolveUnitLayout, GLSL_NOISE_CORE, BOX_VS, GpuDraw2D',
   'vfx-hybrid-fire': 'registerFireHybridVfx',
   'vfx-hybrid-ice': 'registerIceHybridVfx',
   'vfx-hybrid-earth': 'registerEarthHybridVfx',
+  'vfx-hybrid-water': 'registerWaterHybridVfx',
   'webgl-vfx': 'WEBGL_VFX_META, HYBRID_VFX_RECIPES, registerHybridVfx, isHybridVfx, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, HYBRID_PASSES, drawPerspectiveGroundSeal, drawMagmaFissures, drawFrostCarpet, drawVolumetricSmokeOrMist, drawPixelFxHdrLayer, drawShockwaveAndFlares, createWebglVfxLayer',
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
   audio: 'BattleAudio, BGM_TRACKS, SFX_CUES',

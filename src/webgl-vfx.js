@@ -4,6 +4,7 @@ import { PIXELFX_CORE, frameToHdrBuffers } from './pixelfx-live.js';
 import { registerFireHybridVfx } from './vfx-hybrid-fire.js';
 import { registerIceHybridVfx } from './vfx-hybrid-ice.js';
 import { registerEarthHybridVfx } from './vfx-hybrid-earth.js';
+import { registerWaterHybridVfx } from './vfx-hybrid-water.js';
 
 const W = 960;
 const H = 540;
@@ -60,6 +61,7 @@ export const getWebglVfxDuration = (name) => WEBGL_VFX_META[name]?.duration ?? 0
 registerFireHybridVfx(registerHybridVfx);
 registerIceHybridVfx(registerHybridVfx);
 registerEarthHybridVfx(registerHybridVfx);
+registerWaterHybridVfx(registerHybridVfx);
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -3407,20 +3409,14 @@ function resolveDefaultHybridLayout(fx, cam = null) {
   };
 }
 
-function renderHybridLayer(st, recipe, layerName, layout, realT) {
-  const fn = layerName === 'back' ? recipe.renderBack : recipe.renderFront;
-  if (typeof fn !== 'function') {
+function renderHybridBatchLayer(st, items, layerName) {
+  const runnable = items.filter(({ recipe }) => typeof (layerName === 'back' ? recipe.renderBack : recipe.renderFront) === 'function');
+  if (!runnable.length) {
     clearState(st);
     return;
   }
   st.canvas.hidden = false;
   const { gl, fbos } = st;
-  if (!recipe.pureGpu) {
-    ensureHybridPixBuffers(st);
-    PIXELFX_CORE.clearFrame(st.hybridPixFrame);
-    st.hybridPixPainter.reset();
-  }
-
   bindFBO(gl, fbos.scene);
   gl.disable(gl.DEPTH_TEST);
   gl.disable(gl.BLEND);
@@ -3428,20 +3424,29 @@ function renderHybridLayer(st, recipe, layerName, layout, realT) {
   gl.clear(gl.COLOR_BUFFER_BIT);
   gl.enable(gl.BLEND);
 
-  const ctx = {
-    st,
-    gl,
-    passes: HYBRID_PASSES,
-    pixFrame: recipe.pureGpu ? null : st.hybridPixFrame,
-    pixPainter: recipe.pureGpu ? null : st.hybridPixPainter,
-    PIXELFX_CORE,
-    uploadPixelfxFrame: (frame = st.hybridPixFrame) => drawPixelFxHdrLayer(st, frame),
-  };
-  fn(ctx, layout, realT);
+  for (const { recipe, layout, realT } of runnable) {
+    if (!recipe.pureGpu) {
+      ensureHybridPixBuffers(st);
+      PIXELFX_CORE.clearFrame(st.hybridPixFrame);
+      st.hybridPixPainter.reset();
+    }
+    const fn = layerName === 'back' ? recipe.renderBack : recipe.renderFront;
+    const ctx = {
+      st,
+      gl,
+      passes: HYBRID_PASSES,
+      pixFrame: recipe.pureGpu ? null : st.hybridPixFrame,
+      pixPainter: recipe.pureGpu ? null : st.hybridPixPainter,
+      PIXELFX_CORE,
+      uploadPixelfxFrame: (frame = st.hybridPixFrame) => drawPixelFxHdrLayer(st, frame),
+    };
+    fn(ctx, layout, realT);
+  }
 
-  const bw = layerName === 'back' ? (recipe.backBloomWide ?? recipe.bloomWide ?? 0.56) : (recipe.bloomWide ?? 0.46);
-  const bt = layerName === 'back' ? (recipe.backBloomTight ?? recipe.bloomTight ?? 0.20) : (recipe.bloomTight ?? 0.25);
-  runBloomAndComposite(st, bw, bt, recipe.brightThresh ?? 0.85, recipe.brightKnee ?? 0.40);
+  const primary = runnable[runnable.length - 1].recipe;
+  const bw = layerName === 'back' ? (primary.backBloomWide ?? primary.bloomWide ?? 0.56) : (primary.bloomWide ?? 0.46);
+  const bt = layerName === 'back' ? (primary.backBloomTight ?? primary.bloomTight ?? 0.20) : (primary.bloomTight ?? 0.25);
+  runBloomAndComposite(st, bw, bt, primary.brightThresh ?? 0.85, primary.brightKnee ?? 0.40);
   st.cleared = false;
 }
 
@@ -3499,19 +3504,26 @@ export function createWebglVfxLayer({ backCanvas = null, frontCanvas = null, noi
       }
       syncTextures();
 
-      // Render active WebGL2 effects
-      const fx = active[0];
-      const realT = (battleNow - fx.start) / GAME_TIME_SCALE;
-
-      const hybrid = HYBRID_VFX_RECIPES[fx.name];
-      if (hybrid) {
+      // Render ALL active WebGL2 hybrid effects simultaneously (supports overlapping spells, buffs & sequences)
+      const hybridItems = [];
+      for (const item of active) {
+        const hybrid = HYBRID_VFX_RECIPES[item.name];
+        if (!hybrid) continue;
+        const rt = (battleNow - item.start) / GAME_TIME_SCALE;
         const layout = typeof hybrid.resolveLayout === 'function'
-          ? hybrid.resolveLayout(fx, cam)
-          : resolveDefaultHybridLayout(fx, cam);
-        if (backSt) renderHybridLayer(backSt, hybrid, 'back', layout, realT);
-        if (frontSt) renderHybridLayer(frontSt, hybrid, 'front', layout, realT);
+          ? hybrid.resolveLayout(item, cam)
+          : resolveDefaultHybridLayout(item, cam);
+        hybridItems.push({ recipe: hybrid, layout, realT: rt });
+      }
+      if (hybridItems.length) {
+        if (backSt) renderHybridBatchLayer(backSt, hybridItems, 'back');
+        if (frontSt) renderHybridBatchLayer(frontSt, hybridItems, 'front');
         return true;
       }
+
+      // Legacy built-in WebGL2 effects (Grand Trinity / Lotus Reckoning)
+      const fx = active[0];
+      const realT = (battleNow - fx.start) / GAME_TIME_SCALE;
 
       if (fx.name === 'lotus-reckoning') {
         const layout = resolveLotusLayout(fx, cam);

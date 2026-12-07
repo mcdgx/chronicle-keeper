@@ -1839,6 +1839,7 @@ export const WEBGL_VFX = [
   'grand-trinity', 'lotus-reckoning', 'ember-snap', 'phoenix-sweep', 'basilisk-fire-breath',
   'frost-nova', 'glacial-hailstorm', 'fire-wave-surge',
   'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion', 'stone-jab-spike',
+  'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent',
 ];
 
 export const VFX = [
@@ -1849,7 +1850,7 @@ export const VFX = [
   'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
   'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
   'blaze-burst', 'volt-surge', 'glacier-spike', 'tempest-cyclone',
-  'quake-pillar', 'radiant-lance', 'verdant-grace', 'tidal-surge',
+  'quake-pillar', 'radiant-lance', 'verdant-grace',
   ...LAYERED_VFX.flatMap((id) => [id + '-back', id + '-front']),
   'triple-slash-fx',
   'holy-smite-fx',
@@ -1904,8 +1905,8 @@ export const VFX = [
   // 10 Earth VFX (ck-earth; main 6 spells run pure-GPU in WEBGL_VFX)
   'hit-rock-slam', 'hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture', 'hit-rubble-crush',
   'after-settling-rubble', 'after-cooling-fissures', 'after-dust-plume', 'after-tremor-pebbles', 'after-leyline-motes',
-  // 15 Water VFX (ck-water)
-  'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent', 'spring-mist-veil',
+  // 10 Water VFX (ck-water; main 5 spells run pure-GPU in WEBGL_VFX)
+  'spring-mist-veil',
   'hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet',
   'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
   // 27 Fire VFX (ck-fire)

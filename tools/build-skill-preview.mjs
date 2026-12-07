@@ -386,9 +386,11 @@ function buildHtml(args) {
 
   const exportsByModule = {
     'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit, extractPixelfxLightCanvas, samplePilferTrajectory, samplePilferActorState, renderPilferLive, PIXELFX_CORE, frameToHdrBuffers',
+    'vfx-gpu-core': 'TAU, PIX_W, PIX_H, clamp, lerp, wrap, seg, smooth, bump, ease, hash, rand, Rng, rng, noise1, noise2, invAcesChan, hexToRgb01, mixRgb, invAcesRgb, scaleRgb, packRgbArray, resolveUnitLayout, GLSL_NOISE_CORE, BOX_VS, GpuDraw2D',
     'vfx-hybrid-fire': 'registerFireHybridVfx',
     'vfx-hybrid-ice': 'registerIceHybridVfx',
     'vfx-hybrid-earth': 'registerEarthHybridVfx',
+    'vfx-hybrid-water': 'registerWaterHybridVfx',
     'webgl-vfx': 'WEBGL_VFX_META, HYBRID_VFX_RECIPES, registerHybridVfx, isHybridVfx, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, HYBRID_PASSES, drawPerspectiveGroundSeal, drawMagmaFissures, drawFrostCarpet, drawVolumetricSmokeOrMist, drawPixelFxHdrLayer, drawShockwaveAndFlares, createWebglVfxLayer',
     engine: 'Battle',
     hd2d: 'Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere',
@@ -403,9 +405,11 @@ function buildHtml(args) {
   const modules = [
     'data',
     'pixelfx-live',
+    'vfx-gpu-core',
     'vfx-hybrid-fire',
     'vfx-hybrid-ice',
     'vfx-hybrid-earth',
+    'vfx-hybrid-water',
     'webgl-vfx',
     'engine',
     'hd2d',
