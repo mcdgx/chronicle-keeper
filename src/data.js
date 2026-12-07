@@ -43,11 +43,27 @@ export let ABILITIES = {
   defend: { name: 'Defend', cast: .6, kind: 'guard', target: 'self', sound: 'buff' },
   armor_break: {
     name: 'Armor Break', uses: 4, mp: 18, cast: .8, power: 1.35, status: 'armorBreak', duration: 15,
-    effect: 'double-slash', sound: 'slash', waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55],
+    effect: 'armor-break-sunder', sound: 'heavy',
+    waveTimes: [0.20], waveWeights: [1.0],
+    hitFx: ['hit-blunt-2'],
+    hitFxPalette: ['#0c3082', '#164ec2', '#2474ec', '#429cff', '#72c4ff', '#a8e0ff', '#d8f4ff', '#f0fbff', '#ffffff'],
+    shakes: [[0.20, 4.6]],
+    fxSequence: [
+      { t: 0.00, effect: 'armor-break-sunder', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.30, effect: 'after-sparks-heavy', anchor: 'target', ox: 0, oy: -4, palette: ['#0c3082', '#164ec2', '#2474ec', '#429cff', '#72c4ff', '#a8e0ff', '#d8f4ff', '#f0fbff', '#ffffff'] },
+    ],
   },
   aegis_guard: {
     name: 'Aegis Guard', uses: 3, mp: 26, cast: .8, kind: 'buff', target: 'party', status: 'aegis',
-    duration: 20, effect: 'heal-aoe', sound: 'buff', hitDelay: 0.68,
+    duration: 20, elements: ['Light'], effect: 'aegis-bastion-aoe', sound: 'holy',
+    waveTimes: [0.58],
+    hitFx: ['hit-holy-feathers'],
+    hitFxPalette: ['#2e2882', '#423aa8', '#5a52d0', '#7670ea', '#9694ff', '#bac0ff', '#dce4ff', '#f0f5ff', '#ffffff'],
+    shakes: [[0.58, 1.8]],
+    fxSequence: [
+      { t: 0.00, effect: 'aegis-bastion-aoe', anchor: 'target', ox: 0, oy: 4 },
+      { t: 1.15, effect: 'after-halo-embers', anchor: 'target', ox: 0, oy: 4, palette: ['#2e2882', '#423aa8', '#5a52d0', '#7670ea', '#9694ff', '#bac0ff', '#dce4ff', '#f0f5ff', '#ffffff'] },
+    ],
   },
   blizzara: {
     name: 'Blizzara', uses: 6, mp: 24, cast: 1, power: 1.9, magic: true, elements: ['Ice'],
@@ -56,8 +72,15 @@ export let ABILITIES = {
     shakes: [[0.56, 2.4], [1.04, 3.8]], hitFx: [],
   },
   thundara: {
-    name: 'Thundara', uses: 6, mp: 22, cast: .9, power: 1.9, magic: true, elements: ['Lightning'],
-    effect: 'thunderclap', sound: 'thunder', hitDelay: 0.21, hitFx: ['hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3'],
+    name: 'Stormburst', uses: 6, mp: 22, cast: .9, power: 1.9, magic: true, elements: ['Lightning'],
+    effect: 'thundara-burst', sound: 'thunder', sequentialHitFx: true,
+    waveTimes: [0.30, 0.62, 0.88], waveWeights: [0.28, 0.34, 0.38],
+    hitFx: ['hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash'],
+    shakes: [[0.30, 2.8], [0.62, 3.8], [0.88, 4.4]],
+    fxSequence: [
+      { t: 0.00, effect: 'thundara-burst', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.88, effect: 'after-spark-settle', anchor: 'target', ox: 0, oy: -4 },
+    ],
   },
   frost_jump: {
     name: 'Frost Jump', uses: 6, mp: 20, cast: .85, power: 1.85, elements: ['Ice'], jump: true,
@@ -67,15 +90,35 @@ export let ABILITIES = {
   },
   power_break: {
     name: 'Power Break', uses: 4, mp: 18, cast: .75, power: 1.4, status: 'powerBreak', duration: 15,
-    effect: 'double-slash', sound: 'slash', waveTimes: [0.22, 0.56], waveWeights: [0.45, 0.55],
+    effect: 'power-break-rend', sound: 'slash',
+    waveTimes: [0.18], waveWeights: [1.0],
+    hitFx: ['hit-sword-2'],
+    hitFxPalette: ['#6c0c1c', '#9e142a', '#cc2038', '#ec3850', '#ff6274', '#ff98a4', '#ffc8d0', '#ffe8ec', '#ffffff'],
+    shakes: [[0.18, 4.4]],
+    fxSequence: [
+      { t: 0.00, effect: 'power-break-rend', anchor: 'target', ox: 0, oy: -4 },
+      { t: 0.28, effect: 'after-sparks-steel', anchor: 'target', ox: 0, oy: -6, palette: ['#6c0c1c', '#9e142a', '#cc2038', '#ec3850', '#ff6274', '#ff98a4', '#ffc8d0', '#ffe8ec', '#ffffff'] },
+    ],
   },
   curaga: {
-    name: 'Curaga', uses: 6, mp: 28, cast: .8, kind: 'heal', target: 'ally', heal: 1650,
-    effect: 'heal', sound: 'heal', hitDelay: 0.65,
+    name: 'Renewal', uses: 6, mp: 28, cast: .8, kind: 'heal', target: 'ally', heal: 1650,
+    effect: 'renewal-chalice', sound: 'heal',
+    waveTimes: [0.54, 1.22], waveWeights: [0.42, 0.58],
+    hitFx: ['heal-burst-bloom', 'heal-burst-starlight', 'heal-burst-ribbon'],
+    fxSequence: [
+      { t: 0.00, effect: 'renewal-chalice', anchor: 'target', ox: 0, oy: -4 },
+      { t: 1.25, effect: 'after-petal-settle', anchor: 'target', ox: 0, oy: 4 },
+    ],
   },
   haste: {
     name: 'Haste', uses: 4, mp: 22, cast: .85, kind: 'buff', target: 'ally', status: 'haste',
-    duration: 20, effect: 'heal', sound: 'buff', hitDelay: 0.65,
+    duration: 20, elements: ['Wind'], effect: 'haste-tailwind', sound: 'buff', sequentialHitFx: true,
+    waveTimes: [0.46, 0.88],
+    hitFx: ['hit-gale-spiral', 'hit-vacuum-snap'],
+    fxSequence: [
+      { t: 0.00, effect: 'haste-tailwind', anchor: 'target', ox: 0, oy: 6 },
+      { t: 0.72, effect: 'after-slipstream-wake', anchor: 'target', ox: 0, oy: -4, palette: ['#125d76', '#1c849c', '#2cb0be', '#4cd4d4', '#82eee2', '#b8faec', '#e4fff8', '#f0fffd', '#ffffff'] },
+    ],
   },
   sb_alden: {
     folder: 'Soul Breaks', name: 'Cross-Blade Reckoning', label: 'Cross-Blade', cost: 100, cast: .8, power: 6.4,
@@ -1624,6 +1667,7 @@ export const VFX = [
   'hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
   // 15 Lightning VFX (ck-lightning)
+  'thundara-strike', 'thundara-burst',
   'tempest-spear', 'storm-cage', 'arc-whip', 'fulgur-nova', 'rail-surge',
   'hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt',
   'after-channel-fade', 'after-scorch-veins', 'after-spark-settle', 'after-corona-drift', 'after-tesla-hum',
@@ -1635,10 +1679,11 @@ export const VFX = [
   'hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare',
   'after-spatial-scar', 'after-ink-fallout', 'after-void-scorch', 'after-umbral-motes', 'after-abyssal-drift',
   // 15 Holy / Light VFX (ck-holy)
-  'lux-covenant', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
+  'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'buff-aegis', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
   'hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
   'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil', 'after-benediction-rise',
-  // 14 Wind VFX (ck-wind-set)
+  // 15 Wind VFX (ck-wind-set)
+  'haste-tailwind', 'buff-haste',
   'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance', 'squall-surge', 'skybreak-downdraft',
   'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
   'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',
@@ -1668,6 +1713,7 @@ export const VFX = [
   // 10 Weapon Energy & Ambient VFX (ck-weapon)
   'ck-crescent-cleave', 'ck-cross-rend', 'ck-piercing-lance', 'ck-whirlwind-reap', 'ck-heavy-sunder',
   'ck-blade-motes', 'ck-sword-aura', 'ck-steel-afterglow', 'ck-spark-shower', 'ck-phantom-cuts',
+  'armor-break-sunder', 'power-break-rend', 'debuff-armor-break', 'debuff-power-break',
   // 10 Physical Melee Strikes (ck-melee)
   'ck-sword-cleave', 'ck-claw-rend', 'ck-blunt-crush', 'ck-dagger-flurry', 'ck-spear-pierce',
   'ck-staff-strike', 'ck-bow-shot', 'ck-axe-cleave', 'ck-whip-lash', 'ck-fist-combo',

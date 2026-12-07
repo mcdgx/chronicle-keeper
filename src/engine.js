@@ -937,24 +937,28 @@ export class Battle {
         const stepTargets = step.anchor === 'caster'
           ? [actor]
           : (targets?.length ? targets : [actor]);
-        this.emit({
-          type: 'effect',
-          actor,
-          targets: stepTargets,
-          effect: step.effect,
-          isSingleTarget: step.anchor === 'caster' || (action.target !== 'allEnemies' && action.target !== 'party' && stepTargets.length <= 1),
-          waveTimes: action.waveTimes,
-          delay: (step.t ?? 0) * GAME_TIME_SCALE,
-          ox: step.ox ?? 0,
-          oy: step.oy ?? 0,
-          scale: step.scale ?? 1,
-          palette: step.palette,
-          dur: step.dur,
-          fadeOut: step.fadeOut,
-          group: step.anchor !== 'caster' && (action.party || action.target === 'party' || action.target === 'allEnemies'),
-          color: action.color,
-          tintStrength: action.tintStrength ?? 0,
-          hueShift: action.hueShift ?? 0,
+        const targetGroups = step.perTarget ? stepTargets.map((t) => [t]) : [stepTargets];
+        targetGroups.forEach((grp, idx) => {
+          this.emit({
+            type: 'effect',
+            actor,
+            targets: grp,
+            effect: step.effect,
+            isSingleTarget: Boolean(step.perTarget) || step.anchor === 'caster' || (action.target !== 'allEnemies' && action.target !== 'party' && grp.length <= 1),
+            waveTimes: action.waveTimes,
+            delay: ((step.t ?? 0) + (step.stagger ?? 0) * idx) * GAME_TIME_SCALE,
+            ox: step.ox ?? 0,
+            oy: step.oy ?? 0,
+            flip: step.flip,
+            scale: step.scale ?? 1,
+            palette: step.palette,
+            dur: step.dur,
+            fadeOut: step.fadeOut,
+            group: !step.perTarget && step.anchor !== 'caster' && (action.party || action.target === 'party' || action.target === 'allEnemies'),
+            color: action.color,
+            tintStrength: action.tintStrength ?? 0,
+            hueShift: action.hueShift ?? 0,
+          });
         });
       }
     } else if (action.effect) this.emit({
@@ -1177,6 +1181,7 @@ export class Battle {
                 oy: Math.round((this.random() - .5) * 6),
                 flip: this.random() < .5,
                 heavy: isLast,
+                palette: move.hitFxPalette,
               });
             }
           }
@@ -1223,9 +1228,12 @@ export class Battle {
             anyLiving = true;
             if (wi === 0) {
               if (move.status) this.applyStatus(target, move.status, move.duration);
-              this.emit({ type: 'popup', target, value: 'SHIELD UP', heal: true });
+              const buffLabel = move.status === 'haste' ? 'HASTE' : move.name === 'Aegis Guard' ? 'AEGIS' : 'SHIELD UP';
+              this.emit({ type: 'popup', target, value: buffLabel, heal: true });
             }
-            const fx = this.pickRandomHitFx(move.hitFx, lastFx.get(target) ?? null);
+            const fx = move.sequentialHitFx && move.hitFx?.length
+              ? move.hitFx[Math.min(wi, move.hitFx.length - 1)]
+              : this.pickRandomHitFx(move.hitFx, lastFx.get(target) ?? null);
             if (fx) {
               lastFx.set(target, fx);
               this.emit({
@@ -1234,6 +1242,7 @@ export class Battle {
                 oy: Math.round((this.random() - .5) * 6),
                 flip: this.random() < .5,
                 heavy: isLast,
+                palette: move.hitFxPalette,
               });
             }
           }
@@ -1334,6 +1343,7 @@ export class Battle {
                 oy: Math.round((this.random() - .5) * 10),
                 flip: this.random() < .5,
                 heavy: isLast,
+                palette: move.hitFxPalette,
               });
             }
             if (wi === 0 && move.stealsItem) {

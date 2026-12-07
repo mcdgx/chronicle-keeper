@@ -25,6 +25,9 @@ const AOE_MOOD = {
   'phoenix-sweep': { tint: [0.95, 0.42, 0.14], dimBoost: 0.18, side: 'enemy' },
   'basilisk-fire-breath': { tint: [0.98, 0.42, 0.12], dimBoost: 0.24, side: 'ally' },
   'thunder-tempest': { tint: [0.24, 0.44, 0.84], dimBoost: 0.34, side: 'enemy' },
+  'thundara-strike': { tint: [0.18, 0.40, 0.84], dimBoost: 0.14, side: 'enemy' },
+  'thundara-burst':  { tint: [0.18, 0.40, 0.86], dimBoost: 0.18, side: 'enemy' },
+  'tempest-spear': { tint: [0.20, 0.42, 0.86], dimBoost: 0.18, side: 'enemy' },
   'glacial-hailstorm': { tint: [0.18, 0.58, 0.94], dimBoost: 0.24, side: 'enemy' },
   'razor-gale': { tint: [0.18, 0.78, 0.58], dimBoost: 0.16, side: 'enemy' },
   'iaijutsu-gale': { tint: [0.16, 0.76, 0.62], dimBoost: 0.24, side: 'enemy' },
@@ -38,6 +41,10 @@ const AOE_MOOD = {
   'blossom-canopy': { tint: [0.98, 0.62, 0.78], dimBoost: 0.08, side: 'ally' },
   'moonlit-rain': { tint: [0.28, 0.82, 0.86], dimBoost: 0.14, side: 'ally' },
   'shield-of-hope': { tint: [0.68, 0.94, 0.86], dimBoost: 0.24, side: 'ally' },
+  'sanctuary-chalice': { tint: [1.0, 0.88, 0.50], dimBoost: 0.14, side: 'ally' },
+  'aegis-bastion-aoe': { tint: [0.46, 0.44, 0.96], dimBoost: 0.14, side: 'ally' },
+  'renewal-chalice': { tint: [0.44, 0.94, 0.66], dimBoost: 0.10, side: 'ally' },
+  'haste-tailwind': { tint: [0.24, 0.84, 0.88], dimBoost: 0.10, side: 'ally' },
 };
 const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
 const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
@@ -78,6 +85,7 @@ const ACCELERATION = {
   'grand-trinity': 2,
   'lotus-reckoning': 2,
   // 15 Lightning VFX (ck-lightning)
+  'thundara-strike': 2, 'thundara-burst': 2,
   'tempest-spear': 2, 'storm-cage': 2, 'arc-whip': 2, 'fulgur-nova': 2, 'rail-surge': 2,
   'hit-arc-snap': 2, 'hit-plasma-pop': 2, 'hit-fork-lash': 2, 'hit-volt-shatter': 2, 'hit-ground-jolt': 2,
   'after-channel-fade': 2, 'after-scorch-veins': 2, 'after-spark-settle': 2, 'after-corona-drift': 2, 'after-tesla-hum': 2,
@@ -89,11 +97,11 @@ const ACCELERATION = {
   'hit-black-flash': 2, 'hit-void-rend': 2, 'hit-gravity-pinch': 2, 'hit-umbra-shatter': 2, 'hit-eclipse-flare': 2,
   'after-spatial-scar': 2, 'after-ink-fallout': 2, 'after-void-scorch': 2, 'after-umbral-motes': 2, 'after-abyssal-drift': 2,
   // 15 Holy / Light VFX (ck-holy)
-  'lux-covenant': 2, 'radiant-corona': 2, 'seraph-pinion-volley': 2, 'sanctuary-chalice': 2, 'solstice-cross-rend': 2,
+  'lux-covenant': 2, 'aegis-ward': 2, 'aegis-bastion-aoe': 2, 'buff-aegis': 2, 'radiant-corona': 2, 'seraph-pinion-volley': 2, 'sanctuary-chalice': 2, 'solstice-cross-rend': 2,
   'hit-holy-flare': 2, 'hit-holy-feathers': 2, 'hit-holy-seal': 2, 'hit-holy-spear': 2, 'hit-holy-chime': 2,
   'after-holy-feathers': 2, 'after-consecrated-floor': 2, 'after-halo-embers': 2, 'after-sunbeam-veil': 2, 'after-benediction-rise': 2,
-  // 15 Wind VFX (ck-wind-set)
-  'iaijutsu-gale': 2,
+  // 16 Wind VFX (ck-wind-set)
+  'iaijutsu-gale': 2, 'haste-tailwind': 2, 'buff-haste': 2,
   'aero-maelstrom': 2, 'kamaitachi-cross': 2, 'zephyr-lance': 2, 'squall-surge': 2, 'skybreak-downdraft': 2,
   'hit-shear-cut': 2, 'hit-vacuum-snap': 2, 'hit-gale-spiral': 2, 'hit-mach-pierce': 2, 'hit-gust-scatter': 2,
   'after-slipstream-wake': 2, 'after-settling-leaves': 2, 'after-breeze-currents': 2, 'after-ground-eddies': 2, 'after-wind-chaff': 2,
@@ -122,6 +130,7 @@ const ACCELERATION = {
   'after-petal-settle': 2, 'after-lotus-fade': 2, 'after-dew-drift': 2, 'after-sanctuary-aura': 2, 'after-sunbeam-motes': 2,
   // 10 Weapon Energy & Ambient VFX (ck-weapon)
   'ck-crescent-cleave': 2, 'ck-cross-rend': 2, 'ck-piercing-lance': 2, 'ck-whirlwind-reap': 2, 'ck-heavy-sunder': 2,
+  'armor-break-sunder': 2, 'power-break-rend': 2, 'debuff-armor-break': 2, 'debuff-power-break': 2,
   'ck-blade-motes': 2, 'ck-sword-aura': 2, 'ck-steel-afterglow': 2, 'ck-spark-shower': 2, 'ck-phantom-cuts': 2,
   // 10 Physical Melee Strikes (ck-melee)
   'ck-sword-cleave': 2, 'ck-claw-rend': 2, 'ck-blunt-crush': 2, 'ck-dagger-flurry': 2, 'ck-spear-pierce': 2,
@@ -259,6 +268,7 @@ const FX_BLOOM = {
   'grand-trinity':   { rgb: [0.78, 0.52, 1.00], bloom: 1.00, floor: 0.85, radius: 0.44, peak: 0.72, flare: 0.84, yOff: -34 },
   'lotus-reckoning': { rgb: [1.00, 0.48, 0.14], bloom: 0.98, floor: 0.72, radius: 0.40, peak: 0.68, flare: 0.80, yOff: -28 },
   // 15 Lightning VFX (ck-lightning)
+  'thundara-strike': 2, 'thundara-burst': 2,
   'tempest-spear': 2, 'storm-cage': 2, 'arc-whip': 2, 'fulgur-nova': 2, 'rail-surge': 2,
   'hit-arc-snap': 2, 'hit-plasma-pop': 2, 'hit-fork-lash': 2, 'hit-volt-shatter': 2, 'hit-ground-jolt': 2,
   'after-channel-fade': 2, 'after-scorch-veins': 2, 'after-spark-settle': 2, 'after-corona-drift': 2, 'after-tesla-hum': 2,
@@ -266,6 +276,8 @@ const FX_BLOOM = {
   'volt-orb': 2, 'chain-surge': 2, 'thunder-ring': 2, 'spark-burst': 2,
   'static-motes': 2, 'ion-updraft': 2, 'volt-afterglow': 2, 'storm-sparks': 2, 'ground-arcs': 2,
   // 15 Lightning VFX (ck-lightning) — high-voltage indigo-cobalt-cyan HDR
+  'thundara-strike':         { rgb: [0.34, 0.80, 1.00], bloom: 0.88, floor: 0.46, radius: 0.28, peak: 0.34, flare: 0.56, yOff: -24 },
+  'thundara-burst':          { rgb: [0.34, 0.80, 1.00], bloom: 0.94, floor: 0.56, radius: 0.34, peak: 0.44, flare: 0.64, yOff: -24 },
   'tempest-spear':           { rgb: [0.34, 0.80, 1.00], bloom: 0.94, floor: 0.62, radius: 0.34, peak: 0.44, flare: 0.66, yOff: -34 },
   'storm-cage':              { rgb: [0.32, 0.78, 1.00], bloom: 0.94, floor: 0.62, radius: 0.36, peak: 0.48, flare: 0.64, yOff: -28 },
   'arc-whip':                { rgb: [0.36, 0.84, 1.00], bloom: 0.88, floor: 0.48, radius: 0.30, peak: 0.34, flare: 0.56, yOff: -18 },
@@ -309,6 +321,9 @@ const FX_BLOOM = {
   'after-abyssal-drift':     { rgb: [0.66, 0.26, 0.78], bloom: 0.56, floor: 0.32, radius: 0.26, peak: 0.48, flare: 0.28, yOff: -18 },
   // 15 Holy / Light VFX (ck-holy)
   'lux-covenant':            { rgb: [1.00, 0.88, 0.42], bloom: 0.96, floor: 0.64, radius: 0.36, peak: 0.52, flare: 0.70, yOff: -34 },
+  'aegis-ward':              { rgb: [0.58, 0.56, 1.00], bloom: 0.80, floor: 0.34, radius: 0.22, peak: 0.22, flare: 0.42, yOff: -24 },
+  'aegis-bastion-aoe':       { rgb: [0.58, 0.56, 1.00], bloom: 0.90, floor: 0.52, radius: 0.38, peak: 0.35, flare: 0.58, yOff: -24 },
+  'buff-aegis':              { rgb: [0.58, 0.56, 1.00], bloom: 0.72, floor: 0.24, radius: 0.18, peak: 0.50, flare: 0.28, yOff: -20 },
   'radiant-corona':          { rgb: [1.00, 0.90, 0.46], bloom: 0.94, floor: 0.58, radius: 0.32, peak: 0.44, flare: 0.66, yOff: -24 },
   'seraph-pinion-volley':    { rgb: [1.00, 0.90, 0.48], bloom: 0.94, floor: 0.60, radius: 0.34, peak: 0.56, flare: 0.66, yOff: -30 },
   'sanctuary-chalice':       { rgb: [1.00, 0.88, 0.44], bloom: 0.94, floor: 0.60, radius: 0.34, peak: 0.50, flare: 0.64, yOff: -32 },
@@ -323,8 +338,10 @@ const FX_BLOOM = {
   'after-halo-embers':       { rgb: [1.00, 0.88, 0.44], bloom: 0.84, floor: 0.40, radius: 0.24, peak: 0.40, flare: 0.42, yOff: -20 },
   'after-sunbeam-veil':      { rgb: [1.00, 0.92, 0.56], bloom: 0.84, floor: 0.44, radius: 0.28, peak: 0.50, flare: 0.42, yOff: -28 },
   'after-benediction-rise':  { rgb: [1.00, 0.90, 0.50], bloom: 0.84, floor: 0.44, radius: 0.26, peak: 0.50, flare: 0.40, yOff: -26 },
-  // 15 Wind VFX (ck-wind-set) — restrained, airy jade-celadon glow
+  // 16 Wind VFX (ck-wind-set) — restrained, airy jade-celadon glow
   'iaijutsu-gale':           { rgb: [0.46, 0.96, 0.82], bloom: 0.90, floor: 0.54, radius: 0.36, peak: 0.56, flare: 0.66, yOff: -22 },
+  'haste-tailwind':          { rgb: [0.28, 0.90, 0.94], bloom: 0.86, floor: 0.44, radius: 0.24, peak: 0.30, flare: 0.52, yOff: -24 },
+  'buff-haste':              { rgb: [0.28, 0.90, 0.94], bloom: 0.72, floor: 0.24, radius: 0.18, peak: 0.50, flare: 0.28, yOff: -20 },
   'aero-maelstrom':          { rgb: [0.32, 0.88, 0.72], bloom: 0.56, floor: 0.34, radius: 0.32, peak: 0.46, flare: 0.36, yOff: -34 },
   'kamaitachi-cross':        { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.40, flare: 0.36, yOff: -24 },
   'zephyr-lance':            { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.36, flare: 0.36, yOff: -22 },
@@ -439,6 +456,10 @@ const FX_BLOOM = {
   'ck-piercing-lance':       { rgb: [0.44, 0.78, 1.00], bloom: 0.84, floor: 0.44, radius: 0.28, peak: 0.22, flare: 0.56, yOff: -22 },
   'ck-whirlwind-reap':       { rgb: [0.48, 0.82, 1.00], bloom: 0.86, floor: 0.50, radius: 0.34, peak: 0.38, flare: 0.58, yOff: -22 },
   'ck-heavy-sunder':         { rgb: [0.50, 0.80, 1.00], bloom: 0.90, floor: 0.58, radius: 0.34, peak: 0.30, flare: 0.62, yOff: -18 },
+  'armor-break-sunder':      { rgb: [0.24, 0.64, 1.00], bloom: 0.88, floor: 0.48, radius: 0.26, peak: 0.16, flare: 0.54, yOff: -20 },
+  'power-break-rend':        { rgb: [0.96, 0.24, 0.36], bloom: 0.88, floor: 0.44, radius: 0.26, peak: 0.15, flare: 0.54, yOff: -18 },
+  'debuff-armor-break':      { rgb: [0.24, 0.64, 1.00], bloom: 0.72, floor: 0.24, radius: 0.18, peak: 0.50, flare: 0.28, yOff: -20 },
+  'debuff-power-break':      { rgb: [0.96, 0.24, 0.36], bloom: 0.72, floor: 0.24, radius: 0.18, peak: 0.50, flare: 0.28, yOff: -20 },
   'ck-blade-motes':          { rgb: [0.46, 0.78, 1.00], bloom: 0.62, floor: 0.32, radius: 0.26, peak: 0.48, flare: 0.30, yOff: -22 },
   'ck-sword-aura':           { rgb: [0.46, 0.78, 1.00], bloom: 0.70, floor: 0.40, radius: 0.24, peak: 0.46, flare: 0.36, yOff: -20 },
   'ck-steel-afterglow':      { rgb: [0.48, 0.80, 1.00], bloom: 0.68, floor: 0.42, radius: 0.28, peak: 0.46, flare: 0.34, yOff: -10 },
@@ -1381,6 +1402,7 @@ export class Renderer {
         y: ty - midY + (event.oy ?? 0),
         flip: Boolean(event.flip),
         start: now,
+        palette: event.palette,
         color: event.color,
         tintStrength: event.tintStrength ?? 0,
         hueShift: event.hueShift ?? 0,
@@ -1445,13 +1467,16 @@ export class Renderer {
       const unitAnchored = !group && targets.length === 1;
       const enemyOffensive = Boolean(actor && !actor.commands && mood.side === 'enemy');
       const anchorSide = enemyOffensive ? 'ally' : mood.side;
-      const [x, y] = unitAnchored ? this.unitPos(targets[0], battle) : AOE_ANCHORS[anchorSide];
+      const [bx, by] = unitAnchored ? this.unitPos(targets[0], battle) : AOE_ANCHORS[anchorSide];
+      const x = bx + (event.ox ?? 0);
+      const y = by + (event.oy ?? 0);
       const sheets = this.assets.effects;
       const [first, front] = this.effectSheets(effect);
       const primary = front && sheets[front].duration >= sheets[first].duration ? front : first;
       const seed = (this._fxSeed = (this._fxSeed ?? 0) + 1);
       const pushLayer = (name, layer) => this.effects.push({
         name, baseName: effect, layer, seed, x, y, flip: enemyOffensive, start: now + delay,
+        scale: event.scale ?? 1, palette: event.palette, dur: event.dur, fadeOut: event.fadeOut,
         waveTimes: event.waveTimes, mood, unitAnchored, primary: name === primary, ...fxTint,
       });
       if (front) {
@@ -1563,14 +1588,14 @@ export class Renderer {
         'triple-slash-fx',
         'holy-smite-fx',
         'comet-meteor-1', 'comet-meteor-2',
-        'tempest-spear', 'storm-cage',
+        'thundara-strike', 'thundara-burst', 'tempest-spear', 'storm-cage',
         'after-channel-fade', 'after-scorch-veins', 'after-spark-settle', 'after-tesla-hum',
         'thunder-ring', 'ion-updraft', 'volt-afterglow', 'ground-arcs',
         'eclipse-judgment', 'nightfall-vortex',
         'after-ink-fallout', 'after-void-scorch', 'after-umbral-motes', 'after-abyssal-drift',
-        'lux-covenant', 'seraph-pinion-volley', 'sanctuary-chalice',
+        'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'seraph-pinion-volley', 'sanctuary-chalice',
         'after-holy-feathers', 'after-consecrated-floor', 'after-sunbeam-veil', 'after-benediction-rise',
-        'aero-maelstrom', 'squall-surge', 'skybreak-downdraft',
+        'aero-maelstrom', 'squall-surge', 'skybreak-downdraft', 'haste-tailwind',
         'after-settling-leaves', 'after-ground-eddies', 'after-wind-chaff',
         'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion',
         'after-settling-rubble', 'after-cooling-fissures', 'after-dust-plume', 'after-tremor-pebbles', 'after-leyline-motes',
@@ -1580,7 +1605,7 @@ export class Renderer {
         'meteor-slam', 'flame-vortex', 'fire-wave',
         'glacies-burst', 'glacial-fall', 'cryo-vortex', 'glacier-impale',
         'arctic-haze', 'glacier-vent', 'rime-glint', 'hail-barrage',
-        'ck-heavy-sunder', 'ck-sword-aura', 'ck-steel-afterglow',
+        'ck-heavy-sunder', 'armor-break-sunder', 'ck-sword-aura', 'ck-steel-afterglow',
         'ck-blunt-crush', 'after-sparks-steel', 'after-sparks-heavy', 'after-sparks-chime',
         'ck-bench-rime-shatter', 'ck-bench-volt-judgment', 'ck-bench-gale-rend',
         'ck-bench-solstice-lance', 'ck-bench-abyssal-rend',
@@ -4688,6 +4713,72 @@ export class Renderer {
     return active;
   }
 
+  paintStatusAuras(battle, hd, targetCtx = null) {
+    const active = [];
+    if (!battle || this.frameCurtainAlpha > 0.35) return active;
+    const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
+    ctx.imageSmoothingEnabled = false;
+    const realT = (battle.now ?? 0) / GAME_TIME_SCALE;
+    const statusMap = [
+      ['aegis', 'buff-aegis'],
+      ['haste', 'buff-haste'],
+      ['armorBreak', 'debuff-armor-break'],
+      ['powerBreak', 'debuff-power-break'],
+    ];
+    const units = [...(battle.enemies ?? []), ...(battle.heroes ?? [])];
+    let poolIdx = 20;
+    for (let ui = 0; ui < units.length; ui++) {
+      const unit = units[ui];
+      if (!unit || unit.hp <= 0) continue;
+      let hasAny = false;
+      for (let si = 0; si < statusMap.length; si++) {
+        if (isActive(unit, statusMap[si][0], battle)) { hasAny = true; break; }
+      }
+      if (!hasAny) continue;
+      const [ux, uy] = this.unitPos(unit, battle);
+      const drawX = ux + (hd && this.hd2d ? this.hd2d.spriteShift(uy) : 0);
+      const drawY = uy;
+      for (let si = 0; si < statusMap.length; si++) {
+        const [statusKey, fxName] = statusMap[si];
+        if (!isActive(unit, statusKey, battle)) continue;
+        const sheet = this.assets.effects?.[fxName];
+        if (!sheet?.livePixelfx) { this.assets.ensureEffect?.(fxName); continue; }
+        const tLoop = this.reduceMotion.matches ? 0 : (realT + ui * 0.27);
+        const rendered = renderLivePixelfxSplit(fxName, tLoop, 500 + ui * 13 + si * 7);
+        if (!rendered?.canvas) continue;
+        const { canvas, lightCanvas = null, pivot, w, h } = rendered;
+        const [px, py] = pivot;
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(canvas, Math.round(drawX - px), Math.round(drawY - py));
+        ctx.restore();
+        const ckBloomCanvas = this.buildCkLuminousBloomCanvas(canvas, lightCanvas, poolIdx++);
+        const baseBloom = FX_BLOOM[fxName] ?? DEFAULT_BLOOM;
+        active.push({
+          name: fxName,
+          splitBloom: Boolean(ckBloomCanvas),
+          ckBloom: true,
+          lightCanvas: ckBloomCanvas,
+          alpha: 0.78,
+          scale: 1,
+          seed: 500 + ui * 13 + si * 7,
+          stage: battle.stage ?? 'citadel',
+          sheet: { pivot, image: canvas },
+          frame: { x: 0, y: 0, w, h },
+          flip: false,
+          x: drawX,
+          y: drawY,
+          elapsed: tLoop,
+          duration: (sheet.duration ?? 2000) / 1000,
+          area: false,
+          primary: false,
+          bloom: baseBloom,
+        });
+      }
+    }
+    return active;
+  }
+
   paintExposedLabels(targetCtx = null) {
     if (!this.enemyBars?.length) return;
     const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
@@ -5372,6 +5463,7 @@ export class Renderer {
     for (const actor of actors) this.actor(actor, battle);
     this.paintProjectiles(battle.now, battle, hd);
     this.paintSovereignSwordsAndSparks(battle.now, hd);
+    const statusFx = this.paintStatusAuras(battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
     const pilferFrontFx = this.paintPilferFront(battle.now, hd);
     this.paintWebglEffects(battle, cam);
@@ -5389,7 +5481,7 @@ export class Renderer {
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();
     if (hd && this.hd2d) {
       this.hd2d.paintActorGlows(this.actorGlows, cam);
-      this.hd2d.paintEffectBloom([...backFx, ...frontFx, ...pilferFrontFx], cam, this.reduceMotion.matches);
+      this.hd2d.paintEffectBloom([...backFx, ...statusFx, ...frontFx, ...pilferFrontFx], cam, this.reduceMotion.matches);
       if (this.lootSystem) this.hd2d.paintLootBloom(this.lootSystem.getBloomLights(), cam);
       if (this.cam.impactFlash) {
         const fl = this.cam.impactFlash;

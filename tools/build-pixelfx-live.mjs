@@ -399,6 +399,8 @@ const EFFECT_SPECS = [
     splitBloom: true,
   },
   // 15 Lightning VFX (ck-lightning)
+  { id: 'thundara-strike', file: 'ck-lightning/thundara-strike.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'thundara-burst', file: 'ck-lightning/thundara-burst.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
   { id: 'tempest-spear', file: 'ck-lightning/tempest-spear.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
   { id: 'storm-cage', file: 'ck-lightning/storm-cage.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
   { id: 'arc-whip', file: 'ck-lightning/arc-whip.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
@@ -442,6 +444,9 @@ const EFFECT_SPECS = [
   { id: 'after-abyssal-drift', file: 'ck-dark-set/after-abyssal-drift.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
   // 15 Holy / Light VFX (ck-holy)
   { id: 'lux-covenant', file: 'ck-holy/lux-covenant.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'aegis-ward', file: 'ck-holy/aegis-ward.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'aegis-bastion-aoe', file: 'ck-holy/aegis-bastion-aoe.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
+  { id: 'buff-aegis', file: 'ck-holy/buff-aegis.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
   { id: 'radiant-corona', file: 'ck-holy/radiant-corona.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
   { id: 'seraph-pinion-volley', file: 'ck-holy/seraph-pinion-volley.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
   { id: 'sanctuary-chalice', file: 'ck-holy/sanctuary-chalice.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
@@ -456,7 +461,9 @@ const EFFECT_SPECS = [
   { id: 'after-halo-embers', file: 'ck-holy/after-halo-embers.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
   { id: 'after-sunbeam-veil', file: 'ck-holy/after-sunbeam-veil.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
   { id: 'after-benediction-rise', file: 'ck-holy/after-benediction-rise.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
-  // 14 Wind VFX (ck-wind-set)
+  // 15 Wind VFX (ck-wind-set)
+  { id: 'haste-tailwind', file: 'ck-wind-set/haste-tailwind.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
+  { id: 'buff-haste', file: 'ck-wind-set/buff-haste.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'aero-maelstrom', file: 'ck-wind-set/aero-maelstrom.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'kamaitachi-cross', file: 'ck-wind-set/kamaitachi-cross.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'zephyr-lance', file: 'ck-wind-set/zephyr-lance.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
@@ -576,6 +583,10 @@ const EFFECT_SPECS = [
   { id: 'ck-steel-afterglow', file: 'ck-weapon/steel-afterglow.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
   { id: 'ck-spark-shower', file: 'ck-weapon/spark-shower.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
   { id: 'ck-phantom-cuts', file: 'ck-weapon/phantom-cuts.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'armor-break-sunder', file: 'ck-weapon/armor-break-sunder.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'power-break-rend', file: 'ck-weapon/power-break-rend.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'debuff-armor-break', file: 'ck-weapon/debuff-armor-break.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
+  { id: 'debuff-power-break', file: 'ck-weapon/debuff-power-break.js', deps: { CK_WEAPON_LIB: CK_WEAPON_EXPORTS }, splitBloom: true },
   // 10 Physical Melee Strike VFX (ck-melee)
   { id: 'ck-sword-cleave', file: 'ck-melee/sword-cleave.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
   { id: 'ck-claw-rend', file: 'ck-melee/claw-rend.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
@@ -1140,8 +1151,8 @@ function getOrAdvanceSim(baseName, pivot, seed, targetT) {
   return entry.fx;
 }
 
-function getSurface(name, seed, w, h, needSplit) {
-  const key = name + ':' + seed;
+function getSurface(name, seed, w, h, needSplit, optKey = '') {
+  const key = optKey ? name + ':' + seed + ':' + optKey : name + ':' + seed;
   let surf = surfaceCache.get(key);
   if (!surf) {
     if (surfaceCache.size >= MAX_SURFACE_CACHE) {
@@ -1177,15 +1188,16 @@ function getSurface(name, seed, w, h, needSplit) {
   return surf;
 }
 
-function drawFrameToSurface(meta, surf, targetT, seed) {
+function drawFrameToSurface(meta, surf, targetT, seed, opts = null) {
   PIXELFX.clearFrame(surf.frame);
   if (meta.stateless) {
     const mod = MOD_BY_BASE[meta.baseName];
     const p = PIXELFX.painterFor(surf.frame);
     p.place(meta.pivot[0], meta.pivot[1], false, 0);
     const fxSeed = resolveSeed(mod, seed);
-    if (meta.layer === 'back' && mod.drawBack) mod.drawBack(p, targetT, { ...(mod.meta?.options ?? {}), seed: fxSeed });
-    else mod.draw(p, targetT, { ...(mod.meta?.options ?? {}), seed: fxSeed });
+    const mergedOpts = { ...(mod.meta?.options ?? {}), ...(opts ?? {}), seed: fxSeed };
+    if (meta.layer === 'back' && mod.drawBack) mod.drawBack(p, targetT, mergedOpts);
+    else mod.draw(p, targetT, mergedOpts);
   } else {
     const fx = getOrAdvanceSim(meta.baseName, meta.pivot, seed, targetT);
     if (meta.baseName === 'ancient-magic') {
@@ -1196,7 +1208,7 @@ function drawFrameToSurface(meta, surf, targetT, seed) {
   }
 }
 
-export function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
+export function renderLivePixelfxCanvas(name, elapsedSec, seed = 1, opts = null) {
   if (name === 'pilfer-fx') {
     const res = renderPilferLive(elapsedSec, 360, 206, 120, 206, 140, seed);
     return { canvas: res.frontCanvas, pivot: [0, 0], w: 480, h: 270 };
@@ -1207,9 +1219,10 @@ export function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
   const targetT = meta.loop
     ? (durSec > 0 ? ((elapsedSec % durSec) + durSec) % durSec : 0)
     : Math.max(0, Math.min(durSec, elapsedSec));
-  const surf = getSurface(name, seed, meta.w, meta.h, false);
+  const optKey = opts?.palette ? opts.palette.join(',') : '';
+  const surf = getSurface(name, seed, meta.w, meta.h, false, optKey);
   if (surf.renderedT !== targetT) {
-    drawFrameToSurface(meta, surf, targetT, seed);
+    drawFrameToSurface(meta, surf, targetT, seed, opts);
     compositeFrameFast(surf.frame, surf.u32);
     surf.ctx.putImageData(surf.img, 0, 0);
     surf.renderedT = targetT;
@@ -1217,7 +1230,7 @@ export function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
   return { canvas: surf.canvas, pivot: meta.pivot, w: meta.w, h: meta.h };
 }
 
-export function renderLivePixelfxSplit(name, elapsedSec, seed = 1) {
+export function renderLivePixelfxSplit(name, elapsedSec, seed = 1, opts = null) {
   if (name === 'pilfer-fx') {
     const res = renderPilferLive(elapsedSec, 360, 206, 120, 206, 140, seed);
     return { canvas: res.frontCanvas, lightCanvas: res.lightCanvas, pivot: [0, 0], w: 480, h: 270 };
@@ -1228,9 +1241,10 @@ export function renderLivePixelfxSplit(name, elapsedSec, seed = 1) {
   const targetT = meta.loop
     ? (durSec > 0 ? ((elapsedSec % durSec) + durSec) % durSec : 0)
     : Math.max(0, Math.min(durSec, elapsedSec));
-  const surf = getSurface(name, seed, meta.w, meta.h, true);
+  const optKey = opts?.palette ? opts.palette.join(',') : '';
+  const surf = getSurface(name, seed, meta.w, meta.h, true, optKey);
   if (surf.splitRenderedT !== targetT) {
-    drawFrameToSurface(meta, surf, targetT, seed);
+    drawFrameToSurface(meta, surf, targetT, seed, opts);
     compositeAndSplitFast(surf.frame, surf.u32, surf.lightU32);
     surf.ctx.putImageData(surf.img, 0, 0);
     surf.lightCtx.putImageData(surf.lightImg, 0, 0);
