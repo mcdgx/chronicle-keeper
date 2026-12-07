@@ -73,6 +73,7 @@ export let ABILITIES = {
   },
   thundara: {
     name: 'Stormburst', uses: 6, mp: 22, cast: .9, power: 1.9, magic: true, elements: ['Lightning'],
+    status: 'shock', duration: 16,
     effect: 'thundara-burst', sound: 'thunder', sequentialHitFx: true,
     waveTimes: [0.30, 0.62, 0.88], waveWeights: [0.28, 0.34, 0.38],
     hitFx: ['hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash'],
@@ -80,6 +81,28 @@ export let ABILITIES = {
     fxSequence: [
       { t: 0.00, effect: 'thundara-burst', anchor: 'target', ox: 0, oy: 4 },
       { t: 0.88, effect: 'after-spark-settle', anchor: 'target', ox: 0, oy: -4 },
+    ],
+  },
+  overcharge: {
+    name: 'Overcharge', folder: 'Low-Level', uses: 6, mp: 16, cast: 0.75, kind: 'buff', target: 'ally',
+    status: 'overcharge', duration: 18, elements: ['Lightning'],
+    effect: 'overcharge-buff', sound: 'buff',
+    waveTimes: [0.50],
+    hitFx: ['hit-arc-snap'],
+    shakes: [[0.50, 1.8]],
+    fxSequence: [
+      { t: 0.00, effect: 'overcharge-buff', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.85, effect: 'after-spark-settle', anchor: 'target', ox: 0, oy: -4, scale: 0.60 },
+    ],
+  },
+  chain_lightning: {
+    name: 'Chain Lightning', folder: 'Low-Level', uses: 5, mp: 26, cast: 0.90, power: 2.35, magic: true,
+    target: 'allEnemies', elements: ['Lightning'], chainHits: 6, hitDelay: 0.36,
+    effect: 'chain-lightning-cast', sound: 'thunder',
+    hitFx: ['hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt'],
+    fxSequence: [
+      { t: 0.00, effect: 'chain-lightning-cast', anchor: 'caster', ox: -14, oy: -26 },
+      { t: 1.34, effect: 'after-spark-settle', anchor: 'target', ox: 0, oy: -4 },
     ],
   },
   frost_jump: {
@@ -1775,6 +1798,7 @@ export const VFX = [
   // 9 Additional Lightning VFX (ck-lightning)
   'volt-orb', 'chain-surge', 'thunder-ring', 'spark-burst',
   'static-motes', 'ion-updraft', 'volt-afterglow', 'storm-sparks', 'ground-arcs',
+  'overcharge-buff', 'buff-overcharge', 'debuff-shock', 'chain-lightning-cast',
   // 15 Dark / Void VFX (ck-dark-set)
   'void-collapse', 'umbral-rend', 'eclipse-judgment', 'nightfall-vortex', 'cataclysm-lance', 'shadow-needle-pierce',
   'hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare',
@@ -2380,7 +2404,7 @@ export const ICONS = [
 ];
 export const HERO_ART = [...new Set(HEROES.flatMap(({ sprite, portrait }) => [sprite, portrait]))];
 export const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite);
-export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard', 'valor', 'burn'];
+export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard', 'valor', 'burn', 'overcharge', 'shock'];
 export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis', 'material'];
 export const ITEM_RARITIES = ['common', 'uncommon', 'rare'];
 export const ITEM_ICONS = ['potion', 'mana', 'scroll', 'relic'];
@@ -2406,8 +2430,8 @@ export function isArtAbility(key, move = ABILITIES[key]) {
 export const MAGIC_GEMS = {
   ember_gem: { id: 'ember_gem', name: 'Ember Gem', tier: 'T1', element: 'Fire', color: '#ff7b47', textColor: '#ffb494', skills: ['ember_snap', 'ember_valor', 'scorch_brand', 'fire_wave'] },
   inferno_gem: { id: 'inferno_gem', name: 'Inferno Gem', tier: 'T2', element: 'Fire', color: '#ff5a36', textColor: '#ff9d82', skills: ['blaze_burst', 'phoenix_sweep'] },
-  spark_gem: { id: 'spark_gem', name: 'Spark Gem', tier: 'T1', element: 'Lightning', color: '#f7d054', textColor: '#ffe48a', skills: ['spark_jolt', 'thundara', 'volt_surge', 'volt_orb'] },
-  tempest_gem: { id: 'tempest_gem', name: 'Tempest Gem', tier: 'T2', element: 'Lightning', color: '#ffe074', textColor: '#ffeda6', skills: ['chain_surge', 'thunder_ring', 'sky_judgment', 'thunder_tempest'] },
+  spark_gem: { id: 'spark_gem', name: 'Spark Gem', tier: 'T1', element: 'Lightning', color: '#f7d054', textColor: '#ffe48a', skills: ['spark_jolt', 'overcharge', 'thundara', 'chain_lightning'] },
+  tempest_gem: { id: 'tempest_gem', name: 'Tempest Gem', tier: 'T2', element: 'Lightning', color: '#ffe074', textColor: '#ffeda6', skills: ['volt_surge', 'volt_orb', 'chain_surge', 'thunder_ring', 'sky_judgment', 'thunder_tempest'] },
   frost_gem: { id: 'frost_gem', name: 'Frost Gem', tier: 'T1', element: 'Ice', color: '#6bd4ff', textColor: '#a8e4ff', skills: ['frost_shard', 'blizzara', 'glacier_spike', 'glacial_hailstorm'] },
   zephyr_gem: { id: 'zephyr_gem', name: 'Zephyr Gem', tier: 'T1', element: 'Wind', color: '#52e0a8', textColor: '#9cf2cc', skills: ['gale_slice', 'haste', 'tempest_cyclone', 'razor_gale'] },
   stone_gem: { id: 'stone_gem', name: 'Terran Gem', tier: 'T1', element: 'Earth', color: '#dfa75c', textColor: '#f0cb90', skills: ['stone_jab', 'bedrock_bastion', 'quake_pillar', 'monolith_impale'] },
@@ -2929,7 +2953,7 @@ function checkMove(key, move, enemy) {
     optional(move.uses, (v) => whole(v, 0, 999)) && optional(move.mp, (v) => whole(v, 0, 999)) &&
     optional(move.cost, (v) => !enemy && whole(v, 1, 300)) &&
     !(move.uses !== undefined && move.cost !== undefined) &&
-    optional(move.hits, (v) => whole(v, 1, 30)) && optional(move.elements, textList) &&
+    optional(move.hits, (v) => whole(v, 1, 30)) && optional(move.chainHits, (v) => whole(v, 1, 20)) && optional(move.elements, textList) &&
     optional(move.target, (v) => ['enemy', 'allEnemies', 'self', 'ally', 'party'].includes(v)) &&
     optional(move.status, (v) => STATUS_NAMES.includes(v)) &&
     optional(move.duration, (v) => inRange(v, 0, 300)) &&

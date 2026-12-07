@@ -1,7 +1,7 @@
 import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
-import { renderMobPixelFx } from './mob-pixelfx.js';
+import { renderMobPixelFx, renderSharpMobPoseCanvas } from './mob-pixelfx.js';
 import { getMobEmberStyle, paintMobAmbientFx, paintChaosWholeBodyFx } from './mob-ambient-fx.js';
 import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=17';
 import { createLootSystem } from './loot-pixelfx.js';
@@ -59,6 +59,7 @@ const AOE_MOOD = {
   'fire-wave-surge': { tint: [0.98, 0.36, 0.10], dimBoost: 0.22, side: 'enemy' },
   'fireball-cast': { tint: [0.98, 0.42, 0.12], dimBoost: 0.12, side: 'enemy' },
   'fireball-impact': { tint: [0.98, 0.42, 0.12], dimBoost: 0.14, side: 'enemy' },
+  'chain-lightning-cast': { tint: [0.20, 0.44, 0.90], dimBoost: 0.16, side: 'enemy' },
 };
 const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
 const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
@@ -106,6 +107,7 @@ const ACCELERATION = {
   // 9 Additional Lightning VFX (ck-lightning)
   'volt-orb': 2, 'chain-surge': 2, 'thunder-ring': 2, 'spark-burst': 2,
   'static-motes': 2, 'ion-updraft': 2, 'volt-afterglow': 2, 'storm-sparks': 2, 'ground-arcs': 2,
+  'overcharge-buff': 2, 'buff-overcharge': 2, 'debuff-shock': 2, 'chain-lightning-cast': 2,
   // 15 Dark / Void VFX (ck-dark-set)
   'void-collapse': 2, 'umbral-rend': 2, 'eclipse-judgment': 2, 'nightfall-vortex': 2, 'cataclysm-lance': 2, 'shadow-needle-pierce': 2,
   'hit-black-flash': 2, 'hit-void-rend': 2, 'hit-gravity-pinch': 2, 'hit-umbra-shatter': 2, 'hit-eclipse-flare': 2,
@@ -291,6 +293,7 @@ const FX_BLOOM = {
   // 9 Additional Lightning VFX (ck-lightning)
   'volt-orb': 2, 'chain-surge': 2, 'thunder-ring': 2, 'spark-burst': 2,
   'static-motes': 2, 'ion-updraft': 2, 'volt-afterglow': 2, 'storm-sparks': 2, 'ground-arcs': 2,
+  'overcharge-buff': 2, 'buff-overcharge': 2, 'debuff-shock': 2, 'chain-lightning-cast': 2,
   // 16 Lightning VFX (ck-lightning) — high-voltage indigo-cobalt-cyan HDR
   'spark-jolt-arc':          { rgb: [0.34, 0.82, 1.00], bloom: 0.88, floor: 0.48, radius: 0.28, peak: 0.30, flare: 0.56, yOff: -24 },
   'thundara-strike':         { rgb: [0.34, 0.80, 1.00], bloom: 0.88, floor: 0.46, radius: 0.28, peak: 0.34, flare: 0.56, yOff: -24 },
@@ -318,6 +321,10 @@ const FX_BLOOM = {
   'static-motes':            { rgb: [0.36, 0.84, 1.00], bloom: 0.72, floor: 0.36, radius: 0.26, peak: 0.46, flare: 0.34, yOff: -22 },
   'ion-updraft':             { rgb: [0.34, 0.80, 1.00], bloom: 0.76, floor: 0.42, radius: 0.26, peak: 0.46, flare: 0.38, yOff: -26 },
   'volt-afterglow':          { rgb: [0.32, 0.78, 1.00], bloom: 0.78, floor: 0.48, radius: 0.28, peak: 0.48, flare: 0.36, yOff: -10 },
+  'overcharge-buff':         { rgb: [0.34, 0.82, 1.00], bloom: 0.90, floor: 0.50, radius: 0.30, peak: 0.52, flare: 0.58, yOff: -24 },
+  'buff-overcharge':         { rgb: [0.34, 0.82, 1.00], bloom: 0.74, floor: 0.42, radius: 0.24, peak: 0.44, flare: 0.38, yOff: -20 },
+  'debuff-shock':            { rgb: [0.32, 0.80, 1.00], bloom: 0.76, floor: 0.44, radius: 0.24, peak: 0.44, flare: 0.40, yOff: -20 },
+  'chain-lightning-cast':    { rgb: [0.38, 0.86, 1.00], bloom: 0.92, floor: 0.46, radius: 0.26, peak: 0.28, flare: 0.62, yOff: 0 },
   'storm-sparks':            { rgb: [0.36, 0.84, 1.00], bloom: 0.74, floor: 0.38, radius: 0.26, peak: 0.46, flare: 0.36, yOff: -22 },
   'ground-arcs':             { rgb: [0.34, 0.82, 1.00], bloom: 0.80, floor: 0.48, radius: 0.28, peak: 0.44, flare: 0.40, yOff: -10 },
   // 15 Dark / Void VFX (ck-dark-set) — abyssal violet + arterial crimson HDR
@@ -992,6 +999,7 @@ export class Renderer {
     this.pilferCasts = [];
     this.stealBanners = [];
     this.projectiles = [];
+    this.chainArcs = [];
     this.popups = [];
     this.bounds = new Map();
     this.spriteTops = new WeakMap();
@@ -1429,6 +1437,23 @@ export class Renderer {
       });
       return;
     }
+    if (event.type === 'chainArc') {
+      if (!this.chainArcs) this.chainArcs = [];
+      this.chainArcs.push({
+        fromUnit: event.fromUnit,
+        fromOx: event.fromOx ?? 0,
+        fromOy: event.fromOy ?? -22,
+        toUnit: event.toUnit,
+        toOx: event.toOx ?? 0,
+        toOy: event.toOy ?? -22,
+        startAt: now,
+        duration: Math.max(0.05, event.dur ?? 0.13),
+        heavy: Boolean(event.heavy),
+        selfArc: Boolean(event.selfArc),
+        seed: event.seed ?? 1337,
+      });
+      return;
+    }
     if (event.type === 'steal') {
       this.stealBanners.push({
         label: event.label || 'Stole Item x1',
@@ -1634,6 +1659,7 @@ export class Renderer {
         'holy-smite-fx',
         'comet-meteor-1', 'comet-meteor-2',
         'spark-jolt-arc', 'thundara-strike', 'thundara-burst', 'tempest-spear', 'storm-cage',
+        'overcharge-buff', 'buff-overcharge', 'debuff-shock',
         'after-channel-fade', 'after-scorch-veins', 'after-spark-settle', 'after-tesla-hum',
         'thunder-ring', 'ion-updraft', 'volt-afterglow', 'ground-arcs',
         'eclipse-judgment', 'nightfall-vortex',
@@ -2470,6 +2496,10 @@ export class Renderer {
   }
 
   renderMobPoseCanvas(cfg, parts, mats, visible, scale = 1) {
+    if (scale >= 1.5) {
+      const sharpCanvas = renderSharpMobPoseCanvas(cfg, parts, mats, visible, RIG_PAD, scale);
+      if (sharpCanvas) return sharpCanvas;
+    }
     const [w, h] = cfg.size;
     const cw = w + RIG_PAD * 2;
     const ch = h + RIG_PAD * 2;
@@ -2489,7 +2519,7 @@ export class Renderer {
     g.clearRect(0, 0, pw, ph);
     g.imageSmoothingEnabled = false;
 
-    // Direct high-res crisp pixel blitting (zero EPX resampling / zero geometric ripple!)
+    // Fallback crisp pixel blitting at 1x or when WebGL is unavailable
     for (const partName of cfg.layers) {
       const img = parts[partName];
       if (!img || visible?.[partName] === false) continue;
@@ -4794,7 +4824,9 @@ export class Renderer {
       ['haste', 'buff-haste'],
       ['regen', 'buff-regen'],
       ['valor', 'buff-valor'],
+      ['overcharge', 'buff-overcharge'],
       ['burn', 'debuff-burn'],
+      ['shock', 'debuff-shock'],
       ['armorBreak', 'debuff-armor-break'],
       ['powerBreak', 'debuff-power-break'],
     ];
@@ -5391,6 +5423,421 @@ export class Renderer {
     }
   }
 
+  _subdivideChainBolt(sx, sy, ex, ey, seed, jagScale, depth, bow = 0) {
+    const hash = (n) => {
+      let h = ((seed ^ Math.imul(n + 1, 374761393)) >>> 0);
+      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const dx = ex - sx;
+    const dy = ey - sy;
+    const dist = Math.max(8, Math.hypot(dx, dy));
+    let pts;
+    if (Math.abs(bow) > 0.5) {
+      const nx = -dy / dist;
+      const ny = dx / dist;
+      pts = [[sx, sy], [(sx + ex) * 0.5 + nx * bow, (sy + ey) * 0.5 + ny * bow], [ex, ey]];
+    } else {
+      pts = [[sx, sy], [ex, ey]];
+    }
+    let amp = dist * jagScale;
+    let hi = 1;
+    for (let d = 0; d < depth; d++) {
+      const next = [pts[0]];
+      for (let i = 0; i < pts.length - 1; i++) {
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[i + 1];
+        const sdx = bx - ax;
+        const sdy = by - ay;
+        const sl = Math.max(1, Math.hypot(sdx, sdy));
+        // Bold angular Z-bends: push away from 0 on coarse levels so lightning forms sharp elbows!
+        let r = hash(hi++) * 2 - 1;
+        if (d <= 1 && Math.abs(r) < 0.36) r = r < 0 ? -0.58 : 0.58;
+        const off = r * amp;
+        next.push([
+          (ax + bx) * 0.5 + (-sdy / sl) * off,
+          (ay + by) * 0.5 + (sdx / sl) * off,
+        ]);
+        next.push([bx, by]);
+      }
+      pts = next;
+      amp *= 0.54;
+    }
+    return pts;
+  }
+
+  _buildChainBoltTree(sx, sy, ex, ey, seed, realT, heavy, selfArc) {
+    const hash = (n) => {
+      let h = ((seed ^ Math.imul(n + 1, 2654435761)) >>> 0);
+      h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0;
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    const dx = ex - sx;
+    const dy = ey - sy;
+    const dist = Math.max(12, Math.hypot(dx, dy));
+    // Crisp high-voltage electric re-snap (14Hz main spine, 22Hz braided arcs) + continuous 240fps writhe
+    const mainSnap = Math.floor(realT * 14);
+    const braidSnap = Math.floor(realT * 22);
+    const dirSign = (seed & 1) ? 1 : -1;
+    const mainBow = selfArc
+      ? -34 * dirSign
+      : ((hash(3 + mainSnap * 7) - 0.5) * 2 * Math.min(16, dist * 0.12));
+    const mainPts = this._subdivideChainBolt(
+      sx, sy, ex, ey,
+      seed + mainSnap * 97,
+      selfArc ? 0.18 : (heavy ? 0.18 : 0.16),
+      dist > 90 ? 4 : 3,
+      mainBow,
+    );
+    // Subtle continuous 240fps plasma hum along interior vertices
+    const nx = -dy / dist;
+    const ny = dx / dist;
+    for (let i = 1; i < mainPts.length - 1; i++) {
+      const f = i / (mainPts.length - 1);
+      const env = Math.sin(f * Math.PI);
+      const hum = Math.sin(realT * 52 + i * 2.3 + seed * 0.17) * 1.8 * env;
+      mainPts[i][0] += nx * hum;
+      mainPts[i][1] += ny * hum;
+    }
+
+    // Two tight crackling braided plasma ribbons weaving closely around the main trunk (zero loose loops!)
+    const braids = [];
+    for (let b = 0; b < 2; b++) {
+      const side = b === 0 ? 1 : -1;
+      const bPts = mainPts.map(([px, py], i) => {
+        if (i === 0 || i === mainPts.length - 1) return [px, py];
+        const f = i / (mainPts.length - 1);
+        const env = Math.sin(f * Math.PI);
+        const weave = Math.sin(f * Math.PI * 3.5 + side * 1.5 + braidSnap * 0.7) * 6.5 * env;
+        const snapJit = (hash(i * 23 + b * 197 + braidSnap * 53) - 0.5) * 9.5 * env;
+        const off = weave + snapJit;
+        return [px + nx * off, py + ny * off];
+      });
+      braids.push(bPts);
+    }
+
+    // 4-6 aggressive recursive branching lightning forks shooting outward from bold main elbows
+    const forks = [];
+    const forkCount = heavy ? 6 : 4;
+    const baseAng = Math.atan2(dy, dx);
+    for (let f = 0; f < forkCount; f++) {
+      const tIdx = clamp(Math.floor(((f + 0.7) / (forkCount + 0.6)) * (mainPts.length - 1)), 1, mainPts.length - 2);
+      const [fx0, fy0] = mainPts[tIdx];
+      const side = (f % 2 === 0 ? 1 : -1) * dirSign;
+      const ang = baseAng + side * (0.48 + hash(f * 19 + mainSnap * 11) * 0.78);
+      const len = (heavy ? 24 : 18) + hash(f * 37 + mainSnap * 13) * 24;
+      const fx1 = fx0 + Math.cos(ang) * len;
+      const fy1 = fy0 + Math.sin(ang) * len;
+      const fPts = this._subdivideChainBolt(fx0, fy0, fx1, fy1, seed + 907 + f * 71 + mainSnap * 43, 0.28, 2, 0);
+      forks.push({ pts: fPts, major: true });
+      // Secondary sub-twig branching off mid-fork
+      if (fPts.length >= 3) {
+        const [mx, my] = fPts[Math.floor(fPts.length * 0.5)];
+        const subAng = ang + side * (0.38 + hash(f * 53 + braidSnap * 7) * 0.52);
+        const subLen = len * 0.48;
+        const subPts = this._subdivideChainBolt(
+          mx, my,
+          mx + Math.cos(subAng) * subLen,
+          my + Math.sin(subAng) * subLen,
+          seed + 1409 + f * 89 + braidSnap * 29,
+          0.26, 1, 0,
+        );
+        forks.push({ pts: subPts, major: false });
+      }
+    }
+
+    return { mainPts, braids, forks };
+  }
+
+  _stampChainGrid(grid, touched, w, h, x, y, r, lvl) {
+    const ix0 = Math.max(0, Math.floor(x - r));
+    const ix1 = Math.min(w - 1, Math.ceil(x + r));
+    const iy0 = Math.max(0, Math.floor(y - r));
+    const iy1 = Math.min(h - 1, Math.ceil(y + r));
+    const r2 = r * r;
+    for (let py = iy0; py <= iy1; py++) {
+      const dy = py - y;
+      const row = py * w;
+      for (let px = ix0; px <= ix1; px++) {
+        const dx = px - x;
+        if (dx * dx + dy * dy <= r2) {
+          const idx = row + px;
+          const prev = grid[idx];
+          if (!prev) touched.push(idx);
+          if (lvl > prev) grid[idx] = lvl;
+        }
+      }
+    }
+  }
+
+  _traceChainSegment(grid, touched, w, h, x0, y0, x1, y1, r1, r2, r3, r4, r5) {
+    const segL = Math.max(1, Math.hypot(x1 - x0, y1 - y0));
+    const steps = Math.ceil(segL * 1.25);
+    for (let s = 0; s <= steps; s++) {
+      const f = s / steps;
+      const x = x0 + (x1 - x0) * f;
+      const y = y0 + (y1 - y0) * f;
+      if (r1 > 0.35) this._stampChainGrid(grid, touched, w, h, x, y, r1, 1);
+      if (r2 > 0.35) this._stampChainGrid(grid, touched, w, h, x, y, r2, 2);
+      if (r3 > 0.35) this._stampChainGrid(grid, touched, w, h, x, y, r3, 3);
+      if (r4 > 0.35) this._stampChainGrid(grid, touched, w, h, x, y, r4, 4);
+      if (r5 > 0.25) {
+        if (r5 <= 0.55) {
+          const px = Math.round(x);
+          const py = Math.round(y);
+          if (px >= 0 && px < w && py >= 0 && py < h) {
+            const idx = py * w + px;
+            if (!grid[idx]) touched.push(idx);
+            if (5 > grid[idx]) grid[idx] = 5;
+          }
+        } else {
+          this._stampChainGrid(grid, touched, w, h, x, y, r5, 5);
+        }
+      }
+    }
+  }
+
+  paintChainArcs(now, battle, hd) {
+    if (!this.chainArcs?.length) return [];
+    const ctx = this.vfxFrontCtx ?? this.ctx;
+    ctx.imageSmoothingEnabled = false;
+    const w = this.viewW;
+    const h = this.viewH;
+    if (!this._chainGrid || this._chainGrid.length !== w * h) {
+      this._chainGrid = new Uint8Array(w * h);
+      this._chainTouched = [];
+    }
+    const grid = this._chainGrid;
+    const touched = this._chainTouched;
+    touched.length = 0;
+
+    const realT = (battle.now ?? 0) / GAME_TIME_SCALE;
+    this.chainArcs = this.chainArcs.filter((arc) => now <= arc.startAt + arc.duration);
+    const active = [];
+
+    for (const arc of this.chainArcs) {
+      if (now < arc.startAt) continue;
+      const u = clamp((now - arc.startAt) / arc.duration, 0, 1);
+      const [fx, fy] = this.unitPos(arc.fromUnit, battle);
+      const [tx, ty] = this.unitPos(arc.toUnit, battle);
+      const depthA = hd && this.hd2d ? this.hd2d.spriteShift(fy) : 0;
+      const depthT = hd && this.hd2d ? this.hd2d.spriteShift(ty) : 0;
+      const sx = fx + depthA + arc.fromOx;
+      const sy = fy + arc.fromOy;
+      const ex = tx + depthT + arc.toOx;
+      const ey = ty + arc.toOy;
+
+      const { mainPts, braids, forks } = this._buildChainBoltTree(sx, sy, ex, ey, arc.seed, realT, arc.heavy, arc.selfArc);
+      // Rapid zip-out (0..18%), blazing high-voltage surge (18..62%), crackling taper decay (62..100%)
+      const zipFrac = u < 0.18 ? clamp(u / 0.18, 0.08, 1) : 1;
+      const maxIdx = Math.max(1, Math.ceil(zipFrac * (mainPts.length - 1)));
+      const fade = u > 0.62 ? clamp(1 - (u - 0.62) / 0.38, 0, 1) : 1;
+      if (fade <= 0.04) continue;
+
+      const flashBoost = u < 0.30 ? 1.18 : 1.0;
+      const thickness = (arc.heavy ? 1.24 : 1.0) * flashBoost * (0.35 + 0.65 * fade);
+
+      // 1. Thick sculpted high-voltage main plasma trunk (swelling at sharp elbows!)
+      for (let i = 0; i < maxIdx; i++) {
+        const segU = (i + 0.5) / (mainPts.length - 1);
+        const swell = (0.78 + 0.38 * Math.sin(segU * Math.PI) + (i % 3 === 1 ? 0.20 : 0)) * thickness;
+        this._traceChainSegment(
+          grid, touched, w, h,
+          mainPts[i][0], mainPts[i][1], mainPts[i + 1][0], mainPts[i + 1][1],
+          4.8 * swell,
+          3.3 * swell,
+          2.1 * swell,
+          1.35 * swell,
+          (fade > 0.25 ? 0.85 : 0) * swell,
+        );
+      }
+
+      // 2. Two wild braided secondary voltage strands wrapping around the main trunk
+      if (u >= 0.08) {
+        const bScale = thickness * 0.56;
+        for (const bPts of braids) {
+          const bMax = Math.max(1, Math.ceil(zipFrac * (bPts.length - 1)));
+          for (let i = 0; i < bMax; i++) {
+            this._traceChainSegment(
+              grid, touched, w, h,
+              bPts[i][0], bPts[i][1], bPts[i + 1][0], bPts[i + 1][1],
+              2.6 * bScale,
+              1.6 * bScale,
+              0.95 * bScale,
+              fade > 0.40 ? 0.55 * bScale : 0,
+              fade > 0.60 ? 0.45 : 0,
+            );
+          }
+        }
+      }
+
+      // 3. Aggressive recursive jagged side-forks bursting outward from sharp elbows
+      if (u >= 0.14) {
+        const fFade = fade * clamp((u - 0.14) / 0.12, 0, 1);
+        for (const fk of forks) {
+          const fPts = fk.pts;
+          const base = (fk.major ? 0.56 : 0.36) * (0.4 + 0.6 * fFade) * (arc.heavy ? 1.15 : 1);
+          for (let i = 0; i < fPts.length - 1; i++) {
+            const taper = 1 - (i / fPts.length) * 0.62;
+            const s = base * taper;
+            this._traceChainSegment(
+              grid, touched, w, h,
+              fPts[i][0], fPts[i][1], fPts[i + 1][0], fPts[i + 1][1],
+              2.5 * s,
+              1.5 * s,
+              0.85 * s,
+              fk.major && i === 0 && fFade > 0.45 ? 0.50 : 0,
+              0,
+            );
+          }
+        }
+      }
+
+      // 4. Crackling High-Voltage Conduit Junction Starburst at target impact + entry point
+      if (u >= 0.16) {
+        const jEnv = clamp((u - 0.16) / 0.10, 0, 1) * fade;
+        const jRad = (arc.heavy ? 8.5 : 6.5) * (0.45 + 0.55 * jEnv);
+        // Spiky irregular junction crown on the hit enemy
+        this._stampChainGrid(grid, touched, w, h, ex, ey, jRad * 0.92, 1);
+        this._stampChainGrid(grid, touched, w, h, ex, ey, jRad * 0.66, 2);
+        this._stampChainGrid(grid, touched, w, h, ex, ey, jRad * 0.44, 3);
+        this._stampChainGrid(grid, touched, w, h, ex, ey, jRad * 0.28, 4);
+        this._stampChainGrid(grid, touched, w, h, ex, ey, Math.max(1.2, jRad * 0.18), 5);
+        // Crisp horizontal & vertical anamorphic cross glint at the junction
+        const crossArm = Math.round((arc.heavy ? 18 : 13) * jEnv);
+        const crossV = Math.round(crossArm * 0.55);
+        for (let d = -crossArm; d <= crossArm; d++) {
+          const f = 1 - Math.abs(d) / (crossArm + 1);
+          const lvl = f > 0.58 ? 5 : f > 0.28 ? 3 : 2;
+          const px = Math.round(ex + d);
+          const py = Math.round(ey);
+          if (px >= 0 && px < w && py >= 0 && py < h) {
+            const idx = py * w + px;
+            if (!grid[idx]) touched.push(idx);
+            if (lvl > grid[idx]) grid[idx] = lvl;
+          }
+        }
+        for (let d = -crossV; d <= crossV; d++) {
+          const f = 1 - Math.abs(d) / (crossV + 1);
+          const lvl = f > 0.55 ? 5 : f > 0.25 ? 3 : 2;
+          const px = Math.round(ex);
+          const py = Math.round(ey + d);
+          if (px >= 0 && px < w && py >= 0 && py < h) {
+            const idx = py * w + px;
+            if (!grid[idx]) touched.push(idx);
+            if (lvl > grid[idx]) grid[idx] = lvl;
+          }
+        }
+      }
+
+      // 5. Detached sparkling pixel flecks snapping off along the blazing bolt
+      const sparkCount = arc.heavy ? 16 : 12;
+      for (let sp = 0; sp < sparkCount; sp++) {
+        const spIdx = Math.min(maxIdx, Math.floor(((sp + 0.5) / sparkCount) * maxIdx));
+        const [bx, by] = mainPts[spIdx];
+        const ang = ((arc.seed + sp * 73) % 360) * (Math.PI / 180) + realT * 2.5;
+        const spread = (4 + (sp % 4) * 3.5) + u * (10 + (sp % 3) * 6);
+        const px = Math.round(bx + Math.cos(ang) * spread);
+        const py = Math.round(by + Math.sin(ang) * spread);
+        if (px >= 1 && px < w - 1 && py >= 1 && py < h - 1) {
+          const lvl = sp % 3 === 0 ? 5 : sp % 3 === 1 ? 4 : 3;
+          const idx = py * w + px;
+          if (!grid[idx]) touched.push(idx);
+          if (lvl > grid[idx]) grid[idx] = lvl;
+          if (sp % 4 === 0 && fade > 0.35) {
+            const idx2 = py * w + (px + 1);
+            if (!grid[idx2]) touched.push(idx2);
+            if (3 > grid[idx2]) grid[idx2] = 3;
+          }
+        }
+      }
+
+      active.push({ mainPts, braids, maxIdx, ex, ey, u, alpha: fade, heavy: arc.heavy });
+    }
+
+    // Flush zero-overdraw solid-pixel lightning buffer (100% opaque crisp pixel art, zero dark outlines!)
+    if (touched.length) {
+      const palette = ['', '#2648cc', '#2874f6', '#48ccff', '#aef5ff', '#ffffff'];
+      const buckets = [[], [], [], [], [], []];
+      for (let i = 0; i < touched.length; i++) {
+        const idx = touched[i];
+        const lvl = grid[idx];
+        grid[idx] = 0;
+        if (lvl >= 1 && lvl <= 5) buckets[lvl].push(idx);
+      }
+      touched.length = 0;
+      ctx.save();
+      ctx.globalAlpha = 1;
+      for (let lvl = 1; lvl <= 5; lvl++) {
+        const list = buckets[lvl];
+        if (!list.length) continue;
+        ctx.fillStyle = palette[lvl];
+        for (let i = 0; i < list.length; i++) {
+          const idx = list[i];
+          ctx.fillRect(idx % w, (idx / w) | 0, 1, 1);
+        }
+      }
+      ctx.restore();
+    }
+    return active;
+  }
+
+  paintChainArcBloom(arcs, cam) {
+    const fctx = this.hd2d?.fctx;
+    if (!fctx || !arcs?.length) return;
+    const fw = fctx.canvas.width;
+    const fh = fctx.canvas.height;
+    const sxScale = fw / this.viewW;
+    const syScale = fh / this.viewH;
+    fctx.save();
+    this.hd2d.applyCamTransform(fctx, fw, fh, cam);
+    fctx.globalCompositeOperation = 'lighter';
+    fctx.lineCap = 'round';
+    fctx.lineJoin = 'round';
+    for (const arc of arcs) {
+      const { mainPts, braids, maxIdx, ex, ey, u, alpha, heavy } = arc;
+      if (maxIdx < 1) continue;
+      fctx.beginPath();
+      fctx.moveTo(mainPts[0][0] * sxScale, mainPts[0][1] * syScale);
+      for (let i = 1; i <= maxIdx; i++) fctx.lineTo(mainPts[i][0] * sxScale, mainPts[i][1] * syScale);
+      fctx.strokeStyle = `rgba(38, 72, 204, ${(alpha * 0.36).toFixed(3)})`;
+      fctx.lineWidth = heavy ? 28 : 22;
+      fctx.stroke();
+      fctx.strokeStyle = `rgba(64, 196, 255, ${(alpha * 0.44).toFixed(3)})`;
+      fctx.lineWidth = heavy ? 14 : 11;
+      fctx.stroke();
+      fctx.strokeStyle = `rgba(216, 250, 255, ${(alpha * 0.34).toFixed(3)})`;
+      fctx.lineWidth = heavy ? 6 : 4.5;
+      fctx.stroke();
+
+      // Subtle bloom along braided strands
+      for (const bPts of braids) {
+        const bMax = Math.min(bPts.length - 1, maxIdx);
+        if (bMax < 1) continue;
+        fctx.beginPath();
+        fctx.moveTo(bPts[0][0] * sxScale, bPts[0][1] * syScale);
+        for (let i = 1; i <= bMax; i++) fctx.lineTo(bPts[i][0] * sxScale, bPts[i][1] * syScale);
+        fctx.strokeStyle = `rgba(56, 180, 255, ${(alpha * 0.22).toFixed(3)})`;
+        fctx.lineWidth = 8;
+        fctx.stroke();
+      }
+
+      // Glowing impact junction starburst halo
+      if (u >= 0.16) {
+        const gx = ex * sxScale;
+        const gy = ey * syScale;
+        const gr = (heavy ? 44 : 34) * (0.5 + 0.5 * alpha);
+        const grad = fctx.createRadialGradient(gx, gy, 2, gx, gy, gr);
+        grad.addColorStop(0, `rgba(220, 252, 255, ${(alpha * 0.56).toFixed(3)})`);
+        grad.addColorStop(0.45, `rgba(64, 192, 255, ${(alpha * 0.32).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(38, 72, 204, 0)');
+        fctx.fillStyle = grad;
+        fctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+      }
+    }
+    fctx.restore();
+  }
+
   paintTransitionOverlay(battle, hd) {
     const tr = battle.transition;
     if (!tr) return;
@@ -5579,6 +6026,7 @@ export class Renderer {
     this.paintSovereignSwordsAndSparks(battle.now, hd);
     const statusFx = this.paintStatusAuras(battle, hd);
     const frontFx = this.paintEffects(battle.now, hd, 'front');
+    const activeChainArcs = this.paintChainArcs(battle.now, battle, hd);
     const pilferFrontFx = this.paintPilferFront(battle.now, hd);
     this.paintWebglEffects(battle, cam);
     if (this.lootSystem) {
@@ -5596,6 +6044,7 @@ export class Renderer {
     if (hd && this.hd2d) {
       this.hd2d.paintActorGlows(this.actorGlows, cam);
       this.hd2d.paintEffectBloom([...backFx, ...statusFx, ...frontFx, ...pilferFrontFx], cam, this.reduceMotion.matches);
+      if (activeChainArcs.length && this.hd2d.fctx) this.paintChainArcBloom(activeChainArcs, cam);
       if (this.lootSystem) this.hd2d.paintLootBloom(this.lootSystem.getBloomLights(), cam);
       if (this.cam.impactFlash) {
         const fl = this.cam.impactFlash;

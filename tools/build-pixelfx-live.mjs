@@ -427,6 +427,10 @@ const EFFECT_SPECS = [
   { id: 'volt-afterglow', file: 'ck-lightning/volt-afterglow.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
   { id: 'storm-sparks', file: 'ck-lightning/storm-sparks.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
   { id: 'ground-arcs', file: 'ck-lightning/ground-arcs.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'overcharge-buff', file: 'ck-lightning/overcharge-buff.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'buff-overcharge', file: 'ck-lightning/buff-overcharge.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'debuff-shock', file: 'ck-lightning/debuff-shock.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
+  { id: 'chain-lightning-cast', file: 'ck-lightning/chain-lightning-cast.js', deps: { CK_LIGHTNING_LIB: CK_LIGHTNING_EXPORTS }, splitBloom: true },
   // 15 Dark / Void VFX (ck-dark-set)
   { id: 'void-collapse', file: 'ck-dark-set/void-collapse.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },
   { id: 'umbral-rend', file: 'ck-dark-set/umbral-rend.js', deps: { CK_DARK_SET_LIB: CK_DARK_SET_EXPORTS }, splitBloom: true },

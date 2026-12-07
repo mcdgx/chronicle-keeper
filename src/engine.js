@@ -1233,7 +1233,8 @@ export class Battle {
             anyLiving = true;
             if (wi === 0) {
               if (move.status) this.applyStatus(target, move.status, move.duration);
-              const buffLabel = move.status === 'valor' ? 'VALOR!'
+              const buffLabel = move.status === 'overcharge' ? 'OVERCHARGE!'
+                : move.status === 'valor' ? 'VALOR!'
                 : move.status === 'haste' ? 'HASTE'
                 : move.name === 'Aegis Guard' ? 'AEGIS' : 'SHIELD UP';
               this.emit({ type: 'popup', target, value: buffLabel, heal: true });
@@ -1301,18 +1302,21 @@ export class Battle {
             const [tag, multiplier] = affinity(move, enemy);
             const exposed = (enemy.brokenRemaining ?? 0) > 0;
             const exposedMult = exposed ? POISE_EXPOSED_MULT : 1;
-            const critChance = isLast ? .20 : .14;
+            const overchargeHero = active(hero, 'overcharge', this.combatTime);
+            const critChance = (isLast ? .20 : .14) + (overchargeHero ? .20 : 0);
             const critical = this.random() < critChance;
             const pierced = guarded && critical;
             if (pierced) delete enemy.status.guard;
             if (critical) anyCrit = true;
             const blocked = guarded && !pierced;
             const burnDefMult = active(enemy, 'burn', this.combatTime) ? .80 : 1;
+            const shockResMult = magic && active(enemy, 'shock', this.combatTime) ? .80 : 1;
             const defense = (magic ? enemy.res : enemy.def *
-              (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult;
+              (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult * shockResMult;
             const valorMult = active(hero, 'valor', this.combatTime) && (!magic || move.elements?.includes('Fire')) ? 1.25 : 1;
+            const overchargeMult = overchargeHero && magic ? 1.20 : 1;
             const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
-            const damage = Math.max(1, Math.round(base * move.power * normW[wi] * valorMult * (1 - defense) * multiplier *
+            const damage = Math.max(1, Math.round(base * move.power * normW[wi] * valorMult * overchargeMult * (1 - defense) * multiplier *
               exposedMult * (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
               (critical ? 1.5 : 1) * (.93 + this.random() * .14)));
             const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
@@ -1361,7 +1365,8 @@ export class Battle {
             if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
             if (wi === 0 && move.status && enemy.hp) {
               this.applyStatus(enemy, move.status, move.duration);
-              this.emit({ type: 'popup', target: enemy, value: move.status === 'burn' ? 'BURN!' : 'BREAK!', delay: .18, offset: 14 });
+              const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : 'BREAK!';
+              this.emit({ type: 'popup', target: enemy, value: statusLabel, delay: .18, offset: 14 });
             }
             if (multiplier > 1) {
               weakness = true;
@@ -1493,15 +1498,19 @@ export class Battle {
           const [, multiplier] = affinity(move, target);
           const exposed = (target.brokenRemaining ?? 0) > 0;
           const exposedMult = exposed ? POISE_EXPOSED_MULT : 1;
-          const critChance = isLast ? .20 : .14;
+          const overchargeHero = active(hero, 'overcharge', this.combatTime);
+          const critChance = (isLast ? .20 : .14) + (overchargeHero ? .20 : 0);
           const critical = this.random() < critChance;
           const pierced = guarded && critical;
           if (pierced) delete target.status.guard;
           const blocked = guarded && !pierced;
-          const defense = magic ? target.res : target.def *
-            (active(target, 'armorBreak', this.combatTime) ? .65 : 1);
+          const burnDefMult = active(target, 'burn', this.combatTime) ? .80 : 1;
+          const shockResMult = magic && active(target, 'shock', this.combatTime) ? .80 : 1;
+          const defense = (magic ? target.res : target.def *
+            (active(target, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult * shockResMult;
+          const overchargeMult = overchargeHero && magic ? 1.20 : 1;
           const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
-          const damage = Math.max(1, Math.round(base * (move.power / count) * (1 - defense) * multiplier *
+          const damage = Math.max(1, Math.round(base * (move.power / count) * overchargeMult * (1 - defense) * multiplier *
             exposedMult * (blocked ? .42 : 1) * (active(target, 'aegis', this.combatTime) ? .75 : 1) *
             (critical ? 1.5 : 1) * (.93 + this.random() * .14)));
           const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
@@ -1582,6 +1591,201 @@ export class Battle {
     });
   }
 
+  scheduleChainLightningAttack(hero, action, magic) {
+    const N = action.chainHits || 6;
+    const launchTimes = N === 6
+      ? [0.28, 0.44, 0.60, 0.76, 0.92, 1.08]
+      : Array.from({ length: N }, (_, i) => 0.28 + i * 0.16);
+    const hitTimes = N === 6
+      ? [0.35, 0.51, 0.67, 0.83, 0.99, 1.15]
+      : Array.from({ length: N }, (_, i) => 0.35 + i * 0.16);
+    const weights = N === 6
+      ? [0.15, 0.15, 0.16, 0.16, 0.17, 0.21]
+      : Array.from({ length: N }, () => 1 / N);
+    const wSum = weights.reduce((s, w) => s + w, 0) || 1;
+    const normW = weights.map((w) => w / wSum);
+    const t0 = this.now;
+    const perEnemy = new Map();
+    let prevTarget = null;
+    const initialTarget = live(this.enemies).find((e) => e.id === hero.actTargetId) ?? null;
+
+    const flushTotals = () => {
+      for (const st of perEnemy.values()) {
+        if (!st.finalized && st.hits >= 2 && st.total > 0) {
+          st.finalized = true;
+          this.emit({ type: 'popup', target: st.enemy, value: st.total, total: true });
+        }
+      }
+    };
+
+    for (let i = 0; i < N; i++) {
+      const isLast = i === N - 1;
+      const launchSec = launchTimes[i];
+      const hitSec = hitTimes[i];
+      const slot = { target: null, aborted: false };
+
+      this.pendingEvents.push({
+        at: t0 + launchSec * GAME_TIME_SCALE,
+        run: () => {
+          const living = live(this.enemies);
+          if (!living.length) {
+            slot.aborted = true;
+            flushTotals();
+            return;
+          }
+          let target;
+          let fromUnit;
+          let fromOx;
+          let fromOy;
+          let selfArc = false;
+          if (i === 0) {
+            target = (initialTarget && initialTarget.hp > 0)
+              ? initialTarget
+              : living[Math.floor(this.random() * living.length)];
+            fromUnit = hero;
+            fromOx = -14;
+            fromOy = -26;
+          } else {
+            const pool = living.length > 1 && prevTarget
+              ? living.filter((e) => e !== prevTarget)
+              : living;
+            target = pool[Math.floor(this.random() * pool.length)];
+            fromUnit = prevTarget ?? hero;
+            fromOx = prevTarget ? 0 : -14;
+            fromOy = prevTarget ? -22 : -26;
+            selfArc = living.length === 1 && target === prevTarget;
+          }
+          prevTarget = target;
+          slot.target = target;
+          this.emit({
+            type: 'chainArc',
+            fromUnit,
+            fromOx,
+            fromOy,
+            toUnit: target,
+            toOx: Math.round((this.random() - 0.5) * 10),
+            toOy: -22 + Math.round((this.random() - 0.5) * 10),
+            dur: 0.46 * GAME_TIME_SCALE,
+            heavy: isLast,
+            selfArc,
+            seed: Math.floor(this.random() * 1e6),
+          });
+        },
+      });
+
+      this.pendingEvents.push({
+        at: t0 + hitSec * GAME_TIME_SCALE,
+        run: () => {
+          if (slot.aborted) return;
+          let target = slot.target;
+          if (!target || target.hp <= 0) {
+            const living = live(this.enemies);
+            if (!living.length) {
+              flushTotals();
+              return;
+            }
+            target = living[Math.floor(this.random() * living.length)];
+          }
+          const guarded = active(target, 'guard', this.combatTime);
+          const [tag, multiplier] = affinity(action, target);
+          const exposed = (target.brokenRemaining ?? 0) > 0;
+          const exposedMult = exposed ? POISE_EXPOSED_MULT : 1;
+          const overchargeHero = active(hero, 'overcharge', this.combatTime);
+          const critChance = (isLast ? .20 : .14) + (overchargeHero ? .20 : 0);
+          const critical = this.random() < critChance;
+          const pierced = guarded && critical;
+          if (pierced) delete target.status.guard;
+          const blocked = guarded && !pierced;
+          const burnDefMult = active(target, 'burn', this.combatTime) ? .80 : 1;
+          const shockResMult = magic && active(target, 'shock', this.combatTime) ? .80 : 1;
+          const defense = (magic ? target.res : target.def *
+            (active(target, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult * shockResMult;
+          const overchargeMult = overchargeHero && magic ? 1.20 : 1;
+          const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
+          const damage = Math.max(1, Math.round(base * action.power * normW[i] * overchargeMult * (1 - defense) * multiplier *
+            exposedMult * (blocked ? .42 : 1) * (active(target, 'aegis', this.combatTime) ? .75 : 1) *
+            (critical ? 1.5 : 1) * (.93 + this.random() * .14)));
+          const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
+          const popupTag = pierced ? 'PIERCE!'
+            : blocked ? 'GUARD'
+            : (exposed && (i === 0 || multiplier > 1)) ? exposedTag
+            : (critical && multiplier > 1) ? 'WEAK CRIT!'
+            : critical ? 'CRITICAL!'
+            : (i === 0 ? tag : '');
+
+          target.hp = Math.max(0, target.hp - damage);
+          target.hitAt = this.now;
+          target.hitDir = -1;
+          target.hitHeavy = isLast || critical || multiplier > 1;
+          target.hitCrit = critical || multiplier > 1;
+
+          let st = perEnemy.get(target.id);
+          if (!st) {
+            st = { enemy: target, total: 0, hits: 0, finalized: false, lastFx: null };
+            perEnemy.set(target.id, st);
+          }
+          st.total += damage;
+          st.hits++;
+
+          this.emit({
+            type: 'popup', target, value: damage, tag: popupTag,
+            offset: (i % 3) * 11, life: .50,
+          });
+          if (target.hp > 0 && !exposed) {
+            this.chipPoise(target, computeSkillPoiseChip(action, multiplier) * normW[i], 'skill');
+          }
+
+          const fx = this.pickRandomHitFx(action.hitFx, st.lastFx);
+          if (fx) {
+            st.lastFx = fx;
+            this.emit({
+              type: 'hitEffect', target, effect: fx,
+              ox: Math.round((this.random() - .5) * 14),
+              oy: Math.round((this.random() - .5) * 10),
+              flip: this.random() < .5,
+              heavy: isLast,
+            });
+          }
+          this.emit({ type: 'sound', name: 'thunder' });
+          const shakeStrength = 2.2 + (i / Math.max(1, N - 1)) * 2.2;
+          this.emit({ type: 'shake', strength: shakeStrength, dirX: -1, heavy: isLast || shakeStrength >= 3, target });
+
+          if (target.hp <= 0) {
+            target.koAt = this.now;
+            target.atb = 0;
+            target.cast = null;
+            target.brokenRemaining = 0;
+            target.brokenDuration = 0;
+            if (st.hits >= 2 && !st.finalized && st.total > 0) {
+              st.finalized = true;
+              this.emit({ type: 'popup', target, value: st.total, total: true });
+            }
+          }
+          if (isLast) {
+            this.emit({
+              type: 'effect',
+              actor: hero,
+              targets: [target],
+              effect: 'after-spark-settle',
+              ox: 0,
+              oy: -4,
+              dur: 1.1,
+              fadeOut: 0.4,
+              scale: 0.65,
+            });
+          }
+          this.updateOutcome();
+          if (this.mode === 'battle') this.checkEnrage();
+        },
+      });
+    }
+
+    this.pendingEvents.push({
+      at: t0 + (hitTimes[N - 1] + 0.26) * GAME_TIME_SCALE,
+      run: () => flushTotals(),
+    });
+  }
+
   resolveHero(hero) {
     const { key, targetId } = hero.cast;
     const move = ABILITIES[key];
@@ -1643,7 +1847,9 @@ export class Battle {
           }
           if (move.status && target.hp > 0) this.applyStatus(target, move.status, move.duration);
           if (!move.heal && !move.revive) {
-            const buffLabel = move.status === 'valor' ? 'VALOR!' : move.name === 'Haste' ? 'HASTE' : 'AEGIS';
+            const buffLabel = move.status === 'overcharge' ? 'OVERCHARGE!'
+              : move.status === 'valor' ? 'VALOR!'
+              : move.name === 'Haste' ? 'HASTE' : 'AEGIS';
             this.emit({ type: 'popup', target, value: buffLabel, heal: true });
           }
           const fx = this.pickRandomHitFx(timedMove.hitFx, null);
@@ -1722,6 +1928,8 @@ export class Battle {
       }
       if (move.randomMeteors?.length) {
         this.scheduleRandomMeteorAttack(hero, action, magic);
+      } else if (action.chainHits > 0) {
+        this.scheduleChainLightningAttack(hero, action, magic);
       } else if (action.waveTimes?.length) {
         this.scheduleWaveAttack(hero, targets, action, magic);
       } else impact = (impactTargets) => {
@@ -1733,19 +1941,22 @@ export class Battle {
           const [tag, multiplier] = affinity(move, enemy);
           const exposed = (enemy.brokenRemaining ?? 0) > 0;
           const exposedMult = exposed ? POISE_EXPOSED_MULT : 1;
-          const critChance = move.cost ? .16 : magic ? .14 : .16;
+          const overchargeHero = active(hero, 'overcharge', this.combatTime);
+          const critChance = (move.cost ? .16 : magic ? .14 : .16) + (overchargeHero ? .20 : 0);
           const critical = this.random() < critChance;
           const pierced = guarded && critical;
           if (pierced) delete enemy.status.guard;
           if (critical) anyCrit = true;
           const blocked = guarded && !pierced;
           const burnDefMult = active(enemy, 'burn', this.combatTime) ? .80 : 1;
+          const shockResMult = magic && active(enemy, 'shock', this.combatTime) ? .80 : 1;
           const defense = (magic ? enemy.res : enemy.def *
-            (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult;
+            (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult * shockResMult;
           const isBow = (hero.loadout?.weapon ?? '').startsWith('bow_');
           const valorMult = active(hero, 'valor', this.combatTime) && (!magic || move.elements?.includes('Fire')) ? 1.25 : 1;
+          const overchargeMult = overchargeHero && magic ? 1.20 : 1;
           const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' && !isBow ? .87 : 1);
-          const damage = Math.round(base * move.power * valorMult * (1 - defense) * multiplier *
+          const damage = Math.round(base * move.power * valorMult * overchargeMult * (1 - defense) * multiplier *
             exposedMult * (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
             (critical ? 1.5 : 1) * (.94 + this.random() * .12));
           const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
@@ -1778,7 +1989,8 @@ export class Battle {
           if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
           if (move.status && enemy.hp) {
             this.applyStatus(enemy, move.status, move.duration);
-            this.emit({ type: 'popup', target: enemy, value: move.status === 'burn' ? 'BURN!' : 'BREAK!', delay: .24, offset: 14 });
+            const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : 'BREAK!';
+            this.emit({ type: 'popup', target: enemy, value: statusLabel, delay: .24, offset: 14 });
           }
           if (multiplier > 1) {
             weakness = true;
@@ -2314,7 +2526,9 @@ export class Battle {
         this.enemyCast(enemy, true);
       } else if (!enemy.breatheNext) {
         enemy.atb = Math.min(1, enemy.atb + step * pace * .131625 * enemy.rate *
-          (active(enemy, 'haste', this.combatTime) ? 1.55 : 1) * (enemy.enraged ? 1.22 : 1));
+          (active(enemy, 'haste', this.combatTime) ? 1.55 : 1) *
+          (active(enemy, 'shock', this.combatTime) ? .75 : 1) *
+          (enemy.enraged ? 1.22 : 1));
         if (enemy.atb >= 1) {
           this.enemyCast(enemy, enemy.enraged && enemy.turn % 3 === 2);
           if (enemy.cast?.inferno) enemy.turn++;
