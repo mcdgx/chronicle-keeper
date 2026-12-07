@@ -1393,7 +1393,7 @@ export class Battle {
             if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
             if (wi === 0 && move.status && enemy.hp) {
               this.applyStatus(enemy, move.status, move.duration);
-              const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : move.status === 'frostbite' ? 'FROSTBITE!' : 'BREAK!';
+              const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : move.status === 'frostbite' ? 'FROSTBITE!' : move.status === 'slow' ? 'SLOW!' : 'BREAK!';
               this.emit({ type: 'popup', target: enemy, value: statusLabel, delay: .18, offset: 14 });
             }
             if (multiplier > 1) {
@@ -2028,7 +2028,7 @@ export class Battle {
           if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
           if (move.status && enemy.hp) {
             this.applyStatus(enemy, move.status, move.duration);
-            const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : move.status === 'frostbite' ? 'FROSTBITE!' : 'BREAK!';
+            const statusLabel = move.status === 'shock' ? 'SHOCK!' : move.status === 'burn' ? 'BURN!' : move.status === 'frostbite' ? 'FROSTBITE!' : move.status === 'slow' ? 'SLOW!' : 'BREAK!';
             this.emit({ type: 'popup', target: enemy, value: statusLabel, delay: .24, offset: 14 });
           }
           if (multiplier > 1) {
@@ -2520,7 +2520,8 @@ export class Battle {
         if (this.cutIn || this.spellFreeze || this.mode !== 'battle') return;
       } else if (hero.parryUntil <= this.now) {
         const haste = active(hero, 'haste', this.combatTime) ? 1.55 : 1;
-        hero.atb = Math.min(1, hero.atb + step * pace * .18525 * hero.rate * haste);
+        const slow = active(hero, 'slow', this.combatTime) ? .65 : 1;
+        hero.atb = Math.min(1, hero.atb + step * pace * .18525 * hero.rate * haste * slow);
       }
     }
 
@@ -2578,6 +2579,7 @@ export class Battle {
       } else if (!enemy.breatheNext) {
         enemy.atb = Math.min(1, enemy.atb + step * pace * .131625 * enemy.rate *
           (active(enemy, 'haste', this.combatTime) ? 1.55 : 1) *
+          (active(enemy, 'slow', this.combatTime) ? .65 : 1) *
           (active(enemy, 'shock', this.combatTime) ? .75 : 1) *
           (enemy.enraged ? 1.22 : 1));
         if (enemy.atb >= 1) {

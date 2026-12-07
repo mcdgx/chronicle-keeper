@@ -433,6 +433,8 @@ const ABILITY_DESC = {
   spark_jolt: 'Snappy Lightning bolt with jinking sparks',
   frost_shard: 'Sharp Frost icicle that shatters into snow',
   gale_slice: 'Twin Wind blades with spinning razor whirls',
+  windbind: 'Crashing spirit-wind downdraft that slows target ATB',
+  squall_sweep: 'Sweeping crescent gusts and helical vortices across all foes',
   stone_jab: 'Earth spike punching up from a ground crack',
   glimmer_ray: 'Slender Light beam with a golden star flash',
   shadow_needle: 'Dark rift firing a black-violet barb',

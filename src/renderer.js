@@ -36,6 +36,8 @@ const AOE_MOOD = {
   'mend-dew-drop': { tint: [0.40, 0.94, 0.68], dimBoost: 0.08, side: 'ally' },
   'spring-mist-veil': { tint: [0.24, 0.82, 0.90], dimBoost: 0.10, side: 'ally' },
   'gale-slice-cut': { tint: [0.20, 0.78, 0.60], dimBoost: 0.12, side: 'enemy' },
+  'windbind-snare': { tint: [0.16, 0.76, 0.62], dimBoost: 0.16, side: 'enemy' },
+  'squall-sweep': { tint: [0.16, 0.78, 0.64], dimBoost: 0.22, side: 'enemy' },
   'stone-jab-spike': { tint: [0.76, 0.52, 0.24], dimBoost: 0.14, side: 'enemy' },
   'thundara-burst':  { tint: [0.18, 0.40, 0.86], dimBoost: 0.18, side: 'enemy' },
   'tempest-spear': { tint: [0.20, 0.42, 0.86], dimBoost: 0.18, side: 'enemy' },
@@ -122,7 +124,7 @@ const ACCELERATION = {
   // 16 Wind VFX (ck-wind-set)
   'iaijutsu-gale': 2, 'haste-tailwind': 2, 'buff-haste': 2,
   'aero-maelstrom': 2, 'kamaitachi-cross': 2, 'zephyr-lance': 2, 'squall-surge': 2, 'skybreak-downdraft': 2, 'gale-slice-cut': 2,
-  'windbind-snare': 2, 'debuff-slow': 2,
+  'windbind-snare': 2, 'debuff-slow': 2, 'squall-sweep': 2,
   'hit-shear-cut': 2, 'hit-vacuum-snap': 2, 'hit-gale-spiral': 2, 'hit-mach-pierce': 2, 'hit-gust-scatter': 2,
   'after-slipstream-wake': 2, 'after-settling-leaves': 2, 'after-breeze-currents': 2, 'after-ground-eddies': 2, 'after-wind-chaff': 2,
   // 15 Earth VFX (ck-earth)
@@ -376,6 +378,9 @@ const FX_BLOOM = {
   'buff-haste':              { rgb: [0.28, 0.90, 0.94], bloom: 0.72, floor: 0.24, radius: 0.18, peak: 0.50, flare: 0.28, yOff: -20 },
   'aero-maelstrom':          { rgb: [0.32, 0.88, 0.72], bloom: 0.56, floor: 0.34, radius: 0.32, peak: 0.46, flare: 0.36, yOff: -34 },
   'gale-slice-cut':          { rgb: [0.36, 0.92, 0.74], bloom: 0.58, floor: 0.32, radius: 0.26, peak: 0.34, flare: 0.42, yOff: -18 },
+  'windbind-snare':          { rgb: [0.30, 0.94, 0.76], bloom: 0.80, floor: 0.44, radius: 0.30, peak: 0.38, flare: 0.52, yOff: -22 },
+  'debuff-slow':             { rgb: [0.26, 0.90, 0.74], bloom: 0.66, floor: 0.36, radius: 0.22, peak: 0.42, flare: 0.34, yOff: -14 },
+  'squall-sweep':            { rgb: [0.32, 0.94, 0.78], bloom: 0.84, floor: 0.50, radius: 0.36, peak: 0.44, flare: 0.54, yOff: -24 },
   'kamaitachi-cross':        { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.40, flare: 0.36, yOff: -24 },
   'zephyr-lance':            { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.36, flare: 0.36, yOff: -22 },
   'squall-surge':            { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.32, radius: 0.30, peak: 0.42, flare: 0.34, yOff: -26 },
@@ -1682,6 +1687,7 @@ export class Renderer {
         'mend-dew-drop', 'spring-mist-veil', 'buff-regen',
         'after-holy-feathers', 'after-consecrated-floor', 'after-sunbeam-veil', 'after-benediction-rise',
         'aero-maelstrom', 'squall-surge', 'skybreak-downdraft', 'haste-tailwind',
+        'windbind-snare', 'debuff-slow', 'squall-sweep',
         'after-settling-leaves', 'after-ground-eddies', 'after-wind-chaff',
         'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion', 'stone-jab-spike',
         'after-settling-rubble', 'after-cooling-fissures', 'after-dust-plume', 'after-tremor-pebbles', 'after-leyline-motes',
@@ -4830,6 +4836,7 @@ export class Renderer {
       ['burn', 'debuff-burn'],
       ['shock', 'debuff-shock'],
       ['frostbite', 'debuff-frostbite'],
+      ['slow', 'debuff-slow'],
       ['armorBreak', 'debuff-armor-break'],
       ['powerBreak', 'debuff-power-break'],
     ];

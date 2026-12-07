@@ -99,9 +99,9 @@ const HELPER_LIBS = [
     name: 'CK_SPIRIT_WIND_LIB',
     file: 'ck-spirit-wind/_lib.js',
     exports: [
-      'CK_WIND_PALETTE', 'buildWindRamp', 'ckWindPulse', 'ckWindLoopPulse',
+      'CK_WIND_PALETTE', 'SPIRIT_LUMINOUS_PALETTE', 'buildWindRamp', 'ckWindPulse', 'ckWindLoopPulse',
       'windTurbulence', 'windTurbulenceLoop', 'windEnergyToIndex',
-      'drawWindField', 'drawWindBloom', 'drawGroundDraftPool',
+      'drawWindField', 'drawLuminousWindField', 'drawWindBloom', 'drawGroundDraftPool',
       'drawWindSpark', 'drawAeroRibbon', 'drawPixelLeaf', 'loopedParticles',
       'makeWindScours', 'drawWindScours',
       'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
@@ -320,9 +320,9 @@ const CK_WIND_SET_EXPORTS = [
 ];
 
 const CK_SPIRIT_WIND_EXPORTS = [
-  'CK_WIND_PALETTE', 'buildWindRamp', 'ckWindPulse', 'ckWindLoopPulse',
+  'CK_WIND_PALETTE', 'SPIRIT_LUMINOUS_PALETTE', 'buildWindRamp', 'ckWindPulse', 'ckWindLoopPulse',
   'windTurbulence', 'windTurbulenceLoop', 'windEnergyToIndex',
-  'drawWindField', 'drawWindBloom', 'drawGroundDraftPool',
+  'drawWindField', 'drawLuminousWindField', 'drawWindBloom', 'drawGroundDraftPool',
   'drawWindSpark', 'drawAeroRibbon', 'drawPixelLeaf', 'loopedParticles',
   'makeWindScours', 'drawWindScours',
   'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
@@ -510,10 +510,8 @@ const EFFECT_SPECS = [
   { id: 'after-breeze-currents', file: 'ck-wind-set/after-breeze-currents.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'after-ground-eddies', file: 'ck-wind-set/after-ground-eddies.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'after-wind-chaff', file: 'ck-wind-set/after-wind-chaff.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
-  { id: 'windbind-snare', file: 'ck-wind-set/windbind-snare.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
-  { id: 'debuff-slow', file: 'ck-wind-set/debuff-slow.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
-  { id: 'spirit-windbind-snare', file: 'ck-spirit-wind/windbind-snare.js', deps: { CK_SPIRIT_WIND_LIB: CK_SPIRIT_WIND_EXPORTS }, splitBloom: true },
-  { id: 'spirit-debuff-slow', file: 'ck-spirit-wind/debuff-slow.js', deps: { CK_SPIRIT_WIND_LIB: CK_SPIRIT_WIND_EXPORTS }, splitBloom: true },
+  { id: 'windbind-snare', file: 'ck-spirit-wind/windbind-snare.js', deps: { CK_SPIRIT_WIND_LIB: CK_SPIRIT_WIND_EXPORTS }, splitBloom: true },
+  { id: 'debuff-slow', file: 'ck-spirit-wind/debuff-slow.js', deps: { CK_SPIRIT_WIND_LIB: CK_SPIRIT_WIND_EXPORTS }, splitBloom: true },
   { id: 'squall-sweep', file: 'ck-spirit-wind/squall-sweep.js', deps: { CK_SPIRIT_WIND_LIB: CK_SPIRIT_WIND_EXPORTS }, splitBloom: true },
   // 15 Earth VFX (ck-earth)
   { id: 'gaia-cleave', file: 'ck-earth/gaia-cleave.js', deps: { CK_EARTH_LIB: CK_EARTH_EXPORTS }, splitBloom: true },
