@@ -1494,8 +1494,8 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 
 /* Smooth Slide-Out Submenu Drawer */
 .cmd-drawer {
-  width: 184px;
-  max-height: 222px;
+  width: 196px;
+  max-height: 232px;
   padding: 5px;
   border-radius: 7px;
   background: var(--obs-hi);
@@ -1595,6 +1595,58 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.drawer-gem-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  margin-top: 3px;
+}
+.drawer-gem-group:first-child {
+  margin-top: 0;
+}
+.drawer-gem-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 5px 2px;
+  border-bottom: 1px solid rgba(228, 201, 142, 0.12);
+}
+.gem-pip {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--gem-color, #e4c17a);
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+.drawer-gem-name {
+  font: 600 8.5px/1 var(--sans);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drawer-gem-tier {
+  margin-left: auto;
+  font: 600 8px/1 var(--mono);
+  color: rgba(182, 192, 212, 0.68);
+  letter-spacing: 0.04em;
+}
+.drawer-item.is-gem-skill {
+  border-left: 2px solid transparent;
+  padding-left: 4px;
+}
+.drawer-item.is-gem-skill .drawer-item-name {
+  color: var(--gem-text, var(--ivory));
+}
+.drawer-item.is-gem-skill:not([aria-disabled="true"]):hover,
+.drawer-item.is-gem-skill:not([aria-disabled="true"]):focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(228, 201, 142, 0.28);
+  border-left-color: var(--gem-color, var(--brass));
+  box-shadow: none;
 }
 .drawer-cost {
   text-align: right;
@@ -5927,7 +5979,49 @@ let ABILITIES = {
   },
   ember_snap: {
     name: 'Fireball', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Fire'], effect: 'ember-snap', sound: 'fire', hitDelay: 0.90, hitFx: [],
+    elements: ['Fire'], effect: 'fireball-cast', sound: 'fire',
+    waveTimes: [0.44], waveWeights: [1.0],
+    hitFx: ['hit-ember-glint'],
+    shakes: [[0.44, 3.0]],
+    fxSequence: [
+      { t: 0.00, effect: 'fireball-cast', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.56, effect: 'magma-afterglow', anchor: 'target', ox: -12, oy: 4, dur: 0.95, fadeOut: 0.45, scale: 0.44 },
+    ],
+  },
+  ember_valor: {
+    name: 'Ember Valor', folder: 'Low-Level', uses: 6, mp: 16, cast: 0.75, kind: 'buff',
+    target: 'ally', status: 'valor', duration: 18, elements: ['Fire'],
+    effect: 'ember-valor-buff', sound: 'buff',
+    waveTimes: [0.52], hitFx: ['hit-ember-glint'],
+    hitFxPalette: ['#b82008', '#d8340c', '#f05212', '#ff7818', '#ffa024', '#ffc43c', '#ffe06c', '#fff5b8', '#fffef8'],
+    shakes: [[0.52, 1.8]],
+    fxSequence: [
+      { t: 0.00, effect: 'ember-valor-buff', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.85, effect: 'cinder-dust', anchor: 'target', ox: 0, oy: -4, dur: 1.25, fadeOut: 0.45, scale: 0.60 },
+    ],
+  },
+  scorch_brand: {
+    name: 'Scorch Brand', folder: 'Low-Level', uses: 6, mp: 18, cast: 0.75, power: 1.45, magic: true,
+    status: 'burn', duration: 16, elements: ['Fire'],
+    effect: 'scorch-brand-hex', sound: 'fire',
+    waveTimes: [0.34], waveWeights: [1.0],
+    hitFx: ['hit-ember-glint'], shakes: [[0.34, 3.2]],
+    fxSequence: [
+      { t: 0.00, effect: 'scorch-brand-hex', anchor: 'target', ox: 0, oy: -4 },
+      { t: 0.65, effect: 'magma-afterglow', anchor: 'target', ox: 0, oy: 4, dur: 1.25, fadeOut: 0.45, scale: 0.58 },
+    ],
+  },
+  fire_wave: {
+    name: 'Fire Wave', folder: 'Low-Level', uses: 5, mp: 24, cast: 0.90, power: 1.80, magic: true,
+    target: 'allEnemies', elements: ['Fire'],
+    effect: 'fire-wave-surge', sound: 'fire',
+    waveTimes: [0.55, 1.05, 1.55], waveWeights: [0.28, 0.34, 0.38],
+    hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[0.55, 2.2], [1.05, 3.0], [1.55, 4.0]],
+    fxSequence: [
+      { t: 0.00, effect: 'fire-wave-surge', anchor: 'target', ox: 36, oy: 10 },
+      { t: 1.40, effect: 'magma-afterglow', anchor: 'target', ox: 0, oy: 8, dur: 1.25, fadeOut: 0.42, scale: 0.85 },
+    ],
   },
   spark_jolt: {
     name: 'Spark Jolt', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
@@ -7527,12 +7621,13 @@ const VFX = [
   'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent', 'spring-mist-veil',
   'hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet',
   'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
-  // 23 Fire VFX (ck-fire)
+  // 27 Fire VFX (ck-fire)
   'inferno-pillar', 'cinder-orb', 'blazing-ring', 'dragon-jet', 'solar-brazier', 'ember-burst',
   'cinder-dust', 'ember-updraft', 'magma-afterglow', 'ember-rain', 'ground-licks',
   'flame-cleave', 'blazing-cross-cut', 'meteor-slam', 'searing-thrust', 'ignite-detonation',
-  'flame-vortex', 'fire-wave',
-  'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap',
+  'flame-vortex', 'fire-wave', 'fire-wave-surge', 'fireball-cast',
+  'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
+  'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap', 'hit-ember-glint',
   // 20 Ice VFX (ck-ice)
   'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
   'rime-shatter', 'frost-shard-dart', 'after-frost-chill', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
@@ -8109,7 +8204,7 @@ const ICONS = [
 ];
 const HERO_ART = [...new Set(HEROES.flatMap(({ sprite, portrait }) => [sprite, portrait]))];
 const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite);
-const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard'];
+const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard', 'valor', 'burn'];
 const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis', 'material'];
 const ITEM_RARITIES = ['common', 'uncommon', 'rare'];
 const ITEM_ICONS = ['potion', 'mana', 'scroll', 'relic'];
@@ -8128,8 +8223,67 @@ function isArtAbility(key, move = ABILITIES[key]) {
   if (!move || key === 'attack' || key === 'defend') return false;
   if ((move.cost ?? 0) > 0 || move.folder === 'Soul Breaks') return true;
   if (move.folder === 'Soul Arts' || move.folder === 'Weapon') return true;
-  if (key === 'haste' || move.kind === 'heal' || move.magic) return false;
+  if (key === 'haste' || move.kind === 'heal' || move.kind === 'buff' || move.magic) return false;
   return true;
+}
+
+const MAGIC_GEMS = {
+  ember_gem: { id: 'ember_gem', name: 'Ember Gem', tier: 'T1', element: 'Fire', color: '#ff7b47', textColor: '#ffb494', skills: ['ember_snap', 'ember_valor', 'scorch_brand', 'fire_wave'] },
+  inferno_gem: { id: 'inferno_gem', name: 'Inferno Gem', tier: 'T2', element: 'Fire', color: '#ff5a36', textColor: '#ff9d82', skills: ['blaze_burst', 'phoenix_sweep'] },
+  spark_gem: { id: 'spark_gem', name: 'Spark Gem', tier: 'T1', element: 'Lightning', color: '#f7d054', textColor: '#ffe48a', skills: ['spark_jolt', 'thundara', 'volt_surge', 'volt_orb'] },
+  tempest_gem: { id: 'tempest_gem', name: 'Tempest Gem', tier: 'T2', element: 'Lightning', color: '#ffe074', textColor: '#ffeda6', skills: ['chain_surge', 'thunder_ring', 'sky_judgment', 'thunder_tempest'] },
+  frost_gem: { id: 'frost_gem', name: 'Frost Gem', tier: 'T1', element: 'Ice', color: '#6bd4ff', textColor: '#a8e4ff', skills: ['frost_shard', 'blizzara', 'glacier_spike', 'glacial_hailstorm'] },
+  zephyr_gem: { id: 'zephyr_gem', name: 'Zephyr Gem', tier: 'T1', element: 'Wind', color: '#52e0a8', textColor: '#9cf2cc', skills: ['gale_slice', 'haste', 'tempest_cyclone', 'razor_gale'] },
+  stone_gem: { id: 'stone_gem', name: 'Terran Gem', tier: 'T1', element: 'Earth', color: '#dfa75c', textColor: '#f0cb90', skills: ['stone_jab', 'bedrock_bastion', 'quake_pillar', 'monolith_impale'] },
+  titan_gem: { id: 'titan_gem', name: 'Titan Gem', tier: 'T2', element: 'Earth', color: '#e8b870', textColor: '#f5d7a6', skills: ['seismic_fissure', 'gaia_cleave', 'meteor_crag', 'titan_avalanche'] },
+  dawn_gem: { id: 'dawn_gem', name: 'Dawn Gem', tier: 'T1', element: 'Light', color: '#ffe68a', textColor: '#fff1b8', skills: ['glimmer_ray', 'aegis_guard', 'radiant_lance', 'shield_of_hope'] },
+  seraph_gem: { id: 'seraph_gem', name: 'Seraph Gem', tier: 'T2', element: 'Light', color: '#fff0a8', textColor: '#fff6cc', skills: ['soulblade_judgment', 'holy_revival', 'seraph_radiance'] },
+  umbra_gem: { id: 'umbra_gem', name: 'Umbra Gem', tier: 'T1', element: 'Dark', color: '#b88cff', textColor: '#d8beff', skills: ['shadow_needle', 'umbral_rend', 'eclipse_cataclysm'] },
+  spring_gem: { id: 'spring_gem', name: 'Spring Gem', tier: 'T1', element: 'Water', color: '#54ccf5', textColor: '#9be4ff', skills: ['spring_mist', 'tidal_surge', 'moonlit_rain'] },
+  verdant_gem: { id: 'verdant_gem', name: 'Verdant Gem', tier: 'T1', element: 'Healing', color: '#5ce898', textColor: '#9cf5c2', skills: ['mend_dew', 'verdant_grace', 'curaga', 'blossom_canopy'] },
+  prismatic_gem: { id: 'prismatic_gem', name: 'Prismatic Gem', tier: 'T3', element: 'Arcane', color: '#f2b6ff', textColor: '#f7d4ff', skills: ['grand_trinity'] },
+};
+
+const SKILL_TO_GEM = new Map();
+for (const gem of Object.values(MAGIC_GEMS)) {
+  for (const skillKey of gem.skills) SKILL_TO_GEM.set(skillKey, gem);
+}
+
+function getAbilityGem(key) {
+  return SKILL_TO_GEM.get(key) ?? null;
+}
+
+function groupMagicSkillsByGem(keys) {
+  const keySet = new Set(keys);
+  const groups = [];
+  const used = new Set();
+  for (const gem of Object.values(MAGIC_GEMS)) {
+    const matched = gem.skills.filter((k) => keySet.has(k));
+    if (!matched.length) continue;
+    for (const k of matched) used.add(k);
+    groups.push({
+      id: gem.id,
+      name: gem.name,
+      tier: gem.tier,
+      element: gem.element,
+      color: gem.color,
+      textColor: gem.textColor,
+      skills: matched,
+    });
+  }
+  const unmapped = keys.filter((k) => !used.has(k));
+  if (unmapped.length) {
+    groups.push({
+      id: 'other_magic',
+      name: 'Arcane Magic',
+      tier: '',
+      element: 'Arcane',
+      color: '#c4cee4',
+      textColor: '#e6ecf8',
+      skills: unmapped,
+    });
+  }
+  return groups;
 }
 
 const SKILL_CLASSIFICATIONS = {
@@ -9058,7 +9212,7 @@ function applyVictoryProgression(prog, summary) {
 const { LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit, extractPixelfxLightCanvas, samplePilferTrajectory, samplePilferActorState, renderPilferLive, PIXELFX_CORE, frameToHdrBuffers } = (() => {
 // Chronicle Keeper — Zero-Dependency LIVE 240fps pixelfx Runtime
 // Auto-generated by tools/build-pixelfx-live.mjs from verified pixelfx sources.
-// Effects: ancient-magic, hit-ancient-1, hit-ancient-2, hit-ancient-3, flame-pillar, hit-fire-1, hit-fire-2, hit-fire-3, sword-slash, double-slash, sky-judgment, spark-jolt-arc, thundara-strike, thundara-burst, tempest-spear, storm-cage, arc-whip, fulgur-nova, rail-surge, hit-arc-snap, hit-plasma-pop, hit-fork-lash, hit-volt-shatter, hit-ground-jolt, after-channel-fade, after-scorch-veins, after-spark-settle, after-corona-drift, after-tesla-hum, volt-orb, chain-surge, thunder-ring, spark-burst, static-motes, ion-updraft, volt-afterglow, storm-sparks, ground-arcs, void-collapse, umbral-rend, eclipse-judgment, nightfall-vortex, cataclysm-lance, shadow-needle-pierce, hit-black-flash, hit-void-rend, hit-gravity-pinch, hit-umbra-shatter, hit-eclipse-flare, after-spatial-scar, after-ink-fallout, after-void-scorch, after-umbral-motes, after-abyssal-drift, lux-covenant, aegis-ward, aegis-bastion-aoe, buff-aegis, radiant-corona, seraph-pinion-volley, sanctuary-chalice, solstice-cross-rend, glimmer-ray-beam, hit-holy-flare, hit-holy-feathers, hit-holy-seal, hit-holy-spear, hit-holy-chime, after-holy-feathers, after-consecrated-floor, after-halo-embers, after-sunbeam-veil, after-benediction-rise, haste-tailwind, buff-haste, aero-maelstrom, kamaitachi-cross, zephyr-lance, squall-surge, skybreak-downdraft, gale-slice-cut, hit-shear-cut, hit-vacuum-snap, hit-gale-spiral, hit-mach-pierce, hit-gust-scatter, after-slipstream-wake, after-settling-leaves, after-breeze-currents, after-ground-eddies, after-wind-chaff, gaia-cleave, meteor-crag, seismic-fissure, monolith-impale, bedrock-bastion, stone-jab-spike, hit-rock-slam, hit-shatter-burst, hit-quake-cleave, hit-rune-fracture, hit-rubble-crush, after-settling-rubble, after-cooling-fissures, after-dust-plume, after-tremor-pebbles, after-leyline-motes, tidal-surge, maelstrom-vortex, abyssal-geyser, monsoon-deluge, hydro-torrent, spring-mist-veil, hit-splash-crown, hit-hydro-cleave, hit-bubble-rupture, hit-riptide-whirl, hit-pressure-jet, after-surf-recede, after-drip-settle, after-caustic-pool, after-sea-spray, after-tide-eddies, inferno-pillar, cinder-orb, blazing-ring, dragon-jet, solar-brazier, ember-burst, cinder-dust, ember-updraft, magma-afterglow, ember-rain, ground-licks, flame-cleave, blazing-cross-cut, meteor-slam, searing-thrust, ignite-detonation, flame-vortex, fire-wave, hit-scorch-flare, hit-ember-shatter, hit-crimson-whip, hit-magma-pop, hit-solar-snap, glacies-burst, glacial-fall, cryo-vortex, frost-scythe, glacier-impale, subzero-collapse, rime-shatter, frost-shard-dart, after-frost-chill, hit-ice-slash, hit-ice-crack, hit-ice-pierce, hit-ice-bloom, arctic-haze, shard-drift, frost-curtain, glacier-vent, rime-glint, hail-barrage, aurora-prism, frost-dust, snow-squall, sanctuary-bloom, celestial-canopy, verdant-fountain, blossom-waltz, renewal-chalice, mend-dew-drop, buff-regen, heal-burst-bloom, heal-burst-ribbon, heal-burst-dew, heal-burst-starlight, heal-burst-pulse, after-petal-settle, after-lotus-fade, after-dew-drift, after-sanctuary-aura, after-sunbeam-motes, ck-crescent-cleave, ck-cross-rend, ck-piercing-lance, ck-whirlwind-reap, ck-heavy-sunder, ck-blade-motes, ck-sword-aura, ck-steel-afterglow, ck-spark-shower, ck-phantom-cuts, armor-break-sunder, power-break-rend, debuff-armor-break, debuff-power-break, ck-sword-cleave, ck-claw-rend, ck-blunt-crush, ck-dagger-flurry, ck-spear-pierce, ck-staff-strike, ck-bow-shot, ck-axe-cleave, ck-whip-lash, ck-fist-combo, hit-sword-1, hit-sword-2, hit-claw-1, hit-claw-2, hit-blunt-1, hit-blunt-2, hit-bow-1, hit-bow-2, hit-dagger-1, hit-dagger-2, hit-spear-1, hit-spear-2, hit-staff-1, hit-staff-2, hit-axe-1, hit-axe-2, hit-whip-1, hit-whip-2, hit-fist-1, hit-fist-2, after-sparks-steel, after-sparks-glint, after-sparks-heavy, after-sparks-chime, ck-bench-rime-shatter, ck-bench-volt-judgment, ck-bench-gale-rend, ck-bench-solstice-lance, ck-bench-abyssal-rend
+// Effects: ancient-magic, hit-ancient-1, hit-ancient-2, hit-ancient-3, flame-pillar, hit-fire-1, hit-fire-2, hit-fire-3, sword-slash, double-slash, sky-judgment, spark-jolt-arc, thundara-strike, thundara-burst, tempest-spear, storm-cage, arc-whip, fulgur-nova, rail-surge, hit-arc-snap, hit-plasma-pop, hit-fork-lash, hit-volt-shatter, hit-ground-jolt, after-channel-fade, after-scorch-veins, after-spark-settle, after-corona-drift, after-tesla-hum, volt-orb, chain-surge, thunder-ring, spark-burst, static-motes, ion-updraft, volt-afterglow, storm-sparks, ground-arcs, void-collapse, umbral-rend, eclipse-judgment, nightfall-vortex, cataclysm-lance, shadow-needle-pierce, hit-black-flash, hit-void-rend, hit-gravity-pinch, hit-umbra-shatter, hit-eclipse-flare, after-spatial-scar, after-ink-fallout, after-void-scorch, after-umbral-motes, after-abyssal-drift, lux-covenant, aegis-ward, aegis-bastion-aoe, buff-aegis, radiant-corona, seraph-pinion-volley, sanctuary-chalice, solstice-cross-rend, glimmer-ray-beam, hit-holy-flare, hit-holy-feathers, hit-holy-seal, hit-holy-spear, hit-holy-chime, after-holy-feathers, after-consecrated-floor, after-halo-embers, after-sunbeam-veil, after-benediction-rise, haste-tailwind, buff-haste, aero-maelstrom, kamaitachi-cross, zephyr-lance, squall-surge, skybreak-downdraft, gale-slice-cut, hit-shear-cut, hit-vacuum-snap, hit-gale-spiral, hit-mach-pierce, hit-gust-scatter, after-slipstream-wake, after-settling-leaves, after-breeze-currents, after-ground-eddies, after-wind-chaff, gaia-cleave, meteor-crag, seismic-fissure, monolith-impale, bedrock-bastion, stone-jab-spike, hit-rock-slam, hit-shatter-burst, hit-quake-cleave, hit-rune-fracture, hit-rubble-crush, after-settling-rubble, after-cooling-fissures, after-dust-plume, after-tremor-pebbles, after-leyline-motes, tidal-surge, maelstrom-vortex, abyssal-geyser, monsoon-deluge, hydro-torrent, spring-mist-veil, hit-splash-crown, hit-hydro-cleave, hit-bubble-rupture, hit-riptide-whirl, hit-pressure-jet, after-surf-recede, after-drip-settle, after-caustic-pool, after-sea-spray, after-tide-eddies, inferno-pillar, cinder-orb, blazing-ring, dragon-jet, solar-brazier, ember-burst, cinder-dust, ember-updraft, magma-afterglow, ember-rain, ground-licks, flame-cleave, blazing-cross-cut, meteor-slam, searing-thrust, ignite-detonation, flame-vortex, fire-wave, fire-wave-surge, fireball-cast, ember-valor-buff, buff-valor, scorch-brand-hex, debuff-burn, hit-scorch-flare, hit-ember-shatter, hit-crimson-whip, hit-magma-pop, hit-solar-snap, hit-ember-glint, glacies-burst, glacial-fall, cryo-vortex, frost-scythe, glacier-impale, subzero-collapse, rime-shatter, frost-shard-dart, after-frost-chill, hit-ice-slash, hit-ice-crack, hit-ice-pierce, hit-ice-bloom, arctic-haze, shard-drift, frost-curtain, glacier-vent, rime-glint, hail-barrage, aurora-prism, frost-dust, snow-squall, sanctuary-bloom, celestial-canopy, verdant-fountain, blossom-waltz, renewal-chalice, mend-dew-drop, buff-regen, heal-burst-bloom, heal-burst-ribbon, heal-burst-dew, heal-burst-starlight, heal-burst-pulse, after-petal-settle, after-lotus-fade, after-dew-drift, after-sanctuary-aura, after-sunbeam-motes, ck-crescent-cleave, ck-cross-rend, ck-piercing-lance, ck-whirlwind-reap, ck-heavy-sunder, ck-blade-motes, ck-sword-aura, ck-steel-afterglow, ck-spark-shower, ck-phantom-cuts, armor-break-sunder, power-break-rend, debuff-armor-break, debuff-power-break, ck-sword-cleave, ck-claw-rend, ck-blunt-crush, ck-dagger-flurry, ck-spear-pierce, ck-staff-strike, ck-bow-shot, ck-axe-cleave, ck-whip-lash, ck-fist-combo, hit-sword-1, hit-sword-2, hit-claw-1, hit-claw-2, hit-blunt-1, hit-blunt-2, hit-bow-1, hit-bow-2, hit-dagger-1, hit-dagger-2, hit-spear-1, hit-spear-2, hit-staff-1, hit-staff-2, hit-axe-1, hit-axe-2, hit-whip-1, hit-whip-2, hit-fist-1, hit-fist-2, after-sparks-steel, after-sparks-glint, after-sparks-heavy, after-sparks-chime, ck-bench-rime-shatter, ck-bench-volt-judgment, ck-bench-gale-rend, ck-bench-solstice-lance, ck-bench-abyssal-rend
 
 const PIXELFX = (() => {
   const stockActor = () => null;
@@ -47062,6 +47216,1078 @@ function draw(p, t, o) {
     return { meta, draw };
   })();
 
+  const MOD_FIRE_WAVE_SURGE = (() => {
+    const { CK_FIRE_PALETTE, buildFireRamp, ckFlicker, ckLoopFlicker, boilTurbulence, boilTurbulenceLoop, heatToRampIndex, drawFireField, drawFireBloom, drawGroundHeatPool, drawCinderSpark, drawCurlingWisp, loopedParticles, makeMagmaCracks, drawMagmaCracks } = CK_FIRE_LIB;
+// Chronicle Keeper T1 Fire Gem Lv 4 Area: Fire Wave (ck-fire/fire-wave-surge)
+// Pure 240fps+ 2.45s thick roaring wall of living cellular fire sweeping NATIVELY right-to-left across all foes:
+// deep layered crimson-vermilion-tangerine billowing flame wall + ragged licking crowns + blazing ground wake + wild flying embers.
+// ZERO thin white outline ribbons, ZERO boomerang S-curves, 100% Citadel Brazier / inferno-pillar cellular fire craft!
+const meta = {
+  name: "CK Fire Wave Surge",
+  desc: "Thick roaring wall of living cellular fire sweeping right-to-left across all enemies, trailing blazing ground licks and embers.",
+  tags: ["ck-fire", "fire", "spell", "aoe", "wave", "low-level", "one-shot"],
+  size: [288, 160],
+  origin: [168, 134],
+  duration: 2.45,
+  loop: false,
+  fps: 30,
+  bg: "dark",
+  options: {
+    palette: CK_FIRE_PALETTE,
+    seed: 229,
+  },
+};
+
+const SWELL_END = 0.34;
+const SWEEP_END = 1.72;
+const DIE_END = 2.38;
+function draw(p, t, o) {
+  const ramp = buildFireRamp(o.palette || CK_FIRE_PALETTE);
+  const S = (o.seed ?? 229) * 31;
+  const fl = ckFlicker(t, S);
+
+  const endFade = 1 - smooth(2.04, DIE_END, t);
+  if (endFade <= 0.01) return;
+
+  // Sweeps NATIVELY RIGHT -> LEFT across the enemy formation:
+  // Leading flame front moves from x = +32 -> x = -124 (leaving full organic room on the right up to +120 so zero straight-edge clip!).
+  const swellK = ease.outCubic(seg(t, 0.0, SWELL_END));
+  const sweepU = ease.inOutQuad(seg(t, 0.14, SWEEP_END));
+  const dieK = smooth(SWEEP_END - 0.14, DIE_END - 0.10, t);
+  const frontX = lerp(32, -124, sweepU);
+  const wallWidth = lerp(34, 72, swellK) * (1 - dieK * 0.35);
+  const wallH = lerp(26, 76, swellK) * (0.92 + 0.12 * Math.sin(sweepU * Math.PI)) * (1 - ease.inQuad(dieK) * 0.85);
+  const wallAlive = swellK * (1 - dieK);
+
+  // --- 1. Rolling Ground Heat Wash Under the Active Flame Wall ---
+  if (wallAlive > 0.02) {
+    const washCx = clamp(frontX + wallWidth * 0.42, -108, 60);
+    const washRx = clamp(wallWidth * 0.72 + 16, 28, 76);
+    drawGroundHeatPool(p, washCx, 4, washRx, 13, 0.42 * wallAlive * fl * endFade, ramp);
+  }
+
+  // --- 2. Thick Billowing Wall of Living Cellular Fire + Roaring Wake Licks ---
+  const xMin = Math.max(-154, Math.floor(frontX - 24));
+  const xMax = Math.min(108, Math.ceil(Math.max(72, frontX + wallWidth + 28)));
+  const topY = -120;
+
+  if (swellK > 0.02) {
+    drawFireField(p, xMin, topY, xMax, 14, (x, y) => {
+      // --- Part A: Thick, Broad, Floor-Anchored Roaring Flame Wall ---
+      let hWall = 0;
+      const backX = frontX + wallWidth;
+      if (wallH > 5 && wallAlive > 0.01 && x >= frontX - 22 && x <= backX + 24) {
+        // Horizontal normalized coordinate: 0 at leading flame edge (left), 1 at trailing back edge (right)
+        const uX = (x - frontX) / Math.max(12, wallWidth);
+
+        // Thick billowing fire-front silhouette: leans slightly forward (leftward) near mid-height,
+        // broad roaring crest across the top, tapering smoothly into the back ramp (ZERO thin ribbon!)
+        const heightProfile =
+          smooth(-0.18, 0.18, uX) * (1 - smooth(0.42, 1.08, uX) * 0.68) *
+          (0.86 + 0.16 * Math.sin(uX * Math.PI * 2.2 - t * 6.5));
+        const crownNoise = noise(x * 0.065 + t * 5.2, S + 41) * 0.20;
+        const localH = Math.max(8, wallH * clamp(heightProfile + crownNoise, 0.08, 1.15));
+
+        const v = -y / localH; // 0 at ground -> 1 at ragged flame crown
+        if (v >= -0.22 && v <= 1.24) {
+          // Slight forward surge lean at the very top of the advancing fire wall
+          const leanX = Math.sin(clamp(v, 0, 1) * Math.PI * 0.75) * 10.0 * swellK;
+          const shiftedUX = (x + leanX - frontX) / Math.max(12, wallWidth);
+
+          const turb = boilTurbulence((x + t * 88) * 0.84, y * 0.82, t, S + 17, 0.088, 108);
+
+          // Ragged turbulent boundaries on front, back, and crown (pure cellular tongues!)
+          const frontMask = smooth(-0.14, 0.24, shiftedUX + (turb - 0.42) * 0.36);
+          const backMask = 1 - smooth(0.68, 1.14, shiftedUX - (turb - 0.42) * 0.38);
+          const rightSafeFade = 1 - smooth(80, 106, x - (turb - 0.42) * 14);
+          const topMask = 1 - smooth(0.56, 1.12, v + (0.50 - turb) * 0.46);
+          const footMask = y > 0 ? clamp(1 - (y / 10.5) ** 2, 0, 1) : 1;
+          const dieHole = dieK > 0.04 ? 1 - smooth(0.10, 0.84, dieK * 1.22 - turb * 0.68) : 1;
+
+          const body = frontMask * backMask * rightSafeFade * topMask * footMask * dieHole;
+          if (body > 0.05) {
+            // Deep crimson/vermilion/tangerine billowing body + molten gold strictly inside lower/inner heart (<10% white-hot!)
+            // ZERO bright white outline on the outer edge!
+            const innerHeart = Math.exp(-Math.pow((shiftedUX - 0.34) / 0.24, 2)) *
+              Math.exp(-Math.pow((clamp(v, 0, 1) - 0.24) / 0.26, 2)) * 0.38 * wallAlive;
+            const veins = Math.pow(0.5 + 0.5 * Math.sin(x * 0.14 - y * 0.16 - t * 11), 4) * 0.18 * body;
+            hWall = body * (0.26 + 0.56 * turb) + innerHeart + veins;
+          }
+        }
+      }
+
+      // --- Part B: Blazing Ground Wake Licks Roaring Behind the Wall (to the right of frontX + 18) ---
+      let hWake = 0;
+      const wakeLeft = frontX + 16;
+      if (x >= wakeLeft && x <= 96 && y >= -44 && y <= 12) {
+        const passFrac = clamp((32 - x) / (32 - (-124)), 0, 1);
+        const passT = lerp(0.14, SWEEP_END, passFrac);
+        const wakeAge = t - passT;
+        if (wakeAge > 0 && wakeAge < 0.92) {
+          const wu = wakeAge / 0.92;
+          const wakeLife = smooth(0.0, 0.12, wu) * (1 - ease.inQuad(seg(wu, 0.32, 1.0)));
+          if (wakeLife > 0.04) {
+            const lickWave = 0.62 + 0.38 * Math.sin(x * 0.19 + t * 5.8 + S);
+            const lickH = (24 + 14 * lickWave) * wakeLife;
+            const wy = -y / Math.max(5, lickH);
+            if (wy >= -0.28 && wy <= 1.15) {
+              const turb = boilTurbulence(x * 0.94, y * 0.90, t, S + 67, 0.105, 96);
+              const topCut = 1 - smooth(0.28, 1.04, wy + (0.48 - turb) * 0.56);
+              const footCut = y > 0 ? clamp(1 - (y / 8.0) ** 2, 0, 1) : 1;
+              const xFade = smooth(wakeLeft, wakeLeft + 10, x) * (1 - smooth(68, 96, x));
+              const wShape = topCut * footCut * xFade;
+              if (wShape > 0.05) {
+                hWake = wShape * (0.28 + 0.58 * turb) * wakeLife;
+              }
+            }
+          }
+        }
+      }
+
+      const heat = Math.max(hWall, hWake) + Math.min(hWall, hWake) * 0.22;
+      return clamp(heat * (0.94 + 0.08 * fl) * endFade, 0, 1.04);
+    }, ramp, 0.64);
+
+    // Warm tracked inner bloom centered inside the thick roaring wall (never a stark white front outline!)
+    if (wallAlive > 0.03) {
+      const wPow = wallAlive * wallAlive * fl * endFade;
+      p.glow(clamp(frontX + wallWidth * 0.34, -124, 54), -wallH * 0.34, 42, ramp.glowWarm, 0.44 * wPow);
+      p.glow(clamp(frontX + wallWidth * 0.52, -120, 56), -18, 52, ramp.glowDeep, 0.30 * wPow);
+    }
+  }
+
+  // --- 3. Curling Flame Tongues Tearing Forward (Leftward) Off the Roaring Wall ---
+  for (let i = 0; i < 20; i++) {
+    const r = rng(S + 389, i);
+    const born = lerp(0.22, SWEEP_END, i / 20) + r.range(-0.04, 0.04);
+    const life = r.range(0.30, 0.54);
+    const age = t - born;
+    if (age < 0 || age > life) continue;
+    const k = 1 - age / life;
+    const bSweep = ease.inOutQuad(seg(born, 0.14, SWEEP_END));
+    const bx = lerp(32, -124, bSweep) + r.range(-6, 18);
+    const by = -r.range(16, 68);
+    const vx = -r.range(52, 108);
+    const vy = r.range(-48, 8);
+    const px = bx + vx * age;
+    const py = by + vy * age - 14 * age * age;
+    if (px < -152 || px > 104 || py < -118 || py > 18) continue;
+    drawCurlingWisp(
+      p, px, py, vx, vy,
+      r.range(8, 14) * (0.45 + 0.55 * k),
+      r.range(1.4, 2.5),
+      -r.range(2.2, 4.8),
+      k * endFade, ramp
+    );
+  }
+
+  // --- 4. Forward-Blowing Spray & Rising Wake Embers ---
+  for (let i = 0; i < 52; i++) {
+    const r = rng(S + 811, i);
+    const born = r.range(0.18, SWEEP_END + 0.16);
+    const life = r.range(0.36, 0.80);
+    const age = t - born;
+    if (age < 0 || age > life) continue;
+    const k = 1 - age / life;
+    const bSweep = ease.inOutQuad(seg(born, 0.14, SWEEP_END));
+    const isSpray = i % 2 === 0;
+    let px, py, vx, vy;
+    if (isSpray) {
+      const bx = lerp(32, -124, bSweep) + r.range(-8, 16);
+      const by = -r.range(10, 68);
+      vx = -r.range(54, 132);
+      vy = r.range(-52, 16);
+      px = bx + vx * age;
+      py = by + vy * age + 42 * age * age;
+    } else {
+      const bx = r.range(lerp(32, -124, bSweep), 76);
+      vx = -r.range(6, 28);
+      vy = -r.range(42, 92);
+      px = bx + vx * age + Math.sin(age * 6 + i) * 3.5;
+      py = -r.range(2, 16) + vy * age;
+    }
+    if (px < -154 || px > 104 || py < -120 || py > 18) continue;
+    const twinkle = 0.58 + 0.42 * Math.sin(t * 34 + i * 2.7);
+    drawCinderSpark(p, px, py, vx, vy, k * endFade, r.chance(0.24) ? 1.9 : r.range(1.0, 1.5), ramp, twinkle);
+  }
+}
+
+    return { meta, draw };
+  })();
+
+  const MOD_FIREBALL_CAST = (() => {
+    const { CK_FIRE_PALETTE, buildFireRamp, ckFlicker, ckLoopFlicker, boilTurbulence, boilTurbulenceLoop, heatToRampIndex, drawFireField, drawFireBloom, drawGroundHeatPool, drawCinderSpark, drawCurlingWisp, loopedParticles, makeMagmaCracks, drawMagmaCracks } = CK_FIRE_LIB;
+// Chronicle Keeper T1 Fire Gem Lv 1: Fireball (ck-fire/fireball-cast)
+// Pure 240fps+ 1.28s high-energy kinetic pixel fireball:
+// 1) Compressed spiral ignition snap on caster side (0.00-0.16s)
+// 2) Accelerating high-arc curving comet dive with corkscrew flame trails (0.14-0.44s)
+// 3) Violent directional smash-through blast that carries continuous leftward-upward momentum
+//    all the way as it shreds into racing flame wisps, floor licks, and bouncing sparks (0.44-1.26s).
+const meta = {
+  name: "CK Fireball Cast",
+  desc: "Dynamic arcing pixel fireball with spiral launch, corkscrew dive, and continuous momentum smash-through dissipation.",
+  tags: ["ck-fire", "fire", "fireball", "projectile", "low-level", "one-shot"],
+  size: [264, 172],
+  origin: [116, 126],
+  duration: 1.28,
+  loop: false,
+  fps: 30,
+  bg: "dark",
+  options: {
+    palette: CK_FIRE_PALETTE,
+    seed: 113,
+  },
+};
+
+const IMPACT_T = 0.44;
+const LAUNCH_X = 114;
+const LAUNCH_Y = -52;
+const HIT_X = 0;
+const HIT_Y = -34;
+
+function evalBallPos(u) {
+  const mu = 1 - u;
+  const ctrlX = 56;
+  const ctrlY = -104;
+  return {
+    x: mu * mu * LAUNCH_X + 2 * mu * u * ctrlX + u * u * HIT_X,
+    y: mu * mu * LAUNCH_Y + 2 * mu * u * ctrlY + u * u * HIT_Y,
+  };
+}
+
+function evalBallTangent(u) {
+  const ctrlX = 56;
+  const ctrlY = -104;
+  const dx = 2 * (1 - u) * (ctrlX - LAUNCH_X) + 2 * u * (HIT_X - ctrlX);
+  const dy = 2 * (1 - u) * (ctrlY - LAUNCH_Y) + 2 * u * (HIT_Y - ctrlY);
+  const len = Math.hypot(dx, dy) || 1;
+  return { ux: dx / len, uy: dy / len };
+}
+function draw(p, t, o) {
+  const ramp = buildFireRamp(o.palette || CK_FIRE_PALETTE);
+  const { H } = ramp;
+  const S = (o.seed ?? 113) * 31;
+  const fl = ckFlicker(t, S);
+
+  const endFade = 1 - smooth(0.98, 1.26, t);
+  if (endFade <= 0.01) return;
+
+  // --- 1. Ground Heat Reflection & Impact Magma Cracks ---
+  if (t < IMPACT_T + 0.06) {
+    const fu = ease.inCubic(seg(t, 0.12, IMPACT_T));
+    const pos = evalBallPos(fu);
+    const k = smooth(0.0, 0.10, t) * (1 - smooth(IMPACT_T, IMPACT_T + 0.06, t));
+    drawGroundHeatPool(p, clamp(pos.x, -76, 118), 4, 24, 8, 0.26 * k * fl, ramp);
+  }
+  if (t >= IMPACT_T - 0.03) {
+    const impAge = Math.max(0, t - IMPACT_T);
+    const impIn = ease.outCubic(seg(t, IMPACT_T - 0.03, IMPACT_T + 0.12));
+    const impOut = 1 - smooth(IMPACT_T + 0.30, 1.22, t);
+    const floorK = impIn * impOut * endFade;
+    if (floorK > 0.02) {
+      drawGroundHeatPool(p, -14, 4, 46 * impIn, 13 * impIn, 0.46 * floorK * fl, ramp);
+      const cracks = makeMagmaCracks(S + 83, 6, 14, 34);
+      drawMagmaCracks(p, cracks, impAge, floorK * fl, ramp);
+    }
+  }
+
+  // --- 2. Beat 1: Rapid Spiral Compression Snap on Launch (0.00s..0.24s) ---
+  if (t < 0.24) {
+    const cu = seg(t, 0.0, 0.16);
+    const snapFade = smooth(0.0, 0.05, t) * (1 - smooth(0.14, 0.24, t));
+    if (snapFade > 0.02) {
+      for (let i = 0; i < 5; i++) {
+        const a0 = (i / 5) * TAU + t * 11.5;
+        const r = lerp(24, 3, ease.inQuad(cu));
+        const px = LAUNCH_X + Math.cos(a0) * r;
+        const py = LAUNCH_Y + Math.sin(a0) * r;
+        if (px < -104 || px > 138 || py < -116 || py > 34) continue;
+        drawCurlingWisp(
+          p, px, py,
+          -Math.sin(a0) * 32 - Math.cos(a0) * 28,
+          Math.cos(a0) * 32 - Math.sin(a0) * 28,
+          lerp(9, 5, cu), 1.5, 2.4, snapFade * fl, ramp
+        );
+      }
+      const kick = Math.exp(-Math.pow((t - 0.14) / 0.045, 2));
+      if (kick > 0.04) {
+        p.glow(LAUNCH_X, LAUNCH_Y, 22, ramp.glowHot, 0.52 * kick * fl);
+      }
+    }
+  }
+
+  // --- 3. Beat 2: High-Arc Accelerating Comet Dive + Corkscrew Flame Wake (0.04s..0.48s) ---
+  if (t <= IMPACT_T + 0.05) {
+    const gatherK = ease.outCubic(seg(t, 0.02, 0.14));
+    const flightU = ease.inCubic(seg(t, 0.12, IMPACT_T));
+    const fadeOut = 1 - smooth(IMPACT_T - 0.01, IMPACT_T + 0.05, t);
+    const orbK = gatherK * fadeOut;
+
+    if (orbK > 0.02) {
+      const head = evalBallPos(flightU);
+      const tang = evalBallTangent(flightU);
+      const speedK = clamp(flightU * 1.4, 0, 1);
+      const R0 = lerp(6.0, 13.0, gatherK);
+      const tailSpan = lerp(0.06, 0.58, smooth(0.12, 0.36, t));
+
+      const trailSamples = 22;
+      for (let s = trailSamples; s >= 1; s--) {
+        const frac = s / trailSamples;
+        const uSample = flightU - frac * tailSpan;
+        if (uSample < 0) continue;
+        const sp = evalBallPos(uSample);
+        const st = evalBallTangent(uSample);
+        const nx = -st.uy;
+        const ny = st.ux;
+        const cork = Math.sin(uSample * 24 - t * 28) * (2.5 + frac * 6.0);
+        const bx = sp.x + nx * cork;
+        const by = sp.y + ny * cork;
+        if (bx < -104 || bx > 138 || by < -116 || by > 34) continue;
+        const rad = lerp(R0 * 0.72, 1.4, Math.pow(frac, 0.78)) * orbK;
+        const ir = Math.ceil(rad);
+        for (let oy = -ir; oy <= ir; oy++) {
+          for (let ox = -ir; ox <= ir; ox++) {
+            const d = Math.hypot(ox, oy);
+            if (d > rad) continue;
+            const local = clamp((1 - frac * 0.78) * (1 - (d / (rad + 0.4)) * 0.55) * fl, 0, 1);
+            if (local <= 0.14) continue;
+            const idx = local >= 0.88 ? 0 : local >= 0.72 ? 2 : local >= 0.52 ? 4 : local >= 0.32 ? 6 : 8;
+            p.px(bx + ox, by + oy, H[idx]);
+          }
+        }
+        if (s % 5 === 0) {
+          p.glow(bx, by, 10 + rad * 1.6, H[3], 0.24 * (1 - frac) * orbK * fl);
+        }
+      }
+
+      const bxMin = Math.max(-104, Math.floor(head.x - R0 * 2.2 - 6));
+      const bxMax = Math.min(138, Math.ceil(head.x + R0 * 2.4 + 6));
+      const byMin = Math.max(-116, Math.floor(head.y - R0 * 2.2 - 6));
+      const byMax = Math.min(34, Math.ceil(head.y + R0 * 2.2 + 6));
+
+      drawFireField(p, bxMin, byMin, bxMax, byMax, (x, y) => {
+        const rx = x - head.x;
+        const ry = y - head.y;
+        const along = rx * tang.ux + ry * tang.uy;
+        const perp = -rx * tang.uy + ry * tang.ux;
+        const stretchFront = 1.0 + 0.30 * speedK;
+        const stretchBack = 1.45 + 0.65 * speedK;
+        const aNorm = along >= 0 ? along / (R0 * stretchFront) : -along / (R0 * stretchBack);
+        const pNorm = Math.abs(perp) / (R0 * (along < 0 ? Math.max(0.35, 1 - aNorm * 0.45) : 1.0));
+        const dist = Math.hypot(aNorm, pNorm);
+        if (dist > 1.55) return 0;
+
+        const turb = boilTurbulence((x - tang.ux * t * 140) * 0.9, (y - tang.uy * t * 140) * 0.9, t, S + 17, 0.105, 54);
+        const edgePush = (turb - 0.40) * (0.72 + 0.40 * (along < 0 ? 1 : 0));
+        const body = clamp(1.06 - (dist - edgePush), 0, 1.16);
+        if (body <= 0.05) return 0;
+
+        const core = Math.exp(-dist * dist * 4.2) * (0.50 + 0.22 * turb);
+        return clamp((body * (0.30 + 0.56 * turb) + core) * orbK * fl, 0, 1.08);
+      }, ramp, 0.68);
+
+      p.glow(clamp(head.x, -88, 124), clamp(head.y, -100, 22), 26, ramp.glowWarm, 0.46 * orbK * fl);
+      p.glow(clamp(head.x, -88, 124), clamp(head.y, -100, 22), 13, ramp.glowHot, 0.42 * orbK * fl);
+    }
+
+    for (let i = 0; i < 20; i++) {
+      const r = rng(S + 233, i);
+      const born = r.range(0.12, IMPACT_T - 0.02);
+      const life = r.range(0.18, 0.38);
+      const age = t - born;
+      if (age < 0 || age > life) continue;
+      const k = 1 - age / life;
+      const fu = ease.inCubic(seg(born, 0.12, IMPACT_T));
+      const bp = evalBallPos(fu);
+      const bt = evalBallTangent(fu);
+      const vx = -bt.ux * r.range(24, 64) + r.range(-22, 22);
+      const vy = -bt.uy * r.range(24, 64) + r.range(-26, 18);
+      const px = bp.x + vx * age;
+      const py = bp.y + vy * age;
+      if (px < -104 || px > 136 || py < -114 || py > 34) continue;
+      drawCinderSpark(p, px, py, vx, vy, k, r.chance(0.30) ? 1.9 : 1.15, ramp, 0.85);
+    }
+  }
+
+  // --- 4. Beat 3: Continuous-Momentum Directional Smash-Through & Shredding Dissipation (0.42s..1.26s) ---
+  // Never stalls in place! Carries continuous leftward-upward drift & wind-shear all the way until it shreds into embers!
+  if (t >= IMPACT_T - 0.02) {
+    const impAge = Math.max(0, t - IMPACT_T);
+    const impU = seg(t, IMPACT_T, 1.24);
+    const slamIn = ease.outCubic(seg(t, IMPACT_T - 0.02, IMPACT_T + 0.13));
+    const dissolveK = smooth(IMPACT_T + 0.18, 1.18, t);
+    const alive = (1 - dissolveK) * endFade;
+    const flashSnap = Math.exp(-Math.pow((t - (IMPACT_T + 0.025)) / 0.085, 2));
+
+    if (alive > 0.02) {
+      // Continuous leftward-upward drift all the way through fade-out (never freezes in place!)
+      const driftX = -lerp(0, 62, ease.outQuad(impU));
+      const driftY = -lerp(0, 42, Math.pow(impU, 0.85));
+      const blastX = HIT_X + driftX;
+      const blastY = HIT_Y + driftY;
+      // Stretches horizontally into a sweeping jet-plume as it dissipates, thinning vertically!
+      const rx = lerp(16, 48, slamIn) * (1 + 0.36 * dissolveK);
+      const ry = lerp(14, 34, slamIn) * (1 - 0.32 * dissolveK);
+
+      const fxMin = Math.max(-106, Math.floor(blastX - rx * 1.45 - 8));
+      const fxMax = Math.min(54, Math.ceil(blastX + rx * 1.15 + 8));
+      const fyMin = Math.max(-116, Math.floor(blastY - ry * 1.55 - 8));
+      const fyMax = Math.min(18, Math.ceil(blastY + ry * 1.35 + 8));
+
+      drawFireField(p, fxMin, fyMin, fxMax, fyMax, (x, y) => {
+        // Shear diagonally leftward-upward so the flame plume tears away along the blast vector
+        const shearX = (x - blastX) + (y - blastY) * (0.28 + 0.38 * dissolveK);
+        const sx = shearX / Math.max(8, rx);
+        const sy = (y - blastY) / Math.max(6, ry);
+        const dirScaleX = sx < 0 ? 0.72 : 1.32;
+        const upScaleY = sy < 0 ? 0.84 : 1.18;
+        const dist = Math.hypot(sx * dirScaleX, sy * upScaleY);
+        if (dist > 1.55) return 0;
+
+        // Turbulence streams rapidly LEFTWARD & UPWARD so pixels visibly carry momentum as they fade!
+        const turb = boilTurbulence((x + impAge * 135) * 0.88, (y + impAge * 58) * 0.88, t, S + 79, 0.098, 128);
+        const edgePush = (turb - 0.40) * (0.86 + 0.35 * dissolveK);
+        // Trailing-edge erosion eats from right-to-left (back of blast disappears first!)
+        const backEat = smooth(-0.35, 0.85, sx) * dissolveK * 0.85;
+        const dissolveHole = dissolveK > 0.02 ? smooth(0.06, 0.82, dissolveK * 1.18 + backEat - turb * 0.68) : 0;
+        const leftSafe = smooth(-106, -86, x);
+        const body = clamp(1.06 - (dist - edgePush), 0, 1.18) * (1 - dissolveHole) * leftSafe;
+        if (body <= 0.05) return 0;
+
+        const hitDist = Math.hypot((x - HIT_X) * 0.9, y - HIT_Y) / 16;
+        const core = Math.exp(-hitDist * hitDist * 3.2) * (0.22 + 0.60 * flashSnap) * (1 - dissolveK);
+        const streaks = Math.pow(0.5 + 0.5 * Math.sin((x + impAge * 110) * 0.22 + y * 0.24), 4) * 0.20 * body;
+        return clamp((body * (0.28 + 0.58 * turb) + core + streaks) * fl * endFade, 0, 1.08);
+      }, ramp, 0.66);
+
+      p.glow(clamp(blastX, -88, 42), clamp(blastY, -98, 14), 34, ramp.glowWarm, (0.30 * alive + 0.34 * flashSnap) * fl);
+      if (flashSnap > 0.03) {
+        p.glow(HIT_X, HIT_Y, 20, ramp.glowHot, 0.54 * flashSnap * fl);
+      }
+    }
+
+    // Racing leftward-upward shredded flame wisps carrying the dissipation momentum cleanly off-target!
+    for (let i = 0; i < 18; i++) {
+      const r = rng(S + 389, i);
+      const born = IMPACT_T + r.range(0.0, 0.34);
+      const life = r.range(0.28, 0.54);
+      const age = t - born;
+      if (age < 0 || age > life) continue;
+      const k = 1 - age / life;
+      const isFloorSkim = i < 5;
+      let vx, vy, bx, by;
+      if (isFloorSkim) {
+        vx = -r.range(64, 122);
+        vy = -r.range(10, 28);
+        bx = HIT_X - r.range(0, 16);
+        by = 2;
+      } else {
+        const a = r.range(Math.PI * 0.72, Math.PI * 1.28);
+        const spd = r.range(72, 138);
+        vx = Math.cos(a) * spd;
+        vy = Math.sin(a) * spd - r.range(16, 42);
+        const bAge = Math.max(0, born - IMPACT_T);
+        bx = HIT_X - bAge * 68 + r.range(-6, 6);
+        by = HIT_Y - bAge * 36 + r.range(-10, 10);
+      }
+      const px = bx + vx * age;
+      const py = by + vy * age - 18 * age * age;
+      if (px < -104 || px > 134 || py < -114 || py > 30) continue;
+      drawCurlingWisp(p, px, py, vx, vy, r.range(8, 16) * (0.40 + 0.60 * k), r.range(1.2, 2.3), -r.range(2.4, 5.2), k * endFade, ramp);
+    }
+
+    // 40 Directional Racing & Floor-Bouncing Molten Cinders (cohesive leftward momentum!)
+    for (let i = 0; i < 40; i++) {
+      const r = rng(S + 701, i);
+      const born = IMPACT_T + r.range(0.0, 0.36);
+      const life = r.range(0.38, 0.78);
+      const age = t - born;
+      if (age < 0 || age > life) continue;
+      const k = 1 - age / life;
+      const a = i % 5 === 0 ? r.range(0, TAU) : r.range(Math.PI * 0.68, Math.PI * 1.36);
+      const spd = r.range(64, 162);
+      const vx = Math.cos(a) * spd;
+      const vy0 = Math.sin(a) * spd - r.range(16, 48);
+      const grav = 165;
+      const bAge = Math.max(0, born - IMPACT_T);
+      const px = HIT_X - bAge * 44 + vx * age;
+      let py = HIT_Y - bAge * 20 + vy0 * age + 0.5 * grav * age * age;
+      let vyNow = vy0 + grav * age;
+      if (py > 5) {
+        py = 5 - (py - 5) * 0.45;
+        vyNow = -Math.abs(vyNow) * 0.45;
+      }
+      if (px < -106 || px > 136 || py < -114 || py > 34) continue;
+      const twinkle = 0.58 + 0.42 * Math.sin(t * 36 + i * 2.1);
+      drawCinderSpark(p, px, py, vx, vyNow, k * endFade, r.chance(0.28) ? 2.0 : r.range(1.0, 1.55), ramp, twinkle);
+    }
+  }
+}
+
+    return { meta, draw };
+  })();
+
+  const MOD_EMBER_VALOR_BUFF = (() => {
+    const { CK_FIRE_PALETTE, buildFireRamp, ckFlicker, ckLoopFlicker, boilTurbulence, boilTurbulenceLoop, heatToRampIndex, drawFireField, drawFireBloom, drawGroundHeatPool, drawCinderSpark, drawCurlingWisp, loopedParticles, makeMagmaCracks, drawMagmaCracks } = CK_FIRE_LIB;
+// Chronicle Keeper T1 Fire Gem Lv 2 Buff: Ember Valor (ck-fire/ember-valor-buff)
+// Pure 240fps+ 1.45s heroic flame-ignition buff on a single ally:
+// organic floor ember wisps -> delicate twin rising flame-trails -> ragged feathery golden-crimson shoulder flame plumes (zero thick outlines, zero geometric hoops!).
+
+const VALOR_PALETTE = [
+  "#b82008", // 0: rich crimson outer flame
+  "#d8340c", // 1: vivid vermilion
+  "#f05212", // 2: heroic tangerine-red
+  "#ff7818", // 3: blazing amber-orange
+  "#ffa024", // 4: bright solar orange
+  "#ffc43c", // 5: radiant gold
+  "#ffe06c", // 6: molten valor gold
+  "#fff5b8", // 7: warm pale sunlight
+  "#fffef8", // 8: white-gold core
+];
+const meta = {
+  name: "CK Ember Valor",
+  desc: "Heroic organic flame-ignition buff: whirling ground embers and feathery golden-crimson flame plumes rising cleanly around an ally.",
+  tags: ["ck-fire", "fire", "buff", "valor", "ally", "one-shot"],
+  size: [156, 168],
+  origin: [78, 134],
+  duration: 1.45,
+  loop: false,
+  fps: 30,
+  bg: "dark",
+  options: {
+    palette: VALOR_PALETTE,
+    seed: 137,
+  },
+};
+
+function drawDelicateSpiralTrail(p, t, phaseOffset, frontPass, riseK, fadeK, ramp) {
+  const { H } = ramp;
+  const steps = 48;
+  const maxY = lerp(8, 62, riseK);
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps;
+    const h = u * maxY;
+    const ang = phaseOffset + u * TAU * 1.25 - t * 6.0;
+    const depth = Math.sin(ang);
+    if (frontPass ? depth < 0 : depth >= 0) continue;
+
+    const taper = Math.sin(u * Math.PI);
+    const radius = lerp(22, 16, u) + Math.sin(u * 5.0 - t * 6.0) * 1.8;
+    const px = Math.cos(ang) * radius;
+    const py = 2 - h + depth * 4.5;
+    if (px < -62 || px > 62 || py < -116 || py > 22) continue;
+
+    const heat = clamp((0.28 + 0.56 * taper) * (frontPass ? 1.0 : 0.70) * fadeK, 0, 1);
+    const idx = heat >= 0.78 ? 1 : heat >= 0.58 ? 3 : heat >= 0.36 ? 5 : 7;
+    // Ultra-crisp 1-2px feathery flame filament (NEVER a thick neon bar!)
+    p.px(px, py, H[idx]);
+    if (taper > 0.55 && frontPass) {
+      p.px(px, py - 1, H[Math.min(8, idx + 2)]);
+    }
+    if (i % 12 === 0 && taper > 0.5) {
+      p.glow(px, py, 6.5, H[3], 0.22 * taper * fadeK);
+    }
+  }
+}
+function draw(p, t, o) {
+  const ramp = buildFireRamp(o.palette || VALOR_PALETTE);
+  const { H } = ramp;
+  const S = (o.seed ?? 137) * 31;
+  const fl = ckFlicker(t, S);
+
+  const endFade = 1 - smooth(1.06, 1.42, t);
+  if (endFade <= 0.01) return;
+
+  const baseIn = ease.outCubic(seg(t, 0.0, 0.28));
+  const baseOut = 1 - smooth(0.68, 1.20, t);
+  const baseK = baseIn * baseOut * endFade;
+
+  const spiralIn = ease.outQuad(seg(t, 0.06, 0.52));
+  const spiralOut = 1 - smooth(0.70, 1.18, t);
+  const spiralK = spiralIn * spiralOut * endFade;
+
+  // --- 1. Warm Ground Ember Glow & Organic Swirling Floor Flame Licks (ZERO geometric ring!) ---
+  if (baseK > 0.02) {
+    drawGroundHeatPool(p, 0, 2, lerp(16, 30, baseIn), lerp(6, 10, baseIn), 0.38 * baseK * fl, ramp);
+
+    for (let i = 0; i < 6; i++) {
+      const a0 = (i / 6) * TAU + t * 3.4;
+      const r = lerp(24, 15, baseIn);
+      const px = Math.cos(a0) * r;
+      const py = 2 + Math.sin(a0) * r * 0.34;
+      const tx = -Math.sin(a0) * 20;
+      const ty = Math.cos(a0) * 7 - 12;
+      drawCurlingWisp(p, px, py, tx, ty, lerp(5, 10, baseIn) * baseOut, 1.35, (i % 2 === 0 ? 1 : -1) * 2.2, baseK * 0.82, ramp);
+    }
+  }
+
+  // --- 2. Back-Half of Delicate Helical Ember Trails ---
+  if (spiralK > 0.03) {
+    drawDelicateSpiralTrail(p, t, 0, false, spiralIn, spiralK, ramp);
+    drawDelicateSpiralTrail(p, t, Math.PI, false, spiralIn, spiralK, ramp);
+  }
+
+  // --- 3. Organic Feathery Rising Valor Flame Plumes Flanking the Hero (0.36s..1.16s) ---
+  // Pure turbulent cellular flame licks framing the hero's flanks & shoulders (open center, ragged natural tips, ZERO thick V-bars!).
+  const plumeIn = ease.outCubic(seg(t, 0.36, 0.56));
+  const plumeOut = 1 - smooth(0.68, 1.18, t);
+  const plumeK = plumeIn * plumeOut * endFade;
+
+  if (plumeK > 0.03) {
+    const dissolveK = smooth(0.66, 1.16, t);
+    drawFireField(p, -44, -84, 44, -4, (x, y) => {
+      const ax = Math.abs(x);
+      // Keep center open so Alden's sprite & face stay crisp and unobstructed
+      if (ax < 9 && y > -54) return 0;
+
+      // Two organic billowing upward flame plumes curving gently outward from flanks (-10 -> -66)
+      const v = clamp((-y - 8) / (60 * Math.max(0.25, plumeIn)), -0.1, 1.25);
+      if (v < -0.08 || v > 1.20) return 0;
+
+      const centerX = lerp(16, 26, Math.pow(clamp(v, 0, 1), 0.72));
+      const localW = lerp(7.5, 11.0, Math.sin(clamp(v, 0, 1) * Math.PI)) * (1 - smooth(0.68, 1.12, v) * 0.75);
+      const qX = Math.abs(ax - centerX) / Math.max(2.0, localW);
+      if (qX > 1.85) return 0;
+
+      const turb = boilTurbulence(x * 0.96, y * 0.88, t, S + 67, 0.105, 92);
+      const edgePush = (turb - 0.42) * (0.85 + 0.55 * v);
+      const topCut = 1 - smooth(0.55, 1.12, v + (0.48 - turb) * 0.48);
+      const botCut = smooth(-0.08, 0.16, v);
+      const dissolve = dissolveK > 0.03 ? smooth(0.12, 0.84, dissolveK * 1.22 - turb * 0.68) : 0;
+      const body = clamp(1.0 - (qX - edgePush), 0, 1.12) * topCut * botCut * (1 - dissolve);
+      if (body <= 0.06) return 0;
+
+      // Rich crimson/vermilion/tangerine outer mantle with warm molten gold strictly in inner core (<10% white-hot)
+      const inner = Math.exp(-qX * qX * 3.8) * Math.sin(clamp(v, 0, 1) * Math.PI) * 0.24;
+      return clamp((body * (0.26 + 0.56 * turb) + inner) * plumeK * fl * 0.90, 0, 0.96);
+    }, ramp, 0.52);
+
+    // Subtle warm sunlit twinkle at peak (0.48s..0.74s) — delicate, zero thick cross bar
+    const glint = smooth(0.46, 0.52, t) * (1 - smooth(0.56, 0.76, t));
+    if (glint > 0.02) {
+      p.glow(0, -48, 22, ramp.glowWarm, 0.34 * glint * fl);
+      p.glow(-18, -38, 16, ramp.glowWarm, 0.24 * plumeK * fl);
+      p.glow(18, -38, 16, ramp.glowWarm, 0.24 * plumeK * fl);
+    }
+  }
+
+  // --- 4. Front-Half of Delicate Helical Ember Trails ---
+  if (spiralK > 0.03) {
+    drawDelicateSpiralTrail(p, t, 0, true, spiralIn, spiralK, ramp);
+    drawDelicateSpiralTrail(p, t, Math.PI, true, spiralIn, spiralK, ramp);
+  }
+
+  // --- 5. Upward Curling Golden-Crimson Flame Wisps ---
+  for (let i = 0; i < 8; i++) {
+    const r = rng(S + 211, i);
+    const born = r.range(0.24, 0.70);
+    const life = r.range(0.28, 0.50);
+    const age = t - born;
+    if (age < 0 || age > life) continue;
+    const k = 1 - age / life;
+    const side = i % 2 === 0 ? 1 : -1;
+    const bx = side * r.range(13, 24);
+    const by = -r.range(16, 48);
+    const vx = side * r.range(10, 22);
+    const vy = -r.range(46, 78);
+    const px = bx + vx * age;
+    const py = by + vy * age;
+    if (px < -58 || px > 58 || py < -116 || py > 18) continue;
+    drawCurlingWisp(p, px, py, vx, vy, r.range(6, 10) * (0.45 + 0.55 * k), r.range(1.0, 1.6), side * r.range(2.0, 3.8), k * endFade, ramp);
+  }
+
+  // --- 6. Buoyant Sparkling Golden-Crimson Valor Embers ---
+  for (let i = 0; i < 30; i++) {
+    const r = rng(S + 433, i);
+    const born = r.range(0.06, 0.82);
+    const life = r.range(0.42, 0.76);
+    const age = t - born;
+    if (age < 0 || age > life) continue;
+    const k = 1 - age / life;
+    const a = r.range(0, TAU);
+    const rad = r.range(10, 28);
+    const px = Math.cos(a + age * 1.9) * rad;
+    const py = r.range(2, -48) - age * r.range(42, 82);
+    if (px < -62 || px > 62 || py < -118 || py > 20) continue;
+    const twinkle = 0.55 + 0.45 * Math.sin(t * 28 + i * 2.3);
+    drawCinderSpark(p, px, py, -Math.sin(a) * 10, -60, k * endFade, r.chance(0.24) ? 1.75 : r.range(1.0, 1.4), ramp, twinkle);
+  }
+}
+
+    return { meta, draw };
+  })();
+
+  const MOD_BUFF_VALOR = (() => {
+    const { CK_FIRE_PALETTE, buildFireRamp, ckFlicker, ckLoopFlicker, boilTurbulence, boilTurbulenceLoop, heatToRampIndex, drawFireField, drawFireBloom, drawGroundHeatPool, drawCinderSpark, drawCurlingWisp, loopedParticles, makeMagmaCracks, drawMagmaCracks } = CK_FIRE_LIB;
+// Chronicle Keeper Persistent Status Aura: Valor (ck-fire/buff-valor)
+// Pure 240fps+ 1.80s 100% SEAMLESS looping warm solar-gold & crimson valor aura around a buffed ally.
+// Stays light and breathable around the boots/flanks so hero faces & sprites stay crisp and readable.
+
+const VALOR_AURA_PALETTE = [
+  "#b82008",
+  "#d8340c",
+  "#f05212",
+  "#ff7818",
+  "#ffa024",
+  "#ffc43c",
+  "#ffe06c",
+  "#fff5b8",
+  "#fffef8",
+];
+const meta = {
+  name: "CK Buff Valor Aura",
+  desc: "Seamless looping warm golden-crimson ember rim and rising valor sparks orbiting a buffed hero.",
+  tags: ["ck-fire", "fire", "buff", "valor", "aura", "loop"],
+  size: [108, 116],
+  origin: [54, 92],
+  duration: 1.8,
+  loop: true,
+  fps: 30,
+  bg: "dark",
+  options: {
+    palette: VALOR_AURA_PALETTE,
+    seed: 191,
+  },
+};
+
+const D = 1.8;
+function draw(p, t, o) {
+  const ramp = buildFireRamp(o.palette || VALOR_AURA_PALETTE);
+  const { H } = ramp;
+  const S = (o.seed ?? 191) * 31;
+  const phase = wrap(t, D) / D;
+  const fl = ckLoopFlicker(phase, S);
+
+  // --- 1. Subtle Warm Golden-Amber Ground Shimmer Under Hero's Boots ---
+  const pulse = 0.78 + 0.22 * Math.sin(phase * TAU * 2);
+  drawGroundHeatPool(p, 0, 2, 22, 7.5, 0.30 * pulse * fl, ramp);
+
+  // Two delicate broken golden foot-ring arcs rotating seamlessly (integer period)
+  for (let arc = 0; arc < 2; arc++) {
+    const baseA = phase * TAU + arc * Math.PI;
+    for (let i = 0; i < 12; i++) {
+      const u = i / 11;
+      const a = baseA + u * 1.15;
+      const env = Math.sin(u * Math.PI);
+      const x = Math.cos(a) * 19.5;
+      const y = 2 + Math.sin(a) * 6.2;
+      if (env > 0.18) {
+        p.px(x, y, env > 0.72 ? H[2] : H[4]);
+        if (i === 5) p.glow(x, y, 6.5, H[3], 0.24 * fl);
+      }
+    }
+  }
+
+  // --- 2. Two Gentle Seamless Orbiting Golden Flame-Wisp Accents (Clear of Face) ---
+  for (let w = 0; w < 2; w++) {
+    const headA = phase * TAU * 2 + w * Math.PI;
+    for (let i = 0; i < 10; i++) {
+      const u = i / 9;
+      const a = headA - u * 0.85;
+      const rx = 18.5 + Math.sin(a * 2) * 1.5;
+      const x = Math.cos(a) * rx;
+      const y = -16 - (1 - u) * 12 + Math.sin(a) * 4.5 + Math.sin(phase * TAU * 2 + w * 2.1) * 3.0;
+      const fade = (1 - u) * (0.75 + 0.25 * Math.sin(a));
+      const idx = fade > 0.72 ? 1 : fade > 0.45 ? 3 : 5;
+      p.px(x, y, H[idx]);
+      if (i <= 2) {
+        p.px(x, y - 1, H[Math.min(8, idx + 2)]);
+        if (i === 0) p.glow(x, y, 7.5, H[2], 0.30 * fl);
+      }
+    }
+  }
+
+  // --- 3. 14 Seamless Looping Rising Golden-Tangerine Valor Sparks ---
+  loopedParticles(t, D, 14, S + 401, (r, i) => ({
+    a0: r.range(0, TAU),
+    rad: r.range(10, 22),
+    y0: r.range(-2, 4),
+    vy: r.range(24, 44),
+    life: r.range(0.75, 1.35),
+    swirl: r.range(-1.4, 1.4),
+    big: i % 5 === 0,
+    phaseShift: r.range(0, TAU),
+  }), (q, age, i) => {
+    const u = age / q.life;
+    const env = Math.sin(u * Math.PI);
+    if (env <= 0.05) return;
+    const a = q.a0 + age * q.swirl;
+    const px = Math.cos(a) * q.rad;
+    const py = q.y0 - age * q.vy;
+    if (px < -42 || px > 42 || py < -78 || py > 14) return;
+    const twinkle = 0.62 + 0.38 * Math.sin(phase * TAU * 3 + q.phaseShift);
+    drawCinderSpark(p, px, py, Math.cos(a) * 4, -q.vy, env * 0.88, q.big ? 1.8 : 1.15, ramp, twinkle);
+  });
+}
+
+    return { meta, draw };
+  })();
+
+  const MOD_SCORCH_BRAND_HEX = (() => {
+    const { CK_FIRE_PALETTE, buildFireRamp, ckFlicker, ckLoopFlicker, boilTurbulence, boilTurbulenceLoop, heatToRampIndex, drawFireField, drawFireBloom, drawGroundHeatPool, drawCinderSpark, drawCurlingWisp, loopedParticles, makeMagmaCracks, drawMagmaCracks } = CK_FIRE_LIB;
+// Chronicle Keeper T1 Fire Gem Lv 3 Debuff + Hit: Scorch Brand (ck-fire/scorch-brand-hex)
+// Pure 240fps+ 1.45s organic searing burn-curse ignition on a single enemy:
+// curling crimson tendrils coil inward -> scorched magma cracks split the floor & enemy silhouette ->
+// fierce ragged crimson-vermilion boiling combustion flames lick upward + sharp flying molten cinders (ZERO geometric X-stickers, ZERO floating slices/pinwheels!).
+const meta = {
+  name: "CK Scorch Brand",
+  desc: "Curling crimson flame tendrils coil onto a foe, cracking the ground with molten magma fissures and erupting into ragged searing flames.",
+  tags: ["ck-fire", "fire", "debuff", "burn", "brand", "one-shot"],
+  size: [184, 164],
+  origin: [92, 114],
+  duration: 1.45,
+  loop: false,
+  fps: 30,
+  bg: "dark",
+  options: {
+    palette: CK_FIRE_PALETTE,
+    seed: 263,
+  },
+};
+
+const IMPACT_T = 0.34;
+const CY = -36;
+function draw(p, t, o) {
+  const ramp = buildFireRamp(o.palette || CK_FIRE_PALETTE);
+  const S = (o.seed ?? 263) * 31;
+  const fl = ckFlicker(t, S);
+
+  const endFade = 1 - smooth(1.06, 1.42, t);
+  if (endFade <= 0.01) return;
+
+  // --- 1. Scorched Ground Heat Pool & Glowing Magma Cracks ---
+  const impactAge = t - IMPACT_T;
+  const floorIn = ease.outCubic(seg(t, 0.08, IMPACT_T + 0.14));
+  const floorOut = 1 - smooth(0.84, 1.38, t);
+  const floorK = floorIn * floorOut * endFade;
+  if (floorK > 0.02) {
+    drawGroundHeatPool(p, 0, 4, lerp(16, 40, floorIn), lerp(6, 13, floorIn), 0.44 * floorK * fl, ramp);
+    const cracks = makeMagmaCracks(S + 71, 7, 16, 38);
+    drawMagmaCracks(p, cracks, Math.max(0, t - 0.10), floorK * fl, ramp);
+  }
+
+  // --- 2. Pre-Impact Coiling Crimson Flame Tendrils (0.00s..0.40s — organic, ZERO geometric hoops!) ---
+  const coilU = seg(t, 0.0, IMPACT_T);
+  const coilFade = smooth(0.0, 0.07, t) * (1 - smooth(IMPACT_T, IMPACT_T + 0.10, t));
+  if (coilFade > 0.02) {
+    for (let i = 0; i < 6; i++) {
+      const a0 = (i / 6) * TAU + t * 5.2 + (i % 2) * 0.3;
+      const rad = lerp(42, 4, ease.inQuad(coilU));
+      const px = Math.cos(a0) * rad;
+      const py = CY + Math.sin(a0) * rad * 0.82;
+      if (px < -76 || px > 76 || py < -100 || py > 34) continue;
+      // Tangent + inward pull vector so flame whips naturally into the chest
+      const vx = -Math.sin(a0) * 28 - Math.cos(a0) * 36;
+      const vy = Math.cos(a0) * 22 - Math.sin(a0) * 30;
+      drawCurlingWisp(
+        p, px, py, vx, vy,
+        lerp(13, 8, coilU),
+        lerp(1.6, 2.5, coilU),
+        (i % 2 === 0 ? 1 : -1) * 3.0,
+        coilFade * fl, ramp
+      );
+    }
+  }
+
+  // --- 3. Searing Jagged Molten Ember-Core & Fierce Ragged Ignition Plumes (0.30s..1.20s) ---
+  if (t >= IMPACT_T - 0.04) {
+    const surgeIn = ease.outCubic(seg(t, IMPACT_T - 0.04, IMPACT_T + 0.16));
+    const dissolveK = smooth(IMPACT_T + 0.30, 1.18, t);
+    const alive = (1 - dissolveK) * endFade;
+
+    if (alive > 0.02) {
+      const flashSnap = Math.exp(-Math.pow((t - (IMPACT_T + 0.03)) / 0.09, 2));
+      const colH = lerp(18, 66, surgeIn) * (1 - dissolveK * 0.45);
+      const baseR = lerp(12, 26, surgeIn) * (1 - dissolveK * 0.35);
+
+      // Organic turbulent combustion flames engulfing the enemy from ankles up past shoulders
+      // (pure ragged cellular tongues carved by boilTurbulence — deep crimson/vermilion mantle, molten gold veins, zero square/circle boundary!)
+      drawFireField(p, -46, -96, 46, 12, (x, y) => {
+        const v = clamp((-y + 2) / Math.max(12, colH + 10), -0.15, 1.25);
+        if (v < -0.12 || v > 1.22) return 0;
+
+        // Asymmetric twin-forked searing silhouette (wildly irregular, NOT a box or circle!)
+        const sway = Math.sin(v * 4.2 - t * 8.5 + S) * (3.2 + v * 4.0);
+        const dx = x - sway;
+        const waist = 1 + 0.22 * Math.sin(v * Math.PI * 1.1);
+        const crownTaper = 1 - smooth(0.54, 1.08, v) * 0.85;
+        const localR = baseR * waist * crownTaper;
+        if (localR < 1.2) return 0;
+
+        const qX = Math.abs(dx) / localR;
+        if (qX > 1.92) return 0;
+
+        const turb = boilTurbulence(dx * 0.94, y * 0.84, t, S + 113, 0.098, 108);
+        const edgePush = (turb - 0.40) * (0.86 + 0.65 * v);
+        const footCut = y > 2 ? clamp(1 - ((y - 2) / 9) ** 2, 0, 1) : 1;
+        const topCut = 1 - smooth(0.62, 1.10, v + (0.50 - turb) * 0.44);
+        const holeCut = dissolveK > 0.03 ? smooth(0.10, 0.82, dissolveK * 1.22 - turb * 0.70) : 0;
+
+        const body = clamp(1.04 - (qX - edgePush), 0, 1.15) * footCut * topCut * (1 - holeCut);
+        if (body <= 0.05) return 0;
+
+        // Searing molten-gold veins + brief white-hot sear flash strictly inside chest core (<10% area!)
+        const chestDist = Math.hypot(x, y - CY) / 14;
+        const coreSear = Math.exp(-chestDist * chestDist * 2.8) * (0.24 + 0.56 * flashSnap) * (1 - dissolveK);
+        const veins = Math.pow(0.5 + 0.5 * Math.sin(dx * 0.28 + y * 0.22 - t * 11), 4) * 0.20 * body;
+        return clamp((body * (0.26 + 0.56 * turb) + coreSear + veins) * fl * endFade, 0, 1.06);
+      }, ramp, 0.62);
+
+      // Subtle glowing sear flash right at impact
+      p.glow(0, CY, 30, ramp.glowWarm, (0.30 * alive + 0.28 * flashSnap) * fl);
+      if (flashSnap > 0.04) {
+        p.glow(0, CY, 16, ramp.glowHot, 0.44 * flashSnap * fl);
+      }
+    }
+
+    // --- 4. Torn Curling Flame Tongues Spraying Off the Combustion ---
+    for (let i = 0; i < 12; i++) {
+      const r = rng(S + 317, i);
+      const born = IMPACT_T + r.range(0.0, 0.34);
+      const life = r.range(0.28, 0.54);
+      const age = t - born;
+      if (age < 0 || age > life) continue;
+      const k = 1 - age / life;
+      const a = r.range(-Math.PI * 0.88, -Math.PI * 0.12);
+      const spd = r.range(36, 72);
+      const vx = Math.cos(a) * spd;
+      const vy = Math.sin(a) * spd - 16;
+      const px = r.range(-12, 12) + vx * age;
+      const py = CY + r.range(-8, 18) + vy * age - 16 * age * age;
+      if (px < -76 || px > 76 || py < -100 || py > 34) continue;
+      drawCurlingWisp(p, px, py, vx, vy, r.range(7, 13) * (0.45 + 0.55 * k), r.range(1.2, 2.1), r.range(-4.2, 4.2), k * endFade, ramp);
+    }
+
+    // --- 5. Sharp Flying Molten Cinders ---
+    for (let i = 0; i < 30; i++) {
+      const r = rng(S + 619, i);
+      const born = IMPACT_T + r.range(-0.01, 0.34);
+      const life = r.range(0.38, 0.78);
+      const age = t - born;
+      if (age < 0 || age > life) continue;
+      const k = 1 - age / life;
+      const a = r.range(0, TAU);
+      const spd = r.range(46, 114);
+      const vx = Math.cos(a) * spd;
+      const vy = Math.sin(a) * spd - r.range(18, 46);
+      const grav = 108;
+      const px = vx * age;
+      const py = CY + vy * age + 0.5 * grav * age * age;
+      if (px < -78 || px > 78 || py < -102 || py > 36) continue;
+      const twinkle = 0.55 + 0.45 * Math.sin(t * 32 + i * 2.1);
+      drawCinderSpark(p, px, py, vx, vy + grav * age, k * endFade, r.chance(0.26) ? 1.9 : r.range(1.0, 1.5), ramp, twinkle);
+    }
+  }
+}
+
+    return { meta, draw };
+  })();
+
+  const MOD_DEBUFF_BURN = (() => {
+    const { CK_FIRE_PALETTE, buildFireRamp, ckFlicker, ckLoopFlicker, boilTurbulence, boilTurbulenceLoop, heatToRampIndex, drawFireField, drawFireBloom, drawGroundHeatPool, drawCinderSpark, drawCurlingWisp, loopedParticles, makeMagmaCracks, drawMagmaCracks } = CK_FIRE_LIB;
+// Chronicle Keeper Persistent Status Aura: Burn (ck-fire/debuff-burn)
+// Pure 240fps+ 1.60s 100% SEAMLESS looping smoldering burn aura around a burning enemy:
+// subtle ember scorch glow + slender curling flank flame wisps + 18 crisp rising burning cinders (ZERO campfire pyramid cones!).
+const meta = {
+  name: "CK Debuff Burn Aura",
+  desc: "Seamless looping smoldering ember wisps and rising burning cinders drifting around a scorched enemy.",
+  tags: ["ck-fire", "fire", "debuff", "burn", "aura", "loop"],
+  size: [108, 116],
+  origin: [54, 92],
+  duration: 1.6,
+  loop: true,
+  fps: 30,
+  bg: "dark",
+  options: {
+    palette: CK_FIRE_PALETTE,
+    seed: 311,
+  },
+};
+
+const D = 1.6;
+
+function drawSlenderEmberWisp(p, x0, y0, len, swayAmp, swayPhase, fade, ramp) {
+  const { H } = ramp;
+  const steps = Math.max(8, Math.ceil(len * 1.4));
+  for (let i = 0; i <= steps; i++) {
+    const u = i / steps; // 0 = base, 1 = curling tip
+    const px = x0 + Math.sin(swayPhase + u * 3.8) * swayAmp * u;
+    const py = y0 - u * len;
+    if (px < -42 || px > 42 || py < -78 || py > 14) continue;
+    const taper = (1 - u * 0.85) * Math.sin(clamp(u * 1.15, 0.08, 1) * Math.PI);
+    const heat = clamp((0.35 + 0.62 * (1 - u)) * fade, 0, 1);
+    const idx = heat >= 0.82 ? 1 : heat >= 0.62 ? 3 : heat >= 0.42 ? 5 : 7;
+    p.px(px, py, H[idx]);
+    if (taper > 0.42) {
+      p.px(px + 1, py, H[Math.min(8, idx + 2)]);
+      p.px(px - 1, py, H[Math.min(8, idx + 2)]);
+    }
+    if (i === 2) {
+      p.glow(px, py, 6.5, H[3], 0.24 * fade);
+    }
+  }
+}
+function draw(p, t, o) {
+  const ramp = buildFireRamp(o.palette || CK_FIRE_PALETTE);
+  const { H } = ramp;
+  const S = (o.seed ?? 311) * 31;
+  const phase = wrap(t, D) / D;
+  const fl = ckLoopFlicker(phase, S);
+
+  // --- 1. Subtle Smoldering Crimson-Orange Ground Heat Shimmer ---
+  const pulse = 0.78 + 0.22 * Math.sin(phase * TAU * 2);
+  drawGroundHeatPool(p, 0, 2, 22, 7.0, 0.30 * pulse * fl, ramp);
+
+  // --- 2. Three Delicate Seamless Looping Curling Flame Wisps (Asymmetrical, Slender, Zero Cones!) ---
+  loopedParticles(t, D, 5, S + 227, (r, i) => ({
+    x0: (i % 2 === 0 ? -1 : 1) * r.range(10, 22) + r.range(-3, 3),
+    y0: r.range(-38, -2),
+    vy: r.range(14, 26),
+    len: r.range(8, 14),
+    sway: r.range(2.4, 4.6) * (i % 2 === 0 ? 1 : -1),
+    life: r.range(0.55, 0.95),
+    ph: r.range(0, TAU),
+  }), (q, age) => {
+    const u = age / q.life;
+    const env = Math.sin(u * Math.PI);
+    if (env <= 0.08) return;
+    drawSlenderEmberWisp(
+      p,
+      q.x0 + Math.sin(phase * TAU * 2 + q.ph) * 2.0,
+      q.y0 - age * q.vy,
+      q.len * (0.55 + 0.45 * env),
+      q.sway,
+      phase * TAU * 2 + q.ph,
+      env * fl * 0.92,
+      ramp
+    );
+  });
+
+  // --- 3. 18 Seamless Looping Rising Burning Cinders ---
+  loopedParticles(t, D, 18, S + 509, (r, i) => ({
+    x0: r.range(-22, 22),
+    y0: r.range(-44, 4),
+    vx: r.range(-7, 7),
+    vy: r.range(22, 46),
+    life: r.range(0.60, 1.20),
+    wob: r.range(2.0, 4.5),
+    big: i % 5 === 0,
+    ph: r.range(0, TAU),
+  }), (q, age) => {
+    const u = age / q.life;
+    const env = Math.sin(u * Math.PI);
+    if (env <= 0.05) return;
+    const px = q.x0 + q.vx * age + Math.sin(phase * TAU * 2 + q.ph) * q.wob;
+    const py = q.y0 - age * q.vy;
+    if (px < -42 || px > 42 || py < -78 || py > 14) return;
+    const twinkle = 0.58 + 0.42 * Math.sin(phase * TAU * 3 + q.ph);
+    drawCinderSpark(p, px, py, q.vx, -q.vy, env * 0.92, q.big ? 1.8 : 1.15, ramp, twinkle);
+  });
+}
+
+    return { meta, draw };
+  })();
+
   const MOD_HIT_SCORCH_FLARE = (() => {
     const { CK_FIRE_PALETTE, buildFireRamp, ckFlicker, ckLoopFlicker, boilTurbulence, boilTurbulenceLoop, heatToRampIndex, drawFireField, drawFireBloom, drawGroundHeatPool, drawCinderSpark, drawCurlingWisp, loopedParticles, makeMagmaCracks, drawMagmaCracks } = CK_FIRE_LIB;
 // Chronicle Keeper Custom Fire On-Hit #1: Scorch Flare (ck-fire/hit-scorch-flare)
@@ -47829,6 +49055,62 @@ function draw(p, t, o) {
       Math.sin(ang) * spd * Math.exp(-age * 4.5) + age * 72,
       k * endFade, r.chance(0.28) ? 2.0 : r.range(1.0, 1.5), ramp, twinkle
     );
+  }
+}
+
+    return { meta, draw };
+  })();
+
+  const MOD_HIT_EMBER_GLINT = (() => {
+    const { CK_FIRE_PALETTE, buildFireRamp, ckFlicker, ckLoopFlicker, boilTurbulence, boilTurbulenceLoop, heatToRampIndex, drawFireField, drawFireBloom, drawGroundHeatPool, drawCinderSpark, drawCurlingWisp, loopedParticles, makeMagmaCracks, drawMagmaCracks } = CK_FIRE_LIB;
+// Chronicle Keeper Delicate Fire Hit/Buff Burst: Ember Glint (ck-fire/hit-ember-glint)
+// Pure 240fps+ 0.52s feather-light cluster of sparkling molten cinders & tiny curling embers.
+// ZERO thick circular hoops, ZERO pinwheels, ZERO opaque whiteout balls.
+const meta = {
+  name: "CK Hit Ember Glint",
+  desc: "Feather-light burst of sparkling molten embers and warm incandescent shimmer with zero thick rings or blobs.",
+  tags: ["ck-fire", "fire", "hit", "buff", "sparks", "one-shot"],
+  size: [92, 92],
+  origin: [46, 46],
+  duration: 0.52,
+  loop: false,
+  fps: 30,
+  bg: "dark",
+  options: {
+    palette: CK_FIRE_PALETTE,
+    seed: 577,
+  },
+};
+function draw(p, t, o) {
+  const ramp = buildFireRamp(o.palette || CK_FIRE_PALETTE);
+  const S = (o.seed ?? 577) * 31;
+  const fl = ckFlicker(t, S);
+
+  const fade = 1 - smooth(0.32, 0.50, t);
+  if (fade <= 0.01) return;
+
+  // Brief soft warm glow flash at exact contact (no opaque orb!)
+  const flash = Math.exp(-Math.pow((t - 0.04) / 0.08, 2));
+  if (flash > 0.02) {
+    p.glow(0, 0, 18, ramp.glowWarm, 0.36 * flash * fl);
+    p.glow(0, 0, 9, ramp.glowHot, 0.30 * flash * fl);
+  }
+
+  // 16 crisp outward/upward flying molten cinders
+  for (let i = 0; i < 16; i++) {
+    const r = rng(S + 199, i);
+    const a = (i / 16) * TAU + r.range(-0.22, 0.22);
+    const spd = r.range(36, 78);
+    const life = r.range(0.28, 0.48);
+    if (t > life) continue;
+    const u = t / life;
+    const k = (1 - u) * fade;
+    const dist = spd * ease.outCubic(u) * 0.42;
+    const px = Math.cos(a) * dist;
+    const py = Math.sin(a) * dist - u * 10;
+    if (px < -36 || px > 36 || py < -36 || py > 36) continue;
+    const twinkle = 0.62 + 0.38 * Math.sin(t * 36 + i * 2.5);
+    drawCinderSpark(p, px, py, Math.cos(a) * spd * (1 - u), Math.sin(a) * spd * (1 - u) - 18, k, r.chance(0.25) ? 1.8 : r.range(1.0, 1.4), ramp, twinkle);
   }
 }
 
@@ -59267,16 +60549,16 @@ function draw(p, t, o) {
   const MOD_CK_BENCH_RIME_SHATTER = (() => {
     const { OCTO_ICE_PALETTE, buildOctoIceRamp, octoIdx, drawGlassSliver, drawColdMistField, drawIceDustSpeck } = CK_ICE_OCTO_LIB;
     const { drawAnamorphicGlint, TAU, clamp, lerp, smooth, seg, ease, rand, rng, noise, noise2, WHITE } = CK_BENCHMARKS_MATH_LIB;
-// Chronicle Keeper Benchmark #1: ICE — Rime Shatter (ck-benchmarks/ice-glacier-burst)
+// Chronicle Keeper ICE — Rime Shatter (Glacier) (ck-ice/ice-glacier-burst)
 // Latest approved Octopath-2 Silver-Mint Glass Ice standard (ck-ice/_octo_ice.js):
 // Deep arctic slate (#132230) -> cold glacier steel (#3c637a) -> frosted glacier blue (#87bfd4)
 // -> pale ice-mint (#d8f4f9) -> razor <10% silver-white bevels (#ffffff) so HDR bloom NEVER
 // blows out the cut-glass crystal facets into a white blob!
 const ICE_PALETTE = OCTO_ICE_PALETTE;
 const meta = {
-  name: "Ice — Rime Shatter",
+  name: "CK Rime Shatter (Glacier)",
   desc: "Silver-mint floor frost fractures erupt into high-contrast Octopath glacial glass spears over arctic mist, shattering into spinning glass slivers and ice dust.",
-  tags: ["ck-benchmarks", "ice", "crystal", "shatter", "spell", "one-shot"],
+  tags: ["ck-ice", "ice", "crystal", "shatter", "spell", "one-shot"],
   size: [184, 184],
   origin: [92, 134],
   duration: 2.15,
@@ -59624,7 +60906,7 @@ function draw(p, t, o) {
   const MOD_CK_BENCH_VOLT_JUDGMENT = (() => {
     const { CK_LIGHTNING_PALETTE, buildVoltRamp, ckVoltFlicker, plasmaTurbulence, drawPlasmaField, drawVoltBloom, drawGroundArcPool, makeBoltTree, writheBoltTree, inkBoltTree, TAU, clamp, lerp, smooth, seg, ease, rand, rng, WHITE } = CK_LIGHTNING_LIB;
     const { drawAnamorphicGlint } = CK_BENCHMARKS_MATH_LIB;
-// Chronicle Keeper Benchmark #2: LIGHTNING — Volt Judgment (ck-benchmarks/lightning-judgment-arc)
+// Chronicle Keeper LIGHTNING — Volt Judgment (ck-lightning/lightning-judgment-arc)
 // Updated to the latest approved High-Voltage Lightning standard (ck-lightning/_lib.js):
 // Storm-indigo -> high-voltage cobalt -> electric sapphire -> charged sky-azure -> blazing
 // plasma cyan -> white-hot core (<12%). Zero-overdraw 4-tier solid-pixel lightning bolts with
@@ -59632,9 +60914,9 @@ function draw(p, t, o) {
 // skittering ground arc trees, and bouncing plasma sparks.
 const LIGHTNING_PALETTE = CK_LIGHTNING_PALETTE;
 const meta = {
-  name: "Lightning — Volt Judgment",
+  name: "CK Volt Judgment",
   desc: "Converging static arcs trigger a zero-overdraw 4-tier cobalt-to-cyan forked lightning strike with 240fps bolt writhe, plasma discharge, ground arc trees, and ricocheting sparks.",
-  tags: ["ck-benchmarks", "lightning", "thunder", "bolt", "spell", "one-shot"],
+  tags: ["ck-lightning", "lightning", "thunder", "bolt", "spell", "one-shot"],
   size: [184, 184],
   origin: [92, 136],
   duration: 1.75,
@@ -59861,7 +61143,7 @@ function draw(p, t, o) {
   const MOD_CK_BENCH_GALE_REND = (() => {
     const { CK_WIND_PALETTE, buildWindRamp, windIdx, windBreath, anisoWindNoise, drawAeroMistField } = CK_WIND_SET_LIB;
     const { TAU, clamp, lerp, smooth, seg, ease, rng, hex } = CK_BENCHMARKS_MATH_LIB;
-// Chronicle Keeper Benchmark #3: WIND — Gale Rend (ck-benchmarks/wind-tempest-cleave)
+// Chronicle Keeper WIND — Gale Rend (ck-wind-set/wind-tempest-cleave)
 // Updated to the latest approved Outline-Free Wind Magic standard (ck-wind-set/_lib.js):
 // Airy luminous emerald-teal -> vibrant celadon-emerald -> jade-mint -> seafoam mist ->
 // silver-mint pressure edge -> tight <9% peak white-shear glint. ZERO dark outline ink,
@@ -59875,9 +61157,9 @@ const LEAF_PALS = [
   [hex("#598544"), hex("#8bbd60"), hex("#c7e894")],
 ];
 const meta = {
-  name: "Wind — Gale Rend",
+  name: "CK Gale Rend",
   desc: "Outline-free 3D crescent gale-blades slice through anisotropic celadon-emerald slipstreams, translucent aero-mist, whistling shear needles, and sunlit tumbling leaves.",
-  tags: ["ck-benchmarks", "wind", "gale", "slash", "spell", "one-shot"],
+  tags: ["ck-wind-set", "wind", "gale", "slash", "spell", "one-shot"],
   size: [184, 184],
   origin: [92, 134],
   duration: 1.85,
@@ -60228,16 +61510,16 @@ function draw(p, t, o) {
   const MOD_CK_BENCH_SOLSTICE_LANCE = (() => {
     const { RADIANCE_PALETTE, buildRadianceRamp, radIdx, radianceBreath, silkyLightWave, drawRadiantField, drawRadiantHaze } = CK_HOLY_RADIANCE_LIB;
     const { drawAnamorphicGlint, TAU, clamp, lerp, smooth, seg, ease, rand, rng, WHITE } = CK_BENCHMARKS_MATH_LIB;
-// Chronicle Keeper Benchmark #4: HOLY — Solstice Lance (ck-benchmarks/holy-seraphic-lance)
+// Chronicle Keeper HOLY — Solstice Lance (ck-holy/holy-seraphic-lance)
 // Updated to the latest approved Outline-Free Sacred Cathedral Radiance standard (ck-holy/_radiance.js):
 // Warm luminous honey-amber (#c47d1a) -> sunlit cathedral gold -> champagne ivory -> <12% starlight white.
 // ZERO dark-brown/near-black shadow stops, soft outer fringes feathered purely into additive golden air
 // via drawRadiantField + silkyLightWave + drawRadiantHaze + delicate rose/sky prism sparkles!
 const HOLY_PALETTE = RADIANCE_PALETTE;
 const meta = {
-  name: "Holy — Solstice Lance",
+  name: "CK Solstice Lance",
   desc: "An outline-free luminous astrolabe seal summons a sculpted cathedral-gold spearhead and silky fluted sunbeam column with sunlit god-rays and prism starlight motes.",
-  tags: ["ck-benchmarks", "holy", "light", "divine", "beam", "spell", "one-shot"],
+  tags: ["ck-holy", "holy", "light", "divine", "beam", "spell", "one-shot"],
   size: [184, 184],
   origin: [92, 134],
   duration: 2.05,
@@ -60527,7 +61809,7 @@ function draw(p, t, o) {
   const MOD_CK_BENCH_ABYSSAL_REND = (() => {
     const { CK_DARK_PALETTE, buildDarkRamp, darkPulse, darkShearNoise, darkEnergyIndex, writeDarkPixel, drawHollowAbyssHalo, drawAbyssFloorGlow, drawVoidRibbon } = CK_DARK_SET_LIB;
     const { makeBoltPath, drawAnamorphicGlint, TAU, clamp, lerp, smooth, seg, ease, rng } = CK_BENCHMARKS_MATH_LIB;
-// Chronicle Keeper Benchmark #5: DARK — Abyssal Rend (ck-benchmarks/dark-crimson-eclipse)
+// Chronicle Keeper DARK — Abyssal Rend (ck-dark-set/dark-crimson-eclipse)
 // Updated to the latest approved Outline-Free Obsidian & Indigo-Crimson Dark Magic standard (ck-dark-set/_lib.js):
 // ZERO hard outlines (neither black outlines NOR bright neon perimeter strokes!).
 // Outer boundaries dissolve raggedly through velvety midnight-obsidian, abyssal indigo-plum &
@@ -60535,9 +61817,9 @@ function draw(p, t, o) {
 // incandescent arterial-crimson & rose-white veins (D[5]..D[8]) course INSIDE the turbulent folds!
 const DARK_PALETTE = CK_DARK_PALETTE;
 const meta = {
-  name: "Dark — Abyssal Rend",
+  name: "CK Abyssal Rend",
   desc: "An outline-free obsidian-indigo eclipse tears open a ragged pitch-void slash veined internally with arterial crimson shear energy and shadow-indigo laceration ribbons.",
-  tags: ["ck-benchmarks", "dark", "shadow", "crimson", "slash", "spell", "one-shot"],
+  tags: ["ck-dark-set", "dark", "shadow", "crimson", "slash", "spell", "one-shot"],
   size: [184, 184],
   origin: [92, 134],
   duration: 1.95,
@@ -61077,11 +62359,18 @@ function draw(p, t, o) {
     MOD_IGNITE_DETONATION,
     MOD_FLAME_VORTEX,
     MOD_FIRE_WAVE,
+    MOD_FIRE_WAVE_SURGE,
+    MOD_FIREBALL_CAST,
+    MOD_EMBER_VALOR_BUFF,
+    MOD_BUFF_VALOR,
+    MOD_SCORCH_BRAND_HEX,
+    MOD_DEBUFF_BURN,
     MOD_HIT_SCORCH_FLARE,
     MOD_HIT_EMBER_SHATTER,
     MOD_HIT_CRIMSON_WHIP,
     MOD_HIT_MAGMA_POP,
     MOD_HIT_SOLAR_SNAP,
+    MOD_HIT_EMBER_GLINT,
     MOD_GLACIES_BURST,
     MOD_GLACIAL_FALL,
     MOD_CRYO_VORTEX,
@@ -63207,6 +64496,90 @@ const LIVE_PIXELFX_META = {
     "loop": false,
     "stateless": true
   },
+  "fire-wave-surge": {
+    "w": 288,
+    "h": 160,
+    "pivot": [
+      168,
+      134
+    ],
+    "durationMs": 2450,
+    "layer": "front",
+    "baseName": "fire-wave-surge",
+    "splitBloom": true,
+    "loop": false,
+    "stateless": true
+  },
+  "fireball-cast": {
+    "w": 264,
+    "h": 172,
+    "pivot": [
+      116,
+      126
+    ],
+    "durationMs": 1280,
+    "layer": "front",
+    "baseName": "fireball-cast",
+    "splitBloom": true,
+    "loop": false,
+    "stateless": true
+  },
+  "ember-valor-buff": {
+    "w": 156,
+    "h": 168,
+    "pivot": [
+      78,
+      134
+    ],
+    "durationMs": 1450,
+    "layer": "front",
+    "baseName": "ember-valor-buff",
+    "splitBloom": true,
+    "loop": false,
+    "stateless": true
+  },
+  "buff-valor": {
+    "w": 108,
+    "h": 116,
+    "pivot": [
+      54,
+      92
+    ],
+    "durationMs": 1800,
+    "layer": "front",
+    "baseName": "buff-valor",
+    "splitBloom": true,
+    "loop": true,
+    "stateless": true
+  },
+  "scorch-brand-hex": {
+    "w": 184,
+    "h": 164,
+    "pivot": [
+      92,
+      114
+    ],
+    "durationMs": 1450,
+    "layer": "front",
+    "baseName": "scorch-brand-hex",
+    "splitBloom": true,
+    "loop": false,
+    "stateless": true
+  },
+  "debuff-burn": {
+    "w": 108,
+    "h": 116,
+    "pivot": [
+      54,
+      92
+    ],
+    "durationMs": 1600,
+    "layer": "front",
+    "baseName": "debuff-burn",
+    "splitBloom": true,
+    "loop": true,
+    "stateless": true
+  },
   "hit-scorch-flare": {
     "w": 144,
     "h": 144,
@@ -63273,6 +64646,20 @@ const LIVE_PIXELFX_META = {
     "durationMs": 780,
     "layer": "front",
     "baseName": "hit-solar-snap",
+    "splitBloom": true,
+    "loop": false,
+    "stateless": true
+  },
+  "hit-ember-glint": {
+    "w": 92,
+    "h": 92,
+    "pivot": [
+      46,
+      46
+    ],
+    "durationMs": 520,
+    "layer": "front",
+    "baseName": "hit-ember-glint",
     "splitBloom": true,
     "loop": false,
     "stateless": true
@@ -64765,11 +66152,18 @@ const MOD_BY_BASE = {
   'ignite-detonation': PIXELFX.MOD_IGNITE_DETONATION,
   'flame-vortex': PIXELFX.MOD_FLAME_VORTEX,
   'fire-wave': PIXELFX.MOD_FIRE_WAVE,
+  'fire-wave-surge': PIXELFX.MOD_FIRE_WAVE_SURGE,
+  'fireball-cast': PIXELFX.MOD_FIREBALL_CAST,
+  'ember-valor-buff': PIXELFX.MOD_EMBER_VALOR_BUFF,
+  'buff-valor': PIXELFX.MOD_BUFF_VALOR,
+  'scorch-brand-hex': PIXELFX.MOD_SCORCH_BRAND_HEX,
+  'debuff-burn': PIXELFX.MOD_DEBUFF_BURN,
   'hit-scorch-flare': PIXELFX.MOD_HIT_SCORCH_FLARE,
   'hit-ember-shatter': PIXELFX.MOD_HIT_EMBER_SHATTER,
   'hit-crimson-whip': PIXELFX.MOD_HIT_CRIMSON_WHIP,
   'hit-magma-pop': PIXELFX.MOD_HIT_MAGMA_POP,
   'hit-solar-snap': PIXELFX.MOD_HIT_SOLAR_SNAP,
+  'hit-ember-glint': PIXELFX.MOD_HIT_EMBER_GLINT,
   'glacies-burst': PIXELFX.MOD_GLACIES_BURST,
   'glacial-fall': PIXELFX.MOD_GLACIAL_FALL,
   'cryo-vortex': PIXELFX.MOD_CRYO_VORTEX,
@@ -74518,6 +75912,7 @@ class Battle {
   applyStatus(unit, status, duration = 15) {
     unit.status[status] = this.combatTime + duration;
     if (status === 'regen') unit.regenTick = this.combatTime + 2;
+    if (status === 'burn') unit.burnTick = this.combatTime + 3.0;
   }
 
   showEffect(actor, targets, action) {
@@ -74526,7 +75921,20 @@ class Battle {
       isSingleTarget: true, delay: 0, group: false,
       color: action.color, tintStrength: action.tintStrength ?? 0, hueShift: action.hueShift ?? 0,
     });
-    if (Array.isArray(action.fxSequence) && action.fxSequence.length) {
+    const hasSeq = Array.isArray(action.fxSequence) && action.fxSequence.length > 0;
+    if (action.effect && (!hasSeq || !action.fxSequence.some((s) => s.effect === action.effect))) {
+      this.emit({
+        type: 'effect', actor, targets, effect: action.effect, extra: action.extra,
+        isSingleTarget: action.target !== 'allEnemies' && action.target !== 'party' && targets.length <= 1,
+        waveTimes: action.waveTimes,
+        delay: action.effectDelay ?? action.delay ?? 0,
+        group: action.party || action.target === 'party' || action.target === 'allEnemies',
+        color: action.color,
+        tintStrength: action.tintStrength ?? 0,
+        hueShift: action.hueShift ?? 0,
+      });
+    }
+    if (hasSeq) {
       for (const step of action.fxSequence) {
         const stepTargets = step.anchor === 'caster'
           ? [actor]
@@ -74555,16 +75963,7 @@ class Battle {
           });
         });
       }
-    } else if (action.effect) this.emit({
-      type: 'effect', actor, targets, effect: action.effect, extra: action.extra,
-      isSingleTarget: action.target !== 'allEnemies' && action.target !== 'party' && targets.length <= 1,
-      waveTimes: action.waveTimes,
-      delay: action.effectDelay ?? action.delay ?? 0,
-      group: action.party || action.target === 'party' || action.target === 'allEnemies',
-      color: action.color,
-      tintStrength: action.tintStrength ?? 0,
-      hueShift: action.hueShift ?? 0,
-    });
+    }
     if (action.sound && !(action.clip && action.waveTimes?.length)) this.emit({ type: 'sound', name: action.sound });
   }
 
@@ -74822,7 +76221,9 @@ class Battle {
             anyLiving = true;
             if (wi === 0) {
               if (move.status) this.applyStatus(target, move.status, move.duration);
-              const buffLabel = move.status === 'haste' ? 'HASTE' : move.name === 'Aegis Guard' ? 'AEGIS' : 'SHIELD UP';
+              const buffLabel = move.status === 'valor' ? 'VALOR!'
+                : move.status === 'haste' ? 'HASTE'
+                : move.name === 'Aegis Guard' ? 'AEGIS' : 'SHIELD UP';
               this.emit({ type: 'popup', target, value: buffLabel, heal: true });
             }
             const fx = move.sequentialHitFx && move.hitFx?.length
@@ -74894,10 +76295,12 @@ class Battle {
             if (pierced) delete enemy.status.guard;
             if (critical) anyCrit = true;
             const blocked = guarded && !pierced;
-            const defense = magic ? enemy.res : enemy.def *
-              (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
+            const burnDefMult = active(enemy, 'burn', this.combatTime) ? .80 : 1;
+            const defense = (magic ? enemy.res : enemy.def *
+              (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult;
+            const valorMult = active(hero, 'valor', this.combatTime) && (!magic || move.elements?.includes('Fire')) ? 1.25 : 1;
             const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
-            const damage = Math.max(1, Math.round(base * move.power * normW[wi] * (1 - defense) * multiplier *
+            const damage = Math.max(1, Math.round(base * move.power * normW[wi] * valorMult * (1 - defense) * multiplier *
               exposedMult * (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
               (critical ? 1.5 : 1) * (.93 + this.random() * .14)));
             const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
@@ -74946,7 +76349,7 @@ class Battle {
             if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
             if (wi === 0 && move.status && enemy.hp) {
               this.applyStatus(enemy, move.status, move.duration);
-              this.emit({ type: 'popup', target: enemy, value: 'BREAK!', delay: .18, offset: 14 });
+              this.emit({ type: 'popup', target: enemy, value: move.status === 'burn' ? 'BURN!' : 'BREAK!', delay: .18, offset: 14 });
             }
             if (multiplier > 1) {
               weakness = true;
@@ -75227,7 +76630,10 @@ class Battle {
             this.heal(target, move.heal);
           }
           if (move.status && target.hp > 0) this.applyStatus(target, move.status, move.duration);
-          if (!move.heal && !move.revive) this.emit({ type: 'popup', target, value: move.name === 'Haste' ? 'HASTE' : 'AEGIS', heal: true });
+          if (!move.heal && !move.revive) {
+            const buffLabel = move.status === 'valor' ? 'VALOR!' : move.name === 'Haste' ? 'HASTE' : 'AEGIS';
+            this.emit({ type: 'popup', target, value: buffLabel, heal: true });
+          }
           const fx = this.pickRandomHitFx(timedMove.hitFx, null);
           if (fx) {
             this.emit({
@@ -75308,11 +76714,13 @@ class Battle {
           if (pierced) delete enemy.status.guard;
           if (critical) anyCrit = true;
           const blocked = guarded && !pierced;
-          const defense = magic ? enemy.res : enemy.def *
-            (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
+          const burnDefMult = active(enemy, 'burn', this.combatTime) ? .80 : 1;
+          const defense = (magic ? enemy.res : enemy.def *
+            (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult;
           const isBow = (hero.loadout?.weapon ?? '').startsWith('bow_');
+          const valorMult = active(hero, 'valor', this.combatTime) && (!magic || move.elements?.includes('Fire')) ? 1.25 : 1;
           const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' && !isBow ? .87 : 1);
-          const damage = Math.round(base * move.power * (1 - defense) * multiplier *
+          const damage = Math.round(base * move.power * valorMult * (1 - defense) * multiplier *
             exposedMult * (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
             (critical ? 1.5 : 1) * (.94 + this.random() * .12));
           const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
@@ -75345,7 +76753,7 @@ class Battle {
           if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
           if (move.status && enemy.hp) {
             this.applyStatus(enemy, move.status, move.duration);
-            this.emit({ type: 'popup', target: enemy, value: 'BREAK!', delay: .24, offset: 14 });
+            this.emit({ type: 'popup', target: enemy, value: move.status === 'burn' ? 'BURN!' : 'BREAK!', delay: .24, offset: 14 });
           }
           if (multiplier > 1) {
             weakness = true;
@@ -75832,6 +77240,21 @@ class Battle {
       if (active(enemy, 'regen', this.combatTime) && this.combatTime >= enemy.regenTick) {
         this.heal(enemy, 185);
         enemy.regenTick += 2;
+      }
+      if (active(enemy, 'burn', this.combatTime) && this.combatTime >= (enemy.burnTick ?? Infinity)) {
+        const burnDmg = Math.max(45, Math.round(enemy.maxHp * 0.035));
+        enemy.burnTick += 3.0;
+        this.hurt(enemy, burnDmg, 'BURN');
+        this.emit({ type: 'hitEffect', target: enemy, effect: 'hit-scorch-flare', ox: 0, oy: 0, flip: this.random() < .5 });
+        if (enemy.hp <= 0) {
+          enemy.koAt = this.now;
+          enemy.atb = 0;
+          enemy.cast = null;
+          enemy.brokenRemaining = 0;
+          this.updateOutcome();
+          if (this.mode !== 'battle') return;
+          continue;
+        }
       }
       if (enemy.brokenRemaining > 0) {
         enemy.brokenRemaining = Math.max(0, enemy.brokenRemaining - dt * (slowMo ? 0.25 : 1));
@@ -83136,22 +84559,22 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     if (isStaff) {
       return {
         ...BASE,
-        hipDy: BASE.hipDy + breath * 1.15, torsoRot: 0, headRot: 0, lockLegs: true,
-        cloakRot: -4.8 * Math.sin(uu * TAU - 0.35), ribRot: -7.5 * Math.sin(uu * TAU + 0.45),
+        hipDy: BASE.hipDy + breath * 0.85, torsoRot: 0, headRot: 0, lockLegs: true,
+        cloakRot: -3.6 * Math.sin(uu * TAU - 0.35), ribRot: -6.5 * Math.sin(uu * TAU + 0.45),
         tsubaY: BASE.tsubaY, bladeDeg: BASE.bladeDeg,
-        wave: { amp: 1.35, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.35, gustY: -0.10 },
-        ribWave: { amp: 1.60, phase: wallT * 7.4 + phaseShift * TAU, gustX: -0.40, gustY: -0.16 },
+        wave: { amp: 1.15, phase: wallT * 4.4 + phaseShift * TAU, gustX: -0.28, gustY: -0.08 },
+        ribWave: { amp: 1.45, phase: wallT * 6.8 + phaseShift * TAU, gustX: -0.35, gustY: -0.14 },
         glintPhase: 0, glintBoost: 0,
         flash: 0, shakeX: 0, shakeY: 0,
       };
     }
     return {
       ...BASE,
-      hipDy: breath * 1.15, torsoRot: 0, headRot: 0, lockLegs: true,
-      cloakRot: -5.5 * Math.sin(uu * TAU - 0.35), ribRot: -9.0 * Math.sin(uu * TAU + 0.45),
+      hipDy: breath * (isPole ? 1.05 : 1.15), torsoRot: 0, headRot: 0, lockLegs: true,
+      cloakRot: -(isPole ? 4.8 : 5.5) * Math.sin(uu * TAU - 0.35), ribRot: -(isPole ? 10.5 : 9.0) * Math.sin(uu * TAU + 0.45),
       tsubaY: BASE.tsubaY, bladeDeg: BASE.bladeDeg,
-      wave: { amp: 1.45, phase: wallT * 5.6 + phaseShift * TAU, gustX: -0.40, gustY: -0.12 },
-      ribWave: { amp: 1.75, phase: wallT * 8.2 + phaseShift * TAU, gustX: -0.45, gustY: -0.20 },
+      wave: { amp: isPole ? 1.55 : 1.45, phase: wallT * (isPole ? 6.4 : 5.6) + phaseShift * TAU, gustX: -0.40, gustY: -0.12 },
+      ribWave: { amp: isPole ? 2.10 : 1.75, phase: wallT * (isPole ? 9.2 : 8.2) + phaseShift * TAU, gustX: -0.48, gustY: -0.22 },
       glintPhase: 0, glintBoost: 0,
       flash: 0, shakeX: 0, shakeY: 0,
     };
@@ -85999,8 +87422,8 @@ function renderHeroPixelFx({
     });
   }
 
-  // 2. Flowing Cape
-  if (loadout.cape !== 'none') {
+  // 2. Flowing Cape (Kael's scarf_emerald uses his sleek flowing dragon scarf cleanly so the party doesn't stack 4 identical wide capes)
+  if (loadout.cape !== 'none' && loadout.cape !== 'kael_cape') {
     const capeMap = {
       ronin_cape: 'ronin_cloak', alden_cape: 'alden_cloak', cobalt_cape: 'cobalt_cloak',
       sera_cape: 'sera_cloak', kael_cape: 'kael_cloak', lyra_cape: 'lyra_cloak', rowan_cape: 'rowan_cloak',
@@ -86313,8 +87736,20 @@ function renderHeroPixelFx({
     drawCrossStar(color, light, handLower[0], handLower[1] - 2, 3.4, wMeta.glowRGB, 0.78);
   }
   if (fxOn && !sp.isKo && wMeta.emissiveOrb && tipPos) {
-    const pulse = 0.72 + 0.28 * Math.sin(wallTime * 6.5);
-    drawGlow(light, FW, FH, tipPos[0], tipPos[1], 6.0, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.32 * pulse);
+    const pulse = 0.76 + 0.24 * Math.sin(wallTime * 5.8 + phaseShift * TAU);
+    drawGlow(light, FW, FH, tipPos[0], tipPos[1], 7.8, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.42 * pulse);
+    drawGlow(light, FW, FH, tipPos[0], tipPos[1], 3.4, 255, 252, 240, 0.34 * pulse);
+    for (let i = 0; i < 3; i++) {
+      const ph = ((wallTime * 0.42 + phaseShift + i * 0.333) % 1 + 1) % 1;
+      const ang = ph * TAU + i * 2.1;
+      const mx = tipPos[0] + Math.cos(ang) * (4.2 + ph * 2.4);
+      const my = tipPos[1] - ph * 9.5 + Math.sin(ang) * 1.8;
+      const fade = Math.sin(ph * Math.PI);
+      if (fade > 0.22 && mx >= 1 && mx < FW - 1 && my >= 1 && my <= FOOT_Y) {
+        putPx(color, FW, FH, Math.round(mx), Math.round(my), fade > 0.65 ? wMeta.sparkA : wMeta.sparkB);
+        drawGlow(light, FW, FH, mx, my, 2.4, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.38 * fade);
+      }
+    }
   }
 
   buf.wg.putImageData(buf.wi, 0, 0);
@@ -86338,8 +87773,8 @@ function renderHeroPixelFx({
     } else if (clipName === 'cast' || clipName === 'victory' || sp.star > 0.25) {
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 26, rgb: wMeta.glowRGB, alpha: 0.14 };
     } else if (wMeta.emissiveFire || wMeta.emissiveFrost || wMeta.emissiveOrb) {
-      const pulse = 0.8 + 0.2 * Math.sin(wallTime * 5.2);
-      bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 18, rgb: wMeta.glowRGB, alpha: 0.10 * pulse };
+      const pulse = 0.80 + 0.20 * Math.sin(wallTime * 5.2 + phaseShift * TAU);
+      bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: wMeta.emissiveOrb ? 26 : 20, rgb: wMeta.glowRGB, alpha: (wMeta.emissiveOrb ? 0.20 : 0.12) * pulse };
     }
   }
 
@@ -88612,6 +90047,11 @@ const AOE_MOOD = {
   'aegis-bastion-aoe': { tint: [0.46, 0.44, 0.96], dimBoost: 0.14, side: 'ally' },
   'renewal-chalice': { tint: [0.44, 0.94, 0.66], dimBoost: 0.10, side: 'ally' },
   'haste-tailwind': { tint: [0.24, 0.84, 0.88], dimBoost: 0.10, side: 'ally' },
+  'ember-valor-buff': { tint: [1.0, 0.72, 0.24], dimBoost: 0.10, side: 'ally' },
+  'scorch-brand-hex': { tint: [0.96, 0.28, 0.08], dimBoost: 0.14, side: 'enemy' },
+  'fire-wave': { tint: [0.98, 0.36, 0.10], dimBoost: 0.22, side: 'enemy' },
+  'fire-wave-surge': { tint: [0.98, 0.36, 0.10], dimBoost: 0.22, side: 'enemy' },
+  'fireball-cast': { tint: [0.98, 0.42, 0.12], dimBoost: 0.12, side: 'enemy' },
 };
 const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
 const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
@@ -88684,8 +90124,9 @@ const ACCELERATION = {
   'inferno-pillar': 2, 'cinder-orb': 2, 'blazing-ring': 2, 'dragon-jet': 2, 'solar-brazier': 2, 'ember-burst': 2,
   'cinder-dust': 2, 'ember-updraft': 2, 'magma-afterglow': 2, 'ember-rain': 2, 'ground-licks': 2,
   'flame-cleave': 2, 'blazing-cross-cut': 2, 'meteor-slam': 2, 'searing-thrust': 2, 'ignite-detonation': 2,
-  'flame-vortex': 2, 'fire-wave': 2,
-  'hit-scorch-flare': 2, 'hit-ember-shatter': 2, 'hit-crimson-whip': 2, 'hit-magma-pop': 2, 'hit-solar-snap': 2,
+  'flame-vortex': 2, 'fire-wave': 2, 'fire-wave-surge': 2, 'fireball-cast': 2,
+  'ember-valor-buff': 2, 'buff-valor': 2, 'scorch-brand-hex': 2, 'debuff-burn': 2,
+  'hit-scorch-flare': 2, 'hit-ember-shatter': 2, 'hit-crimson-whip': 2, 'hit-magma-pop': 2, 'hit-solar-snap': 2, 'hit-ember-glint': 2,
   // 20 Ice VFX (ck-ice)
   'glacies-burst': 2, 'glacial-fall': 2, 'cryo-vortex': 2, 'frost-scythe': 2, 'glacier-impale': 2, 'subzero-collapse': 2,
   'rime-shatter': 2, 'frost-shard-dart': 2, 'after-frost-chill': 2, 'hit-ice-slash': 2, 'hit-ice-crack': 2, 'hit-ice-pierce': 2, 'hit-ice-bloom': 2,
@@ -88981,11 +90422,18 @@ const FX_BLOOM = {
   'ignite-detonation':       { rgb: [1.00, 0.50, 0.14], bloom: 0.94, floor: 0.56, radius: 0.32, peak: 0.44, flare: 0.62, yOff: -22 },
   'flame-vortex':            { rgb: [1.00, 0.48, 0.14], bloom: 0.96, floor: 0.64, radius: 0.36, peak: 0.46, flare: 0.64, yOff: -36 },
   'fire-wave':               { rgb: [1.00, 0.50, 0.14], bloom: 0.96, floor: 0.66, radius: 0.36, peak: 0.44, flare: 0.64, yOff: -28 },
+  'fire-wave-surge':         { rgb: [1.00, 0.50, 0.14], bloom: 0.96, floor: 0.66, radius: 0.36, peak: 0.44, flare: 0.64, yOff: -28 },
+  'fireball-cast':           { rgb: [1.00, 0.48, 0.14], bloom: 0.92, floor: 0.54, radius: 0.28, peak: 0.44, flare: 0.58, yOff: -24 },
+  'ember-valor-buff':        { rgb: [1.00, 0.72, 0.24], bloom: 0.90, floor: 0.56, radius: 0.30, peak: 0.52, flare: 0.56, yOff: -26 },
+  'buff-valor':              { rgb: [1.00, 0.70, 0.22], bloom: 0.76, floor: 0.42, radius: 0.22, peak: 0.50, flare: 0.38, yOff: -18 },
+  'scorch-brand-hex':        { rgb: [1.00, 0.36, 0.10], bloom: 0.92, floor: 0.58, radius: 0.30, peak: 0.34, flare: 0.60, yOff: -34 },
+  'debuff-burn':             { rgb: [1.00, 0.38, 0.10], bloom: 0.78, floor: 0.46, radius: 0.22, peak: 0.50, flare: 0.40, yOff: -16 },
   'hit-scorch-flare':        { rgb: [1.00, 0.54, 0.16], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
   'hit-ember-shatter':       { rgb: [1.00, 0.52, 0.16], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
   'hit-crimson-whip':        { rgb: [1.00, 0.48, 0.14], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
   'hit-magma-pop':           { rgb: [1.00, 0.46, 0.14], bloom: 0.88, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
   'hit-solar-snap':          { rgb: [1.00, 0.56, 0.18], bloom: 0.90, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.54, yOff: 0 },
+  'hit-ember-glint':         { rgb: [1.00, 0.56, 0.18], bloom: 0.90, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.54, yOff: 0 },
   // 20 Ice VFX (ck-ice) — glacial frost-cyan-silver HDR
   'glacies-burst':           { rgb: [0.44, 0.88, 1.00], bloom: 0.84, floor: 0.52, radius: 0.34, peak: 0.44, flare: 0.54, yOff: -28 },
   'frost-shard-dart':        { rgb: [0.48, 0.90, 1.00], bloom: 0.78, floor: 0.42, radius: 0.26, peak: 0.32, flare: 0.50, yOff: -16 },
@@ -89208,20 +90656,20 @@ const PALETTE = {
   enemy: ['#e44836', '#ffa276'],
 };
 const WIDE_HERO_SLOTS = [
-  [316, 176],
-  [368, 194],
-  [334, 224],
-  [382, 246],
+  [302, 174],
+  [372, 188],
+  [318, 224],
+  [380, 244],
 ];
 const WIDE_HERO_POS = {
-  alden: [316, 176],
-  sera: [368, 194],
-  kael: [334, 224],
-  lyra: [382, 246],
-  ronin: [316, 176],
-  rowan: [368, 194],
-  vex: [334, 224],
-  lucian: [316, 176],
+  alden: [302, 174],
+  sera: [372, 188],
+  kael: [318, 224],
+  lyra: [380, 244],
+  ronin: [302, 174],
+  rowan: [372, 188],
+  vex: [318, 224],
+  lucian: [302, 174],
 };
 const BUF_W = 236;
 const BUF_H = 220;
@@ -90052,7 +91500,7 @@ class Renderer {
       const primary = front && sheets[front].duration >= sheets[first].duration ? front : first;
       const seed = (this._fxSeed = (this._fxSeed ?? 0) + 1);
       const pushLayer = (name, layer) => this.effects.push({
-        name, baseName: effect, layer, seed, x, y, flip: enemyOffensive, start: now + delay,
+        name, baseName: effect, layer, seed, x, y, flip: event.flip ?? enemyOffensive, start: now + delay,
         scale: event.scale ?? 1, palette: event.palette, dur: event.dur, fadeOut: event.fadeOut,
         waveTimes: event.waveTimes, mood, unitAnchored, primary: name === primary, ...fxTint,
       });
@@ -90180,7 +91628,7 @@ class Renderer {
         'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge',
         'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
         'inferno-pillar', 'blazing-ring', 'solar-brazier', 'ember-updraft', 'magma-afterglow', 'ground-licks',
-        'meteor-slam', 'flame-vortex', 'fire-wave',
+        'meteor-slam', 'flame-vortex', 'fire-wave', 'fire-wave-surge', 'fireball-cast', 'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
         'glacies-burst', 'glacial-fall', 'cryo-vortex', 'glacier-impale',
         'arctic-haze', 'glacier-vent', 'rime-glint', 'hail-barrage',
         'ck-heavy-sunder', 'armor-break-sunder', 'ck-sword-aura', 'ck-steel-afterglow',
@@ -91570,6 +93018,21 @@ class Renderer {
       r.fillStyle = keyGrad;
       r.fillRect(bx, topY, bw, bh);
 
+      // 2.05) Hero Battle Presence Clarity Lift (black-preserving overlay rescues dark robes/scales on dark stages)
+      if (useHeroLayer) {
+        const isDayStage = light.shadowColor === '#0b1c12';
+        const hiA = isDayStage ? 0.22 : 0.42;
+        const midA = isDayStage ? 0.12 : 0.24;
+        const lowA = isDayStage ? 0.04 : 0.09;
+        r.globalCompositeOperation = 'overlay';
+        const liftGrad = r.createLinearGradient(BUF_AX + kx, midY + ky, BUF_AX - kx, midY - ky);
+        liftGrad.addColorStop(0, `rgba(255, 250, 238, ${hiA})`);
+        liftGrad.addColorStop(0.55, `rgba(244, 240, 234, ${midA})`);
+        liftGrad.addColorStop(1, `rgba(210, 222, 246, ${lowA})`);
+        r.fillStyle = liftGrad;
+        r.fillRect(bx, topY, bw, bh);
+      }
+
       const elLight = this._frameElementLight;
       const elPower = elLight ? (elLight.intensity ?? elLight.heat ?? 0) : 0;
       if (elLight && elPower > 0.04 && elLight.tintColor) {
@@ -91584,7 +93047,9 @@ class Renderer {
         }
       }
 
-      // 2.2) Crisp 1-2px directional pixel rim highlight strictly on the light-facing outer silhouette edge
+      // 2.2) Crisp 1-2px directional pixel rim highlight strictly on the light-facing edge
+      // For heroes, shift the rim 1px inward so the outer #080616 midnight-ink outline stays jet-black
+      // while shoulders, helms, hats, hair, and weapons catch a crisp Octopath-style rim highlight.
       const rimEdgeBuf = useHeroLayer ? this.heroRimEdgeBuf : this.rimEdgeBuf;
       const eCtx = useHeroLayer ? this.heroRimEdgeCtx : this.rimEdgeCtx;
       if (dyn && rimEdgeBuf && eCtx && dyn.rimAlpha > 0.02) {
@@ -91609,12 +93074,27 @@ class Renderer {
         eCtx.restore();
 
         const isSpellPeak = dyn.spellPower >= 0.25;
-        r.globalCompositeOperation = 'source-atop';
-        r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.65 : 0.45), 0, 1);
-        r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
-        r.globalCompositeOperation = 'lighter';
-        r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.88 : 0.42), 0, 1);
-        r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
+        if (useHeroLayer) {
+          const inX = Math.sign(ox);
+          const inY = Math.sign(oy);
+          r.globalCompositeOperation = 'source-atop';
+          r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.62 : 0.42), 0, 1);
+          r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx + inX, topY + inY, bw, bh);
+          r.globalCompositeOperation = 'lighter';
+          r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.92 : 0.60), 0, 1);
+          r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx + inX, topY + inY, bw, bh);
+          if (isSpellPeak) {
+            r.globalAlpha = clamp(dyn.rimAlpha * 0.24, 0, 1);
+            r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
+          }
+        } else {
+          r.globalCompositeOperation = 'source-atop';
+          r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.65 : 0.45), 0, 1);
+          r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
+          r.globalCompositeOperation = 'lighter';
+          r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.88 : 0.42), 0, 1);
+          r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
+        }
         r.globalAlpha = 1;
         r.globalCompositeOperation = 'source-over';
       }
@@ -93301,6 +94781,8 @@ class Renderer {
       ['aegis', 'buff-aegis'],
       ['haste', 'buff-haste'],
       ['regen', 'buff-regen'],
+      ['valor', 'buff-valor'],
+      ['burn', 'debuff-burn'],
       ['armorBreak', 'debuff-armor-break'],
       ['powerBreak', 'debuff-power-break'],
     ];
@@ -99965,11 +101447,15 @@ function renderWideDrawer(hero) {
     return;
   }
 
-  for (const key of keys) {
+  const createDrawerButton = (key, gem = null) => {
     const move = (isItem ? ITEMS : ABILITIES)[key];
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'drawer-item';
+    btn.className = 'drawer-item' + (gem ? ' is-gem-skill' : '');
+    if (gem) {
+      btn.style.setProperty('--gem-color', gem.color);
+      btn.style.setProperty('--gem-text', gem.textColor);
+    }
     attribute(btn, 'aria-disabled', !usable(key));
     btn.title = isItem ? move.desc : ((move.desc ?? ABILITY_DESC[key] ?? '') +
       (move.uses !== undefined ? ' (' + hero.charges[key] + ' uses left)' : ''));
@@ -99997,7 +101483,40 @@ function renderWideDrawer(hero) {
       wideDrawerEl.classList.remove('is-open');
       wideDrawerEl.inert = true;
     });
-    wideDrawerList.append(btn);
+    return btn;
+  };
+
+  if (openDrawerCat === 'skills') {
+    for (const gem of groupMagicSkillsByGem(keys)) {
+      const groupEl = document.createElement('div');
+      groupEl.className = 'drawer-gem-group';
+      const head = document.createElement('div');
+      head.className = 'drawer-gem-head';
+      const pip = document.createElement('span');
+      pip.className = 'gem-pip';
+      pip.style.setProperty('--gem-color', gem.color);
+      const gemName = document.createElement('span');
+      gemName.className = 'drawer-gem-name';
+      gemName.textContent = gem.name;
+      gemName.style.color = gem.color;
+      head.append(pip, gemName);
+      if (gem.tier) {
+        const tier = document.createElement('span');
+        tier.className = 'drawer-gem-tier';
+        tier.textContent = gem.tier;
+        head.append(tier);
+      }
+      groupEl.append(head);
+      for (const key of gem.skills) {
+        groupEl.append(createDrawerButton(key, gem));
+      }
+      wideDrawerList.append(groupEl);
+    }
+    return;
+  }
+
+  for (const key of keys) {
+    wideDrawerList.append(createDrawerButton(key));
   }
 }
 

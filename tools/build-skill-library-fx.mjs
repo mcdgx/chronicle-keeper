@@ -71,14 +71,18 @@ function packAccent(packId) {
   return PACK_STYLE[packId]?.accent ?? '#e7ce99';
 }
 
-function extractRelativeImports(code) {
+function extractRelativeImports(code, pack) {
   const rel = [];
   for (const m of code.matchAll(/^\s*import\s+\{([^}]+)\}\s+from\s+["'](\.[^"']+)["'];?\s*$/gm)) {
     const syms = m[1]
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean);
-    rel.push({ file: m[2].replace(/^\.\//, ''), syms });
+    const spec = m[2];
+    const resolved = spec.startsWith('../')
+      ? spec.slice(3)
+      : `${pack}/${spec.replace(/^\.\//, '')}`;
+    rel.push({ file: resolved, syms });
   }
   return rel;
 }
@@ -104,6 +108,8 @@ const coreExports = await import(pathToFileURL(join(CORE_DIR, 'index.js')).href)
 const smokeFrame = coreExports.createFrame(256, 256, 0, 0);
 const smokePainter = new coreExports.Painter(smokeFrame);
 
+const helperVarByFile = new Map();
+
 for (const pack of packDirs) {
   const packPath = join(FX_DIR, pack);
   const allJs = readdirSync(packPath).filter((f) => f.endsWith('.js')).sort();
@@ -111,31 +117,36 @@ for (const pack of packDirs) {
   if (effectFiles.length === 0) continue; // skip empty packs
 
   const helperFiles = allJs.filter((f) => f.startsWith('_'));
-  const helperVarByFile = new Map();
-  const packHelperBlocks = [];
-  const packModBlocks = [];
-  const packModMapEntries = [];
-  const packCatalog = [];
-
   for (const hf of helperFiles) {
     const hFull = join(packPath, hf);
     const hMod = await import(pathToFileURL(hFull).href);
     const exportNames = Object.keys(hMod).filter((k) => k !== 'default');
     const hRaw = readFileSync(hFull, 'utf8');
-    const relImps = extractRelativeImports(hRaw);
+    const relImps = extractRelativeImports(hRaw, pack);
     const prelude = relImps
       .filter((r) => helperVarByFile.has(r.file))
       .map((r) => `    const { ${r.syms.join(', ')} } = ${helperVarByFile.get(r.file)};`)
       .join('\n');
     const hBody = stripModule(hRaw);
     const hVar = toVarId('HELPER', `${pack}_${hf.replace(/\.js$/, '')}`);
-    helperVarByFile.set(hf, hVar);
-    packHelperBlocks.push(`  const ${hVar} = (() => {
+    helperVarByFile.set(`${pack}/${hf}`, hVar);
+    helperBlocks.push(`  const ${hVar} = (() => {
 ${prelude}
 ${hBody}
     return { ${exportNames.join(', ')} };
   })();`);
   }
+}
+
+for (const pack of packDirs) {
+  const packPath = join(FX_DIR, pack);
+  const allJs = readdirSync(packPath).filter((f) => f.endsWith('.js')).sort();
+  const effectFiles = allJs.filter((f) => !f.startsWith('_'));
+  if (effectFiles.length === 0) continue; // skip empty packs
+
+  const packModBlocks = [];
+  const packModMapEntries = [];
+  const packCatalog = [];
 
   for (const ef of effectFiles) {
     const slug = ef.replace(/\.js$/, '');
@@ -169,7 +180,7 @@ ${hBody}
     }
 
     const raw = readFileSync(eFull, 'utf8');
-    const relImps = extractRelativeImports(raw);
+    const relImps = extractRelativeImports(raw, pack);
     const prelude = relImps
       .filter((r) => helperVarByFile.has(r.file))
       .map((r) => `    const { ${r.syms.join(', ')} } = ${helperVarByFile.get(r.file)};`)
@@ -199,7 +210,6 @@ ${body}
   }
 
   if (packCatalog.length === 0) continue;
-  helperBlocks.push(...packHelperBlocks);
   modBlocks.push(...packModBlocks);
   modMapEntries.push(...packModMapEntries);
   fxCatalog.push(...packCatalog);

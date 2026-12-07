@@ -187,7 +187,7 @@ const HELPER_LIBS = [
   },
   {
     name: 'CK_BENCHMARKS_MATH_LIB',
-    file: 'ck-benchmarks/_math.js',
+    file: 'ck-ice/_bench_math.js',
     exports: [
       'flowWarp', 'distToSeg', 'drawAnamorphicGlint', 'makeBoltPath', 'drawGlowingBolt', 'drawFloorLight',
       'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
@@ -517,7 +517,7 @@ const EFFECT_SPECS = [
   { id: 'after-caustic-pool', file: 'ck-water/after-caustic-pool.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
   { id: 'after-sea-spray', file: 'ck-water/after-sea-spray.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
   { id: 'after-tide-eddies', file: 'ck-water/after-tide-eddies.js', deps: { CK_WATER_LIB: CK_WATER_EXPORTS }, splitBloom: true },
-  // 23 Fire VFX (ck-fire)
+  // 27 Fire VFX (ck-fire)
   { id: 'inferno-pillar', file: 'ck-fire/inferno-pillar.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'cinder-orb', file: 'ck-fire/cinder-orb.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'blazing-ring', file: 'ck-fire/blazing-ring.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
@@ -536,11 +536,18 @@ const EFFECT_SPECS = [
   { id: 'ignite-detonation', file: 'ck-fire/ignite-detonation.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'flame-vortex', file: 'ck-fire/flame-vortex.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'fire-wave', file: 'ck-fire/fire-wave.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'fire-wave-surge', file: 'ck-fire/fire-wave-surge.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'fireball-cast', file: 'ck-fire/fireball-cast.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'ember-valor-buff', file: 'ck-fire/ember-valor-buff.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'buff-valor', file: 'ck-fire/buff-valor.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'scorch-brand-hex', file: 'ck-fire/scorch-brand-hex.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'debuff-burn', file: 'ck-fire/debuff-burn.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'hit-scorch-flare', file: 'ck-fire/hit-scorch-flare.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'hit-ember-shatter', file: 'ck-fire/hit-ember-shatter.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'hit-crimson-whip', file: 'ck-fire/hit-crimson-whip.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'hit-magma-pop', file: 'ck-fire/hit-magma-pop.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'hit-solar-snap', file: 'ck-fire/hit-solar-snap.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'hit-ember-glint', file: 'ck-fire/hit-ember-glint.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   // 20 Ice VFX (ck-ice: 16 _octo_ice + 4 _lib)
   { id: 'glacies-burst', file: 'ck-ice/glacies-burst.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
   { id: 'glacial-fall', file: 'ck-ice/glacial-fall.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
@@ -634,10 +641,10 @@ const EFFECT_SPECS = [
   { id: 'after-sparks-glint', file: 'ck-melee/after-sparks-glint.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
   { id: 'after-sparks-heavy', file: 'ck-melee/after-sparks-heavy.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
   { id: 'after-sparks-chime', file: 'ck-melee/after-sparks-chime.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
-  // 5 Elemental Benchmark VFX (ck-benchmarks)
+  // 5 Elemental Benchmark VFX (distributed in their elemental packs)
   {
     id: 'ck-bench-rime-shatter',
-    file: 'ck-benchmarks/ice-glacier-burst.js',
+    file: 'ck-ice/ice-glacier-burst.js',
     deps: {
       CK_ICE_OCTO_LIB: ['OCTO_ICE_PALETTE', 'buildOctoIceRamp', 'octoIdx', 'drawGlassSliver', 'drawColdMistField', 'drawIceDustSpeck'],
       CK_BENCHMARKS_MATH_LIB: ['drawAnamorphicGlint', 'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'noise', 'noise2', 'WHITE'],
@@ -646,7 +653,7 @@ const EFFECT_SPECS = [
   },
   {
     id: 'ck-bench-volt-judgment',
-    file: 'ck-benchmarks/lightning-judgment-arc.js',
+    file: 'ck-lightning/lightning-judgment-arc.js',
     deps: {
       CK_LIGHTNING_LIB: [
         'CK_LIGHTNING_PALETTE', 'buildVoltRamp', 'ckVoltFlicker',
@@ -660,7 +667,7 @@ const EFFECT_SPECS = [
   },
   {
     id: 'ck-bench-gale-rend',
-    file: 'ck-benchmarks/wind-tempest-cleave.js',
+    file: 'ck-wind-set/wind-tempest-cleave.js',
     deps: {
       CK_WIND_SET_LIB: ['CK_WIND_PALETTE', 'buildWindRamp', 'windIdx', 'windBreath', 'anisoWindNoise', 'drawAeroMistField'],
       CK_BENCHMARKS_MATH_LIB: ['TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rng', 'hex'],
@@ -669,7 +676,7 @@ const EFFECT_SPECS = [
   },
   {
     id: 'ck-bench-solstice-lance',
-    file: 'ck-benchmarks/holy-seraphic-lance.js',
+    file: 'ck-holy/holy-seraphic-lance.js',
     deps: {
       CK_HOLY_RADIANCE_LIB: ['RADIANCE_PALETTE', 'buildRadianceRamp', 'radIdx', 'radianceBreath', 'silkyLightWave', 'drawRadiantField', 'drawRadiantHaze'],
       CK_BENCHMARKS_MATH_LIB: ['drawAnamorphicGlint', 'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'WHITE'],
@@ -678,7 +685,7 @@ const EFFECT_SPECS = [
   },
   {
     id: 'ck-bench-abyssal-rend',
-    file: 'ck-benchmarks/dark-crimson-eclipse.js',
+    file: 'ck-dark-set/dark-crimson-eclipse.js',
     deps: {
       CK_DARK_SET_LIB: ['CK_DARK_PALETTE', 'buildDarkRamp', 'darkPulse', 'darkShearNoise', 'darkEnergyIndex', 'writeDarkPixel', 'drawHollowAbyssHalo', 'drawAbyssFloorGlow', 'drawVoidRibbon'],
       CK_BENCHMARKS_MATH_LIB: ['makeBoltPath', 'drawAnamorphicGlint', 'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rng'],
