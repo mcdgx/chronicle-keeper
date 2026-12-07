@@ -152,7 +152,49 @@ export let ABILITIES = {
   },
   ember_snap: {
     name: 'Fireball', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Fire'], effect: 'ember-snap', sound: 'fire', hitDelay: 0.90, hitFx: [],
+    elements: ['Fire'], effect: 'fireball-cast', sound: 'fire',
+    waveTimes: [0.44], waveWeights: [1.0],
+    hitFx: ['hit-ember-glint'],
+    shakes: [[0.44, 3.0]],
+    fxSequence: [
+      { t: 0.00, effect: 'fireball-cast', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.56, effect: 'magma-afterglow', anchor: 'target', ox: -12, oy: 4, dur: 0.95, fadeOut: 0.45, scale: 0.44 },
+    ],
+  },
+  ember_valor: {
+    name: 'Ember Valor', folder: 'Low-Level', uses: 6, mp: 16, cast: 0.75, kind: 'buff',
+    target: 'ally', status: 'valor', duration: 18, elements: ['Fire'],
+    effect: 'ember-valor-buff', sound: 'buff',
+    waveTimes: [0.52], hitFx: ['hit-ember-glint'],
+    hitFxPalette: ['#b82008', '#d8340c', '#f05212', '#ff7818', '#ffa024', '#ffc43c', '#ffe06c', '#fff5b8', '#fffef8'],
+    shakes: [[0.52, 1.8]],
+    fxSequence: [
+      { t: 0.00, effect: 'ember-valor-buff', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.85, effect: 'cinder-dust', anchor: 'target', ox: 0, oy: -4, dur: 1.25, fadeOut: 0.45, scale: 0.60 },
+    ],
+  },
+  scorch_brand: {
+    name: 'Scorch Brand', folder: 'Low-Level', uses: 6, mp: 18, cast: 0.75, power: 1.45, magic: true,
+    status: 'burn', duration: 16, elements: ['Fire'],
+    effect: 'scorch-brand-hex', sound: 'fire',
+    waveTimes: [0.34], waveWeights: [1.0],
+    hitFx: ['hit-ember-glint'], shakes: [[0.34, 3.2]],
+    fxSequence: [
+      { t: 0.00, effect: 'scorch-brand-hex', anchor: 'target', ox: 0, oy: -4 },
+      { t: 0.65, effect: 'magma-afterglow', anchor: 'target', ox: 0, oy: 4, dur: 1.25, fadeOut: 0.45, scale: 0.58 },
+    ],
+  },
+  fire_wave: {
+    name: 'Fire Wave', folder: 'Low-Level', uses: 5, mp: 24, cast: 0.90, power: 1.80, magic: true,
+    target: 'allEnemies', elements: ['Fire'],
+    effect: 'fire-wave-surge', sound: 'fire',
+    waveTimes: [0.55, 1.05, 1.55], waveWeights: [0.28, 0.34, 0.38],
+    hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    shakes: [[0.55, 2.2], [1.05, 3.0], [1.55, 4.0]],
+    fxSequence: [
+      { t: 0.00, effect: 'fire-wave-surge', anchor: 'target', ox: 36, oy: 10 },
+      { t: 1.40, effect: 'magma-afterglow', anchor: 'target', ox: 0, oy: 8, dur: 1.25, fadeOut: 0.42, scale: 0.85 },
+    ],
   },
   spark_jolt: {
     name: 'Spark Jolt', folder: 'Low-Level', uses: 8, mp: 12, cast: .6, power: 1.35, magic: true,
@@ -1752,12 +1794,13 @@ export const VFX = [
   'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent', 'spring-mist-veil',
   'hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet',
   'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
-  // 23 Fire VFX (ck-fire)
+  // 27 Fire VFX (ck-fire)
   'inferno-pillar', 'cinder-orb', 'blazing-ring', 'dragon-jet', 'solar-brazier', 'ember-burst',
   'cinder-dust', 'ember-updraft', 'magma-afterglow', 'ember-rain', 'ground-licks',
   'flame-cleave', 'blazing-cross-cut', 'meteor-slam', 'searing-thrust', 'ignite-detonation',
-  'flame-vortex', 'fire-wave',
-  'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap',
+  'flame-vortex', 'fire-wave', 'fire-wave-surge', 'fireball-cast',
+  'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
+  'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap', 'hit-ember-glint',
   // 20 Ice VFX (ck-ice)
   'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
   'rime-shatter', 'frost-shard-dart', 'after-frost-chill', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
@@ -2334,7 +2377,7 @@ export const ICONS = [
 ];
 export const HERO_ART = [...new Set(HEROES.flatMap(({ sprite, portrait }) => [sprite, portrait]))];
 export const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite);
-export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard'];
+export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard', 'valor', 'burn'];
 export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis', 'material'];
 export const ITEM_RARITIES = ['common', 'uncommon', 'rare'];
 export const ITEM_ICONS = ['potion', 'mana', 'scroll', 'relic'];
@@ -2353,8 +2396,67 @@ export function isArtAbility(key, move = ABILITIES[key]) {
   if (!move || key === 'attack' || key === 'defend') return false;
   if ((move.cost ?? 0) > 0 || move.folder === 'Soul Breaks') return true;
   if (move.folder === 'Soul Arts' || move.folder === 'Weapon') return true;
-  if (key === 'haste' || move.kind === 'heal' || move.magic) return false;
+  if (key === 'haste' || move.kind === 'heal' || move.kind === 'buff' || move.magic) return false;
   return true;
+}
+
+export const MAGIC_GEMS = {
+  ember_gem: { id: 'ember_gem', name: 'Ember Gem', tier: 'T1', element: 'Fire', color: '#ff7b47', textColor: '#ffb494', skills: ['ember_snap', 'ember_valor', 'scorch_brand', 'fire_wave'] },
+  inferno_gem: { id: 'inferno_gem', name: 'Inferno Gem', tier: 'T2', element: 'Fire', color: '#ff5a36', textColor: '#ff9d82', skills: ['blaze_burst', 'phoenix_sweep'] },
+  spark_gem: { id: 'spark_gem', name: 'Spark Gem', tier: 'T1', element: 'Lightning', color: '#f7d054', textColor: '#ffe48a', skills: ['spark_jolt', 'thundara', 'volt_surge', 'volt_orb'] },
+  tempest_gem: { id: 'tempest_gem', name: 'Tempest Gem', tier: 'T2', element: 'Lightning', color: '#ffe074', textColor: '#ffeda6', skills: ['chain_surge', 'thunder_ring', 'sky_judgment', 'thunder_tempest'] },
+  frost_gem: { id: 'frost_gem', name: 'Frost Gem', tier: 'T1', element: 'Ice', color: '#6bd4ff', textColor: '#a8e4ff', skills: ['frost_shard', 'blizzara', 'glacier_spike', 'glacial_hailstorm'] },
+  zephyr_gem: { id: 'zephyr_gem', name: 'Zephyr Gem', tier: 'T1', element: 'Wind', color: '#52e0a8', textColor: '#9cf2cc', skills: ['gale_slice', 'haste', 'tempest_cyclone', 'razor_gale'] },
+  stone_gem: { id: 'stone_gem', name: 'Terran Gem', tier: 'T1', element: 'Earth', color: '#dfa75c', textColor: '#f0cb90', skills: ['stone_jab', 'bedrock_bastion', 'quake_pillar', 'monolith_impale'] },
+  titan_gem: { id: 'titan_gem', name: 'Titan Gem', tier: 'T2', element: 'Earth', color: '#e8b870', textColor: '#f5d7a6', skills: ['seismic_fissure', 'gaia_cleave', 'meteor_crag', 'titan_avalanche'] },
+  dawn_gem: { id: 'dawn_gem', name: 'Dawn Gem', tier: 'T1', element: 'Light', color: '#ffe68a', textColor: '#fff1b8', skills: ['glimmer_ray', 'aegis_guard', 'radiant_lance', 'shield_of_hope'] },
+  seraph_gem: { id: 'seraph_gem', name: 'Seraph Gem', tier: 'T2', element: 'Light', color: '#fff0a8', textColor: '#fff6cc', skills: ['soulblade_judgment', 'holy_revival', 'seraph_radiance'] },
+  umbra_gem: { id: 'umbra_gem', name: 'Umbra Gem', tier: 'T1', element: 'Dark', color: '#b88cff', textColor: '#d8beff', skills: ['shadow_needle', 'umbral_rend', 'eclipse_cataclysm'] },
+  spring_gem: { id: 'spring_gem', name: 'Spring Gem', tier: 'T1', element: 'Water', color: '#54ccf5', textColor: '#9be4ff', skills: ['spring_mist', 'tidal_surge', 'moonlit_rain'] },
+  verdant_gem: { id: 'verdant_gem', name: 'Verdant Gem', tier: 'T1', element: 'Healing', color: '#5ce898', textColor: '#9cf5c2', skills: ['mend_dew', 'verdant_grace', 'curaga', 'blossom_canopy'] },
+  prismatic_gem: { id: 'prismatic_gem', name: 'Prismatic Gem', tier: 'T3', element: 'Arcane', color: '#f2b6ff', textColor: '#f7d4ff', skills: ['grand_trinity'] },
+};
+
+const SKILL_TO_GEM = new Map();
+for (const gem of Object.values(MAGIC_GEMS)) {
+  for (const skillKey of gem.skills) SKILL_TO_GEM.set(skillKey, gem);
+}
+
+export function getAbilityGem(key) {
+  return SKILL_TO_GEM.get(key) ?? null;
+}
+
+export function groupMagicSkillsByGem(keys) {
+  const keySet = new Set(keys);
+  const groups = [];
+  const used = new Set();
+  for (const gem of Object.values(MAGIC_GEMS)) {
+    const matched = gem.skills.filter((k) => keySet.has(k));
+    if (!matched.length) continue;
+    for (const k of matched) used.add(k);
+    groups.push({
+      id: gem.id,
+      name: gem.name,
+      tier: gem.tier,
+      element: gem.element,
+      color: gem.color,
+      textColor: gem.textColor,
+      skills: matched,
+    });
+  }
+  const unmapped = keys.filter((k) => !used.has(k));
+  if (unmapped.length) {
+    groups.push({
+      id: 'other_magic',
+      name: 'Arcane Magic',
+      tier: '',
+      element: 'Arcane',
+      color: '#c4cee4',
+      textColor: '#e6ecf8',
+      skills: unmapped,
+    });
+  }
+  return groups;
 }
 
 export const SKILL_CLASSIFICATIONS = {
@@ -3061,6 +3163,47 @@ export function selectZone(zoneId) {
 }
 
 applyGameData();
+
+/**
+ * Filters mob rig edits against `source` so stale mob IDs, mismatched dimensions/layers,
+ * unknown bone/clip keys, and out-of-range pivots/durations are stripped before applying.
+ */
+export function sanitizeMobEdits(source, edits) {
+  if (edits === undefined || edits === null || !isRecord(edits) || !isRecord(source)) return null;
+  const filtered = {};
+  for (const [id, changes] of Object.entries(edits)) {
+    const base = known(source, id) ? source[id] : null;
+    if (!isRecord(base) || !isRecord(changes)) continue;
+    if (changes.size !== undefined && (!Array.isArray(changes.size) || !Array.isArray(base.size) ||
+        changes.size.length !== base.size.length || changes.size.some((value, i) => value !== base.size[i]))) continue;
+    if (changes.layers !== undefined && (!Array.isArray(changes.layers) || !Array.isArray(base.layers) ||
+        changes.layers.join('|') !== base.layers.join('|'))) continue;
+    const bones = {};
+    if (isRecord(changes.bones) && isRecord(base.bones)) {
+      for (const [key, change] of Object.entries(changes.bones)) {
+        const pivot = change?.pivot;
+        if (known(base.bones, key) && Array.isArray(pivot) && pivot.length === 2 &&
+            pivot.every((value) => inRange(value, -256, 512))) {
+          bones[key] = { pivot: pivot.slice() };
+        }
+      }
+    }
+    const clips = {};
+    if (isRecord(changes.clips) && isRecord(base.clips)) {
+      for (const [key, change] of Object.entries(changes.clips)) {
+        if (known(base.clips, key) && inRange(change?.duration, .05, 30)) {
+          clips[key] = { duration: change.duration };
+        }
+      }
+    }
+    filtered[id] = {
+      bones,
+      clips,
+      ...(typeof changes.emberStyle === 'string' && changes.emberStyle ? { emberStyle: changes.emberStyle } : {}),
+    };
+  }
+  return filtered;
+}
 
 export function applyMobEdits(source, edits) {
   if (edits === undefined || edits === null) return source;

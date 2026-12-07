@@ -86,12 +86,12 @@ Unified landscape menu built around Chronicle Keeper's obsidian-and-brass visual
 
 - [x] **Progression, Weapon Mastery & Battle Victory Ledger (Live):** Persistent hero EXP & leveling, Weapon Mastery XP & ranks, Gold & material/item drops (`5` consumables + `3` crafting materials), enemy loot fountains & tiered chests, and an animated Battle Victory Window.
 - [x] **Camp Menu Tabs:** **Party**, **Equipment**, **Gems**, **Arts**, **Items**, **Quest**, **Wardrobe**, **Forge** *(Enhance, Augment & Gem Crafting)*, **Chronicle** *(Bestiary & Drop Sources)*, **Atlas**, and **Settings** *(audio, battle speed, controls — no manual Save/Load)*.
-- [x] **Gem System (Magic & Stat Gems):**
-  - Magic is unlocked by equipping singular **Magic Gems**; **Stat Gems** (and utility gems) fill flexible slots for build tuning.
+- [x] **Gem System (Magic & Stat Gems — Suikoden 2 Rune Progression):**
+  - **4 Skills per Magic Gem (Mixed Tactical Roles):** Each elemental **Magic Gem** holds a curated 4-skill kit (mixing single-target, buffs, debuffs/utility, area sweeps, and heavy finishers—never 4 generic damage clones); **Stat Gems** fill flexible slots for build tuning.
+  - **T1 Buyable → T2/T3 Separate Crafted or Rare Gems (Materials Only):** **T1 Gems** can be bought in shops; **T2 Gems** (and rare endgame T3 / True Gems) are separate gems earned only via Forge crafting (**materials only—never consuming your T1 gem**), boss drops, or rare one-time buys/rewards, so older T1 gems stay usable or can be handed down to other heroes.
   - Every hero starts with **1 Gem Slot**; additional slots come from accessories, equipment, or rare weapon augments.
   - **Slot Caps:** Maximum **4 total Gem Slots** per hero, and at most **3 Magic Gems** equipped per hero.
-  - **Sources:** Dropped by monsters or crafted from materials.
-  - **Upgrade vs. Enhance (Two Separate Tracks):** **Upgrade (Lv 1 → Lv 5)** requires distinct materials per level to evolve a gem's tier/effect; **Enhance** separately boosts raw gem power and stats.
+  - **Upgrade vs. Enhance (Two Separate Tracks):** **Upgrade (Lv 1 → Lv 4)** unlocks each gem's 4 skills step-by-step while keeping all earlier skills, and **Lv 5** adds a mastery bonus (extra power or lower MP cost); **Enhance** separately boosts raw gem power and stats.
 - [x] **Weapon Rarity, Mastery & Arts:**
   - **Rarity Tiers:** **Rare**, **Epic**, and **Legendary** (most weapons carrying Arts are Rare or above; rarer weapons require more Mastery).
   - **Use Immediately, Keep Permanently:** Heroes can cast a weapon's Art immediately while equipped; hitting 100% Mastery permanently unlocks that Art **for that hero** so it carries over to other weapons (Weapon Arts stay locked to their weapon type unless marked **General Art**).

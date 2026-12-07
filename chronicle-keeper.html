@@ -8991,6 +8991,47 @@ function selectZone(zoneId) {
 
 applyGameData();
 
+/**
+ * Filters mob rig edits against `source` so stale mob IDs, mismatched dimensions/layers,
+ * unknown bone/clip keys, and out-of-range pivots/durations are stripped before applying.
+ */
+function sanitizeMobEdits(source, edits) {
+  if (edits === undefined || edits === null || !isRecord(edits) || !isRecord(source)) return null;
+  const filtered = {};
+  for (const [id, changes] of Object.entries(edits)) {
+    const base = known(source, id) ? source[id] : null;
+    if (!isRecord(base) || !isRecord(changes)) continue;
+    if (changes.size !== undefined && (!Array.isArray(changes.size) || !Array.isArray(base.size) ||
+        changes.size.length !== base.size.length || changes.size.some((value, i) => value !== base.size[i]))) continue;
+    if (changes.layers !== undefined && (!Array.isArray(changes.layers) || !Array.isArray(base.layers) ||
+        changes.layers.join('|') !== base.layers.join('|'))) continue;
+    const bones = {};
+    if (isRecord(changes.bones) && isRecord(base.bones)) {
+      for (const [key, change] of Object.entries(changes.bones)) {
+        const pivot = change?.pivot;
+        if (known(base.bones, key) && Array.isArray(pivot) && pivot.length === 2 &&
+            pivot.every((value) => inRange(value, -256, 512))) {
+          bones[key] = { pivot: pivot.slice() };
+        }
+      }
+    }
+    const clips = {};
+    if (isRecord(changes.clips) && isRecord(base.clips)) {
+      for (const [key, change] of Object.entries(changes.clips)) {
+        if (known(base.clips, key) && inRange(change?.duration, .05, 30)) {
+          clips[key] = { duration: change.duration };
+        }
+      }
+    }
+    filtered[id] = {
+      bones,
+      clips,
+      ...(typeof changes.emberStyle === 'string' && changes.emberStyle ? { emberStyle: changes.emberStyle } : {}),
+    };
+  }
+  return filtered;
+}
+
 function applyMobEdits(source, edits) {
   if (edits === undefined || edits === null) return source;
   requireData(isRecord(edits) && Object.keys(edits).every((key) => known(source, key)), 'Unknown monster rig.');
@@ -74386,7 +74427,7 @@ async function loadAssets(report = () => {}, mobEdits = null, options = {}) {
       embedded?.heroRig?.manifest ?? json('./assets/hero-rig/manifest.json?v=17'),
       ...STAGE_IDS.map((id) => embedded?.stages?.[id]?.rig ?? json('./assets/stages/' + id + '/rig.json')),
     ]);
-    results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
+    results.mobs.manifest = applyMobEdits(mobManifest, sanitizeMobEdits(mobManifest, mobEdits));
     results.heroRig.manifest = heroRigManifest;
     for (const mobId of Object.keys(mobManifest)) results.mobs.parts[mobId] = {};
     STAGE_IDS.forEach((id, idx) => { results.stages[id].rig = stageRigs[idx]; });
@@ -74460,7 +74501,7 @@ async function loadAssets(report = () => {}, mobEdits = null, options = {}) {
     json('./assets/stages/' + INITIAL_STAGE_ID + '/rig.json'),
     json('./assets/doll/manifest.json'),
   ]);
-  results.mobs.manifest = applyMobEdits(mobManifest, mobEdits);
+  results.mobs.manifest = applyMobEdits(mobManifest, sanitizeMobEdits(mobManifest, mobEdits));
   results.heroRig.manifest = heroRigManifest;
   results.doll.manifest = dollManifest;
   for (const mobId of Object.keys(mobManifest)) results.mobs.parts[mobId] = {};
@@ -84559,22 +84600,22 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     if (isStaff) {
       return {
         ...BASE,
-        hipDy: BASE.hipDy + breath * 0.85, torsoRot: 0, headRot: 0, lockLegs: true,
-        cloakRot: -3.6 * Math.sin(uu * TAU - 0.35), ribRot: -6.5 * Math.sin(uu * TAU + 0.45),
+        hipDy: BASE.hipDy + breath * 1.15, torsoRot: 0, headRot: 0, lockLegs: true,
+        cloakRot: -4.8 * Math.sin(uu * TAU - 0.35), ribRot: -7.5 * Math.sin(uu * TAU + 0.45),
         tsubaY: BASE.tsubaY, bladeDeg: BASE.bladeDeg,
-        wave: { amp: 1.15, phase: wallT * 4.4 + phaseShift * TAU, gustX: -0.28, gustY: -0.08 },
-        ribWave: { amp: 1.45, phase: wallT * 6.8 + phaseShift * TAU, gustX: -0.35, gustY: -0.14 },
+        wave: { amp: 1.35, phase: wallT * 5.2 + phaseShift * TAU, gustX: -0.35, gustY: -0.10 },
+        ribWave: { amp: 1.60, phase: wallT * 7.4 + phaseShift * TAU, gustX: -0.40, gustY: -0.16 },
         glintPhase: 0, glintBoost: 0,
         flash: 0, shakeX: 0, shakeY: 0,
       };
     }
     return {
       ...BASE,
-      hipDy: breath * (isPole ? 1.05 : 1.15), torsoRot: 0, headRot: 0, lockLegs: true,
-      cloakRot: -(isPole ? 4.8 : 5.5) * Math.sin(uu * TAU - 0.35), ribRot: -(isPole ? 10.5 : 9.0) * Math.sin(uu * TAU + 0.45),
+      hipDy: breath * 1.15, torsoRot: 0, headRot: 0, lockLegs: true,
+      cloakRot: -5.5 * Math.sin(uu * TAU - 0.35), ribRot: -9.0 * Math.sin(uu * TAU + 0.45),
       tsubaY: BASE.tsubaY, bladeDeg: BASE.bladeDeg,
-      wave: { amp: isPole ? 1.55 : 1.45, phase: wallT * (isPole ? 6.4 : 5.6) + phaseShift * TAU, gustX: -0.40, gustY: -0.12 },
-      ribWave: { amp: isPole ? 2.10 : 1.75, phase: wallT * (isPole ? 9.2 : 8.2) + phaseShift * TAU, gustX: -0.48, gustY: -0.22 },
+      wave: { amp: 1.45, phase: wallT * 5.6 + phaseShift * TAU, gustX: -0.40, gustY: -0.12 },
+      ribWave: { amp: 1.75, phase: wallT * 8.2 + phaseShift * TAU, gustX: -0.45, gustY: -0.20 },
       glintPhase: 0, glintBoost: 0,
       flash: 0, shakeX: 0, shakeY: 0,
     };
@@ -87422,8 +87463,8 @@ function renderHeroPixelFx({
     });
   }
 
-  // 2. Flowing Cape (Kael's scarf_emerald uses his sleek flowing dragon scarf cleanly so the party doesn't stack 4 identical wide capes)
-  if (loadout.cape !== 'none' && loadout.cape !== 'kael_cape') {
+  // 2. Flowing Cape
+  if (loadout.cape !== 'none') {
     const capeMap = {
       ronin_cape: 'ronin_cloak', alden_cape: 'alden_cloak', cobalt_cape: 'cobalt_cloak',
       sera_cape: 'sera_cloak', kael_cape: 'kael_cloak', lyra_cape: 'lyra_cloak', rowan_cape: 'rowan_cloak',
@@ -87736,20 +87777,8 @@ function renderHeroPixelFx({
     drawCrossStar(color, light, handLower[0], handLower[1] - 2, 3.4, wMeta.glowRGB, 0.78);
   }
   if (fxOn && !sp.isKo && wMeta.emissiveOrb && tipPos) {
-    const pulse = 0.76 + 0.24 * Math.sin(wallTime * 5.8 + phaseShift * TAU);
-    drawGlow(light, FW, FH, tipPos[0], tipPos[1], 7.8, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.42 * pulse);
-    drawGlow(light, FW, FH, tipPos[0], tipPos[1], 3.4, 255, 252, 240, 0.34 * pulse);
-    for (let i = 0; i < 3; i++) {
-      const ph = ((wallTime * 0.42 + phaseShift + i * 0.333) % 1 + 1) % 1;
-      const ang = ph * TAU + i * 2.1;
-      const mx = tipPos[0] + Math.cos(ang) * (4.2 + ph * 2.4);
-      const my = tipPos[1] - ph * 9.5 + Math.sin(ang) * 1.8;
-      const fade = Math.sin(ph * Math.PI);
-      if (fade > 0.22 && mx >= 1 && mx < FW - 1 && my >= 1 && my <= FOOT_Y) {
-        putPx(color, FW, FH, Math.round(mx), Math.round(my), fade > 0.65 ? wMeta.sparkA : wMeta.sparkB);
-        drawGlow(light, FW, FH, mx, my, 2.4, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.38 * fade);
-      }
-    }
+    const pulse = 0.72 + 0.28 * Math.sin(wallTime * 6.5);
+    drawGlow(light, FW, FH, tipPos[0], tipPos[1], 6.0, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.32 * pulse);
   }
 
   buf.wg.putImageData(buf.wi, 0, 0);
@@ -87773,8 +87802,8 @@ function renderHeroPixelFx({
     } else if (clipName === 'cast' || clipName === 'victory' || sp.star > 0.25) {
       bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 26, rgb: wMeta.glowRGB, alpha: 0.14 };
     } else if (wMeta.emissiveFire || wMeta.emissiveFrost || wMeta.emissiveOrb) {
-      const pulse = 0.80 + 0.20 * Math.sin(wallTime * 5.2 + phaseShift * TAU);
-      bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: wMeta.emissiveOrb ? 26 : 20, rgb: wMeta.glowRGB, alpha: (wMeta.emissiveOrb ? 0.20 : 0.12) * pulse };
+      const pulse = 0.8 + 0.2 * Math.sin(wallTime * 5.2);
+      bloom = { x: tipPos[0] - HERO_RIG_FRAME.pivotX, y: tipPos[1] - FOOT_Y, radius: 18, rgb: wMeta.glowRGB, alpha: 0.10 * pulse };
     }
   }
 
@@ -90656,20 +90685,20 @@ const PALETTE = {
   enemy: ['#e44836', '#ffa276'],
 };
 const WIDE_HERO_SLOTS = [
-  [302, 174],
-  [372, 188],
-  [318, 224],
-  [380, 244],
+  [316, 176],
+  [368, 194],
+  [334, 224],
+  [382, 246],
 ];
 const WIDE_HERO_POS = {
-  alden: [302, 174],
-  sera: [372, 188],
-  kael: [318, 224],
-  lyra: [380, 244],
-  ronin: [302, 174],
-  rowan: [372, 188],
-  vex: [318, 224],
-  lucian: [302, 174],
+  alden: [316, 176],
+  sera: [368, 194],
+  kael: [334, 224],
+  lyra: [382, 246],
+  ronin: [316, 176],
+  rowan: [368, 194],
+  vex: [334, 224],
+  lucian: [316, 176],
 };
 const BUF_W = 236;
 const BUF_H = 220;
@@ -93018,21 +93047,6 @@ class Renderer {
       r.fillStyle = keyGrad;
       r.fillRect(bx, topY, bw, bh);
 
-      // 2.05) Hero Battle Presence Clarity Lift (black-preserving overlay rescues dark robes/scales on dark stages)
-      if (useHeroLayer) {
-        const isDayStage = light.shadowColor === '#0b1c12';
-        const hiA = isDayStage ? 0.22 : 0.42;
-        const midA = isDayStage ? 0.12 : 0.24;
-        const lowA = isDayStage ? 0.04 : 0.09;
-        r.globalCompositeOperation = 'overlay';
-        const liftGrad = r.createLinearGradient(BUF_AX + kx, midY + ky, BUF_AX - kx, midY - ky);
-        liftGrad.addColorStop(0, `rgba(255, 250, 238, ${hiA})`);
-        liftGrad.addColorStop(0.55, `rgba(244, 240, 234, ${midA})`);
-        liftGrad.addColorStop(1, `rgba(210, 222, 246, ${lowA})`);
-        r.fillStyle = liftGrad;
-        r.fillRect(bx, topY, bw, bh);
-      }
-
       const elLight = this._frameElementLight;
       const elPower = elLight ? (elLight.intensity ?? elLight.heat ?? 0) : 0;
       if (elLight && elPower > 0.04 && elLight.tintColor) {
@@ -93047,9 +93061,7 @@ class Renderer {
         }
       }
 
-      // 2.2) Crisp 1-2px directional pixel rim highlight strictly on the light-facing edge
-      // For heroes, shift the rim 1px inward so the outer #080616 midnight-ink outline stays jet-black
-      // while shoulders, helms, hats, hair, and weapons catch a crisp Octopath-style rim highlight.
+      // 2.2) Crisp 1-2px directional pixel rim highlight strictly on the light-facing outer silhouette edge
       const rimEdgeBuf = useHeroLayer ? this.heroRimEdgeBuf : this.rimEdgeBuf;
       const eCtx = useHeroLayer ? this.heroRimEdgeCtx : this.rimEdgeCtx;
       if (dyn && rimEdgeBuf && eCtx && dyn.rimAlpha > 0.02) {
@@ -93074,27 +93086,12 @@ class Renderer {
         eCtx.restore();
 
         const isSpellPeak = dyn.spellPower >= 0.25;
-        if (useHeroLayer) {
-          const inX = Math.sign(ox);
-          const inY = Math.sign(oy);
-          r.globalCompositeOperation = 'source-atop';
-          r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.62 : 0.42), 0, 1);
-          r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx + inX, topY + inY, bw, bh);
-          r.globalCompositeOperation = 'lighter';
-          r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.92 : 0.60), 0, 1);
-          r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx + inX, topY + inY, bw, bh);
-          if (isSpellPeak) {
-            r.globalAlpha = clamp(dyn.rimAlpha * 0.24, 0, 1);
-            r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
-          }
-        } else {
-          r.globalCompositeOperation = 'source-atop';
-          r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.65 : 0.45), 0, 1);
-          r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
-          r.globalCompositeOperation = 'lighter';
-          r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.88 : 0.42), 0, 1);
-          r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
-        }
+        r.globalCompositeOperation = 'source-atop';
+        r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.65 : 0.45), 0, 1);
+        r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
+        r.globalCompositeOperation = 'lighter';
+        r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.88 : 0.42), 0, 1);
+        r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
         r.globalAlpha = 1;
         r.globalCompositeOperation = 'source-over';
       }

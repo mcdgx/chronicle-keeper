@@ -53,6 +53,11 @@ const AOE_MOOD = {
   'aegis-bastion-aoe': { tint: [0.46, 0.44, 0.96], dimBoost: 0.14, side: 'ally' },
   'renewal-chalice': { tint: [0.44, 0.94, 0.66], dimBoost: 0.10, side: 'ally' },
   'haste-tailwind': { tint: [0.24, 0.84, 0.88], dimBoost: 0.10, side: 'ally' },
+  'ember-valor-buff': { tint: [1.0, 0.72, 0.24], dimBoost: 0.10, side: 'ally' },
+  'scorch-brand-hex': { tint: [0.96, 0.28, 0.08], dimBoost: 0.14, side: 'enemy' },
+  'fire-wave': { tint: [0.98, 0.36, 0.10], dimBoost: 0.22, side: 'enemy' },
+  'fire-wave-surge': { tint: [0.98, 0.36, 0.10], dimBoost: 0.22, side: 'enemy' },
+  'fireball-cast': { tint: [0.98, 0.42, 0.12], dimBoost: 0.12, side: 'enemy' },
 };
 const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
 const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
@@ -125,8 +130,9 @@ const ACCELERATION = {
   'inferno-pillar': 2, 'cinder-orb': 2, 'blazing-ring': 2, 'dragon-jet': 2, 'solar-brazier': 2, 'ember-burst': 2,
   'cinder-dust': 2, 'ember-updraft': 2, 'magma-afterglow': 2, 'ember-rain': 2, 'ground-licks': 2,
   'flame-cleave': 2, 'blazing-cross-cut': 2, 'meteor-slam': 2, 'searing-thrust': 2, 'ignite-detonation': 2,
-  'flame-vortex': 2, 'fire-wave': 2,
-  'hit-scorch-flare': 2, 'hit-ember-shatter': 2, 'hit-crimson-whip': 2, 'hit-magma-pop': 2, 'hit-solar-snap': 2,
+  'flame-vortex': 2, 'fire-wave': 2, 'fire-wave-surge': 2, 'fireball-cast': 2,
+  'ember-valor-buff': 2, 'buff-valor': 2, 'scorch-brand-hex': 2, 'debuff-burn': 2,
+  'hit-scorch-flare': 2, 'hit-ember-shatter': 2, 'hit-crimson-whip': 2, 'hit-magma-pop': 2, 'hit-solar-snap': 2, 'hit-ember-glint': 2,
   // 20 Ice VFX (ck-ice)
   'glacies-burst': 2, 'glacial-fall': 2, 'cryo-vortex': 2, 'frost-scythe': 2, 'glacier-impale': 2, 'subzero-collapse': 2,
   'rime-shatter': 2, 'frost-shard-dart': 2, 'after-frost-chill': 2, 'hit-ice-slash': 2, 'hit-ice-crack': 2, 'hit-ice-pierce': 2, 'hit-ice-bloom': 2,
@@ -422,11 +428,18 @@ const FX_BLOOM = {
   'ignite-detonation':       { rgb: [1.00, 0.50, 0.14], bloom: 0.94, floor: 0.56, radius: 0.32, peak: 0.44, flare: 0.62, yOff: -22 },
   'flame-vortex':            { rgb: [1.00, 0.48, 0.14], bloom: 0.96, floor: 0.64, radius: 0.36, peak: 0.46, flare: 0.64, yOff: -36 },
   'fire-wave':               { rgb: [1.00, 0.50, 0.14], bloom: 0.96, floor: 0.66, radius: 0.36, peak: 0.44, flare: 0.64, yOff: -28 },
+  'fire-wave-surge':         { rgb: [1.00, 0.50, 0.14], bloom: 0.96, floor: 0.66, radius: 0.36, peak: 0.44, flare: 0.64, yOff: -28 },
+  'fireball-cast':           { rgb: [1.00, 0.48, 0.14], bloom: 0.92, floor: 0.54, radius: 0.28, peak: 0.44, flare: 0.58, yOff: -24 },
+  'ember-valor-buff':        { rgb: [1.00, 0.72, 0.24], bloom: 0.90, floor: 0.56, radius: 0.30, peak: 0.52, flare: 0.56, yOff: -26 },
+  'buff-valor':              { rgb: [1.00, 0.70, 0.22], bloom: 0.76, floor: 0.42, radius: 0.22, peak: 0.50, flare: 0.38, yOff: -18 },
+  'scorch-brand-hex':        { rgb: [1.00, 0.36, 0.10], bloom: 0.92, floor: 0.58, radius: 0.30, peak: 0.34, flare: 0.60, yOff: -34 },
+  'debuff-burn':             { rgb: [1.00, 0.38, 0.10], bloom: 0.78, floor: 0.46, radius: 0.22, peak: 0.50, flare: 0.40, yOff: -16 },
   'hit-scorch-flare':        { rgb: [1.00, 0.54, 0.16], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
   'hit-ember-shatter':       { rgb: [1.00, 0.52, 0.16], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
   'hit-crimson-whip':        { rgb: [1.00, 0.48, 0.14], bloom: 0.88, floor: 0.40, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
   'hit-magma-pop':           { rgb: [1.00, 0.46, 0.14], bloom: 0.88, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
   'hit-solar-snap':          { rgb: [1.00, 0.56, 0.18], bloom: 0.90, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.54, yOff: 0 },
+  'hit-ember-glint':         { rgb: [1.00, 0.56, 0.18], bloom: 0.90, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.54, yOff: 0 },
   // 20 Ice VFX (ck-ice) — glacial frost-cyan-silver HDR
   'glacies-burst':           { rgb: [0.44, 0.88, 1.00], bloom: 0.84, floor: 0.52, radius: 0.34, peak: 0.44, flare: 0.54, yOff: -28 },
   'frost-shard-dart':        { rgb: [0.48, 0.90, 1.00], bloom: 0.78, floor: 0.42, radius: 0.26, peak: 0.32, flare: 0.50, yOff: -16 },
@@ -1493,7 +1506,7 @@ export class Renderer {
       const primary = front && sheets[front].duration >= sheets[first].duration ? front : first;
       const seed = (this._fxSeed = (this._fxSeed ?? 0) + 1);
       const pushLayer = (name, layer) => this.effects.push({
-        name, baseName: effect, layer, seed, x, y, flip: enemyOffensive, start: now + delay,
+        name, baseName: effect, layer, seed, x, y, flip: event.flip ?? enemyOffensive, start: now + delay,
         scale: event.scale ?? 1, palette: event.palette, dur: event.dur, fadeOut: event.fadeOut,
         waveTimes: event.waveTimes, mood, unitAnchored, primary: name === primary, ...fxTint,
       });
@@ -1621,7 +1634,7 @@ export class Renderer {
         'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge',
         'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
         'inferno-pillar', 'blazing-ring', 'solar-brazier', 'ember-updraft', 'magma-afterglow', 'ground-licks',
-        'meteor-slam', 'flame-vortex', 'fire-wave',
+        'meteor-slam', 'flame-vortex', 'fire-wave', 'fire-wave-surge', 'fireball-cast', 'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
         'glacies-burst', 'glacial-fall', 'cryo-vortex', 'glacier-impale',
         'arctic-haze', 'glacier-vent', 'rime-glint', 'hail-barrage',
         'ck-heavy-sunder', 'armor-break-sunder', 'ck-sword-aura', 'ck-steel-afterglow',
@@ -4742,6 +4755,8 @@ export class Renderer {
       ['aegis', 'buff-aegis'],
       ['haste', 'buff-haste'],
       ['regen', 'buff-regen'],
+      ['valor', 'buff-valor'],
+      ['burn', 'debuff-burn'],
       ['armorBreak', 'debuff-armor-break'],
       ['powerBreak', 'debuff-power-break'],
     ];

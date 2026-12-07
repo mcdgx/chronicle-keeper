@@ -2,7 +2,7 @@ import { GAME_DRAFT_KEY, MOB_DRAFT_KEY, loadAssets, loadSavedStudio, readStudioD
 import { BattleAudio } from './audio.js';
 import {
   ABILITIES, DOLL_CATALOG, ENEMY_MOVES, ENEMY_TEMPLATES, GAME_TIME_SCALE, HEROES, ITEMS, ROUNDS, ZONES,
-  abilityMpCost, activeZoneId, applyGameData, applyVictoryProgression, isArtAbility, loadProgression, rateMedals, selectZone,
+  abilityMpCost, activeZoneId, applyGameData, applyVictoryProgression, groupMagicSkillsByGem, isArtAbility, loadProgression, rateMedals, selectZone,
 } from './data.js';
 import { Battle } from './engine.js';
 import { drawHeroPortrait, resolveHeroRigLoadout } from './hero-pixelfx.js?v=17';
@@ -656,11 +656,15 @@ function renderWideDrawer(hero) {
     return;
   }
 
-  for (const key of keys) {
+  const createDrawerButton = (key, gem = null) => {
     const move = (isItem ? ITEMS : ABILITIES)[key];
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'drawer-item';
+    btn.className = 'drawer-item' + (gem ? ' is-gem-skill' : '');
+    if (gem) {
+      btn.style.setProperty('--gem-color', gem.color);
+      btn.style.setProperty('--gem-text', gem.textColor);
+    }
     attribute(btn, 'aria-disabled', !usable(key));
     btn.title = isItem ? move.desc : ((move.desc ?? ABILITY_DESC[key] ?? '') +
       (move.uses !== undefined ? ' (' + hero.charges[key] + ' uses left)' : ''));
@@ -688,7 +692,40 @@ function renderWideDrawer(hero) {
       wideDrawerEl.classList.remove('is-open');
       wideDrawerEl.inert = true;
     });
-    wideDrawerList.append(btn);
+    return btn;
+  };
+
+  if (openDrawerCat === 'skills') {
+    for (const gem of groupMagicSkillsByGem(keys)) {
+      const groupEl = document.createElement('div');
+      groupEl.className = 'drawer-gem-group';
+      const head = document.createElement('div');
+      head.className = 'drawer-gem-head';
+      const pip = document.createElement('span');
+      pip.className = 'gem-pip';
+      pip.style.setProperty('--gem-color', gem.color);
+      const gemName = document.createElement('span');
+      gemName.className = 'drawer-gem-name';
+      gemName.textContent = gem.name;
+      gemName.style.color = gem.color;
+      head.append(pip, gemName);
+      if (gem.tier) {
+        const tier = document.createElement('span');
+        tier.className = 'drawer-gem-tier';
+        tier.textContent = gem.tier;
+        head.append(tier);
+      }
+      groupEl.append(head);
+      for (const key of gem.skills) {
+        groupEl.append(createDrawerButton(key, gem));
+      }
+      wideDrawerList.append(groupEl);
+    }
+    return;
+  }
+
+  for (const key of keys) {
+    wideDrawerList.append(createDrawerButton(key));
   }
 }
 

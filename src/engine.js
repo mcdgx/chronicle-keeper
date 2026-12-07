@@ -924,6 +924,7 @@ export class Battle {
   applyStatus(unit, status, duration = 15) {
     unit.status[status] = this.combatTime + duration;
     if (status === 'regen') unit.regenTick = this.combatTime + 2;
+    if (status === 'burn') unit.burnTick = this.combatTime + 3.0;
   }
 
   showEffect(actor, targets, action) {
@@ -932,7 +933,20 @@ export class Battle {
       isSingleTarget: true, delay: 0, group: false,
       color: action.color, tintStrength: action.tintStrength ?? 0, hueShift: action.hueShift ?? 0,
     });
-    if (Array.isArray(action.fxSequence) && action.fxSequence.length) {
+    const hasSeq = Array.isArray(action.fxSequence) && action.fxSequence.length > 0;
+    if (action.effect && (!hasSeq || !action.fxSequence.some((s) => s.effect === action.effect))) {
+      this.emit({
+        type: 'effect', actor, targets, effect: action.effect, extra: action.extra,
+        isSingleTarget: action.target !== 'allEnemies' && action.target !== 'party' && targets.length <= 1,
+        waveTimes: action.waveTimes,
+        delay: action.effectDelay ?? action.delay ?? 0,
+        group: action.party || action.target === 'party' || action.target === 'allEnemies',
+        color: action.color,
+        tintStrength: action.tintStrength ?? 0,
+        hueShift: action.hueShift ?? 0,
+      });
+    }
+    if (hasSeq) {
       for (const step of action.fxSequence) {
         const stepTargets = step.anchor === 'caster'
           ? [actor]
@@ -961,16 +975,7 @@ export class Battle {
           });
         });
       }
-    } else if (action.effect) this.emit({
-      type: 'effect', actor, targets, effect: action.effect, extra: action.extra,
-      isSingleTarget: action.target !== 'allEnemies' && action.target !== 'party' && targets.length <= 1,
-      waveTimes: action.waveTimes,
-      delay: action.effectDelay ?? action.delay ?? 0,
-      group: action.party || action.target === 'party' || action.target === 'allEnemies',
-      color: action.color,
-      tintStrength: action.tintStrength ?? 0,
-      hueShift: action.hueShift ?? 0,
-    });
+    }
     if (action.sound && !(action.clip && action.waveTimes?.length)) this.emit({ type: 'sound', name: action.sound });
   }
 
@@ -1228,7 +1233,9 @@ export class Battle {
             anyLiving = true;
             if (wi === 0) {
               if (move.status) this.applyStatus(target, move.status, move.duration);
-              const buffLabel = move.status === 'haste' ? 'HASTE' : move.name === 'Aegis Guard' ? 'AEGIS' : 'SHIELD UP';
+              const buffLabel = move.status === 'valor' ? 'VALOR!'
+                : move.status === 'haste' ? 'HASTE'
+                : move.name === 'Aegis Guard' ? 'AEGIS' : 'SHIELD UP';
               this.emit({ type: 'popup', target, value: buffLabel, heal: true });
             }
             const fx = move.sequentialHitFx && move.hitFx?.length
@@ -1300,10 +1307,12 @@ export class Battle {
             if (pierced) delete enemy.status.guard;
             if (critical) anyCrit = true;
             const blocked = guarded && !pierced;
-            const defense = magic ? enemy.res : enemy.def *
-              (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
+            const burnDefMult = active(enemy, 'burn', this.combatTime) ? .80 : 1;
+            const defense = (magic ? enemy.res : enemy.def *
+              (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult;
+            const valorMult = active(hero, 'valor', this.combatTime) && (!magic || move.elements?.includes('Fire')) ? 1.25 : 1;
             const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' ? .87 : 1);
-            const damage = Math.max(1, Math.round(base * move.power * normW[wi] * (1 - defense) * multiplier *
+            const damage = Math.max(1, Math.round(base * move.power * normW[wi] * valorMult * (1 - defense) * multiplier *
               exposedMult * (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
               (critical ? 1.5 : 1) * (.93 + this.random() * .14)));
             const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
@@ -1352,7 +1361,7 @@ export class Battle {
             if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
             if (wi === 0 && move.status && enemy.hp) {
               this.applyStatus(enemy, move.status, move.duration);
-              this.emit({ type: 'popup', target: enemy, value: 'BREAK!', delay: .18, offset: 14 });
+              this.emit({ type: 'popup', target: enemy, value: move.status === 'burn' ? 'BURN!' : 'BREAK!', delay: .18, offset: 14 });
             }
             if (multiplier > 1) {
               weakness = true;
@@ -1633,7 +1642,10 @@ export class Battle {
             this.heal(target, move.heal);
           }
           if (move.status && target.hp > 0) this.applyStatus(target, move.status, move.duration);
-          if (!move.heal && !move.revive) this.emit({ type: 'popup', target, value: move.name === 'Haste' ? 'HASTE' : 'AEGIS', heal: true });
+          if (!move.heal && !move.revive) {
+            const buffLabel = move.status === 'valor' ? 'VALOR!' : move.name === 'Haste' ? 'HASTE' : 'AEGIS';
+            this.emit({ type: 'popup', target, value: buffLabel, heal: true });
+          }
           const fx = this.pickRandomHitFx(timedMove.hitFx, null);
           if (fx) {
             this.emit({
@@ -1714,11 +1726,13 @@ export class Battle {
           if (pierced) delete enemy.status.guard;
           if (critical) anyCrit = true;
           const blocked = guarded && !pierced;
-          const defense = magic ? enemy.res : enemy.def *
-            (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1);
+          const burnDefMult = active(enemy, 'burn', this.combatTime) ? .80 : 1;
+          const defense = (magic ? enemy.res : enemy.def *
+            (active(enemy, 'armorBreak', this.combatTime) ? .65 : 1)) * burnDefMult;
           const isBow = (hero.loadout?.weapon ?? '').startsWith('bow_');
+          const valorMult = active(hero, 'valor', this.combatTime) && (!magic || move.elements?.includes('Fire')) ? 1.25 : 1;
           const base = magic ? hero.magic : hero.attack * (hero.row === 'Back' && !isBow ? .87 : 1);
-          const damage = Math.round(base * move.power * (1 - defense) * multiplier *
+          const damage = Math.round(base * move.power * valorMult * (1 - defense) * multiplier *
             exposedMult * (blocked ? .42 : 1) * (active(enemy, 'aegis', this.combatTime) ? .75 : 1) *
             (critical ? 1.5 : 1) * (.94 + this.random() * .12));
           const exposedTag = exposed ? (multiplier > 1 ? 'WEAK \u00b7 EXPOSED!' : 'EXPOSED!') : '';
@@ -1751,7 +1765,7 @@ export class Battle {
           if (blocked) this.showEffect(hero, [enemy], { effect: 'guard-block', sound: 'block' });
           if (move.status && enemy.hp) {
             this.applyStatus(enemy, move.status, move.duration);
-            this.emit({ type: 'popup', target: enemy, value: 'BREAK!', delay: .24, offset: 14 });
+            this.emit({ type: 'popup', target: enemy, value: move.status === 'burn' ? 'BURN!' : 'BREAK!', delay: .24, offset: 14 });
           }
           if (multiplier > 1) {
             weakness = true;
@@ -2238,6 +2252,21 @@ export class Battle {
       if (active(enemy, 'regen', this.combatTime) && this.combatTime >= enemy.regenTick) {
         this.heal(enemy, 185);
         enemy.regenTick += 2;
+      }
+      if (active(enemy, 'burn', this.combatTime) && this.combatTime >= (enemy.burnTick ?? Infinity)) {
+        const burnDmg = Math.max(45, Math.round(enemy.maxHp * 0.035));
+        enemy.burnTick += 3.0;
+        this.hurt(enemy, burnDmg, 'BURN');
+        this.emit({ type: 'hitEffect', target: enemy, effect: 'hit-scorch-flare', ox: 0, oy: 0, flip: this.random() < .5 });
+        if (enemy.hp <= 0) {
+          enemy.koAt = this.now;
+          enemy.atb = 0;
+          enemy.cast = null;
+          enemy.brokenRemaining = 0;
+          this.updateOutcome();
+          if (this.mode !== 'battle') return;
+          continue;
+        }
       }
       if (enemy.brokenRemaining > 0) {
         enemy.brokenRemaining = Math.max(0, enemy.brokenRemaining - dt * (slowMo ? 0.25 : 1));

@@ -1477,8 +1477,8 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
 
 /* Smooth Slide-Out Submenu Drawer */
 .cmd-drawer {
-  width: 184px;
-  max-height: 222px;
+  width: 196px;
+  max-height: 232px;
   padding: 5px;
   border-radius: 7px;
   background: var(--obs-hi);
@@ -1578,6 +1578,58 @@ legend, .settings button, .restart, .guide { font-size: min(14px, 3.15cqw); }
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.drawer-gem-group {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5px;
+  margin-top: 3px;
+}
+.drawer-gem-group:first-child {
+  margin-top: 0;
+}
+.drawer-gem-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 5px 2px;
+  border-bottom: 1px solid rgba(228, 201, 142, 0.12);
+}
+.gem-pip {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: var(--gem-color, #e4c17a);
+  transform: rotate(45deg);
+  border-radius: 1px;
+}
+.drawer-gem-name {
+  font: 600 8.5px/1 var(--sans);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.drawer-gem-tier {
+  margin-left: auto;
+  font: 600 8px/1 var(--mono);
+  color: rgba(182, 192, 212, 0.68);
+  letter-spacing: 0.04em;
+}
+.drawer-item.is-gem-skill {
+  border-left: 2px solid transparent;
+  padding-left: 4px;
+}
+.drawer-item.is-gem-skill .drawer-item-name {
+  color: var(--gem-text, var(--ivory));
+}
+.drawer-item.is-gem-skill:not([aria-disabled="true"]):hover,
+.drawer-item.is-gem-skill:not([aria-disabled="true"]):focus-visible {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(228, 201, 142, 0.28);
+  border-left-color: var(--gem-color, var(--brass));
+  box-shadow: none;
 }
 .drawer-cost {
   text-align: right;
