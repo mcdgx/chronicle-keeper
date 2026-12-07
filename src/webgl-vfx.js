@@ -3,6 +3,7 @@ import { GAME_TIME_SCALE } from './data.js';
 import { PIXELFX_CORE, frameToHdrBuffers } from './pixelfx-live.js';
 import { registerFireHybridVfx } from './vfx-hybrid-fire.js';
 import { registerIceHybridVfx } from './vfx-hybrid-ice.js';
+import { registerEarthHybridVfx } from './vfx-hybrid-earth.js';
 
 const W = 960;
 const H = 540;
@@ -58,6 +59,7 @@ export const getWebglVfxDuration = (name) => WEBGL_VFX_META[name]?.duration ?? 0
 
 registerFireHybridVfx(registerHybridVfx);
 registerIceHybridVfx(registerHybridVfx);
+registerEarthHybridVfx(registerHybridVfx);
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -1749,6 +1751,9 @@ function initContextState(canvas, withDepth) {
     pixColorTex: null,
     pixEmitTex: null,
     cleared: false,
+    makeProgram,
+    customProgs: Object.create(null),
+    customRes: Object.create(null),
   };
   CONTEXT_CACHE.set(canvas, state);
   return state;
@@ -3355,7 +3360,18 @@ export function drawFireWaveWall(st, opts = {}) {
   gl.drawArrays(gl.TRIANGLES, 0, 6);
 }
 
+export function getOrCreateProgram(st, key, vsSrc, fsSrc) {
+  if (!st) return null;
+  let prog = st.customProgs[key];
+  if (!prog) {
+    prog = st.makeProgram(vsSrc, fsSrc);
+    st.customProgs[key] = prog;
+  }
+  return prog;
+}
+
 export const HYBRID_PASSES = {
+  getOrCreateProgram,
   drawPerspectiveGroundSeal,
   drawMagmaFissures,
   drawFrostCarpet,

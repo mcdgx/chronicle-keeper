@@ -164,7 +164,7 @@ export let ABILITIES = {
     ],
   },
   haste: {
-    name: 'Haste', uses: 4, mp: 22, cast: .85, kind: 'buff', target: 'ally', status: 'haste',
+    name: 'Haste', folder: 'Low-Level', uses: 4, mp: 22, cast: .85, kind: 'buff', target: 'ally', status: 'haste',
     duration: 20, elements: ['Wind'], effect: 'haste-tailwind', sound: 'buff', sequentialHitFx: true,
     waveTimes: [0.46, 0.88],
     hitFx: ['hit-gale-spiral', 'hit-vacuum-snap'],
@@ -280,6 +280,30 @@ export let ABILITIES = {
     fxSequence: [
       { t: 0.00, effect: 'gale-slice-cut', anchor: 'target', ox: 0, oy: -4 },
       { t: 0.56, effect: 'after-settling-leaves', anchor: 'target', ox: 0, oy: 4 },
+    ],
+  },
+  windbind: {
+    name: 'Windbind', folder: 'Low-Level', uses: 6, mp: 18, cast: 0.75, power: 1.55, magic: true,
+    elements: ['Wind'], status: 'slow', duration: 16,
+    effect: 'windbind-snare', sound: 'wind', sequentialHitFx: true,
+    waveTimes: [0.36, 0.78], waveWeights: [0.42, 0.58],
+    hitFx: ['hit-shear-cut', 'hit-vacuum-snap'],
+    shakes: [[0.36, 3.0], [0.78, 4.4]],
+    fxSequence: [
+      { t: 0.00, effect: 'windbind-snare', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.90, effect: 'after-settling-leaves', anchor: 'target', ox: 0, oy: 4, scale: 0.65 },
+    ],
+  },
+  squall_sweep: {
+    name: 'Squall Sweep', folder: 'Low-Level', uses: 5, mp: 26, cast: 0.90, power: 1.85, magic: true,
+    target: 'allEnemies', elements: ['Wind'],
+    effect: 'squall-sweep', sound: 'wind',
+    waveTimes: [0.54, 1.04, 1.54], waveWeights: [0.28, 0.34, 0.38],
+    hitFx: ['hit-shear-cut', 'hit-gale-spiral', 'hit-vacuum-snap'],
+    shakes: [[0.54, 2.2], [1.04, 3.0], [1.54, 4.0]],
+    fxSequence: [
+      { t: 0.00, effect: 'squall-sweep', anchor: 'target', ox: 36, oy: 10 },
+      { t: 1.40, effect: 'after-settling-leaves', anchor: 'target', ox: 0, oy: 4, scale: 0.85 },
     ],
   },
   stone_jab: {
@@ -1777,7 +1801,11 @@ export const LAYERED_VFX = [
   'ancient-magic', 'sovereign-blade-strike',
 ];
 
-export const WEBGL_VFX = ['grand-trinity', 'lotus-reckoning', 'ember-snap', 'phoenix-sweep', 'basilisk-fire-breath', 'frost-nova', 'glacial-hailstorm', 'fire-wave-surge'];
+export const WEBGL_VFX = [
+  'grand-trinity', 'lotus-reckoning', 'ember-snap', 'phoenix-sweep', 'basilisk-fire-breath',
+  'frost-nova', 'glacial-hailstorm', 'fire-wave-surge',
+  'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion', 'stone-jab-spike',
+];
 
 export const VFX = [
   ...WEBGL_VFX,
@@ -1833,13 +1861,13 @@ export const VFX = [
   'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'buff-aegis', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend', 'glimmer-ray-beam',
   'hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
   'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil', 'after-benediction-rise',
-  // 15 Wind VFX (ck-wind-set)
+  // 18 Wind VFX (ck-wind-set + ck-spirit-wind)
   'haste-tailwind', 'buff-haste',
   'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance', 'squall-surge', 'skybreak-downdraft', 'gale-slice-cut',
+  'windbind-snare', 'debuff-slow', 'squall-sweep',
   'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
   'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',
-  // 15 Earth VFX (ck-earth)
-  'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion', 'stone-jab-spike',
+  // 10 Earth VFX (ck-earth; main 6 spells run pure-GPU in WEBGL_VFX)
   'hit-rock-slam', 'hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture', 'hit-rubble-crush',
   'after-settling-rubble', 'after-cooling-fissures', 'after-dust-plume', 'after-tremor-pebbles', 'after-leyline-motes',
   // 15 Water VFX (ck-water)
@@ -2432,7 +2460,7 @@ export const ICONS = [
 ];
 export const HERO_ART = [...new Set(HEROES.flatMap(({ sprite, portrait }) => [sprite, portrait]))];
 export const MOB_ART = Object.values(ENEMY_TEMPLATES).map(({ sprite }) => sprite);
-export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'regen', 'guard', 'valor', 'burn', 'overcharge', 'shock', 'iceBarrier', 'frostbite'];
+export const STATUS_NAMES = ['armorBreak', 'powerBreak', 'aegis', 'haste', 'slow', 'regen', 'guard', 'valor', 'burn', 'overcharge', 'shock', 'iceBarrier', 'frostbite'];
 export const ITEM_KINDS = ['heal', 'restore', 'revive', 'aegis', 'material'];
 export const ITEM_RARITIES = ['common', 'uncommon', 'rare'];
 export const ITEM_ICONS = ['potion', 'mana', 'scroll', 'relic'];
@@ -2462,7 +2490,7 @@ export const MAGIC_GEMS = {
   tempest_gem: { id: 'tempest_gem', name: 'Tempest Gem', tier: 'T2', element: 'Lightning', color: '#ffe074', textColor: '#ffeda6', skills: ['volt_surge', 'volt_orb', 'chain_surge', 'thunder_ring', 'sky_judgment', 'thunder_tempest'] },
   frost_gem: { id: 'frost_gem', name: 'Frost Gem', tier: 'T1', element: 'Ice', color: '#6bd4ff', textColor: '#a8e4ff', skills: ['frost_shard', 'ice_barrier', 'blizzara', 'blizzard_sweep'] },
   glacial_gem: { id: 'glacial_gem', name: 'Glacial Gem', tier: 'T2', element: 'Ice', color: '#8be2ff', textColor: '#c2f0ff', skills: ['glacier_spike', 'glacial_hailstorm'] },
-  zephyr_gem: { id: 'zephyr_gem', name: 'Zephyr Gem', tier: 'T1', element: 'Wind', color: '#52e0a8', textColor: '#9cf2cc', skills: ['gale_slice', 'haste', 'tempest_cyclone', 'razor_gale'] },
+  zephyr_gem: { id: 'zephyr_gem', name: 'Zephyr Gem', tier: 'T1', element: 'Wind', color: '#52e0a8', textColor: '#9cf2cc', skills: ['gale_slice', 'haste', 'windbind', 'squall_sweep'] },
   stone_gem: { id: 'stone_gem', name: 'Terran Gem', tier: 'T1', element: 'Earth', color: '#dfa75c', textColor: '#f0cb90', skills: ['stone_jab', 'bedrock_bastion', 'quake_pillar', 'monolith_impale'] },
   titan_gem: { id: 'titan_gem', name: 'Titan Gem', tier: 'T2', element: 'Earth', color: '#e8b870', textColor: '#f5d7a6', skills: ['seismic_fissure', 'gaia_cleave', 'meteor_crag', 'titan_avalanche'] },
   dawn_gem: { id: 'dawn_gem', name: 'Dawn Gem', tier: 'T1', element: 'Light', color: '#ffe68a', textColor: '#fff1b8', skills: ['glimmer_ray', 'aegis_guard', 'radiant_lance', 'shield_of_hope'] },
