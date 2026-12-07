@@ -2158,18 +2158,19 @@ function renderBasiliskFireBreathFront(ctx, L, realT) {
 //      - Full synced chiaroscuro lighting + sweeping floor lights + wave-hit sky pulse [0.55, 1.05, 1.55]
 // ============================================================================
 const FIRE_WAVE_DUR = 2.45;
-const FIRE_WAVE_SWELL_END = 0.34;
-const FIRE_WAVE_SWEEP_END = 1.72;
+const FIRE_WAVE_SWELL_END = 0.30;
+const FIRE_WAVE_SWEEP_END = 1.66;
 const FIRE_WAVE_DIE_END = 2.38;
 
 function evalFireWaveState(t) {
-  const endFade = 1 - smoothstep(2.04, FIRE_WAVE_DIE_END, t);
+  const endFade = 1 - smoothstep(1.92, FIRE_WAVE_DIE_END, t);
   const swellK = easeOutCubic(clamp(t / FIRE_WAVE_SWELL_END, 0, 1));
-  const sweepU = easeInOutQuad(clamp((t - 0.14) / (FIRE_WAVE_SWEEP_END - 0.14), 0, 1));
-  const dieK = smoothstep(FIRE_WAVE_SWEEP_END - 0.14, FIRE_WAVE_DIE_END - 0.10, t);
-  const frontX = lerp(32, -124, sweepU);
-  const wallWidth = lerp(34, 72, swellK) * (1 - dieK * 0.35);
-  const wallH = lerp(26, 76, swellK) * (0.92 + 0.12 * Math.sin(sweepU * Math.PI)) * (1 - dieK * dieK * 0.85);
+  const sweepRaw = clamp((t - 0.04) / (FIRE_WAVE_SWEEP_END - 0.04), 0, 1);
+  const sweepU = 1 - Math.pow(1 - sweepRaw, 1.85);
+  const dieK = smoothstep(FIRE_WAVE_SWEEP_END - 0.14, FIRE_WAVE_DIE_END - 0.08, t);
+  const frontX = lerp(102, -84, sweepU);
+  const wallWidth = lerp(40, 86, swellK) * (1 - dieK * 0.28);
+  const wallH = lerp(34, 94, swellK) * (0.90 + 0.14 * Math.sin(sweepU * Math.PI)) * (1 - dieK * dieK * 0.82);
   const wallAlive = swellK * (1 - dieK);
   return { endFade, swellK, sweepU, dieK, frontX, wallWidth, wallH, wallAlive };
 }
@@ -2292,28 +2293,29 @@ function renderFireWaveSurgeFront(ctx, L, realT) {
   // 2. Crisp GPU instanced fiery flame streaks & tiny ember sparks (ZERO dark ovals, ZERO starburst flash!)
   const gpuParts = [];
 
-  // 20 sleek fiery flame-tongue darts tearing forward off the leading wall crest
+  // 20 sleek fiery flame-tongue darts tearing forward off the leading breaking crest
   const rngW = mulberry32((seed * 389) ^ 0x4b21);
   for (let i = 0; i < 20; i++) {
-    const born = lerp(0.22, FIRE_WAVE_SWEEP_END, i / 20) + (rngW() - 0.5) * 0.08;
-    const life = lerp(0.30, 0.54, rngW());
-    const rBx = lerp(-6, 18, rngW());
-    const rBy = -lerp(16, 68, rngW());
-    const vx = -lerp(52, 108, rngW());
-    const vy = lerp(-48, 8, rngW());
-    const sz = lerp(4.2, 6.8, rngW());
+    const born = lerp(0.18, FIRE_WAVE_SWEEP_END, i / 20) + (rngW() - 0.5) * 0.08;
+    const life = lerp(0.28, 0.50, rngW());
+    const rBx = lerp(-12, 16, rngW());
+    const rBy = -lerp(22, 82, rngW());
+    const vx = -lerp(56, 114, rngW());
+    const vy = lerp(-42, 14, rngW());
+    const sz = lerp(3.6, 5.8, rngW());
     const stretch = lerp(2.2, 3.2, rngW());
     const age = realT - born;
     if (age < 0 || age > life) continue;
     const u = age / life;
     const k = 1 - u;
-    const bSweep = easeInOutQuad(clamp((born - 0.14) / (FIRE_WAVE_SWEEP_END - 0.14), 0, 1));
-    const bx = originX + lerp(32, -124, bSweep) + rBx;
+    const bRaw = clamp((born - 0.04) / (FIRE_WAVE_SWEEP_END - 0.04), 0, 1);
+    const bSweep = 1 - Math.pow(1 - bRaw, 1.85);
+    const bx = originX + lerp(102, -84, bSweep) + rBx;
     const by = originY + rBy;
     const px = bx + vx * age;
-    const py = by + vy * age - 14 * age * age;
+    const py = by + vy * age - 12 * age * age;
     if (px < 4 || px > 475 || py < 4 || py > 265) continue;
-    const curVy = vy - 28 * age;
+    const curVy = vy - 24 * age;
     const fade = smoothstep(0.0, 0.14, u) * k * st.endFade;
     gpuParts.push({
       x: px * 2,
@@ -2323,15 +2325,15 @@ function renderFireWaveSurgeFront(ctx, L, realT) {
       stretch,
       kind: 0,
       seed: i * 1.93,
-      alpha: fade * 0.90,
-      col: u < 0.28 ? [2.8, 1.65, 0.30] : u < 0.65 ? [2.4, 0.78, 0.10] : [1.7, 0.24, 0.04],
+      alpha: fade * 0.85,
+      col: u < 0.28 ? [2.0, 1.05, 0.16] : u < 0.65 ? [1.7, 0.45, 0.06] : [1.1, 0.16, 0.03],
     });
   }
 
   // 52 crisp forward-blowing ember sparks & rising buoyant wake cinders
   const rngE = mulberry32((seed * 811) ^ 0x91e3);
   for (let i = 0; i < 52; i++) {
-    const born = lerp(0.18, FIRE_WAVE_SWEEP_END + 0.16, rngE());
+    const born = lerp(0.14, FIRE_WAVE_SWEEP_END + 0.16, rngE());
     const life = lerp(0.36, 0.80, rngE());
     const isSpray = i % 2 === 0;
     const r1 = rngE(), r2 = rngE(), r3 = rngE(), r4 = rngE(), r5 = rngE();
@@ -2339,17 +2341,18 @@ function renderFireWaveSurgeFront(ctx, L, realT) {
     if (age < 0 || age > life) continue;
     const u = age / life;
     const k = 1 - u;
-    const bSweep = easeInOutQuad(clamp((born - 0.14) / (FIRE_WAVE_SWEEP_END - 0.14), 0, 1));
+    const bRaw = clamp((born - 0.04) / (FIRE_WAVE_SWEEP_END - 0.04), 0, 1);
+    const bSweep = 1 - Math.pow(1 - bRaw, 1.85);
     let px, py, vx, vy;
     if (isSpray) {
-      const bx = originX + lerp(32, -124, bSweep) + lerp(-8, 16, r1);
-      const by = originY - lerp(10, 68, r2);
+      const bx = originX + lerp(102, -84, bSweep) + lerp(-12, 16, r1);
+      const by = originY - lerp(14, 82, r2);
       vx = -lerp(54, 132, r3);
-      vy = lerp(-52, 16, r4);
+      vy = lerp(-48, 16, r4);
       px = bx + vx * age;
       py = by + vy * age + 42 * age * age;
     } else {
-      const bx = originX + lerp(lerp(32, -124, bSweep), 76, r1);
+      const bx = originX + lerp(lerp(102, -84, bSweep), 116, r1);
       vx = -lerp(6, 28, r3);
       vy = -lerp(42, 92, r4);
       px = bx + vx * age + fsin(age * 6.0 + i) * 3.5;
@@ -2358,17 +2361,17 @@ function renderFireWaveSurgeFront(ctx, L, realT) {
     if (px < 4 || px > 475 || py < 4 || py > 265) continue;
     const twinkle = 0.58 + 0.42 * fsin(realT * 34.0 + i * 2.7);
     const fade = smoothstep(0.0, 0.10, u) * k * st.endFade * twinkle;
-    const hot = r5 < 0.24 && u < 0.45;
+    const hot = r5 < 0.20 && u < 0.40;
     gpuParts.push({
       x: px * 2,
       y: py * 2,
-      size: hot ? 4.4 : lerp(2.2, 3.6, r5) * (0.55 + 0.45 * k),
+      size: hot ? 3.8 : lerp(2.0, 3.2, r5) * (0.55 + 0.45 * k),
       rot: Math.atan2(vy, vx),
       stretch: isSpray ? 2.2 : 1.15,
       kind: isSpray ? 0 : 3,
       seed: i * 2.31,
-      alpha: fade * 0.95,
-      col: hot ? [3.2, 2.3, 0.95] : u < 0.48 ? [2.9, 1.35, 0.20] : [2.2, 0.50, 0.08],
+      alpha: fade * 0.90,
+      col: hot ? [2.2, 1.45, 0.45] : u < 0.48 ? [1.9, 0.78, 0.12] : [1.4, 0.28, 0.04],
     });
   }
 
@@ -2386,12 +2389,12 @@ export function registerFireHybridVfx(registerHybridVfx) {
     duration: FIRE_WAVE_DUR,
     side: 'enemy',
     pureGpu: true,
-    bloomWide: 0.56,
-    bloomTight: 0.24,
-    backBloomWide: 0.48,
-    backBloomTight: 0.18,
-    brightThresh: 0.84,
-    brightKnee: 0.36,
+    bloomWide: 0.40,
+    bloomTight: 0.20,
+    backBloomWide: 0.38,
+    backBloomTight: 0.16,
+    brightThresh: 0.96,
+    brightKnee: 0.34,
     resolveLayout: resolveFireLayout,
     getLighting: getFireWaveSurgeLighting,
     renderBack: renderFireWaveSurgeBack,

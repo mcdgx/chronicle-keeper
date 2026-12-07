@@ -1839,6 +1839,7 @@ export const WEBGL_VFX = [
   'grand-trinity', 'lotus-reckoning', 'ember-snap', 'phoenix-sweep', 'basilisk-fire-breath',
   'frost-nova', 'glacial-hailstorm', 'fire-wave-surge',
   'gaia-cleave', 'meteor-crag', 'seismic-fissure', 'monolith-impale', 'bedrock-bastion', 'stone-jab-spike',
+  'hit-rock-slam', 'hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture', 'hit-rubble-crush',
   'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge', 'hydro-torrent',
   'void-collapse', 'umbral-rend', 'eclipse-judgment', 'nightfall-vortex', 'cataclysm-lance', 'shadow-needle-pierce',
   'hit-black-flash', 'hit-void-rend', 'hit-gravity-pinch', 'hit-umbra-shatter', 'hit-eclipse-flare',
@@ -1855,12 +1856,26 @@ export const WEBGL_VFX = [
   'ember-burst', 'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap', 'hit-ember-glint',
   'hit-wave-flare-1', 'hit-wave-flare-2', 'hit-wave-flare-3',
   'cinder-dust', 'ember-updraft', 'magma-afterglow', 'ember-rain', 'ground-licks',
+  // 33 Lightning Pure-GPU FX (vfx-hybrid-lightning)
+  'sky-judgment', 'spark-jolt-arc', 'thundara-strike', 'thundara-burst',
+  'tempest-spear', 'storm-cage', 'arc-whip', 'fulgur-nova', 'rail-surge',
+  'volt-orb', 'chain-surge', 'thunder-ring', 'overcharge-buff', 'buff-overcharge',
+  'debuff-shock', 'chain-lightning-cast', 'ck-bench-volt-judgment',
+  'hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt', 'spark-burst',
+  'after-channel-fade', 'after-scorch-veins', 'after-spark-settle', 'after-corona-drift', 'after-tesla-hum',
+  'static-motes', 'ion-updraft', 'volt-afterglow', 'storm-sparks', 'ground-arcs',
+  // 22 Wind Pure-GPU FX (vfx-hybrid-wind)
+  'haste-tailwind', 'buff-haste', 'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance',
+  'squall-surge', 'skybreak-downdraft', 'gale-slice-cut', 'windbind-snare', 'debuff-slow',
+  'squall-sweep', 'ck-bench-gale-rend',
+  'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
+  'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',
 ];
 
 export const VFX = [
   ...WEBGL_VFX,
   'thunderclap',
-  'heal', 'heal-aoe', 'meteor', 'flame-pillar', 'sky-judgment',
+  'heal', 'heal-aoe', 'meteor', 'flame-pillar',
   'spark-jolt', 'frost-shard', 'gale-slice',
   'stone-jab', 'glimmer-ray', 'shadow-needle', 'mend-dew', 'spring-mist',
   'spear-pierce', 'staff-hit', 'blunt-strike', 'knife-slice', 'guard-block',
@@ -1894,29 +1909,13 @@ export const VFX = [
   'pilfer-fx',
   'hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
-  // 16 Lightning VFX (ck-lightning)
-  'spark-jolt-arc', 'thundara-strike', 'thundara-burst',
-  'tempest-spear', 'storm-cage', 'arc-whip', 'fulgur-nova', 'rail-surge',
-  'hit-arc-snap', 'hit-plasma-pop', 'hit-fork-lash', 'hit-volt-shatter', 'hit-ground-jolt',
-  'after-channel-fade', 'after-scorch-veins', 'after-spark-settle', 'after-corona-drift', 'after-tesla-hum',
-  // 9 Additional Lightning VFX (ck-lightning)
-  'volt-orb', 'chain-surge', 'thunder-ring', 'spark-burst',
-  'static-motes', 'ion-updraft', 'volt-afterglow', 'storm-sparks', 'ground-arcs',
-  'overcharge-buff', 'buff-overcharge', 'debuff-shock', 'chain-lightning-cast',
   // 5 Dark / Void After-Effects (ck-dark-set; main 6 spells + 5 hit bursts run pure-GPU in WEBGL_VFX)
   'after-spatial-scar', 'after-ink-fallout', 'after-void-scorch', 'after-umbral-motes', 'after-abyssal-drift',
   // 15 Holy / Light VFX (ck-holy)
   'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'buff-aegis', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend', 'glimmer-ray-beam',
   'hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
   'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil', 'after-benediction-rise',
-  // 18 Wind VFX (ck-wind-set + ck-spirit-wind)
-  'haste-tailwind', 'buff-haste',
-  'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance', 'squall-surge', 'skybreak-downdraft', 'gale-slice-cut',
-  'windbind-snare', 'debuff-slow', 'squall-sweep',
-  'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
-  'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',
-  // 10 Earth VFX (ck-earth; main 6 spells run pure-GPU in WEBGL_VFX)
-  'hit-rock-slam', 'hit-shatter-burst', 'hit-quake-cleave', 'hit-rune-fracture', 'hit-rubble-crush',
+  // 5 Earth After-Effects (ck-earth; main 6 spells + 5 hit bursts run pure-GPU in WEBGL_VFX)
   'after-settling-rubble', 'after-cooling-fissures', 'after-dust-plume', 'after-tremor-pebbles', 'after-leyline-motes',
   // 10 Water VFX (ck-water; main 5 spells run pure-GPU in WEBGL_VFX)
   'spring-mist-veil',
@@ -1943,8 +1942,8 @@ export const VFX = [
   'hit-fist-1', 'hit-fist-2',
   // 4 Physical Melee Lingering After-Sparks (ck-melee)
   'after-sparks-steel', 'after-sparks-glint', 'after-sparks-heavy', 'after-sparks-chime',
-  // 5 Elemental Benchmark VFX (ck-benchmarks)
-  'ck-bench-rime-shatter', 'ck-bench-volt-judgment', 'ck-bench-gale-rend',
+  // 3 Elemental Benchmark VFX (ck-benchmarks)
+  'ck-bench-rime-shatter',
   'ck-bench-solstice-lance', 'ck-bench-abyssal-rend',
 ];
 

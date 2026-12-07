@@ -92,7 +92,7 @@ function scaleRgb(rgb, k) {
 const CK_EARTH_HEX = [
   '#181b28', '#272b3d', '#3c4054', '#5a555b',
   '#7d6f61', '#a69072', '#ceb894', '#efe0be',
-  '#e0841a', '#ffd154', '#fff8dc',
+  '#e6d27a', '#fff2b6', '#fffef4',
 ];
 
 const EARTH_PAL = (() => {
@@ -113,15 +113,15 @@ const EARTH_PAL = (() => {
   const dustFlat = new Float32Array([
     ...dShadow, ...dDark, ...dMid, ...dLit,
   ]);
-  // 4-tone glowing geomantic earth energy (pushed above brightThresh=1.55 so ONLY glowing veins/sparks bloom!)
-  const e0 = scaleRgb(raw[10], 2.55); // blinding mineral-gold core
-  const e1 = scaleRgb(raw[9], 2.15);  // radiant molten-gold leyline seam
-  const e2 = scaleRgb(raw[8], 1.78);  // rich burnt-amber energy
-  const e3 = invAcesRgb(mixRgb(raw[4], raw[8], 0.58));
+  // 4-tone clean pale-gold mineral leyline energy (ZERO red/orange shift under ACES!)
+  const e0 = scaleRgb(raw[10], 2.35); // crisp mineral-white core
+  const e1 = scaleRgb(raw[9], 1.95);  // pale mineral gold
+  const e2 = scaleRgb(raw[8], 1.62);  // warm sandstone-gold (never red-orange)
+  const e3 = invAcesRgb(mixRgb(raw[5], raw[8], 0.52));
   const energyFlat = new Float32Array([...e0, ...e1, ...e2]);
-  const glowDeep  = scaleRgb(mixRgb(raw[4], raw[8], 0.68), 1.45);
-  const glowAmber = scaleRgb(raw[8], 1.75);
-  const glowHot   = scaleRgb(mixRgb(raw[9], raw[10], 0.45), 2.20);
+  const glowDeep  = scaleRgb(mixRgb(raw[5], raw[8], 0.45), 1.15);
+  const glowAmber = scaleRgb(raw[8], 1.38);
+  const glowHot   = scaleRgb(mixRgb(raw[9], raw[10], 0.55), 1.90);
   return {
     S: stoneHdr,
     E: [e0, e1, e2, e3],
@@ -683,8 +683,7 @@ void main() {
   }
 
   if (hotRim > 0.25 && dMax > 0.72 && facetDot > 0.18) {
-    fragColor = vec4(hotRim > 0.62 ? u_energy[1] : u_energy[2], 1.0);
-    return;
+    lum = min(0.95, lum + hotRim * 0.22);
   }
 
   fragColor = vec4(stoneColor(clamp(lum, 0.06, 0.97)), 1.0);
@@ -3100,17 +3099,91 @@ function renderStoneJabFront(ctx, L, t) {
 }
 
 // ============================================================================
+// 7..11. 5 Pure-GPU Earth On-Hit Bursts (pure slate/sandstone rock, ZERO red!)
+// ============================================================================
+const EARTH_HIT_CLIP = [-60, 60, -62, 58];
+function renderEarthHitBurst(ctx, L, t, variant) {
+  const D = 0.58;
+  if (t < 0 || t >= D) return;
+  const S0 = ((L.seed ?? 11) | 0) * 31 + variant * 137;
+  const b = new EarthBatch(ctx.st, ctx.passes, L.tx, L.ty, EARTH_HIT_CLIP);
+  const flash = Math.exp(-Math.pow((t - 0.03) / 0.075, 2));
+
+  // Twin rolling shock-dust plumes
+  if (t >= 0.02 && t < 0.52) {
+    const du = seg(t, 0.02, 0.52);
+    const dk = smooth(0, 0.14, du) * (1 - smooth(0.32, 1.0, du));
+    b.drawDust(lerp(-6, -32, ease.outCubic(du)), lerp(6, -2, du), lerp(10, 22, ease.outQuad(du)), lerp(8, 14, du), -1, t, S0 + 17, dk, 0);
+    b.drawDust(lerp(6, 32, ease.outCubic(du)), lerp(6, -2, du), lerp(10, 22, ease.outQuad(du)), lerp(8, 14, du), 1, t, S0 + 31, dk, 0);
+  }
+
+  // Crisp shock-shear lines & rune fracture ring
+  if (t < 0.26) {
+    const su = seg(t, 0.0, 0.26);
+    const nLines = variant === 2 || variant === 3 ? 12 : 9;
+    for (let i = 0; i < nLines; i++) {
+      const r = rng(S0 + 71, i);
+      const a = (i / nLines) * TAU + r.range(-0.18, 0.18);
+      const r1 = lerp(8, r.range(32, 50), ease.outCubic(su));
+      const r0 = Math.max(0, r1 - lerp(15, 4, su));
+      b.addLine(Math.cos(a) * r0, Math.sin(a) * r0 * 0.85, Math.cos(a) * r1, Math.sin(a) * r1 * 0.85, su < 0.45 ? EARTH_PAL.E[1] : EARTH_PAL.S[5], 0.56);
+    }
+    if (variant === 3) {
+      b.drawGeomanticSeal(0, 0, lerp(12, 34, ease.outCubic(su)), lerp(10, 26, ease.outCubic(su)), t * 2.2, (1 - su) * 0.88);
+    }
+    b.flushLines();
+  }
+
+  // 14 Pure sculpted slate/sandstone rock chunks blasting outward (ZERO red tint!)
+  const chunkCount = variant === 4 ? 18 : 14;
+  for (let i = 0; i < chunkCount; i++) {
+    const r = rng(S0 + 131, i);
+    const life = r.range(0.36, 0.56);
+    if (t > life) continue;
+    const lu = t / life;
+    const k = 1 - smooth(0.58, 1.0, lu);
+    const a = (i / chunkCount) * TAU + r.range(-0.24, 0.24);
+    const spd = r.range(46, 126);
+    const px = Math.cos(a) * spd * t * (1 - 0.22 * lu);
+    const py = Math.sin(a) * spd * t * 0.85 - 24 * t + 0.5 * 240 * t * t;
+    if (px < EARTH_HIT_CLIP[0] + 4 || px > EARTH_HIT_CLIP[1] - 4 || py < EARTH_HIT_CLIP[2] + 4 || py > EARTH_HIT_CLIP[3] - 4) continue;
+    const rad = i % 3 === 0 ? r.range(4.2, 6.6) : r.range(2.2, 4.0);
+    b.addChunk(px, py, rad, a + t * r.sign() * r.range(6, 14), S0 + 211 + i * 19, k, clamp(1 - lu * 2.4, 0, 0.70));
+  }
+  b.flushChunks();
+
+  // Pale mineral-gold sparks & compact impact star
+  for (let i = 0; i < 14; i++) {
+    const r = rng(S0 + 349, i);
+    const life = r.range(0.24, 0.48);
+    if (t > life) continue;
+    const lu = t / life;
+    const a = r.range(0, TAU);
+    const spd = r.range(66, 150);
+    const drag = 3.2;
+    const tr = (1 - Math.exp(-t * drag)) / drag;
+    const px = Math.cos(a) * spd * tr;
+    const py = Math.sin(a) * spd * tr + 28 * t * t;
+    b.drawMineralSpark(px, py, Math.cos(a) * spd * Math.exp(-t * drag), Math.sin(a) * spd * Math.exp(-t * drag), 1 - lu, i % 3 === 0, 1);
+  }
+  if (flash > 0.08) {
+    b.drawSeismicFlash(0, 0, 34 * flash + 8, flash, S0 + 503);
+  }
+  b.flushAll();
+}
+
+// ============================================================================
 // Registration
 // ============================================================================
 export function registerEarthHybridVfx(registerHybridVfx) {
   const sharedBloom = {
     pureGpu: true,
     // High brightThresh (1.55) keeps all inverse-ACES stone colors crisp with ZERO haze,
-    // while glowing geomantic cracks/sparks/flashes (HDR 1.78..2.55) feed lush golden bloom!
-    bloomWide: 0.52,
-    bloomTight: 0.24,
-    backBloomWide: 0.46,
-    backBloomTight: 0.18,
+    // while glowing geomantic cracks/sparks/flashes (HDR 1.62..2.35) feed clean golden bloom!
+    bloomWide: 0.48,
+    bloomTight: 0.22,
+    backBloomWide: 0.42,
+    backBloomTight: 0.16,
     brightThresh: 1.55,
     brightKnee: 0.35,
     resolveLayout: resolveEarthLayout,
@@ -3175,4 +3248,21 @@ export function registerEarthHybridVfx(registerHybridVfx) {
     renderBack: renderStoneJabBack,
     renderFront: renderStoneJabFront,
   });
+
+  const earthHits = [
+    ['hit-rock-slam', 'CK Hit Rock Slam', 0],
+    ['hit-shatter-burst', 'CK Hit Shatter Burst', 1],
+    ['hit-quake-cleave', 'CK Hit Quake Cleave', 2],
+    ['hit-rune-fracture', 'CK Hit Rune Fracture', 3],
+    ['hit-rubble-crush', 'CK Hit Rubble Crush', 4],
+  ];
+  for (const [id, name, variant] of earthHits) {
+    registerHybridVfx(id, {
+      name,
+      duration: 0.62,
+      side: 'enemy',
+      ...sharedBloom,
+      renderFront: (ctx, L, t) => renderEarthHitBurst(ctx, L, t, variant),
+    });
+  }
 }

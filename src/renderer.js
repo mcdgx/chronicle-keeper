@@ -4788,6 +4788,33 @@ export class Renderer {
             preserveHotCore: true,
           })
           : null;
+        if (!targetCtx && hd && this.webglVfx?.supported) {
+          const gpuBucket = layer === 'back' ? this._gpuExtraBack : this._gpuExtraFront;
+          if (gpuBucket) {
+            gpuBucket.push({
+              colorCanvas: tinted ?? canvas,
+              lightCanvas,
+              pivot,
+              w,
+              h,
+              x: drawX,
+              y: drawY,
+              flip: Boolean(effect.flip),
+              scale: fxScale,
+              alpha: fadeAlpha,
+              splitBloom: Boolean(sheet.splitBloom),
+            });
+            if ((effect.baseName ?? effect.name) === 'ancient-magic' && (effect.primary ?? true)) {
+              active.push({
+                name: 'ancient-magic',
+                primary: true,
+                elapsed: elapsed / 1000,
+                skipBloom: true,
+              });
+            }
+            return true;
+          }
+        }
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         if (fadeAlpha < 1) ctx.globalAlpha = fadeAlpha;
@@ -4906,6 +4933,22 @@ export class Renderer {
         const { canvas, lightCanvas = null, ckBloomCanvas: prebuiltCkBloom = null, pivot, w, h } = rendered;
         const [px, py] = pivot;
         const flipAura = !unit.commands;
+        if (!targetCtx && hd && this.webglVfx?.supported && this._gpuExtraFront) {
+          this._gpuExtraFront.push({
+            colorCanvas: canvas,
+            lightCanvas,
+            pivot,
+            w,
+            h,
+            x: drawX,
+            y: drawY,
+            flip: flipAura,
+            scale: 1,
+            alpha: 0.78,
+            splitBloom: true,
+          });
+          continue;
+        }
         ctx.save();
         ctx.imageSmoothingEnabled = false;
         ctx.translate(Math.round(drawX), Math.round(drawY));
@@ -5024,7 +5067,10 @@ export class Renderer {
 
   paintWebglEffects(battle, cam = null) {
     if (!this.webglVfx) return false;
-    return this.webglVfx.render(this.effects, battle.now, cam);
+    return this.webglVfx.render(this.effects, battle.now, cam, {
+      back: this._gpuExtraBack,
+      front: this._gpuExtraFront,
+    });
   }
 
   activeAoEMood(now) {
@@ -6067,6 +6113,8 @@ export class Renderer {
     this.actorGlows = [];
     this.enemyBars = [];
     this.heroBars = [];
+    this._gpuExtraBack = [];
+    this._gpuExtraFront = [];
     this.updateTargetAnim(battle, hd);
     this.paintSovereignMood(battle.now, hd);
     this.paintPilferMood(battle.now, hd);
@@ -6096,7 +6144,7 @@ export class Renderer {
     if (this.vfxFrontCtx) this.vfxFrontCtx.restore();
     if (hd && this.hd2d) {
       this.hd2d.paintActorGlows(this.actorGlows, cam);
-      this.hd2d.paintEffectBloom([...backFx, ...statusFx, ...frontFx, ...pilferFrontFx], cam, this.reduceMotion.matches);
+      this.hd2d.paintEffectBloom([...backFx, ...statusFx, ...frontFx, ...pilferFrontFx].filter((f) => !f.skipBloom), cam, this.reduceMotion.matches);
       if (activeChainArcs.length && this.hd2d.fctx) this.paintChainArcBloom(activeChainArcs, cam);
       if (this.lootSystem) this.hd2d.paintLootBloom(this.lootSystem.getBloomLights(), cam);
       if (this.cam.impactFlash) {

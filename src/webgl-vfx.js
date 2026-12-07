@@ -7,6 +7,9 @@ import { registerEarthHybridVfx } from './vfx-hybrid-earth.js';
 import { registerWaterHybridVfx } from './vfx-hybrid-water.js';
 import { registerDarkHybridVfx } from './vfx-hybrid-dark.js';
 import { registerWeaponHybridVfx } from './vfx-hybrid-weapon.js';
+import { registerFireGpuVfx } from './vfx-gpu-fire.js';
+import { registerLightningHybridVfx } from './vfx-hybrid-lightning.js';
+import { registerWindHybridVfx } from './vfx-hybrid-wind.js';
 
 const W = 960;
 const H = 540;
@@ -66,6 +69,9 @@ registerEarthHybridVfx(registerHybridVfx);
 registerWaterHybridVfx(registerHybridVfx);
 registerDarkHybridVfx(registerHybridVfx);
 registerWeaponHybridVfx(registerHybridVfx);
+registerFireGpuVfx(registerHybridVfx);
+registerLightningHybridVfx(registerHybridVfx);
+registerWindHybridVfx(registerHybridVfx);
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -855,22 +861,30 @@ float easeInOutQuad(float u) {
   return k < 0.5 ? 2.0 * k * k : 1.0 - pow(-2.0 * k + 2.0, 2.0) * 0.5;
 }
 
-vec3 ckFirePaletteHdr(float heat) {
-  // Exact 9-step CK_FIRE_PALETTE mapped via heatToRampIndex thresholds
-  vec3 c;
-  if (heat >= 0.96)      c = vec3(1.000, 0.996, 0.973); // #fffef8 white-hot core (<12%)
-  else if (heat >= 0.86) c = vec3(1.000, 0.949, 0.659); // #fff2a8 incandescent pale gold
-  else if (heat >= 0.75) c = vec3(1.000, 0.839, 0.314); // #ffd650 molten gold
-  else if (heat >= 0.62) c = vec3(1.000, 0.659, 0.133); // #ffa822 solar amber
-  else if (heat >= 0.48) c = vec3(1.000, 0.486, 0.086); // #ff7c16 fiery tangerine
-  else if (heat >= 0.35) c = vec3(1.000, 0.329, 0.063); // #ff5410 blazing orange-red
-  else if (heat >= 0.23) c = vec3(0.918, 0.220, 0.047); // #ea380c hot vermilion
-  else if (heat >= 0.14) c = vec3(0.824, 0.141, 0.039); // #d2240a vivid crimson-red
-  else                   c = vec3(0.706, 0.086, 0.031); // #b41608 luminous crimson rim
+vec3 invAcesFire(vec3 cRaw) {
+  vec3 c = clamp(cRaw, 0.0, 0.935);
+  vec3 a = 2.51 - 2.43 * c;
+  vec3 b = 0.03 - 0.59 * c;
+  vec3 d = -0.14 * c;
+  vec3 disc = max(vec3(0.0), b * b - 4.0 * a * d);
+  return ((-b + sqrt(disc)) / max(vec3(0.001), 2.0 * a)) / 1.08;
+}
 
-  float hotness = clamp((heat - 0.08) / 0.92, 0.0, 1.0);
-  // Gentle ACES compensation + HDR emission strictly scaled by heat^2 (matches drawFireField)
-  return c * (1.16 + hotness * hotness * 0.94);
+vec3 ckFirePaletteHdr(float heat) {
+  // Rich saturated 9-step flame ramp with tight incandescent core (<12% area) & ZERO milky washout
+  vec3 c;
+  if (heat >= 0.95)      c = vec3(1.000, 0.985, 0.910); // tight white-gold heart
+  else if (heat >= 0.85) c = vec3(1.000, 0.880, 0.360); // molten gold
+  else if (heat >= 0.72) c = vec3(1.000, 0.680, 0.140); // solar amber
+  else if (heat >= 0.58) c = vec3(1.000, 0.460, 0.070); // fiery tangerine
+  else if (heat >= 0.44) c = vec3(0.960, 0.280, 0.045); // blazing orange-red
+  else if (heat >= 0.30) c = vec3(0.840, 0.150, 0.035); // vivid crimson
+  else if (heat >= 0.18) c = vec3(0.640, 0.075, 0.028); // deep ember crimson
+  else                   c = vec3(0.420, 0.035, 0.022); // dark volcanic rim
+
+  vec3 base = invAcesFire(c);
+  float hot = clamp((heat - 0.62) / 0.38, 0.0, 1.0);
+  return base * (1.0 + hot * hot * 0.78);
 }
 
 void main() {
@@ -878,77 +892,76 @@ void main() {
   if (pix.x < 2.0 || pix.x > 477.0 || pix.y < 2.0 || pix.y > 267.0) discard;
 
   vec2 p = pix - u_origin;
-  if (p.x < -160.0 || p.x > 114.0 || p.y < -124.0 || p.y > 22.0) discard;
+  if (p.x < -165.0 || p.x > 165.0 || p.y < -136.0 || p.y > 26.0) discard;
 
-  const float SWELL_END = 0.34;
-  const float SWEEP_END = 1.72;
+  const float SWELL_END = 0.30;
+  const float SWEEP_END = 1.66;
   const float DIE_END = 2.38;
 
-  float endFade = 1.0 - smoothstep(2.04, DIE_END, u_time);
+  float endFade = 1.0 - smoothstep(1.92, DIE_END, u_time);
   if (endFade <= 0.01) discard;
 
   int S = int(u_seed) * 31;
   float fl = ckFlicker(u_time, S);
 
   float swellK = easeOutCubic(clamp(u_time / SWELL_END, 0.0, 1.0));
-  float sweepU = easeInOutQuad(clamp((u_time - 0.14) / (SWEEP_END - 0.14), 0.0, 1.0));
-  float dieK = smoothstep(SWEEP_END - 0.14, DIE_END - 0.10, u_time);
+  float sweepRaw = clamp((u_time - 0.04) / (SWEEP_END - 0.04), 0.0, 1.0);
+  // Fast explosive launch from in front of hero (+102), hitting front enemy at 0.55s (+2), back enemy at 1.55s (-82)!
+  float sweepU = 1.0 - pow(1.0 - sweepRaw, 1.85);
+  float dieK = smoothstep(SWEEP_END - 0.14, DIE_END - 0.08, u_time);
 
-  float frontX = mix(32.0, -124.0, sweepU);
-  float wallWidth = mix(34.0, 72.0, swellK) * (1.0 - dieK * 0.35);
-  float wallH = mix(26.0, 76.0, swellK) * (0.92 + 0.12 * sin(sweepU * 3.14159265)) * (1.0 - dieK * dieK * 0.85);
+  float frontX = mix(102.0, -84.0, sweepU);
+  float wallWidth = mix(40.0, 86.0, swellK) * (1.0 - dieK * 0.28);
+  float wallH = mix(34.0, 94.0, swellK) * (0.90 + 0.14 * sin(sweepU * 3.14159265)) * (1.0 - dieK * dieK * 0.82);
   float wallAlive = swellK * (1.0 - dieK);
 
   float x = p.x;
   float y = p.y;
 
-  // --- BACK LAYER: Rolling ground heat pool + warm tracked inner glow + subtle rear engulfing rim ---
+  // --- BACK LAYER: Rolling ground heat pool + warm tracked inner glow + organic trailing floor glow ---
   if (u_layer < 0.5) {
     vec3 backHdr = vec3(0.0);
 
-    // 1. Exact drawGroundHeatPool(washCx, 4, washRx, 13, 0.42 * wallAlive * fl * endFade)
-    if (wallAlive > 0.02 && y > -12.0 && y < 20.0) {
-      float washCx = clamp(frontX + wallWidth * 0.42, -108.0, 60.0);
-      float washRx = clamp(wallWidth * 0.72 + 16.0, 28.0, 76.0);
-      vec2 gd = vec2((x - washCx) / washRx, (y - 4.0) / 13.0);
+    if (wallAlive > 0.02 && y > -14.0 && y < 22.0) {
+      float washCx = clamp(frontX + wallWidth * 0.38, -76.0, 118.0);
+      float washRx = clamp(wallWidth * 0.80 + 18.0, 34.0, 92.0);
+      vec2 gd = vec2((x - washCx) / washRx, (y - 4.0) / 14.0);
       float gDist = length(gd);
       if (gDist < 1.0) {
         float f = 1.0 - gDist;
-        float k = f * f * 0.42 * wallAlive * fl * endFade;
-        vec3 poolCol = f > 0.58 ? vec3(1.00, 0.88, 0.42) : f > 0.26 ? vec3(1.00, 0.54, 0.10) : vec3(0.95, 0.24, 0.05);
-        backHdr += poolCol * k * 1.45;
+        float k = f * f * 0.38 * wallAlive * fl * endFade;
+        vec3 poolCol = f > 0.62 ? vec3(1.00, 0.72, 0.22) : f > 0.28 ? vec3(0.96, 0.38, 0.06) : vec3(0.75, 0.14, 0.03);
+        backHdr += poolCol * k * 1.15;
       }
     }
 
-    // 2. Warm tracked inner bloom centered inside the roaring wall (exact p.glow lines 38697-38698)
     if (wallAlive > 0.03) {
       float wPow = wallAlive * wallAlive * fl * endFade;
-      float d1 = length(vec2(x - clamp(frontX + wallWidth * 0.34, -124.0, 54.0), y - (-wallH * 0.34))) / 42.0;
+      float d1 = length(vec2(x - clamp(frontX + wallWidth * 0.32, -76.0, 118.0), y - (-wallH * 0.38))) / 48.0;
       if (d1 < 1.0) {
         float f1 = 1.0 - d1;
-        backHdr += vec3(1.00, 0.56, 0.12) * (f1 * f1 * 0.44 * wPow * 1.35);
+        backHdr += vec3(1.00, 0.42, 0.07) * (f1 * f1 * 0.36 * wPow);
       }
-      float d2 = length(vec2(x - clamp(frontX + wallWidth * 0.52, -120.0, 56.0), y - (-18.0))) / 52.0;
+      float d2 = length(vec2(x - clamp(frontX + wallWidth * 0.52, -72.0, 122.0), y - (-22.0))) / 58.0;
       if (d2 < 1.0) {
         float f2 = 1.0 - d2;
-        backHdr += vec3(0.95, 0.24, 0.05) * (f2 * f2 * 0.30 * wPow * 1.30);
+        backHdr += vec3(0.84, 0.16, 0.03) * (f2 * f2 * 0.26 * wPow);
       }
     }
 
-    // 3. Gentle fading molten floor glow behind the sweeping wave (smooth amber embers, zero red blotches)
-    float wakeLeft = frontX + 14.0;
-    if (x >= wakeLeft && x <= 86.0 && y >= -6.0 && y <= 14.0) {
-      float passFrac = clamp((32.0 - x) / 156.0, 0.0, 1.0);
-      float passT = mix(0.14, SWEEP_END, passFrac);
+    float wakeLeft = frontX + 8.0;
+    if (x >= wakeLeft && x <= 140.0 && y >= -8.0 && y <= 14.0) {
+      float crack = 0.5 + 0.5 * noise2(x * 0.11, y * 0.22, S + 173);
+      float passFrac = (122.0 - x) / 186.0;
+      float passT = mix(0.06, SWEEP_END, passFrac);
       float age = u_time - passT;
       if (age > 0.0 && age < 1.05) {
         float au = age / 1.05;
-        float life = smoothstep(0.0, 0.12, au) * (1.0 - smoothstep(0.38, 1.0, au));
+        float life = smoothstep(0.0, 0.14, au) * (1.0 - smoothstep(0.28, 1.0, au + (0.5 - crack) * 0.26));
         float yEll = exp(-pow((y - 3.0) / 6.5, 2.0));
-        float xFade = smoothstep(wakeLeft, wakeLeft + 14.0, x) * (1.0 - smoothstep(60.0, 86.0, x));
-        float crack = 0.5 + 0.5 * noise2(x * 0.11, y * 0.22, S + 173);
-        float bed = crack * life * yEll * xFade * endFade * fl * 0.46;
-        backHdr += mix(vec3(0.95, 0.24, 0.04), vec3(1.35, 0.62, 0.10), crack) * bed;
+        float xFade = smoothstep(wakeLeft, wakeLeft + 14.0, x) * (1.0 - smoothstep(92.0, 136.0, x - (crack - 0.5) * 26.0));
+        float bed = crack * life * yEll * xFade * endFade * fl * 0.42;
+        backHdr += mix(vec3(0.82, 0.16, 0.03), vec3(1.15, 0.48, 0.08), crack) * bed;
       }
     }
 
@@ -958,72 +971,76 @@ void main() {
     return;
   }
 
-  // --- FRONT LAYER: Exact 1:1 MOD_FIRE_WAVE_SURGE cellular wall + blazing ground wake licks ---
+  // --- FRONT LAYER: Towering Forward-Curling Tsunami Wall of Fire + Seamless Roaring Ground Wake ---
   float hWall = 0.0;
   float backX = frontX + wallWidth;
-  if (swellK > 0.02 && wallH > 5.0 && wallAlive > 0.01 && x >= frontX - 22.0 && x <= backX + 24.0) {
-    float uX = (x - frontX) / max(12.0, wallWidth);
-    float heightProfile =
-      smoothstep(-0.18, 0.18, uX) * (1.0 - smoothstep(0.42, 1.08, uX) * 0.68) *
-      (0.86 + 0.16 * sin(uX * 3.14159265 * 2.2 - u_time * 6.5));
-    float crownNoise = noise1(x * 0.065 + u_time * 5.2, S + 41) * 0.20;
-    float localH = max(8.0, wallH * clamp(heightProfile + crownNoise, 0.08, 1.15));
+  if (swellK > 0.02 && wallH > 5.0 && wallAlive > 0.01 && x >= frontX - 38.0 && x <= backX + 36.0) {
+    // Forward-curling breaking wave hook: upper crest leans boldly forward (-26px) while concave hollow curves under!
+    float vApprox = clamp(-y / max(12.0, wallH), 0.0, 1.15);
+    float curlHook = (pow(vApprox, 1.45) * 26.0 - sin(vApprox * 3.14159265) * 8.0) * swellK;
+    float waveX = x + curlHook;
+    float uX = (waveX - frontX) / max(14.0, wallWidth);
+
+    float crestArch = smoothstep(-0.22, 0.22, uX) * (1.0 - smoothstep(0.32, 1.16, uX) * 0.62);
+    float crownNoise = noise1(x * 0.058 + u_time * 5.8, S + 41) * 0.22 + sin(uX * 7.5 - u_time * 7.2) * 0.09;
+    float localH = max(10.0, wallH * clamp(crestArch + crownNoise * crestArch, 0.06, 1.16));
 
     float v = -y / localH;
-    if (v >= -0.22 && v <= 1.24) {
-      float leanX = sin(clamp(v, 0.0, 1.0) * 3.14159265 * 0.75) * 10.0 * swellK;
-      float shiftedUX = (x + leanX - frontX) / max(12.0, wallWidth);
+    if (v >= -0.20 && v <= 1.24) {
+      float turb = boilTurbulence((x + u_time * 96.0) * 0.80, y * 0.78, u_time, S + 17, 0.082, 114.0);
 
-      float turb = boilTurbulence((x + u_time * 88.0) * 0.84, y * 0.82, u_time, S + 17, 0.088, 108.0);
+      // Concave breaking-wave undercut under the curling lip
+      float undercut = exp(-pow((uX - 0.06) / 0.16, 2.0)) * exp(-pow((v - 0.42) / 0.26, 2.0)) * 0.28 * swellK;
+      float frontMask = smoothstep(-0.14, 0.20, uX + (turb - 0.42) * 0.34 - undercut);
+      float backMask = 1.0 - smoothstep(0.58, 1.26, uX - (turb - 0.42) * 0.46);
+      float rightSafeFade = 1.0 - smoothstep(98.0, 146.0, x - (turb - 0.50) * 28.0);
+      float leftSafeFade = smoothstep(-152.0, -118.0, x + (turb - 0.50) * 22.0);
+      float topMask = 1.0 - smoothstep(0.52, 1.14, v + (0.50 - turb) * 0.48);
+      float footMask = y > 0.0 ? clamp(1.0 - pow(y / 11.0, 2.0), 0.0, 1.0) : 1.0;
+      float dieHole = dieK > 0.04 ? (1.0 - smoothstep(0.08, 0.86, dieK * 1.24 - turb * 0.68)) : 1.0;
 
-      float frontMask = smoothstep(-0.14, 0.24, shiftedUX + (turb - 0.42) * 0.36);
-      float backMask = 1.0 - smoothstep(0.68, 1.14, shiftedUX - (turb - 0.42) * 0.38);
-      float rightSafeFade = 1.0 - smoothstep(80.0, 106.0, x - (turb - 0.42) * 14.0);
-      float topMask = 1.0 - smoothstep(0.56, 1.12, v + (0.50 - turb) * 0.46);
-      float footMask = y > 0.0 ? clamp(1.0 - pow(y / 10.5, 2.0), 0.0, 1.0) : 1.0;
-      float dieHole = dieK > 0.04 ? (1.0 - smoothstep(0.10, 0.84, dieK * 1.22 - turb * 0.68)) : 1.0;
-
-      float body = frontMask * backMask * rightSafeFade * topMask * footMask * dieHole;
+      float body = frontMask * backMask * rightSafeFade * leftSafeFade * topMask * footMask * dieHole;
       if (body > 0.05) {
-        float innerHeart = exp(-pow((shiftedUX - 0.34) / 0.24, 2.0))
-                         * exp(-pow((clamp(v, 0.0, 1.0) - 0.24) / 0.26, 2.0))
-                         * 0.38 * wallAlive;
-        float veins = pow(0.5 + 0.5 * sin(x * 0.14 - y * 0.16 - u_time * 11.0), 4.0) * 0.18 * body;
-        hWall = body * (0.26 + 0.56 * turb) + innerHeart + veins;
+        // Tight incandescent breaking-lip ribbon + sculpted cellular flame ribs (keeps rich crimson/orange outer body!)
+        float lipHeart = exp(-pow((uX - 0.24) / 0.20, 2.0))
+                       * exp(-pow((clamp(v, 0.0, 1.0) - 0.30) / 0.24, 2.0))
+                       * 0.30 * wallAlive;
+        float veins = pow(0.5 + 0.5 * sin(waveX * 0.13 - y * 0.15 - u_time * 12.0), 4.0) * 0.16 * body;
+        hWall = body * (0.20 + 0.58 * turb) + lipHeart + veins;
       }
     }
   }
 
-  // Part B: Exact Blazing Ground Wake Licks roaring behind the wall
+  // Part B: Seamless blazing ground wake licks tapering cleanly behind the surging wave
   float hWake = 0.0;
-  float wakeLeft = frontX + 16.0;
-  if (swellK > 0.02 && x >= wakeLeft && x <= 96.0 && y >= -44.0 && y <= 12.0) {
-    float passFrac = clamp((32.0 - x) / 156.0, 0.0, 1.0);
-    float passT = mix(0.14, SWEEP_END, passFrac);
+  float wakeLeft = frontX + 6.0;
+  if (swellK > 0.02 && x >= wakeLeft && x <= 144.0 && y >= -52.0 && y <= 12.0) {
+    float turb = boilTurbulence(x * 0.90, y * 0.88, u_time, S + 67, 0.098, 98.0);
+    float passFrac = (122.0 - x) / 186.0;
+    float passT = mix(0.06, SWEEP_END, passFrac);
     float wakeAge = u_time - passT;
-    if (wakeAge > 0.0 && wakeAge < 0.92) {
-      float wu = wakeAge / 0.92;
-      float wTail = clamp((wu - 0.32) / 0.68, 0.0, 1.0);
-      float wakeLife = smoothstep(0.0, 0.12, wu) * (1.0 - wTail * wTail);
-      if (wakeLife > 0.04) {
-        float lickWave = 0.62 + 0.38 * sin(x * 0.19 + u_time * 5.8 + float(S));
-        float lickH = (24.0 + 14.0 * lickWave) * wakeLife;
+    if (wakeAge > 0.0 && wakeAge < 1.12) {
+      float wu = wakeAge / 1.12;
+      float wuWarped = wu + (0.48 - turb) * 0.38;
+      float wakeLife = smoothstep(0.0, 0.14, wu) * (1.0 - smoothstep(0.24, 1.0, wuWarped));
+      if (wakeLife > 0.03) {
+        float lickWave = 0.58 + 0.42 * sin(x * 0.16 + u_time * 6.2 + float(S));
+        float lickH = (32.0 + 18.0 * lickWave) * wakeLife;
         float wy = -y / max(5.0, lickH);
-        if (wy >= -0.28 && wy <= 1.15) {
-          float turb = boilTurbulence(x * 0.94, y * 0.90, u_time, S + 67, 0.105, 96.0);
-          float topCut = 1.0 - smoothstep(0.28, 1.04, wy + (0.48 - turb) * 0.56);
-          float footCut = y > 0.0 ? clamp(1.0 - pow(y / 8.0, 2.0), 0.0, 1.0) : 1.0;
-          float xFade = smoothstep(wakeLeft, wakeLeft + 10.0, x) * (1.0 - smoothstep(68.0, 96.0, x));
+        if (wy >= -0.26 && wy <= 1.18) {
+          float topCut = 1.0 - smoothstep(0.22, 1.06, wy + (0.48 - turb) * 0.58);
+          float footCut = y > 0.0 ? clamp(1.0 - pow(y / 8.5, 2.0), 0.0, 1.0) : 1.0;
+          float xFade = smoothstep(wakeLeft, wakeLeft + 14.0, x) * (1.0 - smoothstep(88.0, 140.0, x - (turb - 0.50) * 28.0));
           float wShape = topCut * footCut * xFade;
-          if (wShape > 0.05) {
-            hWake = wShape * (0.28 + 0.58 * turb) * wakeLife;
+          if (wShape > 0.04) {
+            hWake = wShape * (0.22 + 0.56 * turb) * wakeLife;
           }
         }
       }
     }
   }
 
-  float heat = clamp((max(hWall, hWake) + min(hWall, hWake) * 0.22) * (0.94 + 0.08 * fl) * endFade, 0.0, 1.04);
+  float heat = clamp((max(hWall, hWake) + min(hWall, hWake) * 0.18) * (0.94 + 0.07 * fl) * endFade, 0.0, 1.00);
   if (heat <= 0.08) discard;
 
   vec3 col = ckFirePaletteHdr(heat);
@@ -1045,6 +1062,53 @@ void main() {
   float emitNorm = texture(u_pixEmitTex, v_uv).r;
   float boost = max(1.0, emitNorm * 5.5);
   fragColor = vec4(col.rgb * boost, col.a);
+}`,
+
+  // Universal GPU Live-Sprite + Split-Bloom HDR Pass (routes ANY remaining live effect / aura onto WebGL2 GPU bloom!)
+  liveSpriteVS: `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_pos;
+uniform vec4 u_rect; // x0, y0, x1, y1 in 480x270 top-down pixels
+uniform float u_flip;
+out vec2 v_uv;
+void main() {
+  vec2 t = a_pos * 0.5 + 0.5;
+  vec2 px = mix(u_rect.xy, u_rect.zw, t);
+  vec2 ndc = vec2((px.x / 480.0) * 2.0 - 1.0, 1.0 - (px.y / 270.0) * 2.0);
+  v_uv = vec2(u_flip > 0.5 ? 1.0 - t.x : t.x, 1.0 - t.y);
+  gl_Position = vec4(ndc, 0.0, 1.0);
+}`,
+
+  liveSpriteFS: `#version 300 es
+precision highp float;
+in vec2 v_uv;
+out vec4 fragColor;
+
+uniform sampler2D u_colorTex;
+uniform sampler2D u_lightTex;
+uniform float u_hasLight;
+uniform float u_alpha;
+uniform float u_emitBoost;
+
+vec3 invAcesVec(vec3 cRaw) {
+  vec3 c = clamp(cRaw, 0.0, 0.935);
+  vec3 a = 2.51 - 2.43 * c;
+  vec3 b = 0.03 - 0.59 * c;
+  vec3 d = -0.14 * c;
+  vec3 disc = max(vec3(0.0), b * b - 4.0 * a * d);
+  return ((-b + sqrt(disc)) / max(vec3(0.001), 2.0 * a)) / 1.08;
+}
+
+void main() {
+  vec4 c = texture(u_colorTex, v_uv);
+  vec4 l = u_hasLight > 0.5 ? texture(u_lightTex, v_uv) : vec4(0.0);
+  if (c.a < 0.01 && l.a < 0.01) discard;
+  vec3 baseHdr = c.a > 0.01 ? invAcesVec(c.rgb) * c.a : vec3(0.0);
+  float luma = max(c.r, max(c.g, c.b));
+  float selfGlow = luma > 0.55 ? pow((luma - 0.55) / 0.45, 2.0) * c.a * 0.65 : 0.0;
+  vec3 emitHdr = l.rgb * l.a * u_emitBoost + c.rgb * selfGlow * u_emitBoost;
+  vec3 outRgb = (baseHdr + emitHdr) * u_alpha;
+  fragColor = vec4(outRgb, c.a * u_alpha);
 }`,
 
   // Transparent-alpha HDR composite: Dual-band Kawase bloom + ACES filmic tone map + premultiplied alpha
@@ -1544,6 +1608,7 @@ function initContextState(canvas, withDepth) {
     kawaseDown: makeProgram(SHADERS.quadVS, SHADERS.kawaseDownFS),
     kawaseUp: makeProgram(SHADERS.quadVS, SHADERS.kawaseUpFS),
     pixelfx: makeProgram(SHADERS.quadVS, SHADERS.pixelfxFS),
+    liveSprite: makeProgram(SHADERS.liveSpriteVS, SHADERS.liveSpriteFS),
     compositeAlpha: makeProgram(SHADERS.quadVS, SHADERS.compositeAlphaFS),
   };
 
@@ -3413,9 +3478,76 @@ function resolveDefaultHybridLayout(fx, cam = null) {
   };
 }
 
-function renderHybridBatchLayer(st, items, layerName) {
+function ensureLiveSpriteTex(st) {
+  if (st.liveColorTex && st.liveLightTex) return;
+  const { gl } = st;
+  const mk = () => {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  };
+  st.liveColorTex = mk();
+  st.liveLightTex = mk();
+}
+
+function drawLiveSpritesHdr(st, sprites, cam = null) {
+  if (!sprites?.length) return;
+  ensureLiveSpriteTex(st);
+  const { gl, progs, quadVAO } = st;
+  const p = progs.liveSprite;
+  const panX = Math.round(cam?.panX ?? 0);
+  const panY = Math.round(cam?.panY ?? 0);
+
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  gl.useProgram(p.prog);
+  gl.bindVertexArray(quadVAO);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+
+  for (let i = 0; i < sprites.length; i++) {
+    const sp = sprites[i];
+    if (!sp?.colorCanvas || sp.alpha <= 0.004) continue;
+    const sc = sp.scale ?? 1;
+    const w = sp.w ?? sp.colorCanvas.width;
+    const h = sp.h ?? sp.colorCanvas.height;
+    const px = sp.pivot?.[0] ?? 0;
+    const py = sp.pivot?.[1] ?? 0;
+    const dx = Math.round(sp.x) - panX;
+    const dy = Math.round(sp.y) - panY;
+    const x0 = sp.flip ? dx - (w - px) * sc : dx - px * sc;
+    const y0 = dy - py * sc;
+    const x1 = x0 + w * sc;
+    const y1 = y0 + h * sc;
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, st.liveColorTex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sp.colorCanvas);
+    gl.uniform1i(p.u.u_colorTex, 0);
+
+    const hasLight = Boolean(sp.lightCanvas);
+    if (hasLight) {
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, st.liveLightTex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sp.lightCanvas);
+      gl.uniform1i(p.u.u_lightTex, 1);
+    }
+    gl.uniform1f(p.u.u_hasLight, hasLight ? 1.0 : 0.0);
+    gl.uniform1f(p.u.u_alpha, sp.alpha ?? 1.0);
+    gl.uniform1f(p.u.u_emitBoost, sp.splitBloom ? 1.55 : 1.15);
+    gl.uniform1f(p.u.u_flip, sp.flip ? 1.0 : 0.0);
+    gl.uniform4f(p.u.u_rect, x0, y0, x1, y1);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+}
+
+function renderHybridBatchLayer(st, items, layerName, extraSprites = null, cam = null) {
   const runnable = items.filter(({ recipe }) => typeof (layerName === 'back' ? recipe.renderBack : recipe.renderFront) === 'function');
-  if (!runnable.length) {
+  const hasSprites = Boolean(extraSprites?.length);
+  if (!runnable.length && !hasSprites) {
     clearState(st);
     return;
   }
@@ -3447,10 +3579,20 @@ function renderHybridBatchLayer(st, items, layerName) {
     fn(ctx, layout, realT);
   }
 
-  const primary = runnable[runnable.length - 1].recipe;
-  const bw = layerName === 'back' ? (primary.backBloomWide ?? primary.bloomWide ?? 0.56) : (primary.bloomWide ?? 0.46);
-  const bt = layerName === 'back' ? (primary.backBloomTight ?? primary.bloomTight ?? 0.20) : (primary.bloomTight ?? 0.25);
-  runBloomAndComposite(st, bw, bt, primary.brightThresh ?? 0.85, primary.brightKnee ?? 0.40);
+  if (hasSprites) {
+    drawLiveSpritesHdr(st, extraSprites, cam);
+  }
+
+  const primary = runnable.length ? runnable[runnable.length - 1].recipe : null;
+  const bw = primary
+    ? (layerName === 'back' ? (primary.backBloomWide ?? primary.bloomWide ?? 0.56) : (primary.bloomWide ?? 0.46))
+    : 0.58;
+  const bt = primary
+    ? (layerName === 'back' ? (primary.backBloomTight ?? primary.bloomTight ?? 0.20) : (primary.bloomTight ?? 0.25))
+    : 0.30;
+  const thresh = primary?.brightThresh ?? 0.88;
+  const knee = primary?.brightKnee ?? 0.38;
+  runBloomAndComposite(st, bw, bt, thresh, knee);
   st.cleared = false;
 }
 
@@ -3493,40 +3635,57 @@ export function createWebglVfxLayer({ backCanvas = null, frontCanvas = null, noi
       clearState(backSt);
       clearState(frontSt);
     },
-    render(effects, battleNow, cam = null) {
+    render(effects, battleNow, cam = null, extraSprites = null) {
       const active = effects?.filter((fx) => {
         if (!fx?.webglVfx) return false;
         const realT = (battleNow - fx.start) / GAME_TIME_SCALE;
         const dur = getWebglVfxDuration(fx.name);
         return realT >= 0 && realT < dur;
       }) ?? [];
+      const extraBack = extraSprites?.back?.length ? extraSprites.back : null;
+      const extraFront = extraSprites?.front?.length ? extraSprites.front : null;
 
-      if (!active.length || !curNoise || !curCircle) {
+      if (!active.length && !extraBack && !extraFront) {
         clearState(backSt);
         clearState(frontSt);
         return false;
       }
       syncTextures();
 
-      // Render ALL active WebGL2 hybrid effects simultaneously (supports overlapping spells, buffs & sequences)
+      // Render ALL active WebGL2 hybrid effects + any routed live-pixelfx sprites simultaneously on GPU
       const hybridItems = [];
+      let legacyFx = null;
       for (const item of active) {
         const hybrid = HYBRID_VFX_RECIPES[item.name];
-        if (!hybrid) continue;
-        const rt = (battleNow - item.start) / GAME_TIME_SCALE;
-        const layout = typeof hybrid.resolveLayout === 'function'
-          ? hybrid.resolveLayout(item, cam)
-          : resolveDefaultHybridLayout(item, cam);
-        hybridItems.push({ recipe: hybrid, layout, realT: rt });
+        if (hybrid) {
+          const rt = (battleNow - item.start) / GAME_TIME_SCALE;
+          const layout = typeof hybrid.resolveLayout === 'function'
+            ? hybrid.resolveLayout(item, cam)
+            : resolveDefaultHybridLayout(item, cam);
+          hybridItems.push({ recipe: hybrid, layout, realT: rt });
+        } else if (!legacyFx) {
+          legacyFx = item;
+        }
       }
-      if (hybridItems.length) {
-        if (backSt) renderHybridBatchLayer(backSt, hybridItems, 'back');
-        if (frontSt) renderHybridBatchLayer(frontSt, hybridItems, 'front');
+      if (!legacyFx && (hybridItems.length || extraBack || extraFront)) {
+        if (backSt) renderHybridBatchLayer(backSt, hybridItems, 'back', extraBack, cam);
+        if (frontSt) renderHybridBatchLayer(frontSt, hybridItems, 'front', extraFront, cam);
         return true;
       }
 
+      if (!legacyFx || !curNoise || !curCircle) {
+        if (extraBack || extraFront) {
+          if (backSt) renderHybridBatchLayer(backSt, hybridItems, 'back', extraBack, cam);
+          if (frontSt) renderHybridBatchLayer(frontSt, hybridItems, 'front', extraFront, cam);
+          return true;
+        }
+        clearState(backSt);
+        clearState(frontSt);
+        return false;
+      }
+
       // Legacy built-in WebGL2 effects (Grand Trinity / Lotus Reckoning)
-      const fx = active[0];
+      const fx = legacyFx;
       const realT = (battleNow - fx.start) / GAME_TIME_SCALE;
 
       if (fx.name === 'lotus-reckoning') {

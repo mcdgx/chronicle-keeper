@@ -69,7 +69,7 @@ function stripModuleSyntax(source) {
 const mobManifest = JSON.parse(readFileSync(join(root, 'assets/mobs/manifest.json'), 'utf8'));
 const embeddedMobs = {
   manifest: mobManifest,
-  parts: Object.fromEntries(Object.keys(mobManifest).map((mobId) => [mobId, collectDir(`assets/mobs/${mobId}`, '.png')])),
+  parts: Object.fromEntries(Object.keys(mobManifest).map((mobId) => [mobId, collectLosslessWebpDir(`assets/mobs/${mobId}`)])),
 };
 const heroRigManifest = JSON.parse(readFileSync(join(root, 'assets/hero-rig/manifest.json'), 'utf8'));
 const embeddedHeroRig = {
@@ -117,17 +117,20 @@ const embedded = {
   },
   heroRig: embeddedHeroRig,
   mobs: embeddedMobs,
-  stages: Object.fromEntries(['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns', 'passage'].map((id) => [id, {
-    manifest: JSON.parse(readFileSync(join(root, `assets/stages/${id}/stage.json`), 'utf8')),
-    rig: JSON.parse(readFileSync(join(root, `assets/stages/${id}/rig.json`), 'utf8')),
-    sky: toDataUri(join(root, `assets/stages/${id}/sky.png`)),
-    bg_far: toDataUri(join(root, `assets/stages/${id}/bg_far.png`)),
-    bg_mid: toDataUri(join(root, `assets/stages/${id}/bg_mid.png`)),
-    ground: toDataUri(join(root, `assets/stages/${id}/ground.png`)),
-    ground_normal: toDataUri(join(root, `assets/stages/${id}/ground_normal.png`)),
-    fg_frame: toDataUri(join(root, `assets/stages/${id}/fg_frame.png`)),
-    parts: collectDir(`assets/stages/${id}/parts`, '.png'),
-  }])),
+  stages: Object.fromEntries(['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns', 'passage'].map((id) => {
+    const imgs = collectLosslessWebpDir(`assets/stages/${id}`);
+    return [id, {
+      manifest: JSON.parse(readFileSync(join(root, `assets/stages/${id}/stage.json`), 'utf8')),
+      rig: JSON.parse(readFileSync(join(root, `assets/stages/${id}/rig.json`), 'utf8')),
+      sky: imgs.sky,
+      bg_far: imgs.bg_far,
+      bg_mid: imgs.bg_mid,
+      ground: imgs.ground,
+      ground_normal: imgs.ground_normal,
+      fg_frame: imgs.fg_frame,
+      parts: collectLosslessWebpDir(`assets/stages/${id}/parts`),
+    }];
+  })),
   stageFxPng: collectDir('assets/stages/fx', '.png'),
   stageFxJson: collectDir('assets/stages/fx', '.json'),
   audio: collectDir('assets/audio', '.mp3'),
@@ -138,7 +141,7 @@ const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
 const css = readFileSync(join(root, 'styles.css'), 'utf8');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 
-const modules = ['data', 'pixelfx-live', 'vfx-gpu-core', 'vfx-hybrid-fire', 'vfx-hybrid-ice', 'vfx-hybrid-earth', 'vfx-hybrid-water', 'vfx-hybrid-dark', 'vfx-hybrid-weapon', 'vfx-gpu-fire', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'mob-ambient-fx', 'renderer', 'overworld', 'camp-menu', 'main'];
+const modules = ['data', 'pixelfx-live', 'vfx-gpu-core', 'vfx-hybrid-fire', 'vfx-hybrid-ice', 'vfx-hybrid-earth', 'vfx-hybrid-water', 'vfx-hybrid-dark', 'vfx-hybrid-weapon', 'vfx-gpu-fire', 'vfx-hybrid-lightning', 'vfx-hybrid-wind', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'mob-ambient-fx', 'renderer', 'overworld', 'camp-menu', 'main'];
 const exportsByModule = {
   'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit, extractPixelfxLightCanvas, samplePilferTrajectory, samplePilferActorState, renderPilferLive, PIXELFX_CORE, frameToHdrBuffers',
   'vfx-gpu-core': 'TAU, PIX_W, PIX_H, clamp, lerp, wrap, seg, smooth, bump, ease, hash, rand, Rng, rng, noise1, noise2, invAcesChan, hexToRgb01, mixRgb, invAcesRgb, scaleRgb, packRgbArray, resolveUnitLayout, GLSL_NOISE_CORE, BOX_VS, GpuDraw2D',
@@ -149,6 +152,8 @@ const exportsByModule = {
   'vfx-hybrid-dark': 'registerDarkHybridVfx',
   'vfx-hybrid-weapon': 'registerWeaponHybridVfx',
   'vfx-gpu-fire': 'registerFireGpuVfx',
+  'vfx-hybrid-lightning': 'registerLightningHybridVfx',
+  'vfx-hybrid-wind': 'registerWindHybridVfx',
   'webgl-vfx': 'WEBGL_VFX_META, HYBRID_VFX_RECIPES, registerHybridVfx, isHybridVfx, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, HYBRID_PASSES, drawPerspectiveGroundSeal, drawMagmaFissures, drawFrostCarpet, drawVolumetricSmokeOrMist, drawPixelFxHdrLayer, drawShockwaveAndFlares, createWebglVfxLayer',
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
   audio: 'BattleAudio, BGM_TRACKS, SFX_CUES',
