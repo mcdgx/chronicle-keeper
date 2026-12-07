@@ -5984,14 +5984,14 @@ let ABILITIES = {
   ember_snap: {
     name: 'Fireball', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
     elements: ['Fire'], effect: 'fireball-impact', sound: 'fire',
-    waveTimes: [0.44], waveWeights: [1.0],
+    waveTimes: [0.78], waveWeights: [1.0],
     hitFx: ['hit-ember-glint'],
-    shakes: [[0.44, 3.0]],
-    projectile: { kind: 'fireball-orb', launch: 0.08, dur: 0.36, ox: -14, oy: -26, arcLift: 36 },
+    shakes: [[0.78, 3.0]],
+    projectile: { kind: 'fireball-orb', launch: 0.42, dur: 0.36, ox: -14, oy: -26, arcLift: 36 },
     fxSequence: [
       { t: 0.00, effect: 'fireball-launch', anchor: 'caster', ox: -14, oy: -26 },
-      { t: 0.44, effect: 'fireball-impact', anchor: 'target', ox: 0, oy: 4 },
-      { t: 0.56, effect: 'magma-afterglow', anchor: 'target', ox: -12, oy: 4, dur: 0.95, fadeOut: 0.45, scale: 0.44 },
+      { t: 0.78, effect: 'fireball-impact', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.90, effect: 'magma-afterglow', anchor: 'target', ox: -12, oy: 4, dur: 0.95, fadeOut: 0.45, scale: 0.44 },
     ],
   },
   ember_valor: {
@@ -49428,74 +49428,150 @@ function draw(p, t, o) {
 
   const MOD_FIREBALL_LAUNCH = (() => {
     const { CK_FIRE_PALETTE, buildFireRamp, ckFlicker, ckLoopFlicker, boilTurbulence, boilTurbulenceLoop, heatToRampIndex, drawFireField, drawFireBloom, drawGroundHeatPool, drawCinderSpark, drawCurlingWisp, loopedParticles, makeMagmaCracks, drawMagmaCracks } = CK_FIRE_LIB;
-// Chronicle Keeper T1 Fire Gem Lv 1 Launch: Fireball Ignition Snap (ck-fire/fireball-launch)
-// Pure 240fps+ 0.36s spiral flame-gather & launch kickback anchored right on the casting hero's hand!
+// Chronicle Keeper T1 Fire Gem Lv 1 Launch: Fireball Formation & Sling (ck-fire/fireball-launch)
+// Pure 240fps+ 0.62s cast formation right in front of the caster's hand:
+// 1) 0.00-0.24s: swirling crimson-gold flame wisps coil inward as a boiling cellular fireball visibly forms (r=2 -> 11.5px)
+// 2) 0.24-0.42s: formed roaring orb pulses, crackles, and coils slightly back with anticipation tension
+// 3) 0.42-0.60s: explosive forward sling kickback gust & back-sprayed embers right as the projectile fires at t=0.42s!
 const meta = {
   name: "CK Fireball Launch",
-  desc: "Coiled crimson-gold flame gather and ignition kickback flash right on the casting hero's hand as Fireball launches.",
+  desc: "Swirling embers coalesce into a full boiling fireball in front of the caster's hand, coil with tension, then sling forward with a flame kickback.",
   tags: ["ck-fire", "fire", "fireball", "cast", "one-shot"],
-  size: [96, 96],
-  origin: [48, 48],
-  duration: 0.36,
+  size: [112, 112],
+  origin: [56, 56],
+  duration: 0.62,
   loop: false,
   fps: 30,
   bg: "dark",
   options: { palette: CK_FIRE_PALETTE, seed: 127 },
 };
+
+const SLING_T = 0.42;
 function draw(p, t, o) {
   const ramp = buildFireRamp(o.palette || CK_FIRE_PALETTE);
   const S = (o.seed ?? 127) * 31;
   const fl = ckFlicker(t, S);
-  const fade = 1 - smooth(0.20, 0.35, t);
-  if (fade <= 0.01) return;
+  const endFade = 1 - smooth(0.48, 0.61, t);
+  if (endFade <= 0.01) return;
 
-  // Rapid inward spiral gather (0.00s..0.14s)
-  const cu = seg(t, 0.0, 0.14);
-  const gatherFade = smooth(0.0, 0.04, t) * (1 - smooth(0.12, 0.24, t));
-  if (gatherFade > 0.02) {
-    for (let i = 0; i < 5; i++) {
-      const a0 = (i / 5) * TAU + t * 13.0;
-      const r = lerp(22, 3, ease.inQuad(cu));
-      const px = Math.cos(a0) * r;
-      const py = Math.sin(a0) * r;
-      drawCurlingWisp(
-        p, px, py,
-        -Math.sin(a0) * 30 - Math.cos(a0) * 26,
-        Math.cos(a0) * 30 - Math.sin(a0) * 26,
-        lerp(8, 4.5, cu), 1.4, 2.2, gatherFade * fl, ramp
-      );
+  // --- 1. Inward Coiling Ignition Wisps Forming the Fireball (0.00s..0.38s) ---
+  if (t < 0.40) {
+    const cu = seg(t, 0.0, 0.32);
+    const coilFade = smooth(0.0, 0.06, t) * (1 - smooth(0.28, 0.40, t));
+    if (coilFade > 0.02) {
+      for (let i = 0; i < 6; i++) {
+        const a0 = (i / 6) * TAU + t * 9.5;
+        const r = lerp(30, 5, ease.inQuad(cu));
+        const px = Math.cos(a0) * r;
+        const py = Math.sin(a0) * r;
+        if (px < -46 || px > 46 || py < -46 || py > 46) continue;
+        drawCurlingWisp(
+          p, px, py,
+          -Math.sin(a0) * 34 - Math.cos(a0) * 28,
+          Math.cos(a0) * 34 - Math.sin(a0) * 28,
+          lerp(11, 5.5, cu), lerp(1.6, 2.2, cu), 2.6, coilFade * fl, ramp
+        );
+      }
     }
   }
 
-  // Launch kickback flame puff & back-spray embers (0.08s..0.34s)
-  const kick = Math.exp(-Math.pow((t - 0.10) / 0.06, 2));
-  if (kick > 0.03) {
-    const r0 = lerp(5, 13, ease.outCubic(seg(t, 0.05, 0.16)));
-    drawFireField(p, -24, -24, 24, 24, (x, y) => {
-      const d = Math.hypot(x / Math.max(3, r0), y / Math.max(3, r0));
-      if (d > 1.45) return 0;
-      const turb = boilTurbulence(x * 1.2, y * 1.2, t, S + 29, 0.14, 90);
-      const body = clamp(1.0 - (d - (turb - 0.42) * 0.72), 0, 1.1) * kick;
-      if (body <= 0.06) return 0;
-      return clamp((body * (0.35 + 0.55 * turb) + Math.exp(-d * d * 4.0) * 0.45 * kick) * fl, 0, 1.04);
-    }, ramp, 0.58);
-    p.glow(0, 0, 18, ramp.glowHot, 0.42 * kick * fl);
+  // --- 2. Visibly Growing, Pulsing, Anticipation-Coiling Boiling Fireball Orb (0.04s..0.45s) ---
+  if (t >= 0.03 && t <= SLING_T + 0.04) {
+    const growK = ease.outCubic(seg(t, 0.04, 0.26));
+    const holdU = seg(t, 0.26, SLING_T);
+    // Subtle pull-back anticipation (+4px right toward caster) then snap-forward into the sling!
+    const coilX = Math.sin(holdU * Math.PI * 0.85) * 4.5 - ease.inQuad(seg(t, SLING_T - 0.04, SLING_T + 0.03)) * 10.0;
+    const handoffFade = 1 - smooth(SLING_T - 0.01, SLING_T + 0.04, t);
+    const pulse = 1 + 0.10 * Math.sin(holdU * TAU * 2.5) + 0.14 * smooth(0.32, SLING_T, t);
+    const R0 = lerp(2.5, 11.2, growK) * pulse;
+
+    const rBox = Math.ceil(R0 * 1.9 + 6);
+    const cx = coilX;
+    const cy = 0;
+    drawFireField(
+      p,
+      Math.max(-44, Math.floor(cx - rBox)),
+      Math.max(-44, Math.floor(cy - rBox)),
+      Math.min(44, Math.ceil(cx + rBox)),
+      Math.min(44, Math.ceil(cy + rBox)),
+      (x, y) => {
+        const dx = (x - cx) / Math.max(2.5, R0);
+        const dy = (y - cy) / Math.max(2.5, R0);
+        const d = Math.hypot(dx, dy);
+        if (d > 1.55) return 0;
+        const turb = boilTurbulence((x - cx) * 1.05, (y - cy) * 1.05, t, S + 29, 0.13, 86);
+        const edgePush = (turb - 0.40) * 0.78;
+        const body = clamp(1.06 - (d - edgePush), 0, 1.15);
+        if (body <= 0.05) return 0;
+        // Swirling hot core intensifies during hold before launch
+        const ang = Math.atan2(dy, dx);
+        const swirl = Math.pow(0.5 + 0.5 * Math.sin(ang * 2.0 + d * 4.0 - t * 18.0), 4) * 0.22;
+        const core = Math.exp(-d * d * 3.8) * (0.42 + 0.28 * holdU);
+        return clamp((body * (0.28 + 0.56 * turb) + core + swirl) * growK * handoffFade * fl, 0, 1.08);
+      },
+      ramp,
+      0.64
+    );
+
+    p.glow(cx, cy, lerp(10, 24, growK), ramp.glowWarm, 0.40 * growK * handoffFade * fl);
+    p.glow(cx, cy, lerp(5, 12, growK), ramp.glowHot, 0.36 * growK * handoffFade * fl);
   }
 
-  // Back-sprayed launch sparks
-  for (let i = 0; i < 12; i++) {
+  // --- 3. Explosive Sling Thrust Kickback Right at SLING_T = 0.42s ---
+  if (t >= SLING_T - 0.02) {
+    const sAge = t - SLING_T;
+    const kick = Math.exp(-Math.pow((sAge - 0.02) / 0.075, 2));
+    const gustOut = 1 - smooth(0.06, 0.19, sAge);
+    if (kick > 0.03) {
+      p.glow(-4, 0, 22, ramp.glowHot, 0.48 * kick * fl);
+      p.glow(4, 0, 28, ramp.glowWarm, 0.34 * kick * fl);
+    }
+    // Swept back-blast flame tongues kicking backward (+X) & slightly up/down off the launch!
+    for (let i = 0; i < 6; i++) {
+      const r = rng(S + 311, i);
+      const life = r.range(0.12, 0.20);
+      if (sAge < 0 || sAge > life) continue;
+      const k = (1 - sAge / life) * gustOut;
+      const a = r.range(-Math.PI * 0.44, Math.PI * 0.44);
+      const spd = r.range(54, 112);
+      const vx = Math.cos(a) * spd;
+      const vy = Math.sin(a) * spd;
+      const px = vx * sAge;
+      const py = vy * sAge;
+      if (px < -46 || px > 46 || py < -46 || py > 46) continue;
+      drawCurlingWisp(p, px, py, vx, vy, r.range(7, 13) * (0.45 + 0.55 * k), r.range(1.2, 2.0), r.range(-3.0, 3.0), k, ramp);
+    }
+  }
+
+  // --- 4. Swirling Charge Embers + Launch Kickback Sparks ---
+  for (let i = 0; i < 18; i++) {
     const r = rng(S + 193, i);
-    const born = 0.07 + r.range(0, 0.05);
-    const life = r.range(0.16, 0.28);
-    const age = t - born;
-    if (age < 0 || age > life) continue;
-    const k = (1 - age / life) * fade;
-    const a = r.range(-Math.PI * 0.45, Math.PI * 0.45);
-    const spd = r.range(32, 82);
-    const px = Math.cos(a) * spd * age;
-    const py = Math.sin(a) * spd * age;
-    if (px < -38 || px > 38 || py < -38 || py > 38) continue;
-    drawCinderSpark(p, px, py, Math.cos(a) * spd, Math.sin(a) * spd, k, 1.3, ramp, 0.85);
+    const isKick = i >= 8;
+    if (!isKick) {
+      const born = r.range(0.04, SLING_T - 0.06);
+      const life = r.range(0.18, 0.32);
+      const age = t - born;
+      if (age < 0 || age > life) continue;
+      const k = 1 - age / life;
+      const a = r.range(0, TAU) + age * 6.5;
+      const rad = lerp(r.range(18, 30), 4, ease.inQuad(age / life));
+      const px = Math.cos(a) * rad;
+      const py = Math.sin(a) * rad;
+      if (px < -46 || px > 46 || py < -46 || py > 46) continue;
+      drawCinderSpark(p, px, py, -Math.sin(a) * 24, Math.cos(a) * 24, k, 1.3, ramp, 0.85);
+    } else {
+      const born = SLING_T + r.range(-0.01, 0.03);
+      const life = r.range(0.14, 0.22);
+      const age = t - born;
+      if (age < 0 || age > life) continue;
+      const k = (1 - age / life) * endFade;
+      const a = r.range(-Math.PI * 0.52, Math.PI * 0.52);
+      const spd = r.range(48, 126);
+      const px = Math.cos(a) * spd * age;
+      const py = Math.sin(a) * spd * age;
+      if (px < -46 || px > 46 || py < -46 || py > 46) continue;
+      drawCinderSpark(p, px, py, Math.cos(a) * spd, Math.sin(a) * spd, k, r.chance(0.3) ? 1.8 : 1.2, ramp, 0.9);
+    }
   }
 }
 
@@ -65242,13 +65318,13 @@ const LIVE_PIXELFX_META = {
     "stateless": true
   },
   "fireball-launch": {
-    "w": 96,
-    "h": 96,
+    "w": 112,
+    "h": 112,
     "pivot": [
-      48,
-      48
+      56,
+      56
     ],
-    "durationMs": 360,
+    "durationMs": 620,
     "layer": "front",
     "baseName": "fireball-launch",
     "splitBloom": true,

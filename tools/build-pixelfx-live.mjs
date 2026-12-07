@@ -548,6 +548,11 @@ const EFFECT_SPECS = [
   { id: 'hit-magma-pop', file: 'ck-fire/hit-magma-pop.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'hit-solar-snap', file: 'ck-fire/hit-solar-snap.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   { id: 'hit-ember-glint', file: 'ck-fire/hit-ember-glint.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'hit-wave-flare-1', file: 'ck-fire/hit-wave-flare-1.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'hit-wave-flare-2', file: 'ck-fire/hit-wave-flare-2.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'hit-wave-flare-3', file: 'ck-fire/hit-wave-flare-3.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'fireball-launch', file: 'ck-fire/fireball-launch.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
+  { id: 'fireball-impact', file: 'ck-fire/fireball-impact.js', deps: { CK_FIRE_LIB: CK_FIRE_EXPORTS }, splitBloom: true },
   // 20 Ice VFX (ck-ice: 16 _octo_ice + 4 _lib)
   { id: 'glacies-burst', file: 'ck-ice/glacies-burst.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },
   { id: 'glacial-fall', file: 'ck-ice/glacial-fall.js', deps: { CK_ICE_OCTO_LIB: CK_ICE_OCTO_EXPORTS }, splitBloom: true },

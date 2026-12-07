@@ -152,13 +152,15 @@ export let ABILITIES = {
   },
   ember_snap: {
     name: 'Fireball', folder: 'Low-Level', uses: 8, mp: 12, cast: .65, power: 1.35, magic: true,
-    elements: ['Fire'], effect: 'fireball-cast', sound: 'fire',
-    waveTimes: [0.44], waveWeights: [1.0],
+    elements: ['Fire'], effect: 'fireball-impact', sound: 'fire',
+    waveTimes: [0.78], waveWeights: [1.0],
     hitFx: ['hit-ember-glint'],
-    shakes: [[0.44, 3.0]],
+    shakes: [[0.78, 3.0]],
+    projectile: { kind: 'fireball-orb', launch: 0.42, dur: 0.36, ox: -14, oy: -26, arcLift: 36 },
     fxSequence: [
-      { t: 0.00, effect: 'fireball-cast', anchor: 'target', ox: 0, oy: 4 },
-      { t: 0.56, effect: 'magma-afterglow', anchor: 'target', ox: -12, oy: 4, dur: 0.95, fadeOut: 0.45, scale: 0.44 },
+      { t: 0.00, effect: 'fireball-launch', anchor: 'caster', ox: -14, oy: -26 },
+      { t: 0.78, effect: 'fireball-impact', anchor: 'target', ox: 0, oy: 4 },
+      { t: 0.90, effect: 'magma-afterglow', anchor: 'target', ox: -12, oy: 4, dur: 0.95, fadeOut: 0.45, scale: 0.44 },
     ],
   },
   ember_valor: {
@@ -189,7 +191,7 @@ export let ABILITIES = {
     target: 'allEnemies', elements: ['Fire'],
     effect: 'fire-wave-surge', sound: 'fire',
     waveTimes: [0.55, 1.05, 1.55], waveWeights: [0.28, 0.34, 0.38],
-    hitFx: ['hit-fire-1', 'hit-fire-2', 'hit-fire-3'],
+    hitFx: ['hit-wave-flare-1', 'hit-wave-flare-2', 'hit-wave-flare-3'],
     shakes: [[0.55, 2.2], [1.05, 3.0], [1.55, 4.0]],
     fxSequence: [
       { t: 0.00, effect: 'fire-wave-surge', anchor: 'target', ox: 36, oy: 10 },
@@ -1801,6 +1803,7 @@ export const VFX = [
   'flame-vortex', 'fire-wave', 'fire-wave-surge', 'fireball-cast',
   'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
   'hit-scorch-flare', 'hit-ember-shatter', 'hit-crimson-whip', 'hit-magma-pop', 'hit-solar-snap', 'hit-ember-glint',
+  'hit-wave-flare-1', 'hit-wave-flare-2', 'hit-wave-flare-3', 'fireball-launch', 'fireball-impact',
   // 20 Ice VFX (ck-ice)
   'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
   'rime-shatter', 'frost-shard-dart', 'after-frost-chill', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
@@ -2952,7 +2955,13 @@ function checkMove(key, move, enemy) {
       s.pool.every(idValid) && optional(s.count, (n) => whole(n, 1, 6)) &&
       optional(s.maxAlive, (n) => whole(n, 1, 12)) &&
       optional(s.maxSummoned, (n) => whole(n, 1, 12)) &&
-      optional(s.effect, (fx) => VFX.includes(fx))),
+      optional(s.effect, (fx) => VFX.includes(fx))) &&
+    optional(move.projectile, (p) => isRecord(p) && words(p.kind, 48) &&
+      optional(p.launch, (n) => inRange(n, 0, 5)) &&
+      optional(p.dur, (n) => inRange(n, 0.01, 5)) &&
+      optional(p.ox, (n) => inRange(n, -200, 200)) &&
+      optional(p.oy, (n) => inRange(n, -200, 200)) &&
+      optional(p.arcLift, (n) => inRange(n, -200, 200))),
   label + ' has an invalid name, effect, target or value.');
 }
 

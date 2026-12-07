@@ -1707,6 +1707,19 @@ export class Battle {
           duration: flightSec * GAME_TIME_SCALE,
         });
       }
+      if (targets.length && action.projectile) {
+        this.emit({
+          type: 'projectile',
+          kind: action.projectile.kind,
+          actor: hero,
+          target: targets[0],
+          launchDelay: (action.projectile.launch ?? 0.08) * GAME_TIME_SCALE,
+          duration: (action.projectile.dur ?? 0.36) * GAME_TIME_SCALE,
+          ox: action.projectile.ox ?? -14,
+          oy: action.projectile.oy ?? -26,
+          arcLift: action.projectile.arcLift ?? 36,
+        });
+      }
       if (move.randomMeteors?.length) {
         this.scheduleRandomMeteorAttack(hero, action, magic);
       } else if (action.waveTimes?.length) {

@@ -2785,12 +2785,12 @@ export class Hd2dStage {
         fctx.globalAlpha = clamp01(0.68 * pulse);
         fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
       } else if (splitFx.some((fx) => fx.ckBloom)) {
-        const pulse = 1.0 + maxSlashPulse * 0.22;
-        fctx.globalAlpha = clamp01(0.78 * pulse);
+        const pulse = 1.0 + maxSlashPulse * 0.18;
+        fctx.globalAlpha = clamp01(0.24 * pulse);
         fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
-        fctx.globalAlpha = clamp01(0.68 * pulse);
+        fctx.globalAlpha = clamp01(0.36 * pulse);
         fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
-        fctx.globalAlpha = clamp01(0.54 * pulse);
+        fctx.globalAlpha = clamp01(0.32 * pulse);
         fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
       } else {
         const pulse = 1.0 + maxSlashPulse * 0.22;
