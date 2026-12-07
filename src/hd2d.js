@@ -2645,8 +2645,10 @@ export class Hd2dStage {
       for (const fx of splitFx) {
         const [px, py] = fx.sheet.pivot;
         gctx.save();
+        if (fx.alpha != null && fx.alpha < 1) gctx.globalAlpha = fx.alpha;
         gctx.translate(Math.round(fx.x), Math.round(fx.y));
         if (fx.flip) gctx.scale(-1, 1);
+        if (fx.scale && fx.scale !== 1) gctx.scale(fx.scale, fx.scale);
         gctx.drawImage(fx.lightCanvas, -px, -py);
         gctx.restore();
       }
@@ -2781,6 +2783,14 @@ export class Hd2dStage {
         fctx.globalAlpha = clamp01(0.68 * pulse);
         fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
         fctx.globalAlpha = clamp01(0.68 * pulse);
+        fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
+      } else if (splitFx.some((fx) => fx.ckBloom)) {
+        const pulse = 1.0 + maxSlashPulse * 0.22;
+        fctx.globalAlpha = clamp01(0.78 * pulse);
+        fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
+        fctx.globalAlpha = clamp01(0.68 * pulse);
+        fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
+        fctx.globalAlpha = clamp01(0.54 * pulse);
         fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
       } else {
         const pulse = 1.0 + maxSlashPulse * 0.22;

@@ -3,10 +3,22 @@ export const GAME_TIME_SCALE = 0.5;
 export const MAX_BATTLE_HEROES = 4;
 
 export let ABILITIES = {
-  sb_ronin: { name: 'Iaijutsu Gale', folder: 'Soul Breaks', label: 'Iaijutsu', cost: 100, cast: .9, power: 5.6,
-    hits: 4, elements: ['Wind'], effect: 'double-slash', extra: 'gale-slice', sound: 'wind',
-    waveTimes: [0.24, 0.56, 0.72, 0.94], waveWeights: [0.22, 0.24, 0.26, 0.28],
-    hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },
+  sb_ronin: { name: 'Iaijutsu Gale', folder: 'Soul Breaks', label: 'Iaijutsu', cost: 100, cast: 0.80, power: 6.2,
+    hits: 5, elements: ['Wind'], clip: 'iaijutsu_gale', effect: 'aero-maelstrom', sound: 'wind',
+    sequentialHitFx: true,
+    waveTimes: [0.54, 0.80, 1.06, 1.36, 2.38], waveWeights: [0.12, 0.13, 0.15, 0.18, 0.42],
+    hitFx: ['hit-shear-cut', 'hit-mach-pierce', 'hit-gale-spiral', 'hit-shear-cut', 'hit-vacuum-snap'],
+    shakes: [[0.54, 2.2], [0.80, 2.6], [1.06, 3.0], [1.36, 3.8], [2.38, 5.8]],
+    fxSequence: [
+      { t: 0.02, effect: 'after-breeze-currents', anchor: 'caster', dur: 0.68, fadeOut: 0.22 },
+      { t: 0.42, effect: 'ck-crescent-cleave', anchor: 'target', ox: 6, oy: -4, palette: ['#1e6d61', '#2a8877', '#3aa68f', '#54c4a6', '#7de0c3', '#aff2dd', '#d5fbf0', '#f0fffa', '#ffffff'] },
+      { t: 0.68, effect: 'ck-cross-rend', anchor: 'target', ox: 0, oy: -6, palette: ['#1e6d61', '#2a8877', '#3aa68f', '#54c4a6', '#7de0c3', '#aff2dd', '#d5fbf0', '#f0fffa', '#ffffff'] },
+      { t: 0.94, effect: 'ck-sword-cleave', anchor: 'target', ox: -4, oy: -10, palette: ['#1e6d61', '#2a8877', '#3aa68f', '#54c4a6', '#7de0c3', '#aff2dd', '#d5fbf0', '#f0fffa', '#ffffff'] },
+      { t: 1.22, effect: 'ck-piercing-lance', anchor: 'target', ox: 8, oy: -6, palette: ['#1e6d61', '#2a8877', '#3aa68f', '#54c4a6', '#7de0c3', '#aff2dd', '#d5fbf0', '#f0fffa', '#ffffff'] },
+      { t: 2.16, effect: 'aero-maelstrom', anchor: 'target', ox: 0, oy: 8 },
+      { t: 2.48, effect: 'after-sparks-steel', anchor: 'target', ox: 0, oy: -6 },
+      { t: 2.50, effect: 'after-settling-leaves', anchor: 'target', ox: 0, oy: 4 },
+    ] },
   sb_rowan: { name: 'Verdant Volley', folder: 'Soul Breaks', label: 'Volley', cost: 100, cast: .9, power: 5.4,
     hits: 4, elements: ['Wind'], effect: 'razor-gale', sound: 'wind',
     waveTimes: [1.18, 1.56, 1.98, 2.96], waveWeights: [0.20, 0.22, 0.24, 0.34],
@@ -1626,7 +1638,7 @@ export const VFX = [
   'lux-covenant', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
   'hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
   'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil', 'after-benediction-rise',
-  // 15 Wind VFX (ck-wind-set)
+  // 14 Wind VFX (ck-wind-set)
   'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance', 'squall-surge', 'skybreak-downdraft',
   'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
   'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',

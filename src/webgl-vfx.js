@@ -637,12 +637,20 @@ void main() {
     float d = length(p);
     inten = exp(-d * 3.5) * smoothstep(1.0, 0.15, d);
     col = mix(v_color, vec3(3.5, 2.4, 1.0), smoothstep(0.45, 0.98, inten));
-  } else {
+  } else if (v_kind < 3.5) {
     float ax = abs(p.x), ay = abs(p.y);
     float core = exp(-length(p) * 4.8);
     float spike = exp(-ax * 8.5) * exp(-ay * 1.8) + exp(-ay * 8.5) * exp(-ax * 1.8);
     inten = (core + spike * 0.9) * smoothstep(1.0, 0.2, length(p));
     col = mix(v_color, vec3(3.2, 3.5, 4.0), smoothstep(0.4, 1.0, inten));
+  } else if (v_kind < 4.5) {
+    float d = length(p);
+    inten = exp(-d * 3.5) * smoothstep(1.0, 0.15, d);
+    col = mix(v_color, vec3(2.8, 3.5, 4.2), smoothstep(0.45, 0.98, inten));
+  } else {
+    float d = length(vec2(p.x * 0.92, p.y * 1.65));
+    inten = exp(-d * 4.4) * smoothstep(1.0, 0.22, d);
+    col = mix(v_color, vec3(2.9, 3.6, 4.2), smoothstep(0.4, 0.95, inten));
   }
 
   inten *= v_alpha;

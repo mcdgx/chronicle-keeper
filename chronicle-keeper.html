@@ -5778,10 +5778,22 @@ const GAME_TIME_SCALE = 0.5;
 const MAX_BATTLE_HEROES = 4;
 
 let ABILITIES = {
-  sb_ronin: { name: 'Iaijutsu Gale', folder: 'Soul Breaks', label: 'Iaijutsu', cost: 100, cast: .9, power: 5.6,
-    hits: 4, elements: ['Wind'], effect: 'double-slash', extra: 'gale-slice', sound: 'wind',
-    waveTimes: [0.24, 0.56, 0.72, 0.94], waveWeights: [0.22, 0.24, 0.26, 0.28],
-    hitFx: ['hit-wind-1', 'hit-wind-2', 'hit-wind-3'] },
+  sb_ronin: { name: 'Iaijutsu Gale', folder: 'Soul Breaks', label: 'Iaijutsu', cost: 100, cast: 0.80, power: 6.2,
+    hits: 5, elements: ['Wind'], clip: 'iaijutsu_gale', effect: 'aero-maelstrom', sound: 'wind',
+    sequentialHitFx: true,
+    waveTimes: [0.54, 0.80, 1.06, 1.36, 2.38], waveWeights: [0.12, 0.13, 0.15, 0.18, 0.42],
+    hitFx: ['hit-shear-cut', 'hit-mach-pierce', 'hit-gale-spiral', 'hit-shear-cut', 'hit-vacuum-snap'],
+    shakes: [[0.54, 2.2], [0.80, 2.6], [1.06, 3.0], [1.36, 3.8], [2.38, 5.8]],
+    fxSequence: [
+      { t: 0.02, effect: 'after-breeze-currents', anchor: 'caster', dur: 0.68, fadeOut: 0.22 },
+      { t: 0.42, effect: 'ck-crescent-cleave', anchor: 'target', ox: 6, oy: -4, palette: ['#1e6d61', '#2a8877', '#3aa68f', '#54c4a6', '#7de0c3', '#aff2dd', '#d5fbf0', '#f0fffa', '#ffffff'] },
+      { t: 0.68, effect: 'ck-cross-rend', anchor: 'target', ox: 0, oy: -6, palette: ['#1e6d61', '#2a8877', '#3aa68f', '#54c4a6', '#7de0c3', '#aff2dd', '#d5fbf0', '#f0fffa', '#ffffff'] },
+      { t: 0.94, effect: 'ck-sword-cleave', anchor: 'target', ox: -4, oy: -10, palette: ['#1e6d61', '#2a8877', '#3aa68f', '#54c4a6', '#7de0c3', '#aff2dd', '#d5fbf0', '#f0fffa', '#ffffff'] },
+      { t: 1.22, effect: 'ck-piercing-lance', anchor: 'target', ox: 8, oy: -6, palette: ['#1e6d61', '#2a8877', '#3aa68f', '#54c4a6', '#7de0c3', '#aff2dd', '#d5fbf0', '#f0fffa', '#ffffff'] },
+      { t: 2.16, effect: 'aero-maelstrom', anchor: 'target', ox: 0, oy: 8 },
+      { t: 2.48, effect: 'after-sparks-steel', anchor: 'target', ox: 0, oy: -6 },
+      { t: 2.50, effect: 'after-settling-leaves', anchor: 'target', ox: 0, oy: 4 },
+    ] },
   sb_rowan: { name: 'Verdant Volley', folder: 'Soul Breaks', label: 'Volley', cost: 100, cast: .9, power: 5.4,
     hits: 4, elements: ['Wind'], effect: 'razor-gale', sound: 'wind',
     waveTimes: [1.18, 1.56, 1.98, 2.96], waveWeights: [0.20, 0.22, 0.24, 0.34],
@@ -7401,7 +7413,7 @@ const VFX = [
   'lux-covenant', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
   'hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
   'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil', 'after-benediction-rise',
-  // 15 Wind VFX (ck-wind-set)
+  // 14 Wind VFX (ck-wind-set)
   'aero-maelstrom', 'kamaitachi-cross', 'zephyr-lance', 'squall-surge', 'skybreak-downdraft',
   'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
   'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',
@@ -59976,8 +59988,14 @@ function resolveSeed(mod, seed) {
   return seed === 1 ? defaultSeed : (defaultSeed + seed * 131);
 }
 
-function getOrAdvanceSim(baseName, pivot, seed, targetT) {
-  const key = baseName + ':' + seed;
+function optsCacheKey(opts) {
+  if (!opts || typeof opts !== 'object') return '';
+  if (Array.isArray(opts.palette) && opts.palette.length) return '|p:' + opts.palette.join(',');
+  return '';
+}
+
+function getOrAdvanceSim(baseName, pivot, seed, targetT, opts = null) {
+  const key = baseName + ':' + seed + optsCacheKey(opts);
   let entry = simCache.get(key);
   if (!entry || targetT < entry.t - 1e-5) {
     if (!entry && simCache.size >= MAX_SIM_CACHE) {
@@ -59985,7 +60003,7 @@ function getOrAdvanceSim(baseName, pivot, seed, targetT) {
       simCache.delete(oldest);
     }
     const mod = MOD_BY_BASE[baseName];
-    const fx = PIXELFX.createFx(mod, { x: pivot[0], y: pivot[1], seed: resolveSeed(mod, seed) });
+    const fx = PIXELFX.createFx(mod, { x: pivot[0], y: pivot[1], ...(opts ?? {}), seed: resolveSeed(mod, seed) });
     fx.update(0);
     entry = { fx, t: 0 };
     simCache.set(key, entry);
@@ -60004,8 +60022,8 @@ function getOrAdvanceSim(baseName, pivot, seed, targetT) {
   return entry.fx;
 }
 
-function getSurface(name, seed, w, h, needSplit) {
-  const key = name + ':' + seed;
+function getSurface(name, seed, w, h, needSplit, optKey = '') {
+  const key = name + ':' + seed + optKey;
   let surf = surfaceCache.get(key);
   if (!surf) {
     if (surfaceCache.size >= MAX_SURFACE_CACHE) {
@@ -60041,17 +60059,18 @@ function getSurface(name, seed, w, h, needSplit) {
   return surf;
 }
 
-function drawFrameToSurface(meta, surf, targetT, seed) {
+function drawFrameToSurface(meta, surf, targetT, seed, opts = null) {
   PIXELFX.clearFrame(surf.frame);
   if (meta.stateless) {
     const mod = MOD_BY_BASE[meta.baseName];
     const p = PIXELFX.painterFor(surf.frame);
     p.place(meta.pivot[0], meta.pivot[1], false, 0);
     const fxSeed = resolveSeed(mod, seed);
-    if (meta.layer === 'back' && mod.drawBack) mod.drawBack(p, targetT, { ...(mod.meta?.options ?? {}), seed: fxSeed });
-    else mod.draw(p, targetT, { ...(mod.meta?.options ?? {}), seed: fxSeed });
+    const drawOpts = { ...(mod.meta?.options ?? {}), ...(opts ?? {}), seed: fxSeed };
+    if (meta.layer === 'back' && mod.drawBack) mod.drawBack(p, targetT, drawOpts);
+    else mod.draw(p, targetT, drawOpts);
   } else {
-    const fx = getOrAdvanceSim(meta.baseName, meta.pivot, seed, targetT);
+    const fx = getOrAdvanceSim(meta.baseName, meta.pivot, seed, targetT, opts);
     if (meta.baseName === 'ancient-magic') {
       fx.draw(surf.frame, meta.layer);
     } else {
@@ -60060,7 +60079,7 @@ function drawFrameToSurface(meta, surf, targetT, seed) {
   }
 }
 
-function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
+function renderLivePixelfxCanvas(name, elapsedSec, seed = 1, opts = null) {
   if (name === 'pilfer-fx') {
     const res = renderPilferLive(elapsedSec, 360, 206, 120, 206, 140, seed);
     return { canvas: res.frontCanvas, pivot: [0, 0], w: 480, h: 270 };
@@ -60071,9 +60090,9 @@ function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
   const targetT = meta.loop
     ? (durSec > 0 ? ((elapsedSec % durSec) + durSec) % durSec : 0)
     : Math.max(0, Math.min(durSec, elapsedSec));
-  const surf = getSurface(name, seed, meta.w, meta.h, false);
+  const surf = getSurface(name, seed, meta.w, meta.h, false, optsCacheKey(opts));
   if (surf.renderedT !== targetT) {
-    drawFrameToSurface(meta, surf, targetT, seed);
+    drawFrameToSurface(meta, surf, targetT, seed, opts);
     compositeFrameFast(surf.frame, surf.u32);
     surf.ctx.putImageData(surf.img, 0, 0);
     surf.renderedT = targetT;
@@ -60081,7 +60100,7 @@ function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
   return { canvas: surf.canvas, pivot: meta.pivot, w: meta.w, h: meta.h };
 }
 
-function renderLivePixelfxSplit(name, elapsedSec, seed = 1) {
+function renderLivePixelfxSplit(name, elapsedSec, seed = 1, opts = null) {
   if (name === 'pilfer-fx') {
     const res = renderPilferLive(elapsedSec, 360, 206, 120, 206, 140, seed);
     return { canvas: res.frontCanvas, lightCanvas: res.lightCanvas, pivot: [0, 0], w: 480, h: 270 };
@@ -60092,9 +60111,9 @@ function renderLivePixelfxSplit(name, elapsedSec, seed = 1) {
   const targetT = meta.loop
     ? (durSec > 0 ? ((elapsedSec % durSec) + durSec) % durSec : 0)
     : Math.max(0, Math.min(durSec, elapsedSec));
-  const surf = getSurface(name, seed, meta.w, meta.h, true);
+  const surf = getSurface(name, seed, meta.w, meta.h, true, optsCacheKey(opts));
   if (surf.splitRenderedT !== targetT) {
-    drawFrameToSurface(meta, surf, targetT, seed);
+    drawFrameToSurface(meta, surf, targetT, seed, opts);
     compositeAndSplitFast(surf.frame, surf.u32, surf.lightU32);
     surf.ctx.putImageData(surf.img, 0, 0);
     surf.lightCtx.putImageData(surf.lightImg, 0, 0);
@@ -68660,7 +68679,7 @@ const PARRY_ARTS_GAIN = 20; // +1 full Arts bar segment (arts = sb / 20)
 const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
-  'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95, 'sovereign-blade-strike': 1.80, 'pilfer-fx': 1.60,
+  'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95, 'sovereign-blade-strike': 1.80, 'pilfer-fx': 1.60, 'iaijutsu-gale': 1.75,
   'comet-shower-cast': 1.50,
   'ancient-magic': 2.10,
   'grand-trinity': 2.20,
@@ -69204,7 +69223,13 @@ class Battle {
       : move?.randomMeteors?.length
         ? (0.66 + ((move.randomMeteors[1] ?? move.randomMeteors[0]) - 1) * 0.27 + 0.30 + 0.35) * GAME_TIME_SCALE
         : 0;
-    const duration = Math.min(5, Math.max(.4, base, waveTail));
+    const seqSteps = Array.isArray(action?.fxSequence) ? action.fxSequence : [];
+    const mainSeqSteps = seqSteps.filter((s) => !String(s.effect || '').startsWith('after-'));
+    const tailPool = mainSeqSteps.length ? mainSeqSteps : seqSteps;
+    const seqTail = tailPool.length
+      ? Math.max(...tailPool.map((s) => ((s.t ?? 0) + (s.dur ?? 1.0)) * GAME_TIME_SCALE))
+      : 0;
+    const duration = Math.min(5, Math.max(.4, base, waveTail, seqTail));
     const until = this.now + duration;
     if (!this.spellFreeze || until > this.spellFreeze.until) {
       this.spellFreeze = {
@@ -69530,7 +69555,32 @@ class Battle {
       isSingleTarget: true, delay: 0, group: false,
       color: action.color, tintStrength: action.tintStrength ?? 0, hueShift: action.hueShift ?? 0,
     });
-    if (action.effect) this.emit({
+    if (Array.isArray(action.fxSequence) && action.fxSequence.length) {
+      for (const step of action.fxSequence) {
+        const stepTargets = step.anchor === 'caster'
+          ? [actor]
+          : (targets?.length ? targets : [actor]);
+        this.emit({
+          type: 'effect',
+          actor,
+          targets: stepTargets,
+          effect: step.effect,
+          isSingleTarget: step.anchor === 'caster' || (action.target !== 'allEnemies' && action.target !== 'party' && stepTargets.length <= 1),
+          waveTimes: action.waveTimes,
+          delay: (step.t ?? 0) * GAME_TIME_SCALE,
+          ox: step.ox ?? 0,
+          oy: step.oy ?? 0,
+          scale: step.scale ?? 1,
+          palette: step.palette,
+          dur: step.dur,
+          fadeOut: step.fadeOut,
+          group: step.anchor !== 'caster' && (action.party || action.target === 'party' || action.target === 'allEnemies'),
+          color: action.color,
+          tintStrength: action.tintStrength ?? 0,
+          hueShift: action.hueShift ?? 0,
+        });
+      }
+    } else if (action.effect) this.emit({
       type: 'effect', actor, targets, effect: action.effect, extra: action.extra,
       isSingleTarget: action.target !== 'allEnemies' && action.target !== 'party' && targets.length <= 1,
       waveTimes: action.waveTimes,
@@ -73632,8 +73682,10 @@ class Hd2dStage {
       for (const fx of splitFx) {
         const [px, py] = fx.sheet.pivot;
         gctx.save();
+        if (fx.alpha != null && fx.alpha < 1) gctx.globalAlpha = fx.alpha;
         gctx.translate(Math.round(fx.x), Math.round(fx.y));
         if (fx.flip) gctx.scale(-1, 1);
+        if (fx.scale && fx.scale !== 1) gctx.scale(fx.scale, fx.scale);
         gctx.drawImage(fx.lightCanvas, -px, -py);
         gctx.restore();
       }
@@ -73768,6 +73820,14 @@ class Hd2dStage {
         fctx.globalAlpha = clamp01(0.68 * pulse);
         fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
         fctx.globalAlpha = clamp01(0.68 * pulse);
+        fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
+      } else if (splitFx.some((fx) => fx.ckBloom)) {
+        const pulse = 1.0 + maxSlashPulse * 0.22;
+        fctx.globalAlpha = clamp01(0.78 * pulse);
+        fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
+        fctx.globalAlpha = clamp01(0.68 * pulse);
+        fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
+        fctx.globalAlpha = clamp01(0.54 * pulse);
         fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
       } else {
         const pulse = 1.0 + maxSlashPulse * 0.22;
@@ -75110,6 +75170,7 @@ const HERO_CLIP_DURATIONS = {
   pilfer: 3.20,
   sovereign_blade: 3.25,
   cross_blade_reckoning: 3.60,
+  iaijutsu_gale: 4.00,
   windbreaker: 2.70,
   comet_shower: 2.55,
   ancient_magic: 3.20,
@@ -80104,6 +80165,309 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     return withDaggerOffhand(out, BASE, isDaggers);
   }
 
+  if (clip === 'iaijutsu_gale') {
+    const T = POSE_TEMPLATES.tripleSlash;
+    const realT = u * dur;
+    const lowClamp = (pose) => isPole
+      ? { ...pose, bladeDeg: Math.max(pose.bladeDeg, -13), tsubaY: Math.min(pose.tsubaY, -5.2) }
+      : pose;
+    const highClamp = (pose) => isPole
+      ? { ...pose, tsubaY: Math.max(pose.tsubaY, -20.5) }
+      : pose;
+
+    // Deep, coiled Samurai battojutsu draw crouch (hand low at hip hilt, cloak whipped back)
+    const iaiCoil = lowClamp({
+      ...BASE,
+      hipDx: 2.6, hipDy: 3.5, torsoRot: -11.5, headRot: 5.2,
+      ffX: OX + 16.5, ffLift: 0, bfX: OX + 40.8, bfLift: 0,
+      kneeDropF: 1.6, kneeDropB: 1.5,
+      cloakRot: -24, ribRot: -32, pauldFarRot: -9, pauldNearRot: 9, pauldDy: 0.3,
+      tsubaX: 3.2, tsubaY: -4.2, bladeDeg: 164,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    });
+    // Low horizontal blink-through dash posture (mid flash-step across target)
+    const flashDash = lowClamp({
+      ...BASE,
+      hipDx: -5.8, hipDy: 2.4, torsoRot: -17.5, headRot: 7.8,
+      ffX: OX + 11.5, ffLift: 2.0, bfX: OX + 38.0, bfLift: 2.6,
+      airLegK: 0.58, airThighRotF: -12, airThighRotB: -44, airShinRotF: 18, airShinRotB: 48,
+      cloakRot: -38, ribRot: -48, pauldFarRot: -15, pauldNearRot: 14, pauldDy: 0,
+      tsubaX: -12.6, tsubaY: -5.4, bladeDeg: -16,
+      farMode: 'lunge_below', nearMode: 'lunge_below',
+    });
+    // Cut 1 follow-through (horizontal battojutsu extension past target)
+    const drawFollow = lowClamp({
+      ...T.finisherLow,
+      hipDx: -9.8, hipDy: 3.0, torsoRot: -15.2, headRot: 6.4,
+      cloakRot: -34, ribRot: -44,
+      tsubaX: -14.4, tsubaY: -6.0, bladeDeg: -18,
+    });
+    // Cut 2 overhead diagonal coil -> low cross-step rip
+    const crossHigh = highClamp({
+      ...T.riseApex,
+      hipDx: -1.8, hipDy: 0.6, torsoRot: 7.5, headRot: -3.2,
+      cloakRot: -24, ribRot: -32,
+      tsubaX: -4.2, tsubaY: -22.0, bladeDeg: 144,
+    });
+    const crossLow = lowClamp({
+      ...T.crossLow,
+      hipDx: -10.2, hipDy: 3.1, torsoRot: -16.0, headRot: 6.8,
+      cloakRot: -36, ribRot: -46,
+      tsubaX: -14.8, tsubaY: -4.4, bladeDeg: -26,
+    });
+    // Cut 3 rising gale-draw from low squat to high overhead apex
+    const galeRiseApex = highClamp({
+      ...T.riseApex,
+      hipDx: -3.4, hipDy: -0.4, torsoRot: 10.2, headRot: -4.4,
+      cloakRot: -30, ribRot: -40,
+      tsubaX: -3.6, tsubaY: -23.5, bladeDeg: 136,
+    });
+    // Chiburi flick -> dead-calm zanshin sheathing stance
+    const chiburiPose = lowClamp({
+      ...BASE,
+      hipDx: 0.8, hipDy: 1.8, torsoRot: 4.2, headRot: -1.8,
+      cloakRot: -18, ribRot: -24,
+      tsubaX: -7.2, tsubaY: -10.5, bladeDeg: 28,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    });
+    const zanshinSheathe = lowClamp({
+      ...BASE,
+      hipDx: 2.0, hipDy: 2.8, torsoRot: -7.5, headRot: 3.4,
+      ffX: OX + 16.0, ffLift: 0, bfX: OX + 40.0, bfLift: 0,
+      kneeDropF: 1.2, kneeDropB: 1.1,
+      cloakRot: -20, ribRot: -28, pauldFarRot: -7, pauldNearRot: 7, pauldDy: 0.2,
+      tsubaX: 3.4, tsubaY: -4.6, bladeDeg: 166,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    });
+    const retreatAir = {
+      ...T.retreatAir,
+      airLegK: 0.82, airThighRotF: -8, airThighRotB: -42, airShinRotF: 16, airShinRotB: 48,
+    };
+    const landCushion = {
+      ...BASE,
+      hipDx: -0.6, hipDy: BASE.hipDy + 1.5,
+      torsoRot: -3.0, headRot: 1.3,
+      kneeDropF: 0.9, kneeDropB: 0.9,
+      cloakRot: 3.0, ribRot: 4.2,
+      tsubaY: BASE.tsubaY + 0.8, bladeDeg: BASE.bladeDeg - 4,
+    };
+
+    let p = BASE, smear = null, star = 0, glintBoost = 0.6, glintPhase = 0.5, shakeX = 0, shakeY = 0;
+    let gust = 0, retreatGust = 0;
+
+    // Air leap apex pose for Strike 3 (front-facing leaping gale crescent)
+    const airLeapApex = highClamp({
+      ...T.airApex,
+      hipDx: -1.5, hipDy: -1.0, torsoRot: 9.8, headRot: -4.0,
+      airLegK: 0.85, airThighRotF: -10, airThighRotB: -44, airShinRotF: 18, airShinRotB: 50,
+      tsubaX: -4.8, tsubaY: -24.0, bladeDeg: 146,
+      cloakRot: -28, ribRot: -36,
+    });
+
+    if (realT < 0.36) {
+      // 1a. Coiled Battojutsu Stance at formation (0.00-0.36s) + hilt glint @ 0.24-0.36s
+      const k = smoothstep(0.0, 0.24, realT);
+      p = blendPose(BASE, iaiCoil, k);
+      gust = 1.5 * k + 0.35 * Math.sin(realT * 18);
+      star = realT > 0.24 ? Math.sin(seg(realT, 0.24, 0.36) * Math.PI) * 1.25 : 0;
+      glintBoost = 1.1 + 1.2 * k + star * 0.6;
+      glintPhase = lerp(0.15, 0.94, k);
+    } else if (realT < 0.48) {
+      // 1b. Explosive Dash straight to front-flank of enemy (0.36-0.48s)
+      const t = seg(realT, 0.36, 0.48);
+      p = t < 0.65
+        ? blendPose(iaiCoil, flashDash, smoothstep(0.0, 0.45, t))
+        : blendPose(flashDash, drawFollow, smoothstep(0.65, 1.0, t));
+      gust = 3.2;
+      glintBoost = 2.0;
+      glintPhase = (realT * 3.0) % 1;
+    } else if (realT < 0.72) {
+      // 2. Strike 1 (front-facing, hit @ 0.54s): Blistering rising gale-draw arc
+      if (realT < 0.59) {
+        const t = seg(realT, 0.48, 0.59);
+        const snap = 1 - Math.pow(1 - t, 3.2);
+        p = blendPose(drawFollow, galeRiseApex, snap);
+        gust = 3.0;
+        smear = {
+          startDeg: lerp(-22, 52, Math.pow(t, 1.15)),
+          endDeg: p.bladeDeg + 4,
+          thick: lerp(11.6, 5.2, t),
+          intensity: 1.0,
+          sparks: true,
+          seed: 1.8,
+        };
+        glintBoost = 2.4;
+        glintPhase = lerp(0.12, 0.98, t);
+        shakeX = Math.sin(u * 680) * 1.4 * (1 - t);
+      } else {
+        const t = seg(realT, 0.59, 0.72);
+        p = blendPose(galeRiseApex, crossHigh, smoothstep(0, 1, t));
+        gust = lerp(2.5, 1.9, t);
+        glintBoost = lerp(1.9, 1.3, t);
+      }
+    } else if (realT < 0.96) {
+      // 3. Strike 2 (front-facing, hit @ 0.80s): Fierce descending reverse cross-gale cleave
+      if (realT < 0.84) {
+        const t = seg(realT, 0.72, 0.84);
+        const snap = 1 - Math.pow(1 - t, 3.0);
+        p = blendPose(crossHigh, crossLow, snap);
+        gust = 3.1;
+        if (t > 0.22) {
+          const st = seg(t, 0.22, 1.0);
+          smear = {
+            startDeg: lerp(140, 20, Math.pow(st, 1.2)),
+            endDeg: p.bladeDeg - 4,
+            thick: lerp(11.2, 4.8, st),
+            intensity: 1.0,
+            sparks: true,
+            seed: 3.4,
+          };
+        }
+        glintBoost = 2.4;
+        glintPhase = lerp(0.15, 0.96, t);
+        shakeX = Math.sin(u * 740) * 1.5 * (1 - t);
+        shakeY = Math.cos(u * 640) * 0.7 * (1 - t);
+      } else {
+        const t = seg(realT, 0.84, 0.96);
+        p = blendPose(crossLow, airLeapApex, smoothstep(0, 1, t));
+        gust = 2.6;
+        glintBoost = 1.8;
+      }
+    } else if (realT < 1.22) {
+      // 4. Strike 3 (front-facing leaping overhead crescent, hit @ 1.06s)
+      if (realT < 1.12) {
+        const t = seg(realT, 0.96, 1.12);
+        const snap = 1 - Math.pow(1 - t, 3.2);
+        p = blendPose(airLeapApex, crossLow, snap);
+        gust = 3.4;
+        if (t > 0.20) {
+          const st = seg(t, 0.20, 1.0);
+          smear = {
+            startDeg: lerp(146, 18, Math.pow(st, 1.18)),
+            endDeg: p.bladeDeg - 5,
+            thick: lerp(12.2, 5.4, st),
+            intensity: 1.0,
+            sparks: true,
+            seed: 5.1,
+          };
+        }
+        glintBoost = 2.6;
+        glintPhase = lerp(0.10, 0.98, t);
+        shakeX = Math.sin(u * 800) * 1.6 * (1 - t);
+        shakeY = Math.cos(u * 720) * 0.9 * (1 - t);
+      } else {
+        const t = seg(realT, 1.12, 1.22);
+        p = blendPose(crossLow, iaiCoil, smoothstep(0, 1, t));
+        gust = 2.2;
+        glintBoost = 1.6;
+      }
+    } else if (realT < 1.46) {
+      // 5. Strike 4 — Iconic Flash-Step Blink STRAIGHT THROUGH Enemy (1.22-1.46s, hit @ 1.36s)
+      if (realT < 1.30) {
+        const t = seg(realT, 1.22, 1.30);
+        p = blendPose(iaiCoil, iaiCoil, t);
+        gust = 2.4;
+        star = Math.sin(t * Math.PI) * 1.1;
+        glintBoost = 2.2;
+      } else {
+        const t = seg(realT, 1.30, 1.46);
+        const snap = 1 - Math.pow(1 - t, 3.2);
+        p = t < 0.58
+          ? blendPose(iaiCoil, flashDash, smoothstep(0, 0.58, t))
+          : blendPose(flashDash, drawFollow, smoothstep(0.58, 1.0, t));
+        gust = 3.8;
+        smear = {
+          startDeg: lerp(160, 26, Math.pow(snap, 1.12)),
+          endDeg: p.bladeDeg - 4,
+          thick: lerp(12.4, 5.2, t),
+          intensity: 1.0,
+          sparks: true,
+          seed: 7.3,
+        };
+        glintBoost = 2.7;
+        glintPhase = lerp(0.08, 0.99, t);
+        shakeX = Math.sin(u * 860) * 1.8 * (1 - t);
+      }
+    } else if (realT < 3.35) {
+      // 6. Back-Turned Chiburi -> Clean Pause -> Sword Halfway Sheathed @ 2.16s triggers Aero Maelstrom -> Click @ 2.36s -> Hit 5 @ 2.38s!
+      if (realT < 1.86) {
+        const t = seg(realT, 1.46, 1.86);
+        p = blendPose(drawFollow, chiburiPose, smoothstep(0, 1, t));
+        gust = lerp(2.2, 0.75, t);
+        glintBoost = lerp(1.8, 1.0, t);
+      } else if (realT < 2.38) {
+        // Deliberate smooth sheathing motion: halfway there right at ~2.14-2.16s when Aero Maelstrom ignites!
+        const t = seg(realT, 1.86, 2.38);
+        p = blendPose(chiburiPose, zanshinSheathe, smoothstep(0.0, 0.92, t));
+        gust = lerp(0.75, 0.45, t);
+        glintBoost = lerp(1.0, 2.6, smoothstep(0.68, 1.0, t));
+        glintPhase = lerp(0.25, 0.94, t);
+        if (realT >= 2.26) {
+          star = Math.sin(seg(realT, 2.26, 2.46) * Math.PI) * 1.65;
+        }
+      } else {
+        // Dead-calm back-turned samurai stillness while Aero Maelstrom erupts behind him!
+        const t = seg(realT, 2.38, 3.35);
+        const blast = Math.exp(-Math.pow((realT - 2.42) / 0.24, 2));
+        p = {
+          ...zanshinSheathe,
+          cloakRot: lerp(-20, -40, blast) + Math.sin(t * TAU * 3.0) * 3.4 * (1 - t * 0.4),
+          ribRot: lerp(-28, -50, blast) + Math.sin(t * TAU * 3.2) * 4.0 * (1 - t * 0.4),
+        };
+        gust = 0.65 + 3.6 * blast + 1.2 * (1 - t);
+        star = realT < 2.46 ? Math.sin(seg(realT, 2.26, 2.46) * Math.PI) * 1.65 : 0;
+        glintBoost = lerp(2.6, 0.55, t);
+        shakeX = blast > 0.14 ? Math.sin(u * 900) * 1.8 * blast : 0;
+        shakeY = blast > 0.14 ? Math.cos(u * 820) * 0.9 * blast : 0;
+      }
+    } else if (realT < 3.78) {
+      // 7. Agile Parabolic Back-Leap Return to Formation (3.35-3.78s)
+      const t = seg(realT, 3.35, 3.78);
+      p = t < 0.46
+        ? blendPose(zanshinSheathe, retreatAir, smoothstep(0, 0.46, t))
+        : blendPose(retreatAir, landCushion, smoothstep(0.46, 1.0, t));
+      retreatGust = Math.sin(t * Math.PI);
+      glintBoost = lerp(0.55, 0.35, t);
+    } else {
+      // 8. Soft Knee-Cushion Landing into Idle BASE (3.78-4.00s)
+      const t = seg(realT, 3.78, 3.97);
+      const easeK = smoothstep(0.0, 1.0, t);
+      p = realT < 3.97 ? blendPose(landCushion, BASE, easeK) : { ...BASE };
+      retreatGust = 0.32 * (1 - easeK);
+      glintBoost = lerp(0.35, 0.20, easeK);
+    }
+
+    if ((p.airLegK || 0) < 0.05 && realT >= 0.48 && realT < 3.35) {
+      const ffLocal = p.ffX - (OX + 28 + p.hipDx);
+      const bfLocal = p.bfX - (OX + 28 + p.hipDx);
+      p.ffX = (OX + 28 + p.hipDx) + Math.max(-12, Math.min(-7, ffLocal));
+      p.bfX = (OX + 28 + p.hipDx) + Math.max(9, Math.min(13.5, bfLocal));
+    }
+
+    const out = {
+      ...p,
+      wave: {
+        amp: 1.2 + gust * 1.75 + retreatGust * 1.2,
+        phase: wallT * (11.5 + gust * 4.4),
+        gustX: retreatGust > 0.05 ? 1.8 * retreatGust : (-0.45 - gust * 2.9),
+        gustY: -0.2 - gust * 1.2,
+      },
+      ribWave: {
+        amp: 1.5 + gust * 2.05 + retreatGust * 1.4,
+        phase: wallT * (14.0 + gust * 5.0),
+        gustX: retreatGust > 0.05 ? 2.0 * retreatGust : (-0.55 - gust * 3.4),
+        gustY: -0.25 - gust * 1.4,
+      },
+      smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
+    };
+    if (isBow) {
+      out.nearHandPos = [p.tsubaX + 4.0, p.tsubaY + 1.5];
+      out.bowDraw = 0;
+      out.bowNocked = false;
+    }
+    return withDaggerOffhand(out, BASE, isDaggers);
+  }
+
   // BEFORE ATTACK / READY-TO-STRIKE ('cast') — Weapon-Specific!
   // Swords (Alden & Ronin) share 1 sharp sword-ready coil; Halberd, Arcane Staff, and Lunar Staff each have their own!
   if (clip === 'cast') {
@@ -83241,6 +83605,7 @@ const AOE_MOOD = {
   'thunder-tempest': { tint: [0.24, 0.44, 0.84], dimBoost: 0.34, side: 'enemy' },
   'glacial-hailstorm': { tint: [0.18, 0.58, 0.94], dimBoost: 0.24, side: 'enemy' },
   'razor-gale': { tint: [0.18, 0.78, 0.58], dimBoost: 0.16, side: 'enemy' },
+  'iaijutsu-gale': { tint: [0.16, 0.76, 0.62], dimBoost: 0.24, side: 'enemy' },
   'titan-avalanche': { tint: [0.76, 0.54, 0.26], dimBoost: 0.22, side: 'enemy' },
   'seraph-radiance': { tint: [1.0, 0.88, 0.46], dimBoost: 0.14, side: 'enemy' },
   'soulblade-judgment': { tint: [1.0, 0.85, 0.38], dimBoost: 0.16, side: 'enemy' },
@@ -83306,6 +83671,7 @@ const ACCELERATION = {
   'hit-holy-flare': 2, 'hit-holy-feathers': 2, 'hit-holy-seal': 2, 'hit-holy-spear': 2, 'hit-holy-chime': 2,
   'after-holy-feathers': 2, 'after-consecrated-floor': 2, 'after-halo-embers': 2, 'after-sunbeam-veil': 2, 'after-benediction-rise': 2,
   // 15 Wind VFX (ck-wind-set)
+  'iaijutsu-gale': 2,
   'aero-maelstrom': 2, 'kamaitachi-cross': 2, 'zephyr-lance': 2, 'squall-surge': 2, 'skybreak-downdraft': 2,
   'hit-shear-cut': 2, 'hit-vacuum-snap': 2, 'hit-gale-spiral': 2, 'hit-mach-pierce': 2, 'hit-gust-scatter': 2,
   'after-slipstream-wake': 2, 'after-settling-leaves': 2, 'after-breeze-currents': 2, 'after-ground-eddies': 2, 'after-wind-chaff': 2,
@@ -83536,6 +83902,7 @@ const FX_BLOOM = {
   'after-sunbeam-veil':      { rgb: [1.00, 0.92, 0.56], bloom: 0.84, floor: 0.44, radius: 0.28, peak: 0.50, flare: 0.42, yOff: -28 },
   'after-benediction-rise':  { rgb: [1.00, 0.90, 0.50], bloom: 0.84, floor: 0.44, radius: 0.26, peak: 0.50, flare: 0.40, yOff: -26 },
   // 15 Wind VFX (ck-wind-set) — restrained, airy jade-celadon glow
+  'iaijutsu-gale':           { rgb: [0.46, 0.96, 0.82], bloom: 0.90, floor: 0.54, radius: 0.36, peak: 0.56, flare: 0.66, yOff: -22 },
   'aero-maelstrom':          { rgb: [0.32, 0.88, 0.72], bloom: 0.56, floor: 0.34, radius: 0.32, peak: 0.46, flare: 0.36, yOff: -34 },
   'kamaitachi-cross':        { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.40, flare: 0.36, yOff: -24 },
   'zephyr-lance':            { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.36, flare: 0.36, yOff: -22 },
@@ -84619,7 +84986,7 @@ class Renderer {
     }
     if (isWebglVfx(effect)) {
       const hd = battle ? this.usesHd2d(battle) : this.hd2dEnabled;
-      const isLotus = effect === 'lotus-reckoning';
+      const isUnitMid = effect === 'lotus-reckoning';
       const [ax, ay] = actor ? this.unitPos(actor, battle) : AOE_ANCHORS.ally;
       const actorShift = actor && hd && this.hd2d ? this.hd2d.spriteShift(ay) : 0;
       const pts = (targets?.length ? targets : battle?.enemies ?? []).map((t) => {
@@ -84629,7 +84996,7 @@ class Renderer {
         return {
           x: tx + shift,
           y: ty,
-          midY: isLotus ? unitMidY : (t.boss ? 40 : (t.commands ? 20 : 24)),
+          midY: isUnitMid ? unitMidY : (t.boss ? 40 : (t.commands ? 20 : 24)),
           boss: Boolean(t.boss),
         };
       });
@@ -84678,7 +85045,11 @@ class Renderer {
     }
 
     const push = (name, x, y, d = 0, flip = false, waveTimes) =>
-      this.effects.push({ name, x, y, flip, start: now + d, waveTimes, ...fxTint });
+      this.effects.push({
+        name, x, y, flip, start: now + d, waveTimes,
+        scale: event.scale ?? 1, palette: event.palette, dur: event.dur, fadeOut: event.fadeOut,
+        ...fxTint,
+      });
     if (effect === 'sovereign-blade-charge') {
       const [ax, ay] = this.unitPos(actor, battle);
       this.effects.push({
@@ -84732,7 +85103,7 @@ class Renderer {
         const x = pts.reduce((sum, pt) => sum + pt[0], 0) / pts.length;
         const y = pts.reduce((sum, pt) => sum + pt[1], 0) / pts.length;
         const yPad = effect === 'meteor' && actor.boss ? 29 : 7;
-        push(effect, x, y + yPad, delay);
+        push(effect, x + (event.ox ?? 0), y + yPad + (event.oy ?? 0), delay);
       }
     } else {
       const [target] = targets;
@@ -84957,7 +85328,7 @@ class Renderer {
   }
 
   sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
-    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker' && unit.actClip !== 'sovereign_blade' && unit.actClip !== 'cross_blade_reckoning' && unit.actClip !== 'pilfer') return null;
+    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker' && unit.actClip !== 'sovereign_blade' && unit.actClip !== 'cross_blade_reckoning' && unit.actClip !== 'iaijutsu_gale' && unit.actClip !== 'pilfer') return null;
     const dur = HERO_CLIP_DURATIONS[unit.actClip];
     if (realT < 0 || realT >= dur) return null;
     const target = battle.enemies?.find((e) => e.id === unit.actTargetId) ?? battle.enemies?.[0];
@@ -85062,6 +85433,85 @@ class Renderer {
           shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.35, 1),
           ghost: rt > 0.05 && rt < 0.90,
           ghostOffsets: [0.048, 0.024],
+        };
+      }
+      return { x: ux, y: uy, jumpY: 0, shadowFade: 1, ghost: false };
+    }
+    if (unit.actClip === 'iaijutsu_gale') {
+      const frontX = tx + (target?.boss ? 68 : 54);
+      const frontY = ty;
+      const behindX = clamp(tx - 46, 36, 424);
+      const behindY = clamp(ty + 12, 150, 250);
+      // 1a. Coiled battojutsu stance at formation (0.00-0.36s)
+      if (realT < 0.36) {
+        return { x: ux, y: uy, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      // 1b. Explosive dash straight to front-flank of target (0.36-0.48s)
+      if (realT < 0.48) {
+        const k = smooth(0.36, 0.48, realT);
+        const jumpY = -Math.sin(k * Math.PI) * 8;
+        return {
+          x: ux + (frontX - ux) * k,
+          y: uy + (frontY - uy) * k,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.5, 1),
+          ghost: true,
+          ghostOffsets: [0.044, 0.022],
+        };
+      }
+      // 2. Front-flank Strikes 1 & 2 (0.48-0.96s)
+      if (realT < 0.96) {
+        let sx = frontX;
+        if (realT >= 0.72 && realT < 0.88) {
+          const su = smooth(0.72, 0.88, realT);
+          sx = frontX - Math.sin(su * Math.PI) * 10;
+        }
+        return { x: sx, y: frontY, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      // 3. Agile leaping overhead Strike 3 right in front of target (0.96-1.22s)
+      if (realT < 1.22) {
+        const lu = smooth(0.96, 1.20, realT);
+        const jumpY = -Math.sin(lu * Math.PI) * 22;
+        return {
+          x: frontX - Math.sin(lu * Math.PI) * 8,
+          y: frontY,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.45, 1),
+          ghost: false,
+        };
+      }
+      // 4a. Low coil right before flash-step blink (1.22-1.30s)
+      if (realT < 1.30) {
+        return { x: frontX + 6, y: frontY, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      // 4b. Iconic Flash-Step Blink STRAIGHT THROUGH TARGET to behindX (1.30-1.42s)
+      if (realT < 1.42) {
+        const k = smooth(1.30, 1.42, realT);
+        const jumpY = -Math.sin(k * Math.PI) * 5;
+        return {
+          x: (frontX + 6) + (behindX - (frontX + 6)) * k,
+          y: frontY + (behindY - frontY) * k,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.5, 1),
+          ghost: true,
+          ghostOffsets: [0.048, 0.028, 0.014],
+        };
+      }
+      // 5. Back-turned sheathing pause -> halfway @ 2.16s triggers Aero Maelstrom -> Click @ 2.36s -> Hit 5 @ 2.38s! (1.42-3.35s)
+      if (realT < 3.35) {
+        return { x: behindX, y: behindY, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      // 6. Agile parabolic back-leap return to formation (3.35-3.78s)
+      if (realT < 3.78) {
+        const rt = smooth(3.35, 3.76, realT);
+        const jumpY = -Math.sin(rt * Math.PI) * 28;
+        return {
+          x: behindX + (ux - behindX) * rt,
+          y: behindY + (uy - behindY) * rt,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.36, 1),
+          ghost: rt > 0.05 && rt < 0.90,
+          ghostOffsets: [0.046, 0.023],
         };
       }
       return { x: ux, y: uy, jumpY: 0, shadowFade: 1, ghost: false };
@@ -87646,10 +88096,57 @@ class Renderer {
     }
   }
 
+  buildCkLuminousBloomCanvas(colorCanvas, lightCanvas, poolIdx = 0) {
+    if (!colorCanvas) return lightCanvas;
+    const w = colorCanvas.width, h = colorCanvas.height;
+    if (!this._ckBloomPool) this._ckBloomPool = [];
+    let slot = this._ckBloomPool[poolIdx];
+    if (!slot) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      slot = { c, ctx, w, h };
+      this._ckBloomPool[poolIdx] = slot;
+    } else if (slot.w !== w || slot.h !== h) {
+      slot.c.width = w; slot.c.height = h;
+      slot.w = w; slot.h = h;
+    }
+    const cctx = colorCanvas.getContext('2d', { willReadFrequently: true });
+    const px = cctx.getImageData(0, 0, w, h).data;
+    const lx = lightCanvas ? lightCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data : null;
+    const out = slot.ctx.createImageData(w, h);
+    const od = out.data;
+    for (let i = 0, n = w * h * 4; i < n; i += 4) {
+      const a = px[i + 3];
+      const la = lx ? lx[i + 3] : 0;
+      if (a === 0 && la === 0) continue;
+      if (a > 0) {
+        const r = px[i], g = px[i + 1], b = px[i + 2];
+        const luma = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        const bright = luma > 105 ? Math.min(1, (luma - 105) / 150) : 0;
+        const k = la > 0 ? 1 : bright;
+        if (k > 0) {
+          od[i] = r;
+          od[i + 1] = g;
+          od[i + 2] = b;
+          od[i + 3] = Math.round(a * k);
+        }
+      } else if (la > 0) {
+        od[i] = lx[i];
+        od[i + 1] = lx[i + 1];
+        od[i + 2] = lx[i + 2];
+        od[i + 3] = la;
+      }
+    }
+    slot.ctx.putImageData(out, 0, 0);
+    return slot.c;
+  }
+
   paintEffects(now, hd, layer, targetCtx = null) {
     const ctx = targetCtx ?? (layer === 'back' ? this.vfxBackCtx : this.vfxFrontCtx) ?? this.ctx;
     ctx.imageSmoothingEnabled = false;
     const active = [];
+    let ckBloomPoolIdx = 0;
     this.effects = this.effects.filter((effect) => {
       if (effect.webglVfx) {
         if (layer !== 'front') return true;
@@ -87661,7 +88158,12 @@ class Renderer {
       if (!sheet) { this.assets.ensureEffect?.(effect.name); return false; }
       const elapsed = (now - effect.start) * 1000 * (ACCELERATION[effect.name] ?? 1);
       if (elapsed < 0) return true;
-      if (elapsed >= sheet.duration) return false;
+      const maxDurMs = effect.dur != null ? Math.min(sheet.duration, effect.dur * 1000) : sheet.duration;
+      if (elapsed >= maxDurMs) return false;
+      const fadeOutMs = (effect.fadeOut ?? 0) * 1000;
+      const fadeAlpha = fadeOutMs > 0 && elapsed > maxDurMs - fadeOutMs
+        ? Math.max(0, Math.min(1, (maxDurMs - elapsed) / fadeOutMs))
+        : 1;
       let ex = effect.x, ey = effect.y;
       if (effect.trackActor && this._currentBattle) {
         const [ux, uy] = this.unitPos(effect.trackActor, this._currentBattle);
@@ -87676,12 +88178,14 @@ class Renderer {
       const hasTint = (Boolean(effect.color) && (effect.tintStrength ?? 0) > 0.005) || Math.abs(effect.hueShift ?? 0) >= 1;
       const baseBloom = FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM;
       if (sheet.livePixelfx) {
+        const fxOpts = effect.palette ? { palette: effect.palette } : null;
         const rendered = sheet.splitBloom
-          ? renderLivePixelfxSplit(effect.name, elapsed / 1000, effect.seed ?? 1)
-          : renderLivePixelfxCanvas(effect.name, elapsed / 1000, effect.seed ?? 1);
+          ? renderLivePixelfxSplit(effect.name, elapsed / 1000, effect.seed ?? 1, fxOpts)
+          : renderLivePixelfxCanvas(effect.name, elapsed / 1000, effect.seed ?? 1, fxOpts);
         if (!rendered) return false;
         const { canvas, lightCanvas = null, pivot, w, h } = rendered;
         const [px, py] = pivot;
+        const fxScale = effect.scale ?? 1;
         const tinted = hasTint
           ? colorizeRegion(this, '_fxTintCanvas', canvas, 0, 0, w, h, {
             color: effect.color,
@@ -87692,14 +88196,22 @@ class Renderer {
           : null;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
+        if (fadeAlpha < 1) ctx.globalAlpha = fadeAlpha;
         ctx.translate(Math.round(drawX), Math.round(drawY));
         if (effect.flip) ctx.scale(-1, 1);
+        if (fxScale !== 1) ctx.scale(fxScale, fxScale);
         ctx.drawImage(tinted ?? canvas, -px, -py);
         ctx.restore();
+        const ckBloomCanvas = sheet.splitBloom
+          ? this.buildCkLuminousBloomCanvas(tinted ?? canvas, lightCanvas, ckBloomPoolIdx++)
+          : lightCanvas;
         active.push({
           name: effect.baseName ?? effect.name,
-          splitBloom: Boolean(sheet.splitBloom && lightCanvas),
-          lightCanvas,
+          splitBloom: Boolean(sheet.splitBloom && ckBloomCanvas),
+          ckBloom: Boolean(sheet.splitBloom),
+          lightCanvas: ckBloomCanvas,
+          alpha: fadeAlpha,
+          scale: fxScale,
           seed: effect.seed ?? 1,
           stage: this._currentBattle?.stage ?? 'citadel',
           sheet: { pivot, image: canvas },
@@ -87711,7 +88223,7 @@ class Renderer {
           actorX: effect.actorX != null ? effect.actorX + (hd && this.hd2d ? this.hd2d.spriteShift(effect.actorY ?? drawY) : 0) : null,
           actorY: effect.actorY,
           elapsed: elapsed / 1000,
-          duration: sheet.duration / 1000,
+          duration: maxDurMs / 1000,
           waveTimes: effect.waveTimes,
           area: Boolean(effect.mood),
           primary: effect.primary ?? true,
@@ -87863,6 +88375,19 @@ class Renderer {
       const skyFlash = effect.baseName === 'thunder-tempest' && !this.reduceMotion.matches
         ? wavePulse(effect.waveTimes, elapsed) * strength : 0;
       if (!strongest || strength > strongest.strength) strongest = { ...effect.mood, strength, skyFlash };
+    }
+    if (this._currentBattle?.heroes) {
+      for (const h of this._currentBattle.heroes) {
+        if (h.actClip !== 'iaijutsu_gale') continue;
+        const elapsed = (now - (h.actAt ?? -10)) / GAME_TIME_SCALE;
+        if (elapsed >= 0 && elapsed < 3.50) {
+          const strength = clamp(Math.min(elapsed / 0.35, (3.50 - elapsed) / 0.50), 0, 1);
+          const mood = AOE_MOOD['iaijutsu-gale'];
+          if (mood && (!strongest || strength > strongest.strength)) {
+            strongest = { ...mood, strength, skyFlash: 0 };
+          }
+        }
+      }
     }
     return strongest;
   }

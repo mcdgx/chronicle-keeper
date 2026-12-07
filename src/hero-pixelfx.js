@@ -22,6 +22,7 @@ export const HERO_CLIP_DURATIONS = {
   pilfer: 3.20,
   sovereign_blade: 3.25,
   cross_blade_reckoning: 3.60,
+  iaijutsu_gale: 4.00,
   windbreaker: 2.70,
   comet_shower: 2.55,
   ancient_magic: 3.20,
@@ -5007,6 +5008,309 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
         gustY: -0.25 - gust * 1.4,
       },
       smear, fireCharge, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
+    };
+    if (isBow) {
+      out.nearHandPos = [p.tsubaX + 4.0, p.tsubaY + 1.5];
+      out.bowDraw = 0;
+      out.bowNocked = false;
+    }
+    return withDaggerOffhand(out, BASE, isDaggers);
+  }
+
+  if (clip === 'iaijutsu_gale') {
+    const T = POSE_TEMPLATES.tripleSlash;
+    const realT = u * dur;
+    const lowClamp = (pose) => isPole
+      ? { ...pose, bladeDeg: Math.max(pose.bladeDeg, -13), tsubaY: Math.min(pose.tsubaY, -5.2) }
+      : pose;
+    const highClamp = (pose) => isPole
+      ? { ...pose, tsubaY: Math.max(pose.tsubaY, -20.5) }
+      : pose;
+
+    // Deep, coiled Samurai battojutsu draw crouch (hand low at hip hilt, cloak whipped back)
+    const iaiCoil = lowClamp({
+      ...BASE,
+      hipDx: 2.6, hipDy: 3.5, torsoRot: -11.5, headRot: 5.2,
+      ffX: OX + 16.5, ffLift: 0, bfX: OX + 40.8, bfLift: 0,
+      kneeDropF: 1.6, kneeDropB: 1.5,
+      cloakRot: -24, ribRot: -32, pauldFarRot: -9, pauldNearRot: 9, pauldDy: 0.3,
+      tsubaX: 3.2, tsubaY: -4.2, bladeDeg: 164,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    });
+    // Low horizontal blink-through dash posture (mid flash-step across target)
+    const flashDash = lowClamp({
+      ...BASE,
+      hipDx: -5.8, hipDy: 2.4, torsoRot: -17.5, headRot: 7.8,
+      ffX: OX + 11.5, ffLift: 2.0, bfX: OX + 38.0, bfLift: 2.6,
+      airLegK: 0.58, airThighRotF: -12, airThighRotB: -44, airShinRotF: 18, airShinRotB: 48,
+      cloakRot: -38, ribRot: -48, pauldFarRot: -15, pauldNearRot: 14, pauldDy: 0,
+      tsubaX: -12.6, tsubaY: -5.4, bladeDeg: -16,
+      farMode: 'lunge_below', nearMode: 'lunge_below',
+    });
+    // Cut 1 follow-through (horizontal battojutsu extension past target)
+    const drawFollow = lowClamp({
+      ...T.finisherLow,
+      hipDx: -9.8, hipDy: 3.0, torsoRot: -15.2, headRot: 6.4,
+      cloakRot: -34, ribRot: -44,
+      tsubaX: -14.4, tsubaY: -6.0, bladeDeg: -18,
+    });
+    // Cut 2 overhead diagonal coil -> low cross-step rip
+    const crossHigh = highClamp({
+      ...T.riseApex,
+      hipDx: -1.8, hipDy: 0.6, torsoRot: 7.5, headRot: -3.2,
+      cloakRot: -24, ribRot: -32,
+      tsubaX: -4.2, tsubaY: -22.0, bladeDeg: 144,
+    });
+    const crossLow = lowClamp({
+      ...T.crossLow,
+      hipDx: -10.2, hipDy: 3.1, torsoRot: -16.0, headRot: 6.8,
+      cloakRot: -36, ribRot: -46,
+      tsubaX: -14.8, tsubaY: -4.4, bladeDeg: -26,
+    });
+    // Cut 3 rising gale-draw from low squat to high overhead apex
+    const galeRiseApex = highClamp({
+      ...T.riseApex,
+      hipDx: -3.4, hipDy: -0.4, torsoRot: 10.2, headRot: -4.4,
+      cloakRot: -30, ribRot: -40,
+      tsubaX: -3.6, tsubaY: -23.5, bladeDeg: 136,
+    });
+    // Chiburi flick -> dead-calm zanshin sheathing stance
+    const chiburiPose = lowClamp({
+      ...BASE,
+      hipDx: 0.8, hipDy: 1.8, torsoRot: 4.2, headRot: -1.8,
+      cloakRot: -18, ribRot: -24,
+      tsubaX: -7.2, tsubaY: -10.5, bladeDeg: 28,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    });
+    const zanshinSheathe = lowClamp({
+      ...BASE,
+      hipDx: 2.0, hipDy: 2.8, torsoRot: -7.5, headRot: 3.4,
+      ffX: OX + 16.0, ffLift: 0, bfX: OX + 40.0, bfLift: 0,
+      kneeDropF: 1.2, kneeDropB: 1.1,
+      cloakRot: -20, ribRot: -28, pauldFarRot: -7, pauldNearRot: 7, pauldDy: 0.2,
+      tsubaX: 3.4, tsubaY: -4.6, bladeDeg: 166,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    });
+    const retreatAir = {
+      ...T.retreatAir,
+      airLegK: 0.82, airThighRotF: -8, airThighRotB: -42, airShinRotF: 16, airShinRotB: 48,
+    };
+    const landCushion = {
+      ...BASE,
+      hipDx: -0.6, hipDy: BASE.hipDy + 1.5,
+      torsoRot: -3.0, headRot: 1.3,
+      kneeDropF: 0.9, kneeDropB: 0.9,
+      cloakRot: 3.0, ribRot: 4.2,
+      tsubaY: BASE.tsubaY + 0.8, bladeDeg: BASE.bladeDeg - 4,
+    };
+
+    let p = BASE, smear = null, star = 0, glintBoost = 0.6, glintPhase = 0.5, shakeX = 0, shakeY = 0;
+    let gust = 0, retreatGust = 0;
+
+    // Air leap apex pose for Strike 3 (front-facing leaping gale crescent)
+    const airLeapApex = highClamp({
+      ...T.airApex,
+      hipDx: -1.5, hipDy: -1.0, torsoRot: 9.8, headRot: -4.0,
+      airLegK: 0.85, airThighRotF: -10, airThighRotB: -44, airShinRotF: 18, airShinRotB: 50,
+      tsubaX: -4.8, tsubaY: -24.0, bladeDeg: 146,
+      cloakRot: -28, ribRot: -36,
+    });
+
+    if (realT < 0.36) {
+      // 1a. Coiled Battojutsu Stance at formation (0.00-0.36s) + hilt glint @ 0.24-0.36s
+      const k = smoothstep(0.0, 0.24, realT);
+      p = blendPose(BASE, iaiCoil, k);
+      gust = 1.5 * k + 0.35 * Math.sin(realT * 18);
+      star = realT > 0.24 ? Math.sin(seg(realT, 0.24, 0.36) * Math.PI) * 1.25 : 0;
+      glintBoost = 1.1 + 1.2 * k + star * 0.6;
+      glintPhase = lerp(0.15, 0.94, k);
+    } else if (realT < 0.48) {
+      // 1b. Explosive Dash straight to front-flank of enemy (0.36-0.48s)
+      const t = seg(realT, 0.36, 0.48);
+      p = t < 0.65
+        ? blendPose(iaiCoil, flashDash, smoothstep(0.0, 0.45, t))
+        : blendPose(flashDash, drawFollow, smoothstep(0.65, 1.0, t));
+      gust = 3.2;
+      glintBoost = 2.0;
+      glintPhase = (realT * 3.0) % 1;
+    } else if (realT < 0.72) {
+      // 2. Strike 1 (front-facing, hit @ 0.54s): Blistering rising gale-draw arc
+      if (realT < 0.59) {
+        const t = seg(realT, 0.48, 0.59);
+        const snap = 1 - Math.pow(1 - t, 3.2);
+        p = blendPose(drawFollow, galeRiseApex, snap);
+        gust = 3.0;
+        smear = {
+          startDeg: lerp(-22, 52, Math.pow(t, 1.15)),
+          endDeg: p.bladeDeg + 4,
+          thick: lerp(11.6, 5.2, t),
+          intensity: 1.0,
+          sparks: true,
+          seed: 1.8,
+        };
+        glintBoost = 2.4;
+        glintPhase = lerp(0.12, 0.98, t);
+        shakeX = Math.sin(u * 680) * 1.4 * (1 - t);
+      } else {
+        const t = seg(realT, 0.59, 0.72);
+        p = blendPose(galeRiseApex, crossHigh, smoothstep(0, 1, t));
+        gust = lerp(2.5, 1.9, t);
+        glintBoost = lerp(1.9, 1.3, t);
+      }
+    } else if (realT < 0.96) {
+      // 3. Strike 2 (front-facing, hit @ 0.80s): Fierce descending reverse cross-gale cleave
+      if (realT < 0.84) {
+        const t = seg(realT, 0.72, 0.84);
+        const snap = 1 - Math.pow(1 - t, 3.0);
+        p = blendPose(crossHigh, crossLow, snap);
+        gust = 3.1;
+        if (t > 0.22) {
+          const st = seg(t, 0.22, 1.0);
+          smear = {
+            startDeg: lerp(140, 20, Math.pow(st, 1.2)),
+            endDeg: p.bladeDeg - 4,
+            thick: lerp(11.2, 4.8, st),
+            intensity: 1.0,
+            sparks: true,
+            seed: 3.4,
+          };
+        }
+        glintBoost = 2.4;
+        glintPhase = lerp(0.15, 0.96, t);
+        shakeX = Math.sin(u * 740) * 1.5 * (1 - t);
+        shakeY = Math.cos(u * 640) * 0.7 * (1 - t);
+      } else {
+        const t = seg(realT, 0.84, 0.96);
+        p = blendPose(crossLow, airLeapApex, smoothstep(0, 1, t));
+        gust = 2.6;
+        glintBoost = 1.8;
+      }
+    } else if (realT < 1.22) {
+      // 4. Strike 3 (front-facing leaping overhead crescent, hit @ 1.06s)
+      if (realT < 1.12) {
+        const t = seg(realT, 0.96, 1.12);
+        const snap = 1 - Math.pow(1 - t, 3.2);
+        p = blendPose(airLeapApex, crossLow, snap);
+        gust = 3.4;
+        if (t > 0.20) {
+          const st = seg(t, 0.20, 1.0);
+          smear = {
+            startDeg: lerp(146, 18, Math.pow(st, 1.18)),
+            endDeg: p.bladeDeg - 5,
+            thick: lerp(12.2, 5.4, st),
+            intensity: 1.0,
+            sparks: true,
+            seed: 5.1,
+          };
+        }
+        glintBoost = 2.6;
+        glintPhase = lerp(0.10, 0.98, t);
+        shakeX = Math.sin(u * 800) * 1.6 * (1 - t);
+        shakeY = Math.cos(u * 720) * 0.9 * (1 - t);
+      } else {
+        const t = seg(realT, 1.12, 1.22);
+        p = blendPose(crossLow, iaiCoil, smoothstep(0, 1, t));
+        gust = 2.2;
+        glintBoost = 1.6;
+      }
+    } else if (realT < 1.46) {
+      // 5. Strike 4 — Iconic Flash-Step Blink STRAIGHT THROUGH Enemy (1.22-1.46s, hit @ 1.36s)
+      if (realT < 1.30) {
+        const t = seg(realT, 1.22, 1.30);
+        p = blendPose(iaiCoil, iaiCoil, t);
+        gust = 2.4;
+        star = Math.sin(t * Math.PI) * 1.1;
+        glintBoost = 2.2;
+      } else {
+        const t = seg(realT, 1.30, 1.46);
+        const snap = 1 - Math.pow(1 - t, 3.2);
+        p = t < 0.58
+          ? blendPose(iaiCoil, flashDash, smoothstep(0, 0.58, t))
+          : blendPose(flashDash, drawFollow, smoothstep(0.58, 1.0, t));
+        gust = 3.8;
+        smear = {
+          startDeg: lerp(160, 26, Math.pow(snap, 1.12)),
+          endDeg: p.bladeDeg - 4,
+          thick: lerp(12.4, 5.2, t),
+          intensity: 1.0,
+          sparks: true,
+          seed: 7.3,
+        };
+        glintBoost = 2.7;
+        glintPhase = lerp(0.08, 0.99, t);
+        shakeX = Math.sin(u * 860) * 1.8 * (1 - t);
+      }
+    } else if (realT < 3.35) {
+      // 6. Back-Turned Chiburi -> Clean Pause -> Sword Halfway Sheathed @ 2.16s triggers Aero Maelstrom -> Click @ 2.36s -> Hit 5 @ 2.38s!
+      if (realT < 1.86) {
+        const t = seg(realT, 1.46, 1.86);
+        p = blendPose(drawFollow, chiburiPose, smoothstep(0, 1, t));
+        gust = lerp(2.2, 0.75, t);
+        glintBoost = lerp(1.8, 1.0, t);
+      } else if (realT < 2.38) {
+        // Deliberate smooth sheathing motion: halfway there right at ~2.14-2.16s when Aero Maelstrom ignites!
+        const t = seg(realT, 1.86, 2.38);
+        p = blendPose(chiburiPose, zanshinSheathe, smoothstep(0.0, 0.92, t));
+        gust = lerp(0.75, 0.45, t);
+        glintBoost = lerp(1.0, 2.6, smoothstep(0.68, 1.0, t));
+        glintPhase = lerp(0.25, 0.94, t);
+        if (realT >= 2.26) {
+          star = Math.sin(seg(realT, 2.26, 2.46) * Math.PI) * 1.65;
+        }
+      } else {
+        // Dead-calm back-turned samurai stillness while Aero Maelstrom erupts behind him!
+        const t = seg(realT, 2.38, 3.35);
+        const blast = Math.exp(-Math.pow((realT - 2.42) / 0.24, 2));
+        p = {
+          ...zanshinSheathe,
+          cloakRot: lerp(-20, -40, blast) + Math.sin(t * TAU * 3.0) * 3.4 * (1 - t * 0.4),
+          ribRot: lerp(-28, -50, blast) + Math.sin(t * TAU * 3.2) * 4.0 * (1 - t * 0.4),
+        };
+        gust = 0.65 + 3.6 * blast + 1.2 * (1 - t);
+        star = realT < 2.46 ? Math.sin(seg(realT, 2.26, 2.46) * Math.PI) * 1.65 : 0;
+        glintBoost = lerp(2.6, 0.55, t);
+        shakeX = blast > 0.14 ? Math.sin(u * 900) * 1.8 * blast : 0;
+        shakeY = blast > 0.14 ? Math.cos(u * 820) * 0.9 * blast : 0;
+      }
+    } else if (realT < 3.78) {
+      // 7. Agile Parabolic Back-Leap Return to Formation (3.35-3.78s)
+      const t = seg(realT, 3.35, 3.78);
+      p = t < 0.46
+        ? blendPose(zanshinSheathe, retreatAir, smoothstep(0, 0.46, t))
+        : blendPose(retreatAir, landCushion, smoothstep(0.46, 1.0, t));
+      retreatGust = Math.sin(t * Math.PI);
+      glintBoost = lerp(0.55, 0.35, t);
+    } else {
+      // 8. Soft Knee-Cushion Landing into Idle BASE (3.78-4.00s)
+      const t = seg(realT, 3.78, 3.97);
+      const easeK = smoothstep(0.0, 1.0, t);
+      p = realT < 3.97 ? blendPose(landCushion, BASE, easeK) : { ...BASE };
+      retreatGust = 0.32 * (1 - easeK);
+      glintBoost = lerp(0.35, 0.20, easeK);
+    }
+
+    if ((p.airLegK || 0) < 0.05 && realT >= 0.48 && realT < 3.35) {
+      const ffLocal = p.ffX - (OX + 28 + p.hipDx);
+      const bfLocal = p.bfX - (OX + 28 + p.hipDx);
+      p.ffX = (OX + 28 + p.hipDx) + Math.max(-12, Math.min(-7, ffLocal));
+      p.bfX = (OX + 28 + p.hipDx) + Math.max(9, Math.min(13.5, bfLocal));
+    }
+
+    const out = {
+      ...p,
+      wave: {
+        amp: 1.2 + gust * 1.75 + retreatGust * 1.2,
+        phase: wallT * (11.5 + gust * 4.4),
+        gustX: retreatGust > 0.05 ? 1.8 * retreatGust : (-0.45 - gust * 2.9),
+        gustY: -0.2 - gust * 1.2,
+      },
+      ribWave: {
+        amp: 1.5 + gust * 2.05 + retreatGust * 1.4,
+        phase: wallT * (14.0 + gust * 5.0),
+        gustX: retreatGust > 0.05 ? 2.0 * retreatGust : (-0.55 - gust * 3.4),
+        gustY: -0.25 - gust * 1.4,
+      },
+      smear, star, glintPhase, glintBoost, flash: 0, shakeX, shakeY,
     };
     if (isBow) {
       out.nearHandPos = [p.tsubaX + 4.0, p.tsubaY + 1.5];

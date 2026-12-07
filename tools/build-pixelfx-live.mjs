@@ -186,6 +186,15 @@ const HELPER_LIBS = [
     ],
   },
   {
+    name: 'CK_BENCHMARKS_MATH_LIB',
+    file: 'ck-benchmarks/_math.js',
+    exports: [
+      'flowWarp', 'distToSeg', 'drawAnamorphicGlint', 'makeBoltPath', 'drawGlowingBolt', 'drawFloorLight',
+      'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'wrap',
+      'noise', 'noise2', 'fbm', 'fit', 'hex', 'mix', 'scale', 'WHITE',
+    ],
+  },
+  {
     name: 'BATTLE_MARGIN_LIB',
     custom: () => {
       const src = readFileSync(join(FX_DIR, 'skills/blossom-canopy.js'), 'utf8');
@@ -447,7 +456,7 @@ const EFFECT_SPECS = [
   { id: 'after-halo-embers', file: 'ck-holy/after-halo-embers.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
   { id: 'after-sunbeam-veil', file: 'ck-holy/after-sunbeam-veil.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
   { id: 'after-benediction-rise', file: 'ck-holy/after-benediction-rise.js', deps: { CK_HOLY_RADIANCE_LIB: CK_HOLY_RADIANCE_EXPORTS }, splitBloom: true },
-  // 15 Wind VFX (ck-wind-set)
+  // 14 Wind VFX (ck-wind-set)
   { id: 'aero-maelstrom', file: 'ck-wind-set/aero-maelstrom.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'kamaitachi-cross', file: 'ck-wind-set/kamaitachi-cross.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
   { id: 'zephyr-lance', file: 'ck-wind-set/zephyr-lance.js', deps: { CK_WIND_SET_LIB: CK_WIND_SET_EXPORTS }, splitBloom: true },
@@ -604,6 +613,57 @@ const EFFECT_SPECS = [
   { id: 'after-sparks-glint', file: 'ck-melee/after-sparks-glint.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
   { id: 'after-sparks-heavy', file: 'ck-melee/after-sparks-heavy.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
   { id: 'after-sparks-chime', file: 'ck-melee/after-sparks-chime.js', deps: { CK_MELEE_LIB: CK_MELEE_EXPORTS }, splitBloom: true },
+  // 5 Elemental Benchmark VFX (ck-benchmarks)
+  {
+    id: 'ck-bench-rime-shatter',
+    file: 'ck-benchmarks/ice-glacier-burst.js',
+    deps: {
+      CK_ICE_OCTO_LIB: ['OCTO_ICE_PALETTE', 'buildOctoIceRamp', 'octoIdx', 'drawGlassSliver', 'drawColdMistField', 'drawIceDustSpeck'],
+      CK_BENCHMARKS_MATH_LIB: ['drawAnamorphicGlint', 'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'noise', 'noise2', 'WHITE'],
+    },
+    splitBloom: true,
+  },
+  {
+    id: 'ck-bench-volt-judgment',
+    file: 'ck-benchmarks/lightning-judgment-arc.js',
+    deps: {
+      CK_LIGHTNING_LIB: [
+        'CK_LIGHTNING_PALETTE', 'buildVoltRamp', 'ckVoltFlicker',
+        'plasmaTurbulence', 'drawPlasmaField', 'drawVoltBloom', 'drawGroundArcPool',
+        'makeBoltTree', 'writheBoltTree', 'inkBoltTree',
+        'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'WHITE',
+      ],
+      CK_BENCHMARKS_MATH_LIB: ['drawAnamorphicGlint'],
+    },
+    splitBloom: true,
+  },
+  {
+    id: 'ck-bench-gale-rend',
+    file: 'ck-benchmarks/wind-tempest-cleave.js',
+    deps: {
+      CK_WIND_SET_LIB: ['CK_WIND_PALETTE', 'buildWindRamp', 'windIdx', 'windBreath', 'anisoWindNoise', 'drawAeroMistField'],
+      CK_BENCHMARKS_MATH_LIB: ['TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rng', 'hex'],
+    },
+    splitBloom: true,
+  },
+  {
+    id: 'ck-bench-solstice-lance',
+    file: 'ck-benchmarks/holy-seraphic-lance.js',
+    deps: {
+      CK_HOLY_RADIANCE_LIB: ['RADIANCE_PALETTE', 'buildRadianceRamp', 'radIdx', 'radianceBreath', 'silkyLightWave', 'drawRadiantField', 'drawRadiantHaze'],
+      CK_BENCHMARKS_MATH_LIB: ['drawAnamorphicGlint', 'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rand', 'rng', 'WHITE'],
+    },
+    splitBloom: true,
+  },
+  {
+    id: 'ck-bench-abyssal-rend',
+    file: 'ck-benchmarks/dark-crimson-eclipse.js',
+    deps: {
+      CK_DARK_SET_LIB: ['CK_DARK_PALETTE', 'buildDarkRamp', 'darkPulse', 'darkShearNoise', 'darkEnergyIndex', 'writeDarkPixel', 'drawHollowAbyssHalo', 'drawAbyssFloorGlow', 'drawVoidRibbon'],
+      CK_BENCHMARKS_MATH_LIB: ['makeBoltPath', 'drawAnamorphicGlint', 'TAU', 'clamp', 'lerp', 'smooth', 'seg', 'ease', 'rng'],
+    },
+    splitBloom: true,
+  },
 ];
 
 function stripModule(code) {

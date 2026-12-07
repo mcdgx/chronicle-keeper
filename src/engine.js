@@ -56,7 +56,7 @@ const PARRY_ARTS_GAIN = 20; // +1 full Arts bar segment (arts = sb / 20)
 const FALLBACK_EFFECT_DURATION = {
   'phoenix-sweep': 2.1, 'thunder-tempest': 2.13, 'glacial-hailstorm': 2.05, 'razor-gale': 1.98,
   'titan-avalanche': 2.13, 'eclipse-cataclysm': 2.1, 'seraph-radiance': 2.05, 'soulblade-judgment': 2.0,
-  'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95, 'sovereign-blade-strike': 1.80, 'pilfer-fx': 1.60,
+  'holy-revival': 1.95, 'ice-fang-fx': 2.15, 'pyre-cleave-fx': 1.95, 'sovereign-blade-strike': 1.80, 'pilfer-fx': 1.60, 'iaijutsu-gale': 1.75,
   'comet-shower-cast': 1.50,
   'ancient-magic': 2.10,
   'grand-trinity': 2.20,
@@ -600,7 +600,13 @@ export class Battle {
       : move?.randomMeteors?.length
         ? (0.66 + ((move.randomMeteors[1] ?? move.randomMeteors[0]) - 1) * 0.27 + 0.30 + 0.35) * GAME_TIME_SCALE
         : 0;
-    const duration = Math.min(5, Math.max(.4, base, waveTail));
+    const seqSteps = Array.isArray(action?.fxSequence) ? action.fxSequence : [];
+    const mainSeqSteps = seqSteps.filter((s) => !String(s.effect || '').startsWith('after-'));
+    const tailPool = mainSeqSteps.length ? mainSeqSteps : seqSteps;
+    const seqTail = tailPool.length
+      ? Math.max(...tailPool.map((s) => ((s.t ?? 0) + (s.dur ?? 1.0)) * GAME_TIME_SCALE))
+      : 0;
+    const duration = Math.min(5, Math.max(.4, base, waveTail, seqTail));
     const until = this.now + duration;
     if (!this.spellFreeze || until > this.spellFreeze.until) {
       this.spellFreeze = {
@@ -926,7 +932,32 @@ export class Battle {
       isSingleTarget: true, delay: 0, group: false,
       color: action.color, tintStrength: action.tintStrength ?? 0, hueShift: action.hueShift ?? 0,
     });
-    if (action.effect) this.emit({
+    if (Array.isArray(action.fxSequence) && action.fxSequence.length) {
+      for (const step of action.fxSequence) {
+        const stepTargets = step.anchor === 'caster'
+          ? [actor]
+          : (targets?.length ? targets : [actor]);
+        this.emit({
+          type: 'effect',
+          actor,
+          targets: stepTargets,
+          effect: step.effect,
+          isSingleTarget: step.anchor === 'caster' || (action.target !== 'allEnemies' && action.target !== 'party' && stepTargets.length <= 1),
+          waveTimes: action.waveTimes,
+          delay: (step.t ?? 0) * GAME_TIME_SCALE,
+          ox: step.ox ?? 0,
+          oy: step.oy ?? 0,
+          scale: step.scale ?? 1,
+          palette: step.palette,
+          dur: step.dur,
+          fadeOut: step.fadeOut,
+          group: step.anchor !== 'caster' && (action.party || action.target === 'party' || action.target === 'allEnemies'),
+          color: action.color,
+          tintStrength: action.tintStrength ?? 0,
+          hueShift: action.hueShift ?? 0,
+        });
+      }
+    } else if (action.effect) this.emit({
       type: 'effect', actor, targets, effect: action.effect, extra: action.extra,
       isSingleTarget: action.target !== 'allEnemies' && action.target !== 'party' && targets.length <= 1,
       waveTimes: action.waveTimes,

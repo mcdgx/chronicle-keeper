@@ -67,3 +67,4 @@
 4. Never ship console errors, failed artwork requests or broken loading states.
 5. Never hand off sub-240fps choppy motion, flat untextured pixel props, stiff puppet-pin template mob animations, or unfixed visual/animation artifacts (gaps, fringe halos, dragged pixels, clipping, or dithering).
 6. Never publish, commit, or push new art, VFX, animations, or visual styles live to Studio/GitHub before showing the user a live interactive preview right in chat and getting explicit approval first.
+7. Never reuse fire plumes, magic floor circles, or blinding neon glow on physical elements (Wind, Water, Earth), and never bypass our approved `ck-*` live 240fps VFX + lush 3-tier additive HDR bloom + synced hit bursts + lingering after-effects standard (enforced by automated checks in `npm run verify:art`).

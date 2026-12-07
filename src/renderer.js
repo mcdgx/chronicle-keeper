@@ -27,6 +27,7 @@ const AOE_MOOD = {
   'thunder-tempest': { tint: [0.24, 0.44, 0.84], dimBoost: 0.34, side: 'enemy' },
   'glacial-hailstorm': { tint: [0.18, 0.58, 0.94], dimBoost: 0.24, side: 'enemy' },
   'razor-gale': { tint: [0.18, 0.78, 0.58], dimBoost: 0.16, side: 'enemy' },
+  'iaijutsu-gale': { tint: [0.16, 0.76, 0.62], dimBoost: 0.24, side: 'enemy' },
   'titan-avalanche': { tint: [0.76, 0.54, 0.26], dimBoost: 0.22, side: 'enemy' },
   'seraph-radiance': { tint: [1.0, 0.88, 0.46], dimBoost: 0.14, side: 'enemy' },
   'soulblade-judgment': { tint: [1.0, 0.85, 0.38], dimBoost: 0.16, side: 'enemy' },
@@ -92,6 +93,7 @@ const ACCELERATION = {
   'hit-holy-flare': 2, 'hit-holy-feathers': 2, 'hit-holy-seal': 2, 'hit-holy-spear': 2, 'hit-holy-chime': 2,
   'after-holy-feathers': 2, 'after-consecrated-floor': 2, 'after-halo-embers': 2, 'after-sunbeam-veil': 2, 'after-benediction-rise': 2,
   // 15 Wind VFX (ck-wind-set)
+  'iaijutsu-gale': 2,
   'aero-maelstrom': 2, 'kamaitachi-cross': 2, 'zephyr-lance': 2, 'squall-surge': 2, 'skybreak-downdraft': 2,
   'hit-shear-cut': 2, 'hit-vacuum-snap': 2, 'hit-gale-spiral': 2, 'hit-mach-pierce': 2, 'hit-gust-scatter': 2,
   'after-slipstream-wake': 2, 'after-settling-leaves': 2, 'after-breeze-currents': 2, 'after-ground-eddies': 2, 'after-wind-chaff': 2,
@@ -322,6 +324,7 @@ const FX_BLOOM = {
   'after-sunbeam-veil':      { rgb: [1.00, 0.92, 0.56], bloom: 0.84, floor: 0.44, radius: 0.28, peak: 0.50, flare: 0.42, yOff: -28 },
   'after-benediction-rise':  { rgb: [1.00, 0.90, 0.50], bloom: 0.84, floor: 0.44, radius: 0.26, peak: 0.50, flare: 0.40, yOff: -26 },
   // 15 Wind VFX (ck-wind-set) — restrained, airy jade-celadon glow
+  'iaijutsu-gale':           { rgb: [0.46, 0.96, 0.82], bloom: 0.90, floor: 0.54, radius: 0.36, peak: 0.56, flare: 0.66, yOff: -22 },
   'aero-maelstrom':          { rgb: [0.32, 0.88, 0.72], bloom: 0.56, floor: 0.34, radius: 0.32, peak: 0.46, flare: 0.36, yOff: -34 },
   'kamaitachi-cross':        { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.40, flare: 0.36, yOff: -24 },
   'zephyr-lance':            { rgb: [0.32, 0.88, 0.72], bloom: 0.54, floor: 0.30, radius: 0.28, peak: 0.36, flare: 0.36, yOff: -22 },
@@ -1405,7 +1408,7 @@ export class Renderer {
     }
     if (isWebglVfx(effect)) {
       const hd = battle ? this.usesHd2d(battle) : this.hd2dEnabled;
-      const isLotus = effect === 'lotus-reckoning';
+      const isUnitMid = effect === 'lotus-reckoning';
       const [ax, ay] = actor ? this.unitPos(actor, battle) : AOE_ANCHORS.ally;
       const actorShift = actor && hd && this.hd2d ? this.hd2d.spriteShift(ay) : 0;
       const pts = (targets?.length ? targets : battle?.enemies ?? []).map((t) => {
@@ -1415,7 +1418,7 @@ export class Renderer {
         return {
           x: tx + shift,
           y: ty,
-          midY: isLotus ? unitMidY : (t.boss ? 40 : (t.commands ? 20 : 24)),
+          midY: isUnitMid ? unitMidY : (t.boss ? 40 : (t.commands ? 20 : 24)),
           boss: Boolean(t.boss),
         };
       });
@@ -1464,7 +1467,11 @@ export class Renderer {
     }
 
     const push = (name, x, y, d = 0, flip = false, waveTimes) =>
-      this.effects.push({ name, x, y, flip, start: now + d, waveTimes, ...fxTint });
+      this.effects.push({
+        name, x, y, flip, start: now + d, waveTimes,
+        scale: event.scale ?? 1, palette: event.palette, dur: event.dur, fadeOut: event.fadeOut,
+        ...fxTint,
+      });
     if (effect === 'sovereign-blade-charge') {
       const [ax, ay] = this.unitPos(actor, battle);
       this.effects.push({
@@ -1518,7 +1525,7 @@ export class Renderer {
         const x = pts.reduce((sum, pt) => sum + pt[0], 0) / pts.length;
         const y = pts.reduce((sum, pt) => sum + pt[1], 0) / pts.length;
         const yPad = effect === 'meteor' && actor.boss ? 29 : 7;
-        push(effect, x, y + yPad, delay);
+        push(effect, x + (event.ox ?? 0), y + yPad + (event.oy ?? 0), delay);
       }
     } else {
       const [target] = targets;
@@ -1743,7 +1750,7 @@ export class Renderer {
   }
 
   sampleHeroSkillLocomotion(unit, battle, ux, uy, realT) {
-    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker' && unit.actClip !== 'sovereign_blade' && unit.actClip !== 'cross_blade_reckoning' && unit.actClip !== 'pilfer') return null;
+    if (unit.actClip !== 'triple_slash' && unit.actClip !== 'holy_smite' && unit.actClip !== 'ice_fang' && unit.actClip !== 'pyre_cleave' && unit.actClip !== 'windbreaker' && unit.actClip !== 'sovereign_blade' && unit.actClip !== 'cross_blade_reckoning' && unit.actClip !== 'iaijutsu_gale' && unit.actClip !== 'pilfer') return null;
     const dur = HERO_CLIP_DURATIONS[unit.actClip];
     if (realT < 0 || realT >= dur) return null;
     const target = battle.enemies?.find((e) => e.id === unit.actTargetId) ?? battle.enemies?.[0];
@@ -1848,6 +1855,85 @@ export class Renderer {
           shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.35, 1),
           ghost: rt > 0.05 && rt < 0.90,
           ghostOffsets: [0.048, 0.024],
+        };
+      }
+      return { x: ux, y: uy, jumpY: 0, shadowFade: 1, ghost: false };
+    }
+    if (unit.actClip === 'iaijutsu_gale') {
+      const frontX = tx + (target?.boss ? 68 : 54);
+      const frontY = ty;
+      const behindX = clamp(tx - 46, 36, 424);
+      const behindY = clamp(ty + 12, 150, 250);
+      // 1a. Coiled battojutsu stance at formation (0.00-0.36s)
+      if (realT < 0.36) {
+        return { x: ux, y: uy, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      // 1b. Explosive dash straight to front-flank of target (0.36-0.48s)
+      if (realT < 0.48) {
+        const k = smooth(0.36, 0.48, realT);
+        const jumpY = -Math.sin(k * Math.PI) * 8;
+        return {
+          x: ux + (frontX - ux) * k,
+          y: uy + (frontY - uy) * k,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.5, 1),
+          ghost: true,
+          ghostOffsets: [0.044, 0.022],
+        };
+      }
+      // 2. Front-flank Strikes 1 & 2 (0.48-0.96s)
+      if (realT < 0.96) {
+        let sx = frontX;
+        if (realT >= 0.72 && realT < 0.88) {
+          const su = smooth(0.72, 0.88, realT);
+          sx = frontX - Math.sin(su * Math.PI) * 10;
+        }
+        return { x: sx, y: frontY, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      // 3. Agile leaping overhead Strike 3 right in front of target (0.96-1.22s)
+      if (realT < 1.22) {
+        const lu = smooth(0.96, 1.20, realT);
+        const jumpY = -Math.sin(lu * Math.PI) * 22;
+        return {
+          x: frontX - Math.sin(lu * Math.PI) * 8,
+          y: frontY,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.45, 1),
+          ghost: false,
+        };
+      }
+      // 4a. Low coil right before flash-step blink (1.22-1.30s)
+      if (realT < 1.30) {
+        return { x: frontX + 6, y: frontY, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      // 4b. Iconic Flash-Step Blink STRAIGHT THROUGH TARGET to behindX (1.30-1.42s)
+      if (realT < 1.42) {
+        const k = smooth(1.30, 1.42, realT);
+        const jumpY = -Math.sin(k * Math.PI) * 5;
+        return {
+          x: (frontX + 6) + (behindX - (frontX + 6)) * k,
+          y: frontY + (behindY - frontY) * k,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.5, 1),
+          ghost: true,
+          ghostOffsets: [0.048, 0.028, 0.014],
+        };
+      }
+      // 5. Back-turned sheathing pause -> halfway @ 2.16s triggers Aero Maelstrom -> Click @ 2.36s -> Hit 5 @ 2.38s! (1.42-3.35s)
+      if (realT < 3.35) {
+        return { x: behindX, y: behindY, jumpY: 0, shadowFade: 1, ghost: false };
+      }
+      // 6. Agile parabolic back-leap return to formation (3.35-3.78s)
+      if (realT < 3.78) {
+        const rt = smooth(3.35, 3.76, realT);
+        const jumpY = -Math.sin(rt * Math.PI) * 28;
+        return {
+          x: behindX + (ux - behindX) * rt,
+          y: behindY + (uy - behindY) * rt,
+          jumpY,
+          shadowFade: clamp(1 - Math.abs(jumpY) / 48, 0.36, 1),
+          ghost: rt > 0.05 && rt < 0.90,
+          ghostOffsets: [0.046, 0.023],
         };
       }
       return { x: ux, y: uy, jumpY: 0, shadowFade: 1, ghost: false };
@@ -4432,10 +4518,57 @@ export class Renderer {
     }
   }
 
+  buildCkLuminousBloomCanvas(colorCanvas, lightCanvas, poolIdx = 0) {
+    if (!colorCanvas) return lightCanvas;
+    const w = colorCanvas.width, h = colorCanvas.height;
+    if (!this._ckBloomPool) this._ckBloomPool = [];
+    let slot = this._ckBloomPool[poolIdx];
+    if (!slot) {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d', { willReadFrequently: true });
+      slot = { c, ctx, w, h };
+      this._ckBloomPool[poolIdx] = slot;
+    } else if (slot.w !== w || slot.h !== h) {
+      slot.c.width = w; slot.c.height = h;
+      slot.w = w; slot.h = h;
+    }
+    const cctx = colorCanvas.getContext('2d', { willReadFrequently: true });
+    const px = cctx.getImageData(0, 0, w, h).data;
+    const lx = lightCanvas ? lightCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data : null;
+    const out = slot.ctx.createImageData(w, h);
+    const od = out.data;
+    for (let i = 0, n = w * h * 4; i < n; i += 4) {
+      const a = px[i + 3];
+      const la = lx ? lx[i + 3] : 0;
+      if (a === 0 && la === 0) continue;
+      if (a > 0) {
+        const r = px[i], g = px[i + 1], b = px[i + 2];
+        const luma = r > g ? (r > b ? r : b) : (g > b ? g : b);
+        const bright = luma > 105 ? Math.min(1, (luma - 105) / 150) : 0;
+        const k = la > 0 ? 1 : bright;
+        if (k > 0) {
+          od[i] = r;
+          od[i + 1] = g;
+          od[i + 2] = b;
+          od[i + 3] = Math.round(a * k);
+        }
+      } else if (la > 0) {
+        od[i] = lx[i];
+        od[i + 1] = lx[i + 1];
+        od[i + 2] = lx[i + 2];
+        od[i + 3] = la;
+      }
+    }
+    slot.ctx.putImageData(out, 0, 0);
+    return slot.c;
+  }
+
   paintEffects(now, hd, layer, targetCtx = null) {
     const ctx = targetCtx ?? (layer === 'back' ? this.vfxBackCtx : this.vfxFrontCtx) ?? this.ctx;
     ctx.imageSmoothingEnabled = false;
     const active = [];
+    let ckBloomPoolIdx = 0;
     this.effects = this.effects.filter((effect) => {
       if (effect.webglVfx) {
         if (layer !== 'front') return true;
@@ -4447,7 +4580,12 @@ export class Renderer {
       if (!sheet) { this.assets.ensureEffect?.(effect.name); return false; }
       const elapsed = (now - effect.start) * 1000 * (ACCELERATION[effect.name] ?? 1);
       if (elapsed < 0) return true;
-      if (elapsed >= sheet.duration) return false;
+      const maxDurMs = effect.dur != null ? Math.min(sheet.duration, effect.dur * 1000) : sheet.duration;
+      if (elapsed >= maxDurMs) return false;
+      const fadeOutMs = (effect.fadeOut ?? 0) * 1000;
+      const fadeAlpha = fadeOutMs > 0 && elapsed > maxDurMs - fadeOutMs
+        ? Math.max(0, Math.min(1, (maxDurMs - elapsed) / fadeOutMs))
+        : 1;
       let ex = effect.x, ey = effect.y;
       if (effect.trackActor && this._currentBattle) {
         const [ux, uy] = this.unitPos(effect.trackActor, this._currentBattle);
@@ -4462,12 +4600,14 @@ export class Renderer {
       const hasTint = (Boolean(effect.color) && (effect.tintStrength ?? 0) > 0.005) || Math.abs(effect.hueShift ?? 0) >= 1;
       const baseBloom = FX_BLOOM[effect.baseName ?? effect.name] ?? DEFAULT_BLOOM;
       if (sheet.livePixelfx) {
+        const fxOpts = effect.palette ? { palette: effect.palette } : null;
         const rendered = sheet.splitBloom
-          ? renderLivePixelfxSplit(effect.name, elapsed / 1000, effect.seed ?? 1)
-          : renderLivePixelfxCanvas(effect.name, elapsed / 1000, effect.seed ?? 1);
+          ? renderLivePixelfxSplit(effect.name, elapsed / 1000, effect.seed ?? 1, fxOpts)
+          : renderLivePixelfxCanvas(effect.name, elapsed / 1000, effect.seed ?? 1, fxOpts);
         if (!rendered) return false;
         const { canvas, lightCanvas = null, pivot, w, h } = rendered;
         const [px, py] = pivot;
+        const fxScale = effect.scale ?? 1;
         const tinted = hasTint
           ? colorizeRegion(this, '_fxTintCanvas', canvas, 0, 0, w, h, {
             color: effect.color,
@@ -4478,14 +4618,22 @@ export class Renderer {
           : null;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
+        if (fadeAlpha < 1) ctx.globalAlpha = fadeAlpha;
         ctx.translate(Math.round(drawX), Math.round(drawY));
         if (effect.flip) ctx.scale(-1, 1);
+        if (fxScale !== 1) ctx.scale(fxScale, fxScale);
         ctx.drawImage(tinted ?? canvas, -px, -py);
         ctx.restore();
+        const ckBloomCanvas = sheet.splitBloom
+          ? this.buildCkLuminousBloomCanvas(tinted ?? canvas, lightCanvas, ckBloomPoolIdx++)
+          : lightCanvas;
         active.push({
           name: effect.baseName ?? effect.name,
-          splitBloom: Boolean(sheet.splitBloom && lightCanvas),
-          lightCanvas,
+          splitBloom: Boolean(sheet.splitBloom && ckBloomCanvas),
+          ckBloom: Boolean(sheet.splitBloom),
+          lightCanvas: ckBloomCanvas,
+          alpha: fadeAlpha,
+          scale: fxScale,
           seed: effect.seed ?? 1,
           stage: this._currentBattle?.stage ?? 'citadel',
           sheet: { pivot, image: canvas },
@@ -4497,7 +4645,7 @@ export class Renderer {
           actorX: effect.actorX != null ? effect.actorX + (hd && this.hd2d ? this.hd2d.spriteShift(effect.actorY ?? drawY) : 0) : null,
           actorY: effect.actorY,
           elapsed: elapsed / 1000,
-          duration: sheet.duration / 1000,
+          duration: maxDurMs / 1000,
           waveTimes: effect.waveTimes,
           area: Boolean(effect.mood),
           primary: effect.primary ?? true,
@@ -4649,6 +4797,19 @@ export class Renderer {
       const skyFlash = effect.baseName === 'thunder-tempest' && !this.reduceMotion.matches
         ? wavePulse(effect.waveTimes, elapsed) * strength : 0;
       if (!strongest || strength > strongest.strength) strongest = { ...effect.mood, strength, skyFlash };
+    }
+    if (this._currentBattle?.heroes) {
+      for (const h of this._currentBattle.heroes) {
+        if (h.actClip !== 'iaijutsu_gale') continue;
+        const elapsed = (now - (h.actAt ?? -10)) / GAME_TIME_SCALE;
+        if (elapsed >= 0 && elapsed < 3.50) {
+          const strength = clamp(Math.min(elapsed / 0.35, (3.50 - elapsed) / 0.50), 0, 1);
+          const mood = AOE_MOOD['iaijutsu-gale'];
+          if (mood && (!strongest || strength > strongest.strength)) {
+            strongest = { ...mood, strength, skyFlash: 0 };
+          }
+        }
+      }
     }
     return strongest;
   }

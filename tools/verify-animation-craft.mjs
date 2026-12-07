@@ -755,6 +755,82 @@ if (/1160px/.test(cssSrc) || !/width:\s*960px/.test(cssSrc) || !/#hd2d-bg,\s*#hd
   }
   ok(`All ${Object.keys(LIVE_PIXELFX_META).length} live pixelfx entries have ACCELERATION === 2`);
 
+  // Guard 1 (Physical-Element Purity): physical-element vfx-hybrid-*.js must never use fire plumes or magic floor seals
+  for (const elem of ['wind', 'water', 'earth']) {
+    const hybridPath = path.join(ROOT, 'src', `vfx-hybrid-${elem}.js`);
+    if (fs.existsSync(hybridPath)) {
+      const hybridSrc = fs.readFileSync(hybridPath, 'utf8');
+      if (/\b(drawVolumetricFirePlume|drawPerspectiveGroundSeal)\b/.test(hybridSrc)) {
+        fail(`Physical-element purity violation in src/vfx-hybrid-${elem}.js (references drawVolumetricFirePlume or drawPerspectiveGroundSeal)`);
+      }
+    }
+  }
+  ok('Guard 1: Physical-element purity verified (no fire plumes or ground seals in wind/water/earth hybrids)');
+
+  // Guard 2 (fxSequence New-Standard Contract)
+  let seqChecked = 0;
+  for (const [key, move] of Object.entries(ABILITIES)) {
+    if (!Array.isArray(move.fxSequence)) continue;
+    if (!move.fxSequence.length) {
+      fail(`Ability "${key}" defines empty fxSequence`);
+      continue;
+    }
+    let hasAfter = false;
+    for (const step of move.fxSequence) {
+      const meta = LIVE_PIXELFX_META[step.effect];
+      const acc = meta ? (accMap[step.effect] ?? accMap[meta.baseName]) : undefined;
+      if (!meta || acc !== 2) {
+        fail(`fxSequence step "${step.effect}" in "${key}" must be in LIVE_PIXELFX_META with ACCELERATION === 2 (meta=${Boolean(meta)}, acc=${acc})`);
+      }
+      if (step.effect.startsWith('after-') || meta?.loop) hasAfter = true;
+    }
+    if (!Array.isArray(move.hitFx) || !move.hitFx.length) {
+      fail(`Ability "${key}" with fxSequence must define non-empty hitFx`);
+    } else {
+      for (const hfx of move.hitFx) {
+        const meta = LIVE_PIXELFX_META[hfx];
+        const acc = meta ? (accMap[hfx] ?? accMap[meta.baseName]) : undefined;
+        if (!meta || acc !== 2) {
+          fail(`hitFx "${hfx}" in "${key}" must be in LIVE_PIXELFX_META with ACCELERATION === 2 (meta=${Boolean(meta)}, acc=${acc})`);
+        }
+      }
+    }
+    if (!hasAfter) {
+      fail(`Ability "${key}" fxSequence must include at least one lingering after-* or ambient after-effect from LIVE_PIXELFX_META`);
+    }
+    seqChecked++;
+  }
+  if (!seqChecked) fail('No abilities define fxSequence (expected at least sb_ronin)');
+  ok(`Guard 2: fxSequence New-Standard Contract verified across ${seqChecked} ability/abilities`);
+
+  // Guard 3 (3-Tier Bloom Wiring)
+  const hasBloomHelperDef = /buildCkLuminousBloomCanvas\s*\(/.test(rendererSrc);
+  const hasBloomHelperCall = /this\.buildCkLuminousBloomCanvas\s*\(/.test(rendererSrc);
+  const hasBloomPyramidCall = /paintEffectBloom\s*\(/.test(rendererSrc);
+  if (!hasBloomHelperDef || !hasBloomHelperCall || !hasBloomPyramidCall) {
+    fail(`Guard 3: 3-tier additive HDR bloom helper missing or not invoked in src/renderer.js (def=${hasBloomHelperDef}, call=${hasBloomHelperCall}, pyramid=${hasBloomPyramidCall})`);
+  }
+  ok('Guard 3: 3-tier additive HDR bloom helper for live ck-* effects verified in src/renderer.js');
+
+  // Guard 4 (No Hard-Cut One-Shots & Loop Fade-Out Contract)
+  let seqStepDurChecked = 0;
+  for (const [key, move] of Object.entries(ABILITIES)) {
+    if (!Array.isArray(move.fxSequence)) continue;
+    for (const step of move.fxSequence) {
+      const meta = LIVE_PIXELFX_META[step.effect];
+      if (!meta) continue;
+      const fullDurSec = (meta.durationMs ?? 0) / 1000;
+      if (!meta.loop && step.dur != null && step.dur < fullDurSec - 0.01) {
+        fail(`Guard 4: fxSequence one-shot "${step.effect}" in "${key}" has dur=${step.dur}s < full duration ${fullDurSec}s (must disintegrate naturally without hard-cut)`);
+      }
+      if (meta.loop && step.dur != null && !((step.fadeOut ?? 0) > 0)) {
+        fail(`Guard 4: fxSequence looping step "${step.effect}" in "${key}" has finite dur=${step.dur}s without fadeOut > 0`);
+      }
+      seqStepDurChecked++;
+    }
+  }
+  ok(`Guard 4: fxSequence anti-truncation & loop fadeOut verified across ${seqStepDurChecked} step(s)`);
+
   let abilityTimingChecked = 0;
   for (const [key, move] of Object.entries(ABILITIES)) {
     const kind = moveKind(move);

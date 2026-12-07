@@ -51033,8 +51033,14 @@ function resolveSeed(mod, seed) {
   return seed === 1 ? defaultSeed : (defaultSeed + seed * 131);
 }
 
-function getOrAdvanceSim(baseName, pivot, seed, targetT) {
-  const key = baseName + ':' + seed;
+function optsCacheKey(opts) {
+  if (!opts || typeof opts !== 'object') return '';
+  if (Array.isArray(opts.palette) && opts.palette.length) return '|p:' + opts.palette.join(',');
+  return '';
+}
+
+function getOrAdvanceSim(baseName, pivot, seed, targetT, opts = null) {
+  const key = baseName + ':' + seed + optsCacheKey(opts);
   let entry = simCache.get(key);
   if (!entry || targetT < entry.t - 1e-5) {
     if (!entry && simCache.size >= MAX_SIM_CACHE) {
@@ -51042,7 +51048,7 @@ function getOrAdvanceSim(baseName, pivot, seed, targetT) {
       simCache.delete(oldest);
     }
     const mod = MOD_BY_BASE[baseName];
-    const fx = PIXELFX.createFx(mod, { x: pivot[0], y: pivot[1], seed: resolveSeed(mod, seed) });
+    const fx = PIXELFX.createFx(mod, { x: pivot[0], y: pivot[1], ...(opts ?? {}), seed: resolveSeed(mod, seed) });
     fx.update(0);
     entry = { fx, t: 0 };
     simCache.set(key, entry);
@@ -51061,8 +51067,8 @@ function getOrAdvanceSim(baseName, pivot, seed, targetT) {
   return entry.fx;
 }
 
-function getSurface(name, seed, w, h, needSplit) {
-  const key = name + ':' + seed;
+function getSurface(name, seed, w, h, needSplit, optKey = '') {
+  const key = name + ':' + seed + optKey;
   let surf = surfaceCache.get(key);
   if (!surf) {
     if (surfaceCache.size >= MAX_SURFACE_CACHE) {
@@ -51098,17 +51104,18 @@ function getSurface(name, seed, w, h, needSplit) {
   return surf;
 }
 
-function drawFrameToSurface(meta, surf, targetT, seed) {
+function drawFrameToSurface(meta, surf, targetT, seed, opts = null) {
   PIXELFX.clearFrame(surf.frame);
   if (meta.stateless) {
     const mod = MOD_BY_BASE[meta.baseName];
     const p = PIXELFX.painterFor(surf.frame);
     p.place(meta.pivot[0], meta.pivot[1], false, 0);
     const fxSeed = resolveSeed(mod, seed);
-    if (meta.layer === 'back' && mod.drawBack) mod.drawBack(p, targetT, { ...(mod.meta?.options ?? {}), seed: fxSeed });
-    else mod.draw(p, targetT, { ...(mod.meta?.options ?? {}), seed: fxSeed });
+    const drawOpts = { ...(mod.meta?.options ?? {}), ...(opts ?? {}), seed: fxSeed };
+    if (meta.layer === 'back' && mod.drawBack) mod.drawBack(p, targetT, drawOpts);
+    else mod.draw(p, targetT, drawOpts);
   } else {
-    const fx = getOrAdvanceSim(meta.baseName, meta.pivot, seed, targetT);
+    const fx = getOrAdvanceSim(meta.baseName, meta.pivot, seed, targetT, opts);
     if (meta.baseName === 'ancient-magic') {
       fx.draw(surf.frame, meta.layer);
     } else {
@@ -51117,7 +51124,7 @@ function drawFrameToSurface(meta, surf, targetT, seed) {
   }
 }
 
-export function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
+export function renderLivePixelfxCanvas(name, elapsedSec, seed = 1, opts = null) {
   if (name === 'pilfer-fx') {
     const res = renderPilferLive(elapsedSec, 360, 206, 120, 206, 140, seed);
     return { canvas: res.frontCanvas, pivot: [0, 0], w: 480, h: 270 };
@@ -51128,9 +51135,9 @@ export function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
   const targetT = meta.loop
     ? (durSec > 0 ? ((elapsedSec % durSec) + durSec) % durSec : 0)
     : Math.max(0, Math.min(durSec, elapsedSec));
-  const surf = getSurface(name, seed, meta.w, meta.h, false);
+  const surf = getSurface(name, seed, meta.w, meta.h, false, optsCacheKey(opts));
   if (surf.renderedT !== targetT) {
-    drawFrameToSurface(meta, surf, targetT, seed);
+    drawFrameToSurface(meta, surf, targetT, seed, opts);
     compositeFrameFast(surf.frame, surf.u32);
     surf.ctx.putImageData(surf.img, 0, 0);
     surf.renderedT = targetT;
@@ -51138,7 +51145,7 @@ export function renderLivePixelfxCanvas(name, elapsedSec, seed = 1) {
   return { canvas: surf.canvas, pivot: meta.pivot, w: meta.w, h: meta.h };
 }
 
-export function renderLivePixelfxSplit(name, elapsedSec, seed = 1) {
+export function renderLivePixelfxSplit(name, elapsedSec, seed = 1, opts = null) {
   if (name === 'pilfer-fx') {
     const res = renderPilferLive(elapsedSec, 360, 206, 120, 206, 140, seed);
     return { canvas: res.frontCanvas, lightCanvas: res.lightCanvas, pivot: [0, 0], w: 480, h: 270 };
@@ -51149,9 +51156,9 @@ export function renderLivePixelfxSplit(name, elapsedSec, seed = 1) {
   const targetT = meta.loop
     ? (durSec > 0 ? ((elapsedSec % durSec) + durSec) % durSec : 0)
     : Math.max(0, Math.min(durSec, elapsedSec));
-  const surf = getSurface(name, seed, meta.w, meta.h, true);
+  const surf = getSurface(name, seed, meta.w, meta.h, true, optsCacheKey(opts));
   if (surf.splitRenderedT !== targetT) {
-    drawFrameToSurface(meta, surf, targetT, seed);
+    drawFrameToSurface(meta, surf, targetT, seed, opts);
     compositeAndSplitFast(surf.frame, surf.u32, surf.lightU32);
     surf.ctx.putImageData(surf.img, 0, 0);
     surf.lightCtx.putImageData(surf.lightImg, 0, 0);
