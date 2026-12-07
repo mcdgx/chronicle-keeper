@@ -58,6 +58,7 @@ const AOE_MOOD = {
   'fire-wave': { tint: [0.98, 0.36, 0.10], dimBoost: 0.22, side: 'enemy' },
   'fire-wave-surge': { tint: [0.98, 0.36, 0.10], dimBoost: 0.22, side: 'enemy' },
   'fireball-cast': { tint: [0.98, 0.42, 0.12], dimBoost: 0.12, side: 'enemy' },
+  'fireball-impact': { tint: [0.98, 0.42, 0.12], dimBoost: 0.14, side: 'enemy' },
 };
 const AOE_SPELLS = new Set(Object.keys(AOE_MOOD));
 const AOE_ANCHORS = { enemy: [120, 206], ally: [338, 206] };
@@ -133,6 +134,7 @@ const ACCELERATION = {
   'flame-vortex': 2, 'fire-wave': 2, 'fire-wave-surge': 2, 'fireball-cast': 2,
   'ember-valor-buff': 2, 'buff-valor': 2, 'scorch-brand-hex': 2, 'debuff-burn': 2,
   'hit-scorch-flare': 2, 'hit-ember-shatter': 2, 'hit-crimson-whip': 2, 'hit-magma-pop': 2, 'hit-solar-snap': 2, 'hit-ember-glint': 2,
+  'hit-wave-flare-1': 2, 'hit-wave-flare-2': 2, 'hit-wave-flare-3': 2, 'fireball-launch': 2, 'fireball-impact': 2,
   // 20 Ice VFX (ck-ice)
   'glacies-burst': 2, 'glacial-fall': 2, 'cryo-vortex': 2, 'frost-scythe': 2, 'glacier-impale': 2, 'subzero-collapse': 2,
   'rime-shatter': 2, 'frost-shard-dart': 2, 'after-frost-chill': 2, 'hit-ice-slash': 2, 'hit-ice-crack': 2, 'hit-ice-pierce': 2, 'hit-ice-bloom': 2,
@@ -430,6 +432,8 @@ const FX_BLOOM = {
   'fire-wave':               { rgb: [1.00, 0.50, 0.14], bloom: 0.96, floor: 0.66, radius: 0.36, peak: 0.44, flare: 0.64, yOff: -28 },
   'fire-wave-surge':         { rgb: [1.00, 0.50, 0.14], bloom: 0.96, floor: 0.66, radius: 0.36, peak: 0.44, flare: 0.64, yOff: -28 },
   'fireball-cast':           { rgb: [1.00, 0.48, 0.14], bloom: 0.92, floor: 0.54, radius: 0.28, peak: 0.44, flare: 0.58, yOff: -24 },
+  'fireball-launch':         { rgb: [1.00, 0.54, 0.16], bloom: 0.88, floor: 0.36, radius: 0.22, peak: 0.18, flare: 0.52, yOff: 0 },
+  'fireball-impact':         { rgb: [1.00, 0.48, 0.14], bloom: 0.94, floor: 0.58, radius: 0.32, peak: 0.28, flare: 0.62, yOff: -24 },
   'ember-valor-buff':        { rgb: [1.00, 0.72, 0.24], bloom: 0.90, floor: 0.56, radius: 0.30, peak: 0.52, flare: 0.56, yOff: -26 },
   'buff-valor':              { rgb: [1.00, 0.70, 0.22], bloom: 0.76, floor: 0.42, radius: 0.22, peak: 0.50, flare: 0.38, yOff: -18 },
   'scorch-brand-hex':        { rgb: [1.00, 0.36, 0.10], bloom: 0.92, floor: 0.58, radius: 0.30, peak: 0.34, flare: 0.60, yOff: -34 },
@@ -440,6 +444,9 @@ const FX_BLOOM = {
   'hit-magma-pop':           { rgb: [1.00, 0.46, 0.14], bloom: 0.88, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.52, yOff: 0 },
   'hit-solar-snap':          { rgb: [1.00, 0.56, 0.18], bloom: 0.90, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.54, yOff: 0 },
   'hit-ember-glint':         { rgb: [1.00, 0.56, 0.18], bloom: 0.90, floor: 0.42, radius: 0.21, peak: 0.18, flare: 0.54, yOff: 0 },
+  'hit-wave-flare-1':        { rgb: [1.00, 0.52, 0.14], bloom: 0.90, floor: 0.42, radius: 0.22, peak: 0.18, flare: 0.54, yOff: 0 },
+  'hit-wave-flare-2':        { rgb: [1.00, 0.52, 0.14], bloom: 0.90, floor: 0.42, radius: 0.22, peak: 0.18, flare: 0.54, yOff: 0 },
+  'hit-wave-flare-3':        { rgb: [1.00, 0.54, 0.16], bloom: 0.92, floor: 0.44, radius: 0.23, peak: 0.18, flare: 0.56, yOff: 0 },
   // 20 Ice VFX (ck-ice) — glacial frost-cyan-silver HDR
   'glacies-burst':           { rgb: [0.44, 0.88, 1.00], bloom: 0.84, floor: 0.52, radius: 0.34, peak: 0.44, flare: 0.54, yOff: -28 },
   'frost-shard-dart':        { rgb: [0.48, 0.90, 1.00], bloom: 0.78, floor: 0.42, radius: 0.26, peak: 0.32, flare: 0.50, yOff: -16 },
@@ -786,12 +793,14 @@ function epxScale2x(src32, w, h) {
 }
 const STAGE_LIGHT = {
   forest: {
-    shadowColor: '#0b1c12',
-    shadowAlpha: 0.56,
-    contactAlpha: 0.60,
+    shadowColor: '#483218',
+    shadowAlpha: 0.68,
+    contactAlpha: 0.86,
     shadowShear: 0.56,
     shadowSquash: 0.30,
-    // Multiply ambient color (preserves pure inky black outlines, never lifts blacks to chalk!)
+    // Deep warm espresso-umber outline floor (replaces harsh dead #000000 borders without washing out midtones)
+    outlineFloor: 'rgb(44, 30, 18)',
+    // Multiply ambient color (never lifts midtones to chalk)
     ambientTop: 'rgb(255, 250, 236)',
     ambientBot: 'rgb(228, 236, 224)',
     // Soft-light directional sunlight wash (illuminates midtones/highlights inside outlines cleanly without bleaching contrast)
@@ -802,11 +811,12 @@ const STAGE_LIGHT = {
     depthStrength: 0.18,
   },
   bridge: {
-    shadowColor: '#040712',
-    shadowAlpha: 0.48,
-    contactAlpha: 0.50,
+    shadowColor: '#1c2644',
+    shadowAlpha: 0.60,
+    contactAlpha: 0.78,
     shadowShear: 0.46,
     shadowSquash: 0.28,
+    outlineFloor: 'rgb(20, 24, 44)',
     ambientTop: 'rgb(248, 250, 255)',
     ambientBot: 'rgb(214, 224, 244)',
     keyColor: 'rgba(206, 228, 255, 0.22)',
@@ -817,11 +827,12 @@ const STAGE_LIGHT = {
     depthStrength: 0.12,
   },
   sanctum: {
-    shadowColor: '#100408',
-    shadowAlpha: 0.50,
-    contactAlpha: 0.52,
+    shadowColor: '#361620',
+    shadowAlpha: 0.62,
+    contactAlpha: 0.80,
     shadowShear: -0.34,
     shadowSquash: 0.28,
+    outlineFloor: 'rgb(38, 18, 24)',
     ambientTop: 'rgb(255, 242, 228)',
     ambientBot: 'rgb(226, 198, 192)',
     keyColor: 'rgba(255, 198, 134, 0.26)',
@@ -832,11 +843,12 @@ const STAGE_LIGHT = {
     depthStrength: 0.14,
   },
   mire: {
-    shadowColor: '#061412',
-    shadowAlpha: 0.52,
-    contactAlpha: 0.56,
+    shadowColor: '#16302a',
+    shadowAlpha: 0.64,
+    contactAlpha: 0.82,
     shadowShear: 0.44,
     shadowSquash: 0.28,
+    outlineFloor: 'rgb(16, 32, 28)',
     ambientTop: 'rgb(236, 252, 244)',
     ambientBot: 'rgb(206, 228, 218)',
     keyColor: 'rgba(156, 248, 214, 0.22)',
@@ -846,11 +858,12 @@ const STAGE_LIGHT = {
     depthStrength: 0.16,
   },
   caverns: {
-    shadowColor: '#050410',
-    shadowAlpha: 0.66,
-    contactAlpha: 0.72,
+    shadowColor: '#161838',
+    shadowAlpha: 0.70,
+    contactAlpha: 0.84,
     shadowShear: 0.20,
     shadowSquash: 0.31,
+    outlineFloor: 'rgb(18, 20, 42)',
     ambientTop: 'rgb(228, 240, 255)',
     ambientBot: 'rgb(188, 198, 224)',
     keyColor: 'rgba(148, 226, 255, 0.28)',
@@ -1412,6 +1425,7 @@ export class Renderer {
         duration: Math.max(0.04, event.duration ?? 0.09),
         ox: event.ox,
         oy: event.oy,
+        arcLift: event.arcLift,
       });
       return;
     }
@@ -1634,7 +1648,7 @@ export class Renderer {
         'tidal-surge', 'maelstrom-vortex', 'abyssal-geyser', 'monsoon-deluge',
         'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
         'inferno-pillar', 'blazing-ring', 'solar-brazier', 'ember-updraft', 'magma-afterglow', 'ground-licks',
-        'meteor-slam', 'flame-vortex', 'fire-wave', 'fire-wave-surge', 'fireball-cast', 'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
+        'meteor-slam', 'flame-vortex', 'fire-wave', 'fire-wave-surge', 'fireball-cast', 'fireball-impact', 'ember-valor-buff', 'buff-valor', 'scorch-brand-hex', 'debuff-burn',
         'glacies-burst', 'glacial-fall', 'cryo-vortex', 'glacier-impale',
         'arctic-haze', 'glacier-vent', 'rime-glint', 'hail-barrage',
         'ck-heavy-sunder', 'armor-break-sunder', 'ck-sword-aura', 'ck-steel-afterglow',
@@ -2897,9 +2911,8 @@ export class Renderer {
 
     out.shadowShear = clamp(shShearSum / Math.max(0.01, shW), -1.55, 1.55);
     out.shadowSquash = clamp(light.shadowSquash + Math.min(0.24, maxSpellAtten * 0.26), 0.26, 0.52);
-    out.shadowAlpha = clamp(0.40 + Math.min(0.08, spellPower * 0.10), 0.36, 0.48);
-    const [sr, sg, sb] = hexToRgb(light.shadowColor);
-    out.shadowRgb = [Math.round(sr * 0.35 + 8), Math.round(sg * 0.35 + 10), Math.round(sb * 0.35 + 20)];
+    out.shadowAlpha = clamp((light.shadowAlpha ?? 0.58) + Math.min(0.10, spellPower * 0.12), 0.44, 0.78);
+    out.shadowRgb = hexToRgb(light.shadowColor);
     return out;
   }
 
@@ -2949,20 +2962,35 @@ export class Renderer {
       this.hd2d?.applyCamTransform(sctx, shadowCanvas.width, shadowCanvas.height, this.frameCam);
       sctx.imageSmoothingEnabled = false;
 
-      // Grounded boot-sole contact occlusion (plants heroes & bosses firmly into stone/dirt!)
-      const contactRx = clamp(width * 0.34, 8, 34) * airScale * sx;
-      const contactRy = clamp(width * 0.10, 2.5, 8.5) * airScale * sy;
-      const contactA = (light.contactAlpha ?? 0.52) * alphaScale * clamp(1 - lift * 0.028, 0.25, 1);
+      // Grounded boot-sole & belly contact occlusion (two-tier: soft ambient pool + tight dark sole-contact core)
+      const contactRx = clamp(width * 0.42, 10, 42) * airScale * sx;
+      const contactRy = clamp(width * 0.13, 3.5, 11) * airScale * sy;
+      const contactA = (light.contactAlpha ?? 0.78) * alphaScale * clamp(1 - lift * 0.032, 0.20, 1);
       if (contactA > 0.01) {
+        // Outer soft ambient ground occlusion pool
         sctx.save();
-        sctx.translate(gx, gy + 0.5 * sy);
+        sctx.translate(gx, gy + 0.6 * sy);
         sctx.scale(1, contactRy / Math.max(0.5, contactRx));
         const cg = sctx.createRadialGradient(0, 0, 0, 0, 0, contactRx);
-        cg.addColorStop(0, `rgba(${sr},${sg},${sb},${(contactA * 0.85).toFixed(3)})`);
-        cg.addColorStop(0.62, `rgba(${sr},${sg},${sb},${(contactA * 0.42).toFixed(3)})`);
+        cg.addColorStop(0, `rgba(${sr},${sg},${sb},${(contactA * 0.76).toFixed(3)})`);
+        cg.addColorStop(0.58, `rgba(${sr},${sg},${sb},${(contactA * 0.44).toFixed(3)})`);
         cg.addColorStop(1, `rgba(${sr},${sg},${sb},0)`);
         sctx.fillStyle = cg;
         sctx.fillRect(-contactRx, -contactRx, contactRx * 2, contactRx * 2);
+        sctx.restore();
+
+        // Tight, dark foot-sole contact core right along the ground line
+        const coreRx = contactRx * 0.72;
+        const coreRy = contactRy * 0.48;
+        sctx.save();
+        sctx.translate(gx, gy + 0.35 * sy);
+        sctx.scale(1, coreRy / Math.max(0.5, coreRx));
+        const coreG = sctx.createRadialGradient(0, 0, 0, 0, 0, coreRx);
+        coreG.addColorStop(0, `rgba(${sr},${sg},${sb},${Math.min(0.96, contactA * 0.96).toFixed(3)})`);
+        coreG.addColorStop(0.55, `rgba(${sr},${sg},${sb},${(contactA * 0.68).toFixed(3)})`);
+        coreG.addColorStop(1, `rgba(${sr},${sg},${sb},0)`);
+        sctx.fillStyle = coreG;
+        sctx.fillRect(-coreRx, -coreRx, coreRx * 2, coreRx * 2);
         sctx.restore();
       }
 
@@ -3070,6 +3098,16 @@ export class Renderer {
         r.globalAlpha = clamp(dyn.rimAlpha * (isSpellPeak ? 0.88 : 0.42), 0, 1);
         r.drawImage(rimEdgeBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
         r.globalAlpha = 1;
+        r.globalCompositeOperation = 'source-over';
+      }
+
+      // 2.3) Stage-matched outline ink tint: lifts harsh dead #000000 borders into warm/cool stage ink; midtones untouched
+      if (light.outlineFloor && koDissolve <= 0) {
+        r.globalCompositeOperation = 'lighten';
+        r.fillStyle = light.outlineFloor;
+        r.fillRect(bx, topY, bw, bh);
+        r.globalCompositeOperation = 'destination-in';
+        r.drawImage(actorBuf, bx * s, topY * s, bw * s, bh * s, bx, topY, bw, bh);
         r.globalCompositeOperation = 'source-over';
       }
     }
@@ -4602,8 +4640,8 @@ export class Renderer {
       if (a > 0) {
         const r = px[i], g = px[i + 1], b = px[i + 2];
         const luma = r > g ? (r > b ? r : b) : (g > b ? g : b);
-        const bright = luma > 105 ? Math.min(1, (luma - 105) / 150) : 0;
-        const k = la > 0 ? 1 : bright;
+        const bright = luma > 135 ? Math.min(1, (luma - 135) / 120) : 0;
+        const k = Math.max((la / 255) * 0.72, bright * bright * 0.45);
         if (k > 0) {
           od[i] = r;
           od[i + 1] = g;
@@ -4783,9 +4821,12 @@ export class Renderer {
         if (!rendered?.canvas) continue;
         const { canvas, lightCanvas = null, pivot, w, h } = rendered;
         const [px, py] = pivot;
+        const flipAura = !unit.commands;
         ctx.save();
         ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(canvas, Math.round(drawX - px), Math.round(drawY - py));
+        ctx.translate(Math.round(drawX), Math.round(drawY));
+        if (flipAura) ctx.scale(-1, 1);
+        ctx.drawImage(canvas, -px, -py);
         ctx.restore();
         const ckBloomCanvas = this.buildCkLuminousBloomCanvas(canvas, lightCanvas, poolIdx++);
         const baseBloom = FX_BLOOM[fxName] ?? DEFAULT_BLOOM;
@@ -4800,7 +4841,7 @@ export class Renderer {
           stage: battle.stage ?? 'citadel',
           sheet: { pivot, image: canvas },
           frame: { x: 0, y: 0, w, h },
-          flip: false,
+          flip: flipAura,
           x: drawX,
           y: drawY,
           elapsed: tLoop,
@@ -5086,9 +5127,18 @@ export class Renderer {
 
   paintRoundCurtain(state, hd) {
     if (!state || state.alpha <= 0.004) return;
-    const targetCtx = hd && this.hd2d?.fctx ? this.hd2d.fctx : this.ctx;
+    const targetCtx = hd && this.hd2d?.frctx ? this.hd2d.frctx : this.ctx;
     const w = targetCtx.canvas.width;
     const h = targetCtx.canvas.height;
+    if (hd && this.hd2d?.fctx) {
+      const dim = Math.min(1, state.alpha / 0.88);
+      this.hd2d.fctx.save();
+      this.hd2d.fctx.setTransform(1, 0, 0, 1, 0, 0);
+      this.hd2d.fctx.globalCompositeOperation = 'destination-out';
+      this.hd2d.fctx.fillStyle = `rgba(0, 0, 0, ${dim.toFixed(3)})`;
+      this.hd2d.fctx.fillRect(0, 0, this.hd2d.fgCanvas.width, this.hd2d.fgCanvas.height);
+      this.hd2d.fctx.restore();
+    }
     const scale = w / 480;
     const cx = w * 0.5;
     const cy = h * 0.49;
@@ -5156,7 +5206,7 @@ export class Renderer {
     ctx.imageSmoothingEnabled = false;
     const bowImpactDur = 0.15; // 0.30s real-time luminous arrow-pierce impact burst
     this.projectiles = this.projectiles.filter((proj) => {
-      const dur = proj.kind.startsWith('windbreaker-arrow') ? 0 : bowImpactDur;
+      const dur = (proj.kind.startsWith('windbreaker-arrow') || proj.kind === 'fireball-orb') ? 0 : bowImpactDur;
       return now <= proj.startAt + proj.duration + dur;
     });
     for (const proj of this.projectiles) {
@@ -5174,6 +5224,35 @@ export class Renderer {
       const dy = ey - sy;
       const ang = Math.atan2(dy, dx);
       const u = (now - proj.startAt) / proj.duration;
+
+      if (proj.kind === 'fireball-orb') {
+        if (u <= 1) {
+          const cx = (sx + ex) * 0.5;
+          const cy = Math.min(sy, ey) - (proj.arcLift ?? 36);
+          const ue = u * (0.42 + 0.58 * u);
+          const mt = 1 - ue;
+          const px = mt * mt * sx + 2 * mt * ue * cx + ue * ue * ex;
+          const py = mt * mt * sy + 2 * mt * ue * cy + ue * ue * ey;
+          const tanX = 2 * mt * (cx - sx) + 2 * ue * (ex - cx);
+          const tanY = 2 * mt * (cy - sy) + 2 * ue * (ey - cy);
+          const rot = Math.atan2(tanY, tanX);
+          const rendered = renderLivePixelfxSplit('cinder-orb', (now - proj.startAt) / GAME_TIME_SCALE, 19);
+          if (rendered?.canvas) {
+            const [pivX, pivY] = rendered.pivot;
+            ctx.save();
+            ctx.imageSmoothingEnabled = false;
+            ctx.translate(Math.round(px), Math.round(py));
+            ctx.rotate(rot);
+            ctx.scale(0.72, 0.72);
+            ctx.drawImage(rendered.canvas, -pivX, -pivY);
+            ctx.restore();
+            if (hd) {
+              this.actorGlows.push({ x: px, y: py, radius: 26, rgb: [255, 138, 42], alpha: 0.36 });
+            }
+          }
+        }
+        continue;
+      }
 
       if (proj.kind === 'windbreaker-arrow' || proj.kind === 'windbreaker-arrow-charged') {
         if (u <= 1) {

@@ -105,8 +105,12 @@ img, canvas { image-rendering: pixelated; }
   pointer-events: none;
   image-rendering: auto;
 }
+#hd2d-shadow {
+  mix-blend-mode: multiply;
+}
 #hd2d-fg {
   pointer-events: none;
+  mix-blend-mode: screen;
 }
 #arena { display: block; touch-action: manipulation; image-rendering: pixelated; }
 #arena:focus-visible { outline-offset: -2px; }
