@@ -1,0 +1,144 @@
+{
+  "id": "sentinel_ruins",
+  "size": [
+    480,
+    270
+  ],
+  "horizonY": 164,
+  "skyRig": {
+    "backdrop": "sky_backdrop",
+    "layers": [],
+    "bones": {},
+    "duration": 10.0,
+    "tracks": {}
+  },
+  "fgRig": {
+    "layers": [],
+    "bones": {},
+    "duration": 4.0,
+    "tracks": {}
+  },
+  "pixelfx": [],
+  "hd2d3d": {
+    "fov": 22,
+    "camPos": [
+      0,
+      4.9,
+      16.0
+    ],
+    "camLook": [
+      0,
+      1.15,
+      -2.0
+    ],
+    "battleZ": 0.0,
+    "swayX": 0.24,
+    "swayY": 0.05,
+    "bgColor": [
+      0.018,
+      0.024,
+      0.022
+    ],
+    "lighting": "sentinel_ruins",
+    "lights": {
+      "lanternL": [
+        -4.7404,
+        1.9743,
+        -3.4
+      ],
+      "lanternR": [
+        4.7996,
+        1.9274,
+        -3.2
+      ],
+      "crystalL": [
+        -3.0242,
+        -0.0888,
+        -7.2
+      ],
+      "crystalR": [
+        3.4002,
+        -0.553,
+        -7.2
+      ],
+      "skylight": [
+        0.3687,
+        3.7236,
+        -11.0
+      ]
+    },
+    "layers": [
+      {
+        "part": "bg_far_sanctuary",
+        "kind": "backdrop",
+        "mode": 0,
+        "pos": [
+          0.0,
+          -2.0594,
+          -15.5
+        ],
+        "size": [
+          28.1682,
+          15.846
+        ]
+      },
+      {
+        "part": "bg_mid_vault",
+        "kind": "prop",
+        "mode": 1,
+        "pos": [
+          0.0,
+          1.2449,
+          -7.2
+        ],
+        "size": [
+          12.284,
+          6.688
+        ]
+      },
+      {
+        "part": "prop_left_sentinel",
+        "kind": "prop",
+        "mode": 4,
+        "pos": [
+          -5.3472,
+          2.43,
+          -3.4
+        ],
+        "size": [
+          3.2056,
+          4.9
+        ]
+      },
+      {
+        "part": "prop_right_sentinel",
+        "kind": "prop",
+        "mode": 4,
+        "pos": [
+          5.3537,
+          2.42,
+          -3.2
+        ],
+        "size": [
+          3.1925,
+          4.88
+        ]
+      },
+      {
+        "part": "floor_sentinel_ruins",
+        "normal": "floor_sentinel_ruins_normal",
+        "kind": "floor",
+        "mode": 5,
+        "pos": [
+          0.0,
+          0.0,
+          0.45
+        ],
+        "size": [
+          21.5,
+          9.4
+        ]
+      }
+    ]
+  }
+}

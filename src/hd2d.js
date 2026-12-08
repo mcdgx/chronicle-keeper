@@ -2203,7 +2203,7 @@ export class Hd2dStage {
         rgb = cyan ? '100, 240, 255' : '208, 120, 255';
         rad = 4.4 + r3 * 3.0;
         alpha = (cyan ? 0.22 : 0.19) * twinkle;
-      } else if (isPassage) {
+      } else if (isPassage || isSentinel) {
         // Subtle rising warm torch embers & faint cave dust motes
         const isEmber = i % 3 === 0;
         if (isEmber) {

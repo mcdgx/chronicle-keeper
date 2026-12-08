@@ -158,6 +158,7 @@ const STAGE_BG_PATHS = {
   caverns: './assets/stages/caverns/bg_far.png',
   passage: './assets/stages/passage/bg_far.png',
   ruins: './assets/stages/ruins/bg_far.png',
+  sentinel_ruins: './assets/stages/sentinel_ruins/bg_far.png',
 };
 
 function lineIcon(key) {
