@@ -17,6 +17,8 @@ const smooth = (e0, e1, x) => {
 const ease = {
   inQuad: (t) => t * t,
   outQuad: (t) => 1 - (1 - t) * (1 - t),
+  inOutQuad: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
+  inOutQuad: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
   inCubic: (t) => t * t * t,
   outCubic: (t) => 1 - Math.pow(1 - t, 3),
   outExpo: (t) => (t <= 0 ? 0 : t >= 1 ? 1 : 1 - Math.pow(2, -10 * t)),
@@ -819,6 +821,147 @@ void main() {
   if (inten < 0.004) discard;
   fragColor = vec4(v_col * inten, 0.0);
 }`,
+
+  // Chunky Carved 3D-Beveled Hexagonal Stone Shield with Embedded Glowing Golden Mineral Cracks
+  hexShieldFS: `#version 300 es
+precision highp float;
+out vec4 fragColor;
+
+uniform vec2 u_origin;
+uniform vec4 u_geom;    // cx, cy, rx, ry
+uniform vec4 u_fx;      // phase, breath, sweepPos, sweepSin
+uniform vec4 u_clip;    // minX, maxX, minY, maxY
+uniform int u_seed;
+uniform vec4 u_stone[8];
+uniform vec4 u_energy[3];
+uniform vec3 u_glowAmber;
+${GLSL_NOISE}
+
+float segDist(vec2 p, vec2 a, vec2 b) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(0.0001, dot(ba, ba)), 0.0, 1.0);
+  return length(pa - ba * h);
+}
+
+void main() {
+  vec2 pix = vec2(floor(gl_FragCoord.x * 0.5), 269.0 - floor(gl_FragCoord.y * 0.5));
+  if (pix.x < 2.0 || pix.x > 477.0 || pix.y < 2.0 || pix.y > 267.0) discard;
+  vec2 p = pix - u_origin;
+  if (p.x < u_clip.x || p.x > u_clip.y || p.y < u_clip.z || p.y > u_clip.w) discard;
+
+  float nx = (p.x - u_geom.x) / max(4.0, u_geom.z);
+  float ny = (p.y - u_geom.y) / max(4.0, u_geom.w);
+  float breath = u_fx.y;
+  float sweepPos = u_fx.z;
+  float sweepSin = u_fx.w;
+
+  // Rugged bastion-shield hexagon (broad carved shoulders, subtly tapered lower point)
+  float taper = 1.0 - max(0.0, ny) * 0.13;
+  float sideHex = abs(nx) / taper;
+  float diagHex = abs(nx) * 0.50 + abs(ny) * 0.87;
+  float hex = max(sideHex, diagHex);
+
+  // Subtle hand-chipped irregular rock silhouette (never a sterile CAD polygon)
+  float edgeChip = noise2(nx * 4.8, ny * 4.8, u_seed + 17) * 0.048
+                 + floor(noise2(nx * 2.6, ny * 2.6, u_seed + 41) * 2.2) * 0.018;
+  float dHex = hex + edgeChip;
+  if (dHex > 1.08) discard;
+
+  // Soft warm golden-amber rim halo leaking just outside the carved rock edge
+  if (dHex > 1.0) {
+    float f = clamp(1.0 - (dHex - 1.0) / 0.08, 0.0, 1.0);
+    fragColor = vec4(u_glowAmber * (f * f * 0.24 * breath), 0.0);
+    return;
+  }
+
+  // Diagonal mineral shimmer wave sweeping across the carved stone every 2.0s
+  float diagCoord = nx * 0.72 + ny * 0.72;
+  float sheen = sweepSin > 0.001 ? exp(-pow((diagCoord - sweepPos) / 0.22, 2.0)) * sweepSin : 0.0;
+
+  // Carved glowing Earth Sigil + 3 jagged branching mineral fissures radiating into the stone
+  vec2 q = vec2(nx, ny);
+  float w1 = noise2(nx * 5.2 + 1.3, ny * 5.2 - 2.1, u_seed + 79) * 0.068;
+  float w2 = noise2(nx * 6.4 - 3.7, ny * 6.4 + 4.1, u_seed + 131) * 0.058;
+  vec2 qw = q + vec2(w1, w2);
+
+  // Central carved earth diamond-rune
+  float runeRing = abs(abs(nx) * 1.18 + abs(ny + 0.03) * 0.94 - 0.30);
+  float runeDot = length(vec2(nx * 1.15, (ny + 0.03) * 0.92));
+
+  // 3 branching jagged mineral cracks from the central rune toward the rock bevels
+  float c1 = segDist(qw, vec2(0.16, -0.14), vec2(0.84, -0.52));  // upper-right fissure
+  float c2 = segDist(qw, vec2(-0.18, 0.10), vec2(-0.86, 0.38));  // lower-left fissure
+  float c3 = segDist(qw, vec2(0.06, 0.24), vec2(0.46, 0.86));    // lower-right fissure
+  float c4 = segDist(qw, vec2(-0.12, -0.22), vec2(-0.46, -0.78)); // upper-left crack
+  float crackD = min(min(c1, c2), min(c3, c4));
+
+  float runeW = 0.056 + 0.014 * sheen;
+  float crackW = 0.050 * smoothstep(1.02, 0.22, dHex) + 0.012 * sheen;
+  bool onRune = runeRing < runeW || runeDot < 0.115;
+  bool onCrack = crackD < crackW && dHex < 0.93;
+
+  if (onRune || onCrack) {
+    float hotRune = onRune ? clamp(1.0 - min(runeRing / max(0.01, runeW), runeDot / 0.115), 0.0, 1.0) : 0.0;
+    float hotCrack = onCrack ? clamp(1.0 - crackD / max(0.01, crackW), 0.0, 1.0) : 0.0;
+    float hot = clamp((max(hotRune, hotCrack * 0.92) * 0.86 + 0.24 * sheen) * breath, 0.0, 1.15);
+    vec3 ec = hot > 0.72 ? u_energy[0].rgb : hot > 0.36 ? u_energy[1].rgb : u_energy[2].rgb;
+    fragColor = vec4(ec, 1.0);
+    return;
+  }
+
+  // Sculpted 3D Bevel Frame vs Recessed Chiseled Inner Granite Slab
+  bool isOuterRim = dHex > 0.905;
+  bool isBevel = dHex > 0.675;
+  bool isInnerCrease = abs(dHex - 0.675) < 0.058;
+
+  // Directional top-left key light (-0.66, -0.75) across each of the 6 carved stone facets
+  float lum;
+  if (isBevel) {
+    vec2 fn;
+    if (sideHex >= diagHex) {
+      fn = nx < 0.0 ? vec2(-0.92, -0.14) : vec2(0.92, 0.14);
+    } else {
+      fn = vec2(nx < 0.0 ? -0.54 : 0.54, ny < 0.0 ? -0.84 : 0.84);
+    }
+    float dotL = fn.x * (-0.66) + fn.y * (-0.75);
+    lum = 0.46 + dotL * 0.40;
+  } else {
+    // Recessed inner stone face with subtle directional gradient & chiseled rock grain
+    float gradL = (-nx * 0.56 - ny * 0.68) * 0.24;
+    float facetN = noise2(floor(nx * 5.0) * 0.55, floor(ny * 6.0) * 0.55, u_seed + 199);
+    lum = 0.44 + gradL + facetN * 0.14;
+  }
+
+  // Pixel-crisp rock chisel chips
+  float chipQ = noise2(floor(p.x * 0.52) * 0.58, floor(p.y * 0.52) * 0.58, u_seed + 241);
+  if (chipQ > 0.34) lum += 0.08;
+  else if (chipQ < -0.34) lum -= 0.09;
+
+  // Crisp inner bevel crease catchlight (top-left bright, bottom-right dark undercut)
+  if (isInnerCrease) {
+    float creaseDot = -nx * 0.66 - ny * 0.75;
+    lum += creaseDot > 0.05 ? 0.18 : -0.22;
+  }
+
+  // Warm stone rim glow bouncing right beside the glowing mineral cracks & central rune
+  float glowProx = min(runeRing, crackD);
+  if (glowProx < 0.18) {
+    lum += (1.0 - glowProx / 0.18) * (0.24 + 0.12 * sheen) * breath;
+  }
+
+  // Subtle diagonal specular gleam catching the top-left bevel during sweep
+  if (sheen > 0.08 && (isBevel || isInnerCrease)) {
+    lum += sheen * 0.22;
+  }
+
+  // Crisp dark-slate rock outline so carved stone reads cleanly on both bright Glade & dark Citadel
+  if (isOuterRim) {
+    float rimLight = -nx * 0.66 - ny * 0.75;
+    lum = rimLight > 0.45 ? 0.30 : 0.06;
+  }
+
+  fragColor = vec4(stoneColor(clamp(lum, 0.04, 0.96), u_stone), 1.0);
+}`,
 };
 
 // ============================================================================
@@ -840,6 +983,7 @@ function getEarthGpu(st, passes) {
     dust: passes.getOrCreateProgram(st, 'earthDust', EARTH_SHADERS.boxVS, EARTH_SHADERS.dustFS),
     line: passes.getOrCreateProgram(st, 'earthLine', EARTH_SHADERS.lineVS, EARTH_SHADERS.lineFS),
     glow: passes.getOrCreateProgram(st, 'earthGlow', EARTH_SHADERS.glowVS, EARTH_SHADERS.glowFS),
+    hexShield: passes.getOrCreateProgram(st, 'earthHexShield', EARTH_SHADERS.boxVS, EARTH_SHADERS.hexShieldFS),
   };
 
   // Shared unit quad VBO
@@ -1191,6 +1335,33 @@ class EarthBatch {
     gl.uniform4fv(p.u.u_facetsB, gpu.facetsB);
     gl.uniform4fv(p.u.u_stone, EARTH_PAL.stoneFlat);
     gl.uniform4fv(p.u.u_energy, EARTH_PAL.energyFlat);
+    gl.bindVertexArray(st.quadVAO);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+  }
+
+  drawHexStoneShield(cx, cy, rx, ry, phase, breath, sweepPos, sweepSin, seed) {
+    this.flushAll();
+    const { gl, gpu, st } = this;
+    const padX = Math.ceil(rx * 1.18 + 3);
+    const padY = Math.ceil(ry * 1.18 + 3);
+    const x0 = Math.max(this.clip[0], Math.floor(cx - padX));
+    const x1 = Math.min(this.clip[1], Math.ceil(cx + padX));
+    const y0 = Math.max(this.clip[2], Math.floor(cy - padY));
+    const y1 = Math.min(this.clip[3], Math.ceil(cy + padY));
+    if (x0 >= x1 || y0 >= y1) return;
+
+    gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const p = gpu.progs.hexShield;
+    gl.useProgram(p.prog);
+    gl.uniform4f(p.u.u_box, this.ox + x0 - 1, this.oy + y0 - 1, this.ox + x1 + 1, this.oy + y1 + 1);
+    gl.uniform2f(p.u.u_origin, this.ox, this.oy);
+    gl.uniform4f(p.u.u_geom, cx, cy, rx, ry);
+    gl.uniform4f(p.u.u_fx, phase, breath, sweepPos, sweepSin);
+    gl.uniform4f(p.u.u_clip, this.clip[0], this.clip[1], this.clip[2], this.clip[3]);
+    gl.uniform1i(p.u.u_seed, seed | 0);
+    gl.uniform4fv(p.u.u_stone, EARTH_PAL.stoneFlat);
+    gl.uniform4fv(p.u.u_energy, EARTH_PAL.energyFlat);
+    gl.uniform3fv(p.u.u_glowAmber, EARTH_PAL.glowAmber);
     gl.bindVertexArray(st.quadVAO);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
@@ -3100,6 +3271,442 @@ function renderStoneJabFront(ctx, L, t) {
 }
 
 // ============================================================================
+// 6B. STONE SHELL (key: 'stone-shell-buff') — 1:1 Pure-GPU Tier 1 Ally Carapace (1.85s)
+//     & Persistent Looping Aura (key: 'buff-stone-shell', 2.40s seamless loop)
+// ============================================================================
+const SHELL_DUR = 1.85;
+const SHELL_RISE_T = 0.14;
+const SHELL_LOCK_T = 0.52;
+const SHELL_DISSOLVE_T = 1.32;
+const SHELL_END_T = 1.82;
+const SHELL_CLIP = [-72, 72, -94, 26];
+
+function getStoneShellLighting(_fx, realT, L) {
+  if (realT < 0 || realT >= SHELL_DUR) return null;
+  const endFade = 1 - smooth(1.44, SHELL_END_T, realT);
+  if (endFade <= 0.01) return null;
+
+  const lockPulse = Math.exp(-Math.pow((realT - SHELL_LOCK_T) / 0.095, 2));
+  const startIn = smooth(0.0, 0.16, realT);
+  const fl = earthPulse(realT, 71 * 37);
+
+  const skyFlash = clamp(lockPulse * 0.11, 0, 0.11);
+  const dimBoost = 0.10 * startIn * endFade;
+  const strength = clamp((0.12 + 0.14 * lockPulse) * startIn * endFade, 0, 0.26);
+
+  return {
+    dimBoost,
+    mood: {
+      tint: [0.68, 0.48, 0.18],
+      dimBoost,
+      side: 'ally',
+      x: L.tx,
+      y: clamp((L.ty - 24) * (214 / 270), 64, 178),
+      radius: 148,
+      strength,
+      skyFlash,
+    },
+    floorLights: [
+      {
+        x: L.tx,
+        y: L.ty + 2,
+        radius: 0.28,
+        r: 1.0,
+        g: 0.72,
+        b: 0.24,
+        power: clamp((0.28 + 0.42 * lockPulse) * startIn * endFade * fl, 0, 0.74),
+      },
+    ],
+    elementLight: {
+      x: L.tx,
+      y: L.ty - 22,
+      radius: 140,
+      intensity: clamp((0.36 + 0.44 * lockPulse) * startIn * endFade, 0, 0.85),
+      flash: skyFlash * 1.1,
+      flicker: fl,
+      rimColor: [255, 224, 140],
+      coreColor: [238, 168, 48],
+      tintColor: [228, 152, 38],
+    },
+  };
+}
+
+function evalStoneShellState(t) {
+  const S0 = 71 * 37;
+  const endFade = 1 - smooth(1.44, SHELL_END_T, t);
+  const pulse = earthPulse(t, S0);
+  const lockPulse = Math.exp(-Math.pow((t - SHELL_LOCK_T) / 0.095, 2));
+  const riseU = seg(t, SHELL_RISE_T, SHELL_RISE_T + 0.26);
+  const riseEnv = ease.outBack(riseU, 0.22);
+  const clampIn = ease.outCubic(seg(t, SHELL_RISE_T + 0.10, SHELL_LOCK_T));
+  const shatterU = ease.inQuad(seg(t, SHELL_DISSOLVE_T, 1.72));
+
+  // 6 sculpted granite-slate bastion shields orbiting cleanly around ONE hero:
+  // Back plates rise tall behind shoulders/cape; front plates stay low-slung knee/hip guards
+  // so the hero's face, chest, and weapon stay 100% readable in every frame.
+  const plateCount = 6;
+  const baseRx = lerp(42, 31, clampIn) - lockPulse * 2.2 + shatterU * 8.0;
+  const baseRy = baseRx * 0.34;
+  const orbitAng = 0.22 + t * 1.28 + ease.outCubic(seg(t, SHELL_RISE_T, SHELL_LOCK_T)) * 0.52;
+  // Restrained vein & edge glow so 8-tone chiseled stone NEVER bleaches into white!
+  const vGlow = clamp(
+    0.20 + lockPulse * 0.50 + smooth(SHELL_DISSOLVE_T - 0.14, SHELL_DISSOLVE_T + 0.04, t) * 0.24,
+    0, 0.72,
+  );
+  const crushGlow = clamp(lockPulse * 0.34, 0, 0.36);
+
+  const plates = [];
+  for (let i = 0; i < plateCount; i++) {
+    const isTall = i % 2 === 1;
+    const a = (i / plateCount) * TAU + orbitAng;
+    const sinA = Math.sin(a);
+    const cosA = Math.cos(a);
+    const depth01 = (sinA + 1) * 0.5;
+    // Perspective foreshortening: plates look fuller facing camera, narrower edge-on at flanks
+    const faceFactor = 0.64 + 0.36 * Math.abs(sinA);
+    const bx = cosA * baseRx;
+    const hoverBase = isTall
+      ? lerp(2, 10, ease.outQuad(seg(t, SHELL_RISE_T + 0.04, SHELL_LOCK_T + 0.04)))
+      : lerp(0, 4, ease.outQuad(seg(t, SHELL_RISE_T, SHELL_LOCK_T)));
+    // Front plates sit lower so hero's chest & head stay completely clear
+    const frontDrop = sinA > 0 ? sinA * 5.5 : 0;
+    const bob = Math.sin(t * 5.0 + i * 1.15) * 1.2;
+    const by = sinA * baseRy - hoverBase + frontDrop + bob;
+    const scaleD = lerp(0.84, 1.04, depth01);
+    const frontClear = sinA > 0.15 ? lerp(1.0, 0.62, smooth(0.15, 0.85, sinA)) : 1.0;
+    const len = (isTall ? 32 : 25) * scaleD * frontClear * riseEnv;
+    const hw = (isTall ? 9.6 : 9.0) * scaleD * faceFactor;
+    // Subtle inward armored camber
+    const tiltAng = -Math.PI * 0.5 - cosA * (sinA < 0 ? 0.16 : 0.22);
+    plates.push({ i, isTall, a, sinA, cosA, depth01, bx, by, len, hw, tiltAng, scaleD });
+  }
+  const sorted = [...plates].sort((a, b) => a.sinA - b.sinA);
+
+  return { S0, endFade, pulse, lockPulse, riseEnv, shatterU, plateCount, plates, sorted, vGlow, crushGlow, baseRx, baseRy };
+}
+
+function renderStoneShellBack(ctx, L, t) {
+  const g = evalStoneShellState(t);
+  if (g.endFade <= 0.01) return;
+
+  const b = new EarthBatch(ctx.st, ctx.passes, L.tx, L.ty, SHELL_CLIP);
+
+  // 1. Subtle Warm Protective Ground Haze (low alpha so rock & hero stay crisp)
+  if (t >= 0.02) {
+    const hazeK = smooth(0.02, 0.20, t) * (0.040 + 0.075 * g.lockPulse) * (1 - smooth(1.25, 1.78, t)) * g.pulse;
+    b.drawDust(0, -2, 48, 15, 0, t, g.S0 + 13, hazeK, 1);
+  }
+
+  // 2. Perspective Ancient Earth-Rune Seal + Ground Faults + Lock-In Floor Ring Pulse
+  {
+    const sealGrow = ease.outCubic(seg(t, 0.0, 0.24));
+    const sealFade = smooth(0.0, 0.08, t) * (1 - smooth(1.30, 1.78, t));
+    const rx = lerp(12, 35, sealGrow) + g.lockPulse * 4.5;
+    b.drawGeomanticSeal(0, 3, rx, rx * 0.34, t * 0.62, clamp((0.56 + 0.34 * g.lockPulse) * sealFade, 0, 0.90));
+  }
+  // Expanding ground-level rune shockwave on lock (perspective-flat on floor, zero vertical wireframe!)
+  if (t >= SHELL_LOCK_T - 0.01 && t < SHELL_LOCK_T + 0.36) {
+    const su = seg(t, SHELL_LOCK_T - 0.01, SHELL_LOCK_T + 0.36);
+    const sf = smooth(0, 0.08, su) * (1 - smooth(0.32, 1.0, su));
+    const rRing = lerp(28, 56, ease.outCubic(su));
+    b.drawGeomanticSeal(0, 3, rRing, rRing * 0.34, -su * 0.45, sf * 0.58);
+  }
+  const cracks = getFaultLines(g.S0 + 29, 6, 14, 34);
+  const crackRock = smooth(0.04, 0.16, t) * (1 - smooth(1.18, 1.66, t)) * g.endFade;
+  const crackGlow = clamp(smooth(0.04, 0.24, t) * 0.46 + g.lockPulse * 0.44, 0, 0.85) * (1 - smooth(1.05, 1.58, t));
+  b.drawFaultLines(cracks, t, crackGlow, crackRock);
+  b.flushAll();
+
+  // 3. Back Bastion Carapace Plates (behind hero shoulders & cape!)
+  if (g.riseEnv > 0.02 && g.shatterU < 0.99) {
+    for (const p of g.sorted) {
+      if (p.sinA >= 0) continue;
+      b.drawTectonicSlab({
+        bx: p.bx,
+        by: p.by,
+        ang: p.tiltAng,
+        len: p.len,
+        halfW: p.hw,
+        topRatio: p.isTall ? 0.62 : 0.74,
+        topTilt: -p.cosA * 0.24,
+        seed: g.S0 + 193 + p.i * 47,
+        veinGlow: g.vGlow * lerp(0.76, 0.96, p.depth01),
+        crushEdge: p.cosA < 0 ? -1 : 1,
+        crushGlow: g.crushGlow * 0.65,
+        shatterU: g.shatterU,
+        depthDim: lerp(0.76, 0.94, p.depth01),
+        groundSink: false,
+        facetCount: 9,
+      });
+    }
+  }
+  b.flushAll();
+}
+
+function renderStoneShellFront(ctx, L, t) {
+  const g = evalStoneShellState(t);
+  if (g.endFade <= 0.01) return;
+
+  const b = new EarthBatch(ctx.st, ctx.passes, L.tx, L.ty, SHELL_CLIP);
+
+  // 1. Eruption & Lock-In Ground Swept Dust Waves (multi-tone painterly rock dust!)
+  const dustAge = t - SHELL_RISE_T;
+  if (dustAge > 0 && dustAge < 0.72) {
+    const du = dustAge / 0.72;
+    const expand = ease.outCubic(clamp(dustAge / 0.42, 0, 1));
+    const life01 = smooth(0, 0.14, du) * (1 - smooth(0.42, 1.0, du)) * g.endFade;
+    if (life01 > 0.04) {
+      b.drawDust(-lerp(10, 38, expand), 4, lerp(10, 22, expand), lerp(5, 10, expand), -1, t, g.S0 + 41, life01, 0);
+      b.drawDust( lerp(10, 38, expand), 4, lerp(10, 22, expand), lerp(5, 10, expand),  1, t, g.S0 + 53, life01, 0);
+    }
+  }
+
+  // 2. Front Low-Slung Carapace Shield Plates (clean 8-tone chiseled granite, zero hero obstruction)
+  if (g.riseEnv > 0.02 && g.shatterU < 0.99) {
+    for (const p of g.sorted) {
+      if (p.sinA < 0) continue;
+      b.drawTectonicSlab({
+        bx: p.bx,
+        by: p.by,
+        ang: p.tiltAng,
+        len: p.len,
+        halfW: p.hw,
+        topRatio: p.isTall ? 0.64 : 0.76,
+        topTilt: -p.cosA * 0.24,
+        seed: g.S0 + 193 + p.i * 47,
+        veinGlow: g.vGlow * lerp(0.80, 1.0, p.depth01),
+        crushEdge: p.cosA < 0 ? -1 : 1,
+        crushGlow: g.crushGlow * 0.75,
+        shatterU: g.shatterU,
+        depthDim: lerp(0.88, 1.00, p.depth01),
+        groundSink: false,
+        facetCount: 9,
+      });
+    }
+  }
+
+  // 3. Crisp Perimeter Seam-Lock Glints at Plate Interlocks (NO white-out blob & NO wireframe hex!)
+  if (g.lockPulse > 0.06) {
+    for (let i = 0; i < g.plateCount; i++) {
+      const p = g.plates[i];
+      if (p.sinA < -0.25) continue;
+      const gx = p.bx;
+      const gy = p.by - p.len * 0.56;
+      if (!b.inClip(gx, gy, 3)) continue;
+      b.drawMineralSpark(gx, gy, 0, -24, g.lockPulse * 0.95, true, 1);
+      b.addGlow(gx, gy, 7 + 5 * g.lockPulse, EARTH_PAL.glowAmber, 0.24 * g.lockPulse);
+    }
+    // Restrained waist-low golden lock accent that never washes out the hero's face/armor
+    b.drawSeismicFlash(0, -10, 17 * g.lockPulse + 4, g.lockPulse * 0.44, g.S0 + 311);
+    b.flushAll();
+  }
+
+  // 4. Sculpted Chipped Slate Pebbles (pop on lock-in & tumble softly on dissolution)
+  if (t >= SHELL_LOCK_T - 0.02) {
+    for (let i = 0; i < 20; i++) {
+      const r = rng(g.S0 + 547, i);
+      const isDissolve = i >= 9;
+      const born = isDissolve ? SHELL_DISSOLVE_T + r.range(-0.02, 0.16) : SHELL_LOCK_T + r.range(0.0, 0.07);
+      const life = r.range(0.36, 0.58);
+      const age = t - born;
+      if (age < 0 || age > life) continue;
+      const u = age / life;
+      const k = (1 - smooth(0.55, 1.0, u)) * g.endFade;
+      if (k <= 0.03) continue;
+
+      const p = g.plates[i % g.plateCount];
+      const sx = p.bx + r.range(-7, 7);
+      const sy = p.by - r.range(4, Math.max(8, p.len * 0.85));
+      const vx = isDissolve ? r.range(-28, 28) : Math.sign(p.bx || r.sign()) * r.range(28, 64);
+      const vy = isDissolve ? r.range(-26, -6) : r.range(-66, -24);
+      const px = sx + vx * age;
+      const floorY = 4 + r.range(0, 12);
+      let py = sy + vy * age + 0.5 * 245 * age * age;
+      if (py > floorY) {
+        const over = py - floorY;
+        py = floorY - Math.abs(Math.sin(over * 0.09)) * Math.exp(-over * 0.032) * 8;
+      }
+      if (!b.inClip(px, py, 3)) continue;
+      b.addChunk(px, py, r.range(1.8, 3.8), r.range(0, TAU) + age * 7 * r.sign(), g.S0 + 613 + i * 17, k, isDissolve ? 0.25 : 0.65 * (1 - u));
+    }
+    b.flushChunks();
+  }
+
+  // 5. Rising Golden-Amber Geomantic Mineral Motes
+  for (let i = 0; i < 22; i++) {
+    const r = rng(g.S0 + 733, i);
+    const born = r.range(0.04, 1.18);
+    const life = r.range(0.42, 0.82);
+    const age = t - born;
+    if (age < 0 || age > life) continue;
+    const u = age / life;
+    const env = smooth(0, 0.12, u) * (1 - smooth(0.52, 1.0, u)) * g.endFade;
+    if (env <= 0.04) continue;
+    const a = r.range(0, TAU) + age * 1.4;
+    const d = r.range(18, 40);
+    const px = Math.cos(a) * d;
+    const py = Math.sin(a) * d * 0.34 - age * r.range(34, 70);
+    if (!b.inClip(px, py, 3)) continue;
+    const tw = 0.45 + 0.55 * Math.pow(0.5 + 0.5 * Math.sin(t * 20 + i * 2.7), 1.5);
+    b.drawMineralSpark(px, py, 0, -48, env * 0.88, r.chance(0.40), tw);
+  }
+  b.flushAll();
+}
+
+// Persistent Looping Ally Buff Aura: buff-stone-shell
+// Compact Carved Hex-Stone Shield + True 3D Circling Earth Aura (Back + Front, 2.00s seamless loop)
+const BUFF_SHELL_DUR = 2.00;
+const BUFF_SHELL_CLIP = [-54, 54, -76, 22];
+
+function getBuffStoneShellLighting(_fx, realT, L) {
+  const phase = (((realT % BUFF_SHELL_DUR) + BUFF_SHELL_DUR) % BUFF_SHELL_DUR) / BUFF_SHELL_DUR;
+  const breath = 0.88 + 0.12 * Math.sin(phase * TAU * 2);
+  const sweepU = seg(phase, 0.16, 0.56);
+  const sweepSin = (sweepU > 0 && sweepU < 1) ? Math.sin(sweepU * Math.PI) : 0;
+  return {
+    floorLights: [
+      { x: L.tx, y: L.ty + 2, radius: 0.17, r: 1.0, g: 0.72, b: 0.24, power: (0.24 + 0.12 * sweepSin) * breath },
+    ],
+    elementLight: {
+      x: L.tx - 8,
+      y: L.ty - 20,
+      radius: 82,
+      intensity: (0.22 + 0.14 * sweepSin) * breath,
+      flash: sweepSin * 0.05,
+      flicker: breath,
+      rimColor: [255, 224, 140],
+      coreColor: [232, 162, 46],
+      tintColor: [224, 148, 36],
+    },
+  };
+}
+
+function drawCirclingEarthAuraPass(b, phase, breath, S0, isFrontPass) {
+  const pa = phase * TAU;
+
+  // 1. Twin 3D-orbiting warm amber-gold geomantic ribbons circling 360° around the hero
+  //    (back half behind hero in renderBack, front half sweeping cleanly in front in renderFront!)
+  const rx = 23.5;
+  const ry = 7.4;
+  for (let arm = 0; arm < 2; arm++) {
+    const baseA = pa + arm * Math.PI;
+    const span = 1.65; // ~95° sleek comet tail per circling arc
+    const steps = 16;
+    const baseY = arm === 0 ? -12 : -22;
+    for (let k = 0; k < steps; k++) {
+      const f0 = k / steps;
+      const f1 = (k + 1) / steps;
+      const a0 = baseA - f0 * span;
+      const a1 = baseA - f1 * span;
+      const midSin = Math.sin((a0 + a1) * 0.5);
+      if (isFrontPass ? midSin < 0 : midSin >= 0) continue;
+
+      const x0 = Math.cos(a0) * rx;
+      const y0 = baseY + Math.sin(a0) * ry + Math.sin(a0 * 2 + pa) * 2.2;
+      const x1 = Math.cos(a1) * rx;
+      const y1 = baseY + Math.sin(a1) * ry + Math.sin(a1 * 2 + pa) * 2.2;
+      if (!b.inClip(x0, y0, 2) || !b.inClip(x1, y1, 2)) continue;
+
+      const headFade = 1 - f0;
+      const depthBright = isFrontPass ? 1.0 : 0.72;
+      const col = headFade > 0.76 ? EARTH_PAL.E[0] : headFade > 0.36 ? EARTH_PAL.E[1] : EARTH_PAL.E[2];
+      b.addLine(x0, y0, x1, y1, col, 0.52 + 0.38 * headFade * depthBright);
+      if (k === 0) {
+        b.addGlow(x0, y0, 5.2, EARTH_PAL.glowHot, 0.24 * breath * depthBright);
+      } else if (k % 4 === 0) {
+        b.addGlow(x0, y0, 4.2, EARTH_PAL.glowAmber, 0.14 * headFade * breath * depthBright);
+      }
+    }
+  }
+  b.flushLines();
+  b.flushGlows();
+
+  // 2. Four tiny sculpted floating stone pebbles circling around the hero in true 3D depth
+  for (let i = 0; i < 4; i++) {
+    const a = pa + (i / 4) * TAU + 0.55;
+    const sinA = Math.sin(a);
+    if (isFrontPass ? sinA < 0 : sinA >= 0) continue;
+    const radX = i % 2 === 0 ? 24.5 : 21.0;
+    const radY = radX * 0.31;
+    const px = Math.cos(a) * radX;
+    const py = (i % 2 === 0 ? -10 : -23) + sinA * radY + Math.sin(pa * 2 + i * 1.7) * 1.6;
+    if (!b.inClip(px, py, 3)) continue;
+    const rad = i % 2 === 0 ? 2.4 : 1.9;
+    b.addChunk(px, py, rad, a * 2.4 + i, S0 + 97 + i * 29, isFrontPass ? 1.0 : 0.85, 0.38 * breath);
+  }
+  b.flushChunks();
+}
+
+function renderBuffStoneShellBack(ctx, L, t) {
+  const D = BUFF_SHELL_DUR;
+  const phase = (((t % D) + D) % D) / D;
+  const pa = phase * TAU;
+  const S0 = ((L.seed ?? 83) | 0) * 41;
+  const b = new EarthBatch(ctx.st, ctx.passes, L.tx + (L.fx?.ox ?? 0), L.ty + (L.fx?.oy ?? 0), BUFF_SHELL_CLIP);
+  const breath = 0.90 + 0.10 * Math.sin(pa * 2 + 0.4);
+
+  // Perspective rotating carved earth-rune ring at hero's feet (behind hero)
+  b.drawGeomanticSeal(0, 2, 22, 7.2, pa * 0.5, 0.40 * breath);
+  b.flushAll();
+
+  // Back half of 3D circling Earth aura & orbiting pebbles (passes BEHIND hero)
+  drawCirclingEarthAuraPass(b, phase, breath, S0, false);
+}
+
+function renderBuffStoneShellFront(ctx, L, t) {
+  const D = BUFF_SHELL_DUR;
+  const phase = (((t % D) + D) % D) / D;
+  const pa = phase * TAU;
+  const S0 = ((L.seed ?? 83) | 0) * 41;
+  const b = new EarthBatch(ctx.st, ctx.passes, L.tx + (L.fx?.ox ?? 0), L.ty + (L.fx?.oy ?? 0), BUFF_SHELL_CLIP);
+
+  const flip = L.fx?.flip ? -1 : 1;
+  const breath = 0.90 + 0.10 * Math.sin(pa * 2 + 0.4);
+  const sweepU = seg(phase, 0.16, 0.56);
+  const sweepSin = (sweepU > 0 && sweepU < 1) ? Math.sin(sweepU * Math.PI) : 0;
+  const sweepPos = lerp(-1.55, 1.55, ease.inOutQuad(sweepU));
+
+  // 1. Front half of 3D circling Earth aura & orbiting pebbles (sweeps IN FRONT of hero)
+  drawCirclingEarthAuraPass(b, phase, breath, S0, true);
+
+  // 2. Compact Carved 3D-Beveled Hex-Stone Shield hovering cleanly in front of hero
+  const cx = -15 * flip;
+  const cy = -21 + Math.sin(pa) * 1.3;
+  const rx = 8.4;
+  const ry = 11.2;
+
+  b.addGlow(cx, cy, 14 + 3.5 * sweepSin, EARTH_PAL.glowAmber, (0.14 + 0.10 * sweepSin) * breath);
+  b.flushGlows();
+  b.drawHexStoneShield(cx, cy, rx, ry, phase, breath, sweepPos, sweepSin, S0 + 19);
+
+  // 3. 10 seamless looping warm mineral sparks rising around the circling aura & shield
+  for (let i = 0; i < 10; i++) {
+    const r = rng(S0 + 179, i);
+    const born = r.next() * D;
+    const life = r.range(0.78, 1.32);
+    const a0 = r.range(0, TAU);
+    const rad = r.range(14, 25);
+    const x0 = Math.cos(a0) * rad;
+    const y0 = 1 + Math.sin(a0) * rad * 0.30;
+    const spin = r.range(1.1, 2.0);
+    const rise = r.range(24, 46);
+    const isCross = r.next() < 0.35;
+    const twFreq = Math.round(r.range(2, 4));
+    for (let age = (((t - born) % D) + D) % D; age < life; age += D) {
+      const u = age / life;
+      const a = a0 + u * spin;
+      const mx = Math.cos(a) * rad;
+      const my = y0 - rise * ease.outQuad(u);
+      if (!b.inClip(mx, my, 2)) continue;
+      const env = smooth(0.0, 0.18, u) * (1 - smooth(0.60, 1.0, u));
+      const tw = 0.55 + 0.45 * Math.sin(u * TAU * twFreq + i);
+      b.drawMineralSpark(mx, my, -Math.sin(a) * 18, -28, env * 0.84, isCross, tw);
+    }
+  }
+  b.flushAll();
+}
+
+// ============================================================================
 // 7..11. 5 Pure-GPU Earth On-Hit Bursts (pure slate/sandstone rock, ZERO red!)
 // ============================================================================
 const EARTH_HIT_CLIP = [-60, 60, -62, 58];
@@ -3177,6 +3784,13 @@ function renderEarthHitBurst(ctx, L, t, variant) {
 // Registration
 // ============================================================================
 export function registerEarthHybridVfx(registerHybridVfx) {
+  registerHybridVfx.warmup?.('earthSlab', EARTH_SHADERS.boxVS, EARTH_SHADERS.slabFS, { back: true, front: true });
+  registerHybridVfx.warmup?.('earthBoulder', EARTH_SHADERS.boxVS, EARTH_SHADERS.boulderFS, { back: true, front: true });
+  registerHybridVfx.warmup?.('earthChunk', EARTH_SHADERS.chunkVS, EARTH_SHADERS.chunkFS, { back: true, front: true });
+  registerHybridVfx.warmup?.('earthDust', EARTH_SHADERS.boxVS, EARTH_SHADERS.dustFS, { back: true, front: true });
+  registerHybridVfx.warmup?.('earthLine', EARTH_SHADERS.lineVS, EARTH_SHADERS.lineFS, { back: true, front: true });
+  registerHybridVfx.warmup?.('earthGlow', EARTH_SHADERS.glowVS, EARTH_SHADERS.glowFS, { back: true, front: true });
+  registerHybridVfx.warmup?.('earthHexShield', EARTH_SHADERS.boxVS, EARTH_SHADERS.hexShieldFS, { back: false, front: true });
   const sharedBloom = {
     pureGpu: true,
     // High brightThresh (1.55) keeps all inverse-ACES stone colors crisp with ZERO haze,
@@ -3248,6 +3862,34 @@ export function registerEarthHybridVfx(registerHybridVfx) {
     getLighting: getStoneJabLighting,
     renderBack: renderStoneJabBack,
     renderFront: renderStoneJabFront,
+  });
+
+  registerHybridVfx('stone-shell-buff', {
+    name: 'Stone Shell',
+    duration: SHELL_DUR,
+    side: 'ally',
+    ...sharedBloom,
+    bloomWide: 0.56,
+    bloomTight: 0.28,
+    backBloomWide: 0.48,
+    backBloomTight: 0.22,
+    getLighting: getStoneShellLighting,
+    renderBack: renderStoneShellBack,
+    renderFront: renderStoneShellFront,
+  });
+
+  registerHybridVfx('buff-stone-shell', {
+    name: 'Stone Shell Ward',
+    duration: BUFF_SHELL_DUR,
+    side: 'ally',
+    ...sharedBloom,
+    bloomWide: 0.52,
+    bloomTight: 0.26,
+    backBloomWide: 0.42,
+    backBloomTight: 0.18,
+    getLighting: getBuffStoneShellLighting,
+    renderBack: renderBuffStoneShellBack,
+    renderFront: renderBuffStoneShellFront,
   });
 
   const earthHits = [

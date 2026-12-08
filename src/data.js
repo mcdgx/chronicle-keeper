@@ -1159,6 +1159,13 @@ const miremaw_bog_leviathan = {
   ultimate: 'Mirebreaker Deluge',
   ai: ['Apex Jaw Snap', 'Bog-Crusher Claw Slam', 'Mirebreaker Deluge'],
 };
+const shard_hulked_fiend = {
+  name: 'Shard-Hulked Fiend', level: 'Lv. 30', region: 'Glimmerdeep Caverns',
+  sprite: 'enemy_shard_hulked_fiend', hp: 26500, def: 0.44, res: 0.38, rate: 0.88,
+  weak: ['Light', 'Earth'], resist: ['Dark', 'Ice'], loot: 8, boss: true,
+  ultimate: 'Abyssal Shatter',
+  ai: ['Shard Rend', 'Amethyst Pulverize', 'Abyssal Shatter'],
+};
 // Extra Quest: Bandit Trail enemy templates (Lv. 6–10)
 const bandit_swordsman = {
   name: 'Sword Bandit', level: 'Lv. 6', sprite: 'enemy_bandit_swordsman', hp: 2250, def: .18, res: .12, rate: .94,
@@ -1183,7 +1190,7 @@ export let ENEMY_TEMPLATES = {
   drowned_acolyte, mire_crab, bogbone_archer, mirebone_raider, plague_heron, rotting_knight,
   crystal_mite, cave_wisp, shale_crawler, obsidian_bat,
   mine_kobold, quartz_spider, fossil_ammonite, deep_gargoyle,
-  crystal_knight, runic_orrery,
+  crystal_knight, runic_orrery, shard_hulked_fiend,
   rift_skitterer, phase_hound, fracture_zealot, null_husk, astral_watcher, chaos_ravager, rift_born_warden, rift_sovereign,
   tunnel_rat, cave_goblin, chasm_centipede, cave_lizard, cavern_basilisk, hollow_broodmother,
   whispering_willow_hag, drowned_bell_keeper, miremaw_bog_leviathan,
@@ -1293,11 +1300,11 @@ export let ZONES = {
   caverns: {
     id: 'caverns',
     title: 'Glimmerdeep Caverns',
-    tag: 'Lv. 21–29',
-    intro: 'Ten subterranean terrors guarding luminous geodes and amethyst vaults.',
-    bossName: 'Amethyst Warden',
+    tag: 'Lv. 21–30',
+    intro: 'Subterranean terrors guarding luminous geodes, amethyst vaults, and the Shard-Hulked Fiend.',
+    bossName: 'Shard-Hulked Fiend',
     victoryTitle: 'Caverns conquered',
-    victorySummary: 'The crystal vaults echo with hard-won stillness.',
+    victorySummary: 'The Shard-Hulked Fiend shatters and the crystal vaults echo with hard-won stillness.',
     defeatSummary: 'Glimmerdeep Caverns endure. Regroup and descend again.',
     rounds: [
       { name: 'Geode Threshold', stage: 'caverns', enemies: [
@@ -1319,6 +1326,9 @@ export let ZONES = {
       { name: 'Amethyst Sanctum', stage: 'caverns', enemies: [
         { template: 'crystal_knight', x: 62, y: 262, wideX: 112, wideY: 178 },
         { template: 'runic_orrery', x: 96, y: 330, wideX: 180, wideY: 208 },
+      ] },
+      { name: 'Shard-Hulked Fiend', stage: 'caverns', enemies: [
+        { template: 'shard_hulked_fiend', x: 76, y: 316, wideX: 138, wideY: 210 },
       ] },
     ],
   },
@@ -1934,6 +1944,28 @@ export let ENEMY_MOVES = {
     waveTimes: [0.50, 0.84, 1.18], waveWeights: [0.28, 0.32, 0.40],
     hitFx: ['hit-splash-crown', 'hit-rock-slam', 'hit-hydro-cleave'],
     shakes: [[0.50, 4.6], [0.84, 5.0], [1.18, 6.0]], sound: 'earth',
+  },
+  // Shard-Hulked Fiend (Glimmerdeep Caverns Final Boss)
+  'Shard Rend': {
+    power: 1620, cast: 0.88, clip: 'attack', clipSpeed: 2, lunge: 'double',
+    effect: 'umbral-rend', effectDelay: 0.43, color: '#a855f7', tintStrength: 0.35,
+    waveTimes: [0.57, 1.01], waveWeights: [0.44, 0.56],
+    hitFx: ['hit-void-rend', 'hit-umbra-shatter'],
+    shakes: [[0.57, 4.2], [1.01, 5.2]], sound: 'slash',
+  },
+  'Amethyst Pulverize': {
+    power: 1840, cast: 1.04, clip: 'heavy_strike', clipSpeed: 2, lunge: 'heavy',
+    effect: 'seismic-fissure', effectDelay: 0.23, hitDelay: 0.85, color: '#a855f7', tintStrength: 0.40,
+    hitFx: ['hit-umbra-shatter', 'hit-rock-slam'],
+    shakes: [[0.85, 5.8]], sound: 'heavy',
+  },
+  'Abyssal Shatter': {
+    power: 2180, party: true, magic: true, elements: ['Dark', 'Earth'], status: 'armorBreak', duration: 16,
+    cast: 1.22, clip: 'special', clipSpeed: 2, lunge: 'none',
+    effect: 'void-collapse', effectDelay: 0.30, color: '#a855f7', tintStrength: 0.42,
+    waveTimes: [1.02, 1.42, 1.84], waveWeights: [0.40, 0.32, 0.28],
+    hitFx: ['hit-shatter-burst', 'hit-umbra-shatter', 'hit-void-rend'],
+    shakes: [[1.02, 5.8], [1.42, 4.4], [1.84, 3.8]], sound: 'dark',
   },
   'Captain Cleave': {
     power: 720, cast: 0.90, clip: 'captain_cleave', clipSpeed: 2, lunge: 'double',
@@ -3367,7 +3399,7 @@ export function validateGameData(overrides = {}) {
   const checkRoundsList = (list) => {
     requireData(Array.isArray(list) && list.length > 0 && list.length <= 30, 'Use 1?30 rounds.');
     for (const round of list) {
-      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'mire', 'caverns', 'passage', 'ruins', 'classic'].includes(round.stage) &&
+      requireData(isRecord(round) && name(round.name) && ['bridge', 'sanctum', 'forest', 'mire', 'caverns', 'passage', 'ruins', 'sentinel_ruins', 'classic'].includes(round.stage) &&
         optional(round.folder, (v) => words(v, 48)) &&
         Array.isArray(round.enemies) && round.enemies.length > 0 && round.enemies.length <= 12, 'Each round needs a name, a stage and 1?12 monsters.');
       for (const enemy of round.enemies) {
