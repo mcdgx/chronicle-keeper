@@ -4,18 +4,12 @@
     480,
     270
   ],
-  "horizonY": 140,
+  "horizonY": 164,
   "skyRig": {
     "backdrop": "sky_backdrop",
     "layers": [],
     "bones": {},
     "duration": 10.0,
-    "tracks": {}
-  },
-  "midRig": {
-    "layers": [],
-    "bones": {},
-    "duration": 4.0,
     "tracks": {}
   },
   "fgRig": {
@@ -24,5 +18,107 @@
     "duration": 4.0,
     "tracks": {}
   },
-  "pixelfx": []
+  "pixelfx": [],
+  "hd2d3d": {
+    "fov": 22,
+    "camPos": [
+      0,
+      4.9,
+      16.0
+    ],
+    "camLook": [
+      0,
+      1.15,
+      -2.0
+    ],
+    "battleZ": 0.0,
+    "swayX": 0.24,
+    "swayY": 0.05,
+    "bgColor": [
+      0.025,
+      0.042,
+      0.048
+    ],
+    "lighting": "mire",
+    "lights": {
+      "skylight": [
+        1.8,
+        5.4,
+        -11.0
+      ]
+    },
+    "layers": [
+      {
+        "part": "bg_far_mire",
+        "kind": "backdrop",
+        "mode": 0,
+        "pos": [
+          0.6329,
+          -2.0594,
+          -15.5
+        ],
+        "size": [
+          25.2665,
+          15.846
+        ]
+      },
+      {
+        "part": "bg_mid_pilings",
+        "kind": "prop",
+        "mode": 1,
+        "pos": [
+          1.3892,
+          -0.3476,
+          -7.6
+        ],
+        "size": [
+          10.2243,
+          2.2817
+        ]
+      },
+      {
+        "part": "prop_left_cypress",
+        "kind": "prop",
+        "mode": 4,
+        "pos": [
+          -3.7215,
+          1.8436,
+          -3.4
+        ],
+        "size": [
+          7.0361,
+          5.5925
+        ]
+      },
+      {
+        "part": "prop_right_roots",
+        "kind": "prop",
+        "mode": 4,
+        "pos": [
+          5.2003,
+          1.4524,
+          -3.2
+        ],
+        "size": [
+          4.9184,
+          6.3802
+        ]
+      },
+      {
+        "part": "floor_mire",
+        "normal": "floor_mire_normal",
+        "kind": "floor",
+        "mode": 5,
+        "pos": [
+          0.0,
+          0.0,
+          0.45
+        ],
+        "size": [
+          21.5,
+          9.4
+        ]
+      }
+    ]
+  }
 }
