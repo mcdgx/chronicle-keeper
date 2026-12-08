@@ -1102,10 +1102,13 @@ void main() {
   vec4 c = texture(u_colorTex, v_uv);
   vec4 l = u_hasLight > 0.5 ? texture(u_lightTex, v_uv) : vec4(0.0);
   if (c.a < 0.01 && l.a < 0.01) discard;
-  vec3 baseHdr = c.a > 0.01 ? invAcesVec(c.rgb) * c.a : vec3(0.0);
-  float luma = max(c.r, max(c.g, c.b));
-  float selfGlow = luma > 0.55 ? pow((luma - 0.55) / 0.45, 2.0) * c.a * 0.65 : 0.0;
-  vec3 emitHdr = l.rgb * l.a * u_emitBoost + c.rgb * selfGlow * u_emitBoost;
+  vec3 premul = c.rgb * c.a;
+  vec3 baseHdr = c.a > 0.01 ? invAcesVec(premul) : vec3(0.0);
+  float luma = max(premul.r, max(premul.g, premul.b));
+  float selfGlow = luma > 0.55 ? pow((luma - 0.55) / 0.45, 2.0) * 0.72 : 0.0;
+  float edgeL = smoothstep(0.0, 0.12, v_uv.x) * smoothstep(1.0, 0.88, v_uv.x)
+              * smoothstep(0.0, 0.08, v_uv.y);
+  vec3 emitHdr = l.rgb * (l.a * edgeL) * u_emitBoost + premul * selfGlow * u_emitBoost;
   vec3 outRgb = (baseHdr + emitHdr) * u_alpha;
   fragColor = vec4(outRgb, c.a * u_alpha);
 }`,
@@ -1810,6 +1813,8 @@ function initContextState(canvas, withDepth) {
   const state = {
     canvas,
     gl,
+    hasFloat,
+    bloomEnabled: true,
     progs,
     fbos,
     quadVAO,
@@ -2132,6 +2137,14 @@ function renderParticles(st, layout, t) {
 
 function runBloomAndComposite(st, bloomWideStrength, bloomTightStrength, brightThresh = 0.82, brightKnee = 0.42) {
   const { gl, progs, fbos, quadVAO } = st;
+  const bloomOn = st.bloomEnabled !== false;
+  // On mobile WebViews without EXT_color_buffer_float (RGBA8 fallback), scene RGB clamps to 1.0:
+  // adapt threshold & bloom gain automatically so phones get the exact same lush glow halo as desktop!
+  const effThresh = st.hasFloat ? brightThresh : Math.min(brightThresh, 0.42);
+  const effKnee = st.hasFloat ? brightKnee : Math.max(brightKnee, 0.36);
+  const effWide = bloomOn ? (st.hasFloat ? bloomWideStrength : bloomWideStrength * 2.15) : 0.0;
+  const effTight = bloomOn ? (st.hasFloat ? bloomTightStrength : bloomTightStrength * 1.80) : 0.0;
+
   gl.disable(gl.BLEND);
   gl.disable(gl.DEPTH_TEST);
   gl.bindVertexArray(quadVAO);
@@ -2144,8 +2157,8 @@ function runBloomAndComposite(st, bloomWideStrength, bloomTightStrength, brightT
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, fbos.scene.tex);
     gl.uniform1i(p.u.u_sceneTex, 0);
-    gl.uniform1f(p.u.u_thresh, brightThresh);
-    gl.uniform1f(p.u.u_knee, brightKnee);
+    gl.uniform1f(p.u.u_thresh, effThresh);
+    gl.uniform1f(p.u.u_knee, effKnee);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
@@ -2203,8 +2216,8 @@ function runBloomAndComposite(st, bloomWideStrength, bloomTightStrength, brightT
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_2D, fbos.down1.tex);
     gl.uniform1i(p.u.u_bloomTightTex, 2);
-    gl.uniform1f(p.u.u_bloomWide, bloomWideStrength);
-    gl.uniform1f(p.u.u_bloomTight, bloomTightStrength);
+    gl.uniform1f(p.u.u_bloomWide, effWide);
+    gl.uniform1f(p.u.u_bloomTight, effTight);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 }
@@ -3544,7 +3557,7 @@ function drawLiveSpritesHdr(st, sprites, cam = null) {
     }
     gl.uniform1f(p.u.u_hasLight, hasLight ? 1.0 : 0.0);
     gl.uniform1f(p.u.u_alpha, sp.alpha ?? 1.0);
-    gl.uniform1f(p.u.u_emitBoost, sp.splitBloom ? 1.55 : 1.15);
+    gl.uniform1f(p.u.u_emitBoost, sp.splitBloom ? 1.90 : 1.38);
     gl.uniform1f(p.u.u_flip, sp.flip ? 1.0 : 0.0);
     gl.uniform4f(p.u.u_rect, x0, y0, x1, y1);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
@@ -3592,13 +3605,13 @@ function renderHybridBatchLayer(st, items, layerName, extraSprites = null, cam =
 
   const primary = runnable.length ? runnable[runnable.length - 1].recipe : null;
   const bw = primary
-    ? (layerName === 'back' ? (primary.backBloomWide ?? primary.bloomWide ?? 0.56) : (primary.bloomWide ?? 0.46))
-    : 0.58;
+    ? (layerName === 'back' ? (primary.backBloomWide ?? primary.bloomWide ?? 0.62) : (primary.bloomWide ?? 0.56))
+    : 0.84;
   const bt = primary
-    ? (layerName === 'back' ? (primary.backBloomTight ?? primary.bloomTight ?? 0.20) : (primary.bloomTight ?? 0.25))
-    : 0.30;
-  const thresh = primary?.brightThresh ?? 0.88;
-  const knee = primary?.brightKnee ?? 0.38;
+    ? (layerName === 'back' ? (primary.backBloomTight ?? primary.bloomTight ?? 0.24) : (primary.bloomTight ?? 0.30))
+    : 0.42;
+  const thresh = primary?.brightThresh ?? 0.72;
+  const knee = primary?.brightKnee ?? 0.42;
   runBloomAndComposite(st, bw, bt, thresh, knee);
   st.cleared = false;
 }
@@ -3633,6 +3646,11 @@ export function createWebglVfxLayer({ backCanvas = null, frontCanvas = null, noi
 
   return {
     supported: Boolean(backSt || frontSt),
+    setBloomEnabled(on) {
+      const flag = Boolean(on);
+      if (backSt) backSt.bloomEnabled = flag;
+      if (frontSt) frontSt.bloomEnabled = flag;
+    },
     setTextures({ noiseImg: nImg, circleImg: cImg } = {}) {
       if (nImg) curNoise = nImg;
       if (cImg) curCircle = cImg;

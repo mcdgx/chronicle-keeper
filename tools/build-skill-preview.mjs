@@ -677,6 +677,7 @@ const moveIcon = () => null;
   function setBloom(on) {
     bloomOn = Boolean(on);
     fgCanvas.style.display = bloomOn ? '' : 'none';
+    renderer.webglVfx?.setBloomEnabled?.(bloomOn);
     updateButtons();
   }
 

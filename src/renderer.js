@@ -4296,44 +4296,78 @@ export class Renderer {
 
   paintPilferBack(now, hd, targetCtx = null) {
     if (!this.pilferCasts?.length) return;
+    const useGpu = !targetCtx && hd && this.webglVfx?.supported && this._gpuExtraBack;
     const ctx = targetCtx ?? this.vfxBackCtx ?? this.ctx;
-    ctx.imageSmoothingEnabled = false;
+    if (!useGpu) ctx.imageSmoothingEnabled = false;
     for (const cast of this.pilferCasts) {
       const t = (now - cast.start) / GAME_TIME_SCALE;
       if (t < 0 || t > 3.20) continue;
       const c = this.resolvePilferCastCoords(cast, hd);
       const res = renderPilferLive(t, c.casterX, c.casterY, c.targetX, c.targetY, c.enemyTopY, cast.seed);
-      ctx.drawImage(res.backCanvas, 0, 0);
+      if (useGpu) {
+        this._gpuExtraBack.push({
+          colorCanvas: res.backCanvas,
+          lightCanvas: null,
+          pivot: [0, 0],
+          w: res.w ?? res.backCanvas.width,
+          h: res.h ?? res.backCanvas.height,
+          x: 0,
+          y: 0,
+          flip: false,
+          scale: 1,
+          alpha: 1,
+          splitBloom: false,
+        });
+      } else {
+        ctx.drawImage(res.backCanvas, 0, 0);
+      }
     }
   }
 
   paintPilferFront(now, hd, targetCtx = null) {
     if (!this.pilferCasts?.length) return [];
+    const useGpu = !targetCtx && hd && this.webglVfx?.supported && this._gpuExtraFront;
     const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
-    ctx.imageSmoothingEnabled = false;
+    if (!useGpu) ctx.imageSmoothingEnabled = false;
     const bloomList = [];
     for (const cast of this.pilferCasts) {
       const t = (now - cast.start) / GAME_TIME_SCALE;
       if (t < 0 || t > 3.20) continue;
       const c = this.resolvePilferCastCoords(cast, hd);
       const res = renderPilferLive(t, c.casterX, c.casterY, c.targetX, c.targetY, c.enemyTopY, cast.seed);
-      ctx.drawImage(res.frontCanvas, 0, 0);
-      bloomList.push({
-        name: 'pilfer-fx',
-        splitBloom: true,
-        lightCanvas: res.lightCanvas,
-        seed: cast.seed,
-        stage: this._currentBattle?.stage ?? 'citadel',
-        sheet: { pivot: [0, 0], image: res.frontCanvas },
-        frame: { x: 0, y: 0, w: 480, h: 270 },
-        flip: false,
-        x: 0,
-        y: 0,
-        elapsed: t,
-        duration: 3.20,
-        primary: true,
-        bloom: FX_BLOOM['pilfer-fx'],
-      });
+      if (useGpu) {
+        this._gpuExtraFront.push({
+          colorCanvas: res.frontCanvas,
+          lightCanvas: res.lightCanvas,
+          pivot: [0, 0],
+          w: res.w ?? res.frontCanvas.width,
+          h: res.h ?? res.frontCanvas.height,
+          x: 0,
+          y: 0,
+          flip: false,
+          scale: 1,
+          alpha: 1,
+          splitBloom: true,
+        });
+      } else {
+        ctx.drawImage(res.frontCanvas, 0, 0);
+        bloomList.push({
+          name: 'pilfer-fx',
+          splitBloom: true,
+          lightCanvas: res.lightCanvas,
+          seed: cast.seed,
+          stage: this._currentBattle?.stage ?? 'citadel',
+          sheet: { pivot: [0, 0], image: res.frontCanvas },
+          frame: { x: 0, y: 0, w: 480, h: 270 },
+          flip: false,
+          x: 0,
+          y: 0,
+          elapsed: t,
+          duration: 3.20,
+          primary: true,
+          bloom: FX_BLOOM['pilfer-fx'],
+        });
+      }
     }
     return bloomList;
   }
