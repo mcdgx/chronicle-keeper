@@ -210,7 +210,7 @@ export async function loadAssets(report = () => {}, mobEdits = null, options = {
         items.filter(({ rigOnly }) => !rigOnly).map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
       ...(heroRigManifest?.parts ?? []).map((part) => [
         results.heroRig.parts, part,
-        () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=12'),
+        () => image(embedded?.heroRig?.parts?.[part] ?? './assets/hero-rig/parts/' + part + '.png?v=13'),
       ]),
       ...Object.entries(mobManifest).flatMap(([mobId, cfg]) =>
         cfg.layers.map((part) => [
@@ -282,7 +282,7 @@ export async function loadAssets(report = () => {}, mobEdits = null, options = {
     ...DOLL_GROUPS.flatMap(([group, items]) =>
       items.filter(({ rigOnly }) => !rigOnly).map(({ id }) => [results.doll[group], id, () => image(dollPath(group, id))])),
     ...(heroRigManifest?.parts ?? []).map((part) => [
-      results.heroRig.parts, part, () => image('./assets/hero-rig/parts/' + part + '.png?v=12'),
+      results.heroRig.parts, part, () => image('./assets/hero-rig/parts/' + part + '.png?v=13'),
     ]),
   ];
   let finished = 0;

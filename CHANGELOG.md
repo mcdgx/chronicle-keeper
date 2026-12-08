@@ -1,3 +1,6 @@
+## v0.1.2
+- Updated all 8 hero head sprites for a unified style and refreshed the browser cache so changes show immediately.
+
 # Chronicle Keeper — Patch Notes
 
 Versioning: Always bump the third number (`v0.1.0` -> `v0.1.1` -> `v0.1.2`) on each upload; only bump the second number (`v0.2.0`) when explicitly approved.
