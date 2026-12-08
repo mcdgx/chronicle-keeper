@@ -50,11 +50,14 @@ const bgCanvas = byId('hd2d-bg');
 const shadowCanvas = byId('hd2d-shadow');
 const vfxBackCanvas = byId('vfx-back');
 const webglBackCanvas = byId('webgl-vfx-back');
+const webglMobsCanvas = byId('webgl-mobs');
 const heroCanvas = byId('heroes');
+const webglHeroesCanvas = byId('webgl-heroes');
 const webglFrontCanvas = byId('webgl-vfx-front');
 const vfxFrontCanvas = byId('vfx-front');
 const frameCanvas = byId('hd2d-frame');
 const fgCanvas = byId('hd2d-fg');
+const webglStageFxCanvas = byId('webgl-stage-fx');
 const wideHud = byId('wide-hud');
 const wideHudStage = byId('w-hud-stage');
 const overworldCanvas = byId('overworld-canvas');
@@ -1315,6 +1318,7 @@ const STAGE_KEY_TO_ASSET_ID = {
   caverns: 'caverns',
   passage: 'passage',
   ruins: 'ruins',
+  sentinel_ruins: 'sentinel_ruins',
   citadel: 'citadel_bridge',
 };
 
@@ -2207,6 +2211,7 @@ window.addEventListener('keydown', (event) => {
 function frame(time) {
   const dt = previousFrame === undefined ? 0 : Math.min((time - previousFrame) / 1000, .05);
   previousFrame = time;
+  renderer?.webglVfx?.warmupTick?.(2);
   if (overworldActive && !['battle', 'wave'].includes(battle.mode)) {
     overworldRenderer?.draw(overworldState, time / 1000);
   } else {
@@ -2259,7 +2264,7 @@ async function load() {
     overworldRenderer?.setAtlasImages(assets.atlas);
     const initialStageId = resolveAssetStageId(ROUNDS[0]?.stage ?? activeZoneId);
     if (initialStageId !== 'woodlands') await assets.ensureStage?.(initialStageId);
-    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas, webglBackCanvas, webglFrontCanvas });
+    renderer = new Renderer(canvas, assets, { bgCanvas, shadowCanvas, vfxBackCanvas, heroCanvas, vfxFrontCanvas, frameCanvas, fgCanvas, webglBackCanvas, webglFrontCanvas, webglMobsCanvas, webglHeroesCanvas, webglStageFxCanvas });
     renderer.setLootCallbacks({
       onSound: (name) => gameAudio.play(name),
       onGoldCollect: (val) => {

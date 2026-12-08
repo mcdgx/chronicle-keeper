@@ -78,13 +78,18 @@ img, canvas { image-rendering: pixelated; }
   box-shadow: 0 0 0 1px rgba(218, 190, 134, 0.22), 0 16px 48px rgba(2, 5, 13, 0.58);
 }
 
-#hd2d-bg, #hd2d-shadow, #vfx-back, #webgl-vfx-back, #arena, #heroes, #webgl-vfx-front, #vfx-front, #hd2d-frame, #hd2d-fg, .overlay {
+#hd2d-bg, #hd2d-shadow, #vfx-back, #webgl-vfx-back, #webgl-mobs, #arena, #heroes, #webgl-heroes, #webgl-vfx-front, #vfx-front, #hd2d-frame, #hd2d-fg, #webgl-stage-fx, .overlay {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 #vfx-back, #heroes, #vfx-front {
+  display: block;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+#webgl-mobs, #webgl-heroes {
   display: block;
   pointer-events: none;
   image-rendering: pixelated;
@@ -100,7 +105,7 @@ img, canvas { image-rendering: pixelated; }
   pointer-events: none;
   image-rendering: pixelated;
 }
-#hd2d-shadow, #hd2d-fg {
+#hd2d-shadow, #hd2d-fg, #webgl-stage-fx {
   display: block;
   pointer-events: none;
   image-rendering: auto;
@@ -108,7 +113,7 @@ img, canvas { image-rendering: pixelated; }
 #hd2d-shadow {
   mix-blend-mode: multiply;
 }
-#hd2d-fg {
+#hd2d-fg, #webgl-stage-fx {
   pointer-events: none;
   mix-blend-mode: screen;
 }
@@ -4963,7 +4968,7 @@ dialog::backdrop { background: rgba(7, 8, 14, 0.66); }
     background: var(--room);
     box-shadow: none;
   }
-  #hd2d-bg, #hd2d-shadow, #vfx-back, #webgl-vfx-back, #arena, #heroes, #webgl-vfx-front, #vfx-front, #hd2d-frame, #hd2d-fg, #overworld-3d, #overworld-canvas {
+  #hd2d-bg, #hd2d-shadow, #vfx-back, #webgl-vfx-back, #webgl-mobs, #arena, #heroes, #webgl-heroes, #webgl-vfx-front, #vfx-front, #hd2d-frame, #hd2d-fg, #webgl-stage-fx, #overworld-3d, #overworld-canvas {
     left: 50%;
     top: 0;
     width: calc(100dvh * 16 / 9);

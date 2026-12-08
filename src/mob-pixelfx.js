@@ -42,11 +42,24 @@ const MOSS_COL = packRGBA(72, 148, 76, 255);
 const DUST_COL = packRGBA(120, 134, 128, 255);
 
 let _vfxDirty = false;
+let _mobGpuSink = null;
 
 function putPx(color, cw, ch, x, y, col, sz = 1) {
   const ix = Math.round(x);
   const iy = Math.round(y);
   if (!col) return;
+  if (_mobGpuSink) {
+    for (let dy = 0; dy < sz; dy++) {
+      const py = iy + dy;
+      if (py < 0 || py >= ch) continue;
+      for (let dx = 0; dx < sz; dx++) {
+        const px = ix + dx;
+        if (px < 0 || px >= cw) continue;
+        _mobGpuSink.push({ type: 'px', x: px, y: py, col, a: 1 });
+      }
+    }
+    return;
+  }
   for (let dy = 0; dy < sz; dy++) {
     const py = iy + dy;
     if (py < 0 || py >= ch) continue;
@@ -64,6 +77,10 @@ function blendPx(color, cw, ch, x, y, col, a) {
   const ix = x | 0;
   const iy = y | 0;
   if (!col || a <= 0.004 || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
+  if (_mobGpuSink) {
+    _mobGpuSink.push({ type: 'px', x: ix, y: iy, col, a: a >= 0.995 ? 1 : a });
+    return;
+  }
   _vfxDirty = true;
   if (a >= 0.995) {
     color[iy * cw + ix] = col;
@@ -82,6 +99,10 @@ function blendPx(color, cw, ch, x, y, col, a) {
 
 function drawDiscPx(color, cw, ch, cx, cy, rad, col, alpha) {
   if (rad < 0.4 || alpha <= 0.01) return;
+  if (_mobGpuSink) {
+    _mobGpuSink.push({ type: 'disc', cx, cy, rad, col, alpha });
+    return;
+  }
   const x0 = Math.max(0, Math.floor(cx - rad));
   const x1 = Math.min(cw - 1, Math.ceil(cx + rad));
   const y0 = Math.max(0, Math.floor(cy - rad));
@@ -98,6 +119,10 @@ function drawDiscPx(color, cw, ch, cx, cy, rad, col, alpha) {
 
 function fillPolyPx(color, cw, ch, pts, col, alpha = 1, maxClipY = ch - 1) {
   if (!pts.length || alpha <= 0.01) return;
+  if (_mobGpuSink) {
+    _mobGpuSink.push({ type: 'poly', pts, col, alpha: alpha >= 0.995 ? 1 : alpha, maxClipY });
+    return;
+  }
   let minY = ch;
   let maxY = -1;
   for (let i = 0; i < pts.length; i++) {
@@ -191,7 +216,7 @@ function getCyanOverlay(renderer, img) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingEnabled = false;
   g.drawImage(img, 0, 0);
   const src = new Uint32Array(g.getImageData(0, 0, w, h).data.buffer);
@@ -220,6 +245,10 @@ function getCyanOverlay(renderer, img) {
 
 function drawGlow(lctx, cx, cy, rad, r, g, b, k) {
   if (!lctx || rad <= 0.5 || k <= 0.004) return;
+  if (_mobGpuSink) {
+    _mobGpuSink.push({ type: 'glow', cx, cy, rad, r, g, b, k: clamp(k, 0, 1) });
+    return;
+  }
   const grad = lctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
   grad.addColorStop(0, `rgba(${r},${g},${b},${clamp(k, 0, 1).toFixed(3)})`);
   grad.addColorStop(1, `rgba(${r},${g},${b},0)`);
@@ -240,6 +269,10 @@ function drawGlowLine(lctx, x0, y0, x1, y1, rad, r, g, b, k) {
 }
 
 function drawHighResCape(ctx, img, mat, scale, pad, offX, offY, capeWave) {
+  if (_mobGpuSink) {
+    _mobGpuSink.push({ type: 'cape', img, mat, pad, offX, offY, capeWave });
+    return;
+  }
   const [a, b, c, d, tx0, ty0] = mat;
   const tx = tx0 + pad + offX;
   const ty = ty0 + pad + offY;
@@ -266,6 +299,10 @@ function drawHighResCape(ctx, img, mat, scale, pad, offX, offY, capeWave) {
 }
 
 function drawHighResPart(ctx, lctx, renderer, img, mat, scale, pad, opts = {}) {
+  if (_mobGpuSink) {
+    _mobGpuSink.push({ type: 'part', img, mat, pad, opts, hasLight: Boolean(lctx) });
+    return;
+  }
   const {
     offX = 0,
     offY = 0,
@@ -326,54 +363,65 @@ export function renderMobPixelFx({
   left,
   top,
   scale = 1,
+  gpuSink = null,
 }) {
   if (cfg.pixelfx !== 'moss_golem') return null;
 
+  const isGpu = Boolean(gpuSink);
   const [w, h] = cfg.size;
   const cw = w + pad * 2;
   const ch = h + pad * 2;
   const pw = cw * scale;
   const ph = ch * scale;
 
-  if (!renderer.rigWorkCanvas) {
-    renderer.rigWorkCanvas = document.createElement('canvas');
-    renderer.rigWorkCtx = renderer.rigWorkCanvas.getContext('2d');
-  }
-  if (!renderer.rigLightCanvas) {
-    renderer.rigLightCanvas = document.createElement('canvas');
-    renderer.rigLightCtx = renderer.rigLightCanvas.getContext('2d');
-  }
-  if (!renderer.rigVfxCanvas) {
-    renderer.rigVfxCanvas = document.createElement('canvas');
-    renderer.rigVfxCtx = renderer.rigVfxCanvas.getContext('2d');
-  }
-  if (renderer.rigWorkCanvas.width !== pw || renderer.rigWorkCanvas.height !== ph) {
-    renderer.rigWorkCanvas.width = pw;
-    renderer.rigWorkCanvas.height = ph;
-  }
-  if (renderer.rigLightCanvas.width !== pw || renderer.rigLightCanvas.height !== ph) {
-    renderer.rigLightCanvas.width = pw;
-    renderer.rigLightCanvas.height = ph;
-  }
-  if (renderer.rigVfxCanvas.width !== cw || renderer.rigVfxCanvas.height !== ch) {
-    renderer.rigVfxCanvas.width = cw;
-    renderer.rigVfxCanvas.height = ch;
-    renderer.rigVfxCtx.imageSmoothingEnabled = false;
-    renderer.rigVfxImg = renderer.rigVfxCtx.createImageData(cw, ch);
-    renderer.rigVfxColor = new Uint32Array(renderer.rigVfxImg.data.buffer);
-  }
+  let ctx = null;
+  let lctx = fxOn ? true : null;
+  let vfxCanvas = null;
+  let vfxCtx = null;
+  let vfxImg = null;
+  let vfxColor = true;
 
-  const ctx = renderer.rigWorkCtx;
-  const lctx = fxOn ? renderer.rigLightCtx : null;
-  const vfxCanvas = renderer.rigVfxCanvas;
-  const vfxCtx = renderer.rigVfxCtx;
-  const vfxImg = renderer.rigVfxImg;
-  const vfxColor = renderer.rigVfxColor;
-  vfxColor.fill(0);
-  _vfxDirty = false;
+  if (!isGpu) {
+    if (!renderer.rigWorkCanvas) {
+      renderer.rigWorkCanvas = document.createElement('canvas');
+      renderer.rigWorkCtx = renderer.rigWorkCanvas.getContext('2d');
+    }
+    if (!renderer.rigLightCanvas) {
+      renderer.rigLightCanvas = document.createElement('canvas');
+      renderer.rigLightCtx = renderer.rigLightCanvas.getContext('2d');
+    }
+    if (!renderer.rigVfxCanvas) {
+      renderer.rigVfxCanvas = document.createElement('canvas');
+      renderer.rigVfxCtx = renderer.rigVfxCanvas.getContext('2d');
+    }
+    if (renderer.rigWorkCanvas.width !== pw || renderer.rigWorkCanvas.height !== ph) {
+      renderer.rigWorkCanvas.width = pw;
+      renderer.rigWorkCanvas.height = ph;
+    }
+    if (renderer.rigLightCanvas.width !== pw || renderer.rigLightCanvas.height !== ph) {
+      renderer.rigLightCanvas.width = pw;
+      renderer.rigLightCanvas.height = ph;
+    }
+    if (renderer.rigVfxCanvas.width !== cw || renderer.rigVfxCanvas.height !== ch) {
+      renderer.rigVfxCanvas.width = cw;
+      renderer.rigVfxCanvas.height = ch;
+      renderer.rigVfxCtx.imageSmoothingEnabled = false;
+      renderer.rigVfxImg = renderer.rigVfxCtx.createImageData(cw, ch);
+      renderer.rigVfxColor = new Uint32Array(renderer.rigVfxImg.data.buffer);
+    }
+
+    ctx = renderer.rigWorkCtx;
+    lctx = fxOn ? renderer.rigLightCtx : null;
+    vfxCanvas = renderer.rigVfxCanvas;
+    vfxCtx = renderer.rigVfxCtx;
+    vfxImg = renderer.rigVfxImg;
+    vfxColor = renderer.rigVfxColor;
+    vfxColor.fill(0);
+    _vfxDirty = false;
+  }
 
   const flushVfxPx = () => {
-    if (!_vfxDirty) return;
+    if (isGpu || !_vfxDirty) return;
     vfxCtx.putImageData(vfxImg, 0, 0);
     ctx.save();
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
@@ -384,13 +432,15 @@ export function renderMobPixelFx({
     _vfxDirty = false;
   };
 
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.clearRect(0, 0, pw, ph);
-  ctx.imageSmoothingEnabled = false;
-  if (lctx) {
-    lctx.setTransform(1, 0, 0, 1, 0, 0);
-    lctx.clearRect(0, 0, pw, ph);
-    lctx.imageSmoothingEnabled = false;
+  if (!isGpu) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, pw, ph);
+    ctx.imageSmoothingEnabled = false;
+    if (lctx) {
+      lctx.setTransform(1, 0, 0, 1, 0, 0);
+      lctx.clearRect(0, 0, pw, ph);
+      lctx.imageSmoothingEnabled = false;
+    }
   }
 
   const clip = cfg.clips[clipName] ?? cfg.clips.idle;
@@ -462,7 +512,7 @@ export function renderMobPixelFx({
 
   // 1) Floating forest moss & cyan rune motes behind body (crisp 1x pixel buffer)
   if (fxOn) {
-    if (lctx) {
+    if (!isGpu && lctx) {
       lctx.setTransform(scale, 0, 0, scale, 0, 0);
       lctx.globalCompositeOperation = 'lighter';
     }
@@ -530,7 +580,7 @@ export function renderMobPixelFx({
     emissiveLight: fxOn ? 0.22 + runeIntensity * 0.45 : 0,
   });
 
-  if (lctx) {
+  if (!isGpu && lctx) {
     lctx.setTransform(scale, 0, 0, scale, 0, 0);
     lctx.globalCompositeOperation = 'lighter';
   }
@@ -610,7 +660,7 @@ export function renderMobPixelFx({
   });
   drawLayer('arm', { offX: shakeX, offY: shakeY });
 
-  if (lctx) {
+  if (!isGpu && lctx) {
     lctx.setTransform(scale, 0, 0, scale, 0, 0);
     lctx.globalCompositeOperation = 'lighter';
   }
@@ -835,6 +885,20 @@ export function renderMobPixelFx({
     flushVfxPx();
   }
 
+  if (isGpu) {
+    return {
+      ops: gpuSink,
+      cw,
+      ch,
+      pw,
+      ph,
+      scale,
+      hitFlash,
+      hasLight: Boolean(fxOn),
+      mats,
+    };
+  }
+
   if (hitFlash > 0.01) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -851,4 +915,15 @@ export function renderMobPixelFx({
     lightCanvas: fxOn ? renderer.rigLightCanvas : null,
     mats,
   };
+}
+
+export function collectMobDrawOps(params) {
+  const ops = [];
+  const prev = _mobGpuSink;
+  _mobGpuSink = ops;
+  try {
+    return renderMobPixelFx({ ...params, gpuSink: ops });
+  } finally {
+    _mobGpuSink = prev;
+  }
 }

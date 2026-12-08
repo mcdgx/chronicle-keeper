@@ -1,3 +1,5 @@
+import { createGpuStageFx } from './gpu-stage-fx.js';
+
 const STAGE_KEYS = {
   forest: 'woodlands',
   bridge: 'citadel_bridge',
@@ -6,6 +8,7 @@ const STAGE_KEYS = {
   caverns: 'caverns',
   passage: 'passage',
   ruins: 'ruins',
+  sentinel_ruins: 'sentinel_ruins',
 };
 
 const VS_3D_SRC = `
@@ -144,27 +147,28 @@ void main() {
 
     bool isPassage = u_theme > 0.5 && u_theme < 1.5;
     bool isWoodlands = u_theme > 1.5 && u_theme < 2.5;
-    bool isMire = u_theme > 2.5;
-    vec3 colLan   = isMire ? vec3(0.56, 0.82, 0.86) : isWoodlands ? vec3(1.00, 0.86, 0.50) : isPassage ? vec3(1.00, 0.52, 0.14) : vec3(1.00, 0.58, 0.16);
-    vec3 colAmeth = isMire ? vec3(0.30, 0.62, 0.68) : isWoodlands ? vec3(0.54, 0.72, 0.36) : isPassage ? vec3(0.45, 0.24, 0.10) : vec3(0.76, 0.26, 1.00);
-    vec3 colCyan  = isMire ? vec3(0.48, 0.78, 0.82) : isWoodlands ? vec3(0.84, 0.88, 0.56) : isPassage ? vec3(0.42, 0.22, 0.10) : vec3(0.18, 0.90, 1.00);
-    vec3 colSky   = isMire ? vec3(0.68, 0.86, 0.92) : isWoodlands ? vec3(1.00, 0.88, 0.54) : isPassage ? vec3(0.16, 0.18, 0.24) : vec3(0.42, 0.82, 0.98);
-    vec3 skyPos   = isMire ? vec3(1.8, 7.0, -6.0) : isWoodlands ? vec3(2.8, 7.2, -5.0) : vec3(0.15, 6.4, -3.6);
+    bool isMire = u_theme > 2.5 && u_theme < 3.5;
+    bool isSentinel = u_theme > 3.5;
+    vec3 colLan   = isSentinel ? vec3(1.00, 0.58, 0.18) : isMire ? vec3(0.56, 0.82, 0.86) : isWoodlands ? vec3(1.00, 0.86, 0.50) : isPassage ? vec3(1.00, 0.52, 0.14) : vec3(1.00, 0.58, 0.16);
+    vec3 colAmeth = isSentinel ? vec3(0.95, 0.52, 0.16) : isMire ? vec3(0.30, 0.62, 0.68) : isWoodlands ? vec3(0.54, 0.72, 0.36) : isPassage ? vec3(0.45, 0.24, 0.10) : vec3(0.76, 0.26, 1.00);
+    vec3 colCyan  = isSentinel ? vec3(0.95, 0.52, 0.16) : isMire ? vec3(0.48, 0.78, 0.82) : isWoodlands ? vec3(0.84, 0.88, 0.56) : isPassage ? vec3(0.42, 0.22, 0.10) : vec3(0.18, 0.90, 1.00);
+    vec3 colSky   = isSentinel ? vec3(0.60, 0.78, 0.68) : isMire ? vec3(0.68, 0.86, 0.92) : isWoodlands ? vec3(1.00, 0.88, 0.54) : isPassage ? vec3(0.16, 0.18, 0.24) : vec3(0.42, 0.82, 0.98);
+    vec3 skyPos   = isSentinel ? vec3(0.35, 6.8, -5.0) : isMire ? vec3(1.8, 7.0, -6.0) : isWoodlands ? vec3(2.8, 7.2, -5.0) : vec3(0.15, 6.4, -3.6);
 
     if (u_mode < 0.5) {
       // FAR BACKDROP: smooth Octopath aerial scattering + sunlit/moonlit/cavern haze
       float fissure = exp(-pow((v_uv.x - (isWoodlands ? 0.62 : isMire ? 0.58 : 0.50)) / (isWoodlands ? 0.32 : isMire ? 0.30 : 0.22), 2.0)) * smoothstep(0.95, 0.08, v_uv.y);
       float lowMist = smoothstep(0.28, 0.88, v_uv.y);
       float drift = 0.5 + 0.5 * sin(v_uv.x * 10.0 - u_time * 0.45) * cos(v_uv.y * 5.0 + u_time * 0.25);
-      col = albedo * (isMire ? vec3(0.86, 0.94, 0.96) : isWoodlands ? vec3(0.98, 0.96, 0.88) : isPassage ? vec3(0.78, 0.76, 0.82) : vec3(0.72, 0.84, 0.98));
-      col = mix(col, isMire ? vec3(0.14, 0.24, 0.27) : isWoodlands ? vec3(0.48, 0.52, 0.32) : isPassage ? vec3(0.05, 0.05, 0.07) : vec3(0.09, 0.22, 0.34), lowMist * (isMire ? 0.28 : isWoodlands ? 0.22 : isPassage ? 0.42 : 0.32));
-      col += colSky * fissure * ((isMire ? 0.14 : isWoodlands ? 0.16 : isPassage ? 0.06 : 0.20) + (isMire ? 0.04 : isWoodlands ? 0.05 : isPassage ? 0.02 : 0.08) * drift);
+      col = albedo * (isSentinel ? vec3(0.84, 0.88, 0.82) : isMire ? vec3(0.86, 0.94, 0.96) : isWoodlands ? vec3(0.98, 0.96, 0.88) : isPassage ? vec3(0.78, 0.76, 0.82) : vec3(0.72, 0.84, 0.98));
+      col = mix(col, isSentinel ? vec3(0.06, 0.08, 0.07) : isMire ? vec3(0.14, 0.24, 0.27) : isWoodlands ? vec3(0.48, 0.52, 0.32) : isPassage ? vec3(0.05, 0.05, 0.07) : vec3(0.09, 0.22, 0.34), lowMist * (isSentinel ? 0.34 : isMire ? 0.28 : isWoodlands ? 0.22 : isPassage ? 0.42 : 0.32));
+      col += colSky * fissure * ((isSentinel ? 0.14 : isMire ? 0.14 : isWoodlands ? 0.16 : isPassage ? 0.06 : 0.20) + (isSentinel ? 0.04 : isMire ? 0.04 : isWoodlands ? 0.05 : isPassage ? 0.02 : 0.08) * drift);
     } else if (u_mode > 0.5 && u_mode < 1.5) {
       // MID-DEPTH ARCH / GROVE / PILINGS: atmospheric aerial perspective
       float lowMist = smoothstep(0.45, 1.0, v_uv.y);
       float isDistLamp = (isPassage || isWoodlands || isMire) ? 0.0 : smoothstep(0.50, 0.82, albedo.r) * smoothstep(0.30, 0.60, albedo.g) * smoothstep(0.44, 0.14, albedo.b);
-      col = albedo * (isMire ? vec3(0.76, 0.86, 0.88) : isWoodlands ? vec3(0.94, 0.92, 0.84) : isPassage ? vec3(0.58, 0.56, 0.62) : vec3(0.62, 0.74, 0.88));
-      col = mix(col, isMire ? vec3(0.18, 0.30, 0.33) : isWoodlands ? vec3(0.54, 0.58, 0.36) : isPassage ? vec3(0.07, 0.07, 0.09) : vec3(0.16, 0.36, 0.48), lowMist * (isMire ? 0.34 : isWoodlands ? 0.24 : 0.36));
+      col = albedo * (isSentinel ? vec3(0.82, 0.84, 0.80) : isMire ? vec3(0.76, 0.86, 0.88) : isWoodlands ? vec3(0.94, 0.92, 0.84) : isPassage ? vec3(0.58, 0.56, 0.62) : vec3(0.62, 0.74, 0.88));
+      col = mix(col, isSentinel ? vec3(0.08, 0.10, 0.09) : isMire ? vec3(0.18, 0.30, 0.33) : isWoodlands ? vec3(0.54, 0.58, 0.36) : isPassage ? vec3(0.07, 0.07, 0.09) : vec3(0.16, 0.36, 0.48), lowMist * (isSentinel ? 0.28 : isMire ? 0.34 : isWoodlands ? 0.24 : 0.36));
       col += vec3(1.00, 0.70, 0.24) * isDistLamp * (0.85 + 0.25 * sin(u_time * 6.8 + v_uv.x * 29.0)) * 0.85;
     } else if (u_mode > 1.5 && u_mode < 2.5) {
       // LEFT BACK PILLAR (amethyst crystals in Caverns; dark stone stalagmite rim-lit by left torch in Passage)
@@ -245,7 +249,7 @@ void main() {
       } else if (isMire) {
         occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-4.8, -3.2), vec2(2.6, 1.4), 0.46));
         occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.6, -3.0), vec2(2.4, 1.3), 0.44));
-      } else if (isPassage) {
+      } else if (isPassage || isSentinel) {
         occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(-4.6, -3.2), vec2(2.4, 1.3), 0.52));
         occ = max(occ, contactShadowBlob(v_worldPos.xz, vec2(4.4, -3.0), vec2(2.4, 1.3), 0.48));
       } else {
@@ -265,13 +269,19 @@ void main() {
       vec3 dCryR = u_crysR - v_worldPos; vec3 lCryR = normalize(dCryR);
       vec3 dSky  = skyPos - v_worldPos;  vec3 lSky  = normalize(dSky);
 
-      float attLanL = (1.95 / (1.0 + dot(dLanL, dLanL) * 0.11)) * flickL;
-      float attLanR = (1.95 / (1.0 + dot(dLanR, dLanR) * 0.11)) * flickR;
-      float attCryL = (1.55 / (1.0 + dot(dCryL, dCryL) * 0.075)) * pulseL;
-      float attCryR = (1.55 / (1.0 + dot(dCryR, dCryR) * 0.075)) * pulseR;
-      float attSky  = (1.35 / (1.0 + dot(dSky, dSky)   * 0.028)) * exp(-pow(v_worldPos.x / 5.4, 2.0));
+      float lanGain = isSentinel ? 1.25 : 1.95;
+      float lanFall = isSentinel ? 0.24 : 0.11;
+      float cryGain = isSentinel ? 0.38 : 1.55;
+      float skyGain = isSentinel ? 0.90 : 1.35;
+      float attLanL = (lanGain / (1.0 + dot(dLanL, dLanL) * lanFall)) * flickL;
+      float attLanR = (lanGain / (1.0 + dot(dLanR, dLanR) * lanFall)) * flickR;
+      float attCryL = (cryGain / (1.0 + dot(dCryL, dCryL) * 0.075)) * pulseL;
+      float attCryR = (cryGain / (1.0 + dot(dCryR, dCryR) * 0.075)) * pulseR;
+      float attSky  = (skyGain / (1.0 + dot(dSky, dSky)   * 0.032)) * exp(-pow(v_worldPos.x / 5.4, 2.0));
 
-      vec3 diff = isMire
+      vec3 diff = isSentinel
+        ? vec3(0.24, 0.28, 0.30)
+        : isMire
         ? vec3(0.34, 0.44, 0.48) * (0.92 + 0.08 * sin(v_worldPos.x * 0.9 + u_time * 0.45))
         : isWoodlands
         ? vec3(0.54, 0.58, 0.46) * (0.90 + 0.12 * sin(v_worldPos.x * 1.15 + u_time * 0.65) * cos(v_worldPos.z * 1.35 - u_time * 0.45))
@@ -294,7 +304,7 @@ void main() {
       float specAA = 1.0;
 #endif
       float specPow = mix(16.0, 32.0, smoothstep(0.10, 0.70, gloss)) * (0.55 + 0.45 * specAA);
-      float specGain = (0.08 + gloss * 0.72) * specAA;
+      float specGain = (0.08 + gloss * 0.72) * specAA * (isSentinel ? 0.65 : 1.0);
       vec3 spec = vec3(0.0);
       spec += colLan   * attLanL * pow(max(0.0, dot(N, normalize(lLanL + V))), specPow) * 0.55;
       spec += colLan   * attLanR * pow(max(0.0, dot(N, normalize(lLanR + V))), specPow) * 0.55;
@@ -303,6 +313,11 @@ void main() {
       spec += colSky   * attSky  * pow(max(0.0, dot(N, normalize(lSky  + V))), specPow) * 0.48;
 
       col = albedo * diff * shadowMul + spec * specGain * (0.45 + 0.55 * shadowMul);
+      if (isSentinel) {
+        float isRune = smoothstep(0.06, 0.22, albedo.b - albedo.r) * smoothstep(0.05, 0.20, albedo.g - albedo.r);
+        float runePulse = 0.85 + 0.15 * sin(u_time * 1.8 + v_worldPos.x * 0.7);
+        col += vec3(0.22, 0.76, 0.72) * isRune * 0.38 * runePulse;
+      }
 
       // 3. Subtle shimmering puddle mirror reflection strictly inside the 3 jagged puddles
       if (gloss > 0.45) {
@@ -1634,10 +1649,11 @@ function renderOctopathSlashParticles(ctx, skillId, t, cx480, cy480, flip = fals
 }
 
 export class Hd2dStage {
-  constructor(bgCanvas, fgCanvas, stages, frameCanvas = null, stageFx = null) {
+  constructor(bgCanvas, fgCanvas, stages, frameCanvas = null, stageFx = null, webglStageFxCanvas = null) {
     this.bgCanvas = bgCanvas;
     this.frameCanvas = frameCanvas;
     this.fgCanvas = fgCanvas;
+    this.webglStageFxCanvas = webglStageFxCanvas;
     this.stages = stages;
     this.stageFx = stageFx ?? {};
     this.wide = true;
@@ -1664,6 +1680,34 @@ export class Hd2dStage {
 
   setLayerMask(partial) {
     Object.assign(this.layers, partial);
+  }
+
+  getGpuStageFx() {
+    if (!this.webglStageFxCanvas) return null;
+    if (typeof window !== 'undefined' && window.__CK_FORCE_CPU__ === true) return null;
+    if (this._gpuStageFxFailed) return null;
+    if (!this._gpuStageFx) {
+      try {
+        const fw = this.webglStageFxCanvas.width || this.fgCanvas?.width || 960;
+        const fh = this.webglStageFxCanvas.height || this.fgCanvas?.height || 540;
+        this._gpuStageFx = createGpuStageFx(fw, fh, this.webglStageFxCanvas);
+      } catch (err) {
+        this._gpuStageFxFailed = true;
+        this._gpuStageFx = null;
+      }
+    }
+    return this._gpuStageFx;
+  }
+
+  beginGpuStageFx() {
+    const gpuFx = this.getGpuStageFx();
+    if (!gpuFx || !this.fgCanvas) return;
+    gpuFx.beginFrame(this.fgCanvas.width, this.fgCanvas.height);
+  }
+
+  flushGpuStageFx() {
+    const gpuFx = this.getGpuStageFx();
+    if (gpuFx) gpuFx.presentTo(this.fctx);
   }
 
   setLayout() {
@@ -1882,7 +1926,7 @@ export class Hd2dStage {
     gl.uniform1f(p3.u_time, realNow);
     gl.uniform1f(p3.u_fx, this.layers.effects ? 1.0 : 0.0);
     gl.uniform1f(p3.u_dim, bgDim);
-    gl.uniform1f(p3.u_theme, cfg.lighting === 'mire' ? 3.0 : (cfg.lighting === 'woodlands' || cfg.lighting === 'ruins') ? 2.0 : cfg.lighting === 'passage' ? 1.0 : 0.0);
+    gl.uniform1f(p3.u_theme, cfg.lighting === 'sentinel_ruins' ? 4.0 : cfg.lighting === 'mire' ? 3.0 : (cfg.lighting === 'woodlands' || cfg.lighting === 'ruins') ? 2.0 : cfg.lighting === 'passage' ? 1.0 : 0.0);
     gl.uniform2f(p3.u_viewport, vw, vh);
     gl.uniform2f(p3.u_camPan, camPanX / 480, camPanY / 270);
     gl.uniform3f(p3.u_camPos, eye[0], eye[1], eye[2]);
@@ -2076,14 +2120,18 @@ export class Hd2dStage {
     const fw = this.fgCanvas.width;
     const fh = this.fgCanvas.height;
     const isForest = stageId === 'woodlands' || stageId === 'ruins';
+    const isSentinel = stageId === 'sentinel_ruins';
     const isSanctum = stageId === 'citadel_sanctum';
     const isMire = stageId === 'mire';
     const isCaverns = stageId === 'caverns';
     const isPassage = stageId === 'passage';
-    const count = isForest ? 24 : isSanctum ? 26 : isMire ? 22 : (isCaverns || isPassage) ? 24 : 16;
-    fctx.save();
-    this.applyCamTransform(fctx, fw, fh, cam);
-    fctx.globalCompositeOperation = 'lighter';
+    const count = isForest ? 24 : isSentinel ? 24 : isSanctum ? 26 : isMire ? 22 : (isCaverns || isPassage) ? 24 : 16;
+    const gpuFx = this.getGpuStageFx();
+    if (!gpuFx) {
+      fctx.save();
+      this.applyCamTransform(fctx, fw, fh, cam);
+      fctx.globalCompositeOperation = 'lighter';
+    }
     for (let i = 0; i < count; i++) {
       const s1 = Math.sin(i * 12.9898 + 4.1414) * 43758.5453;
       const r1 = s1 - Math.floor(s1);
@@ -2108,6 +2156,26 @@ export class Hd2dStage {
         rgb = warm ? '255, 240, 168' : '192, 248, 174';
         rad = (warm ? 4.5 : 6.2) + r3 * 3.5;
         alpha = (warm ? 0.24 : 0.20) * twinkle;
+      } else if (isSentinel) {
+        // Soft green-gold skylight dust motes & faint warm brazier embers
+        const isEmber = i % 4 === 0;
+        if (isEmber) {
+          const span = 180;
+          const speed = 9 + r3 * 13;
+          wy = 195 - (((r2 * span + t * speed) % span) + span) % span;
+          wx = (i % 2 === 0 ? 105 : 375) + (r1 - 0.5) * 65 + Math.sin(t * (1.2 + r3) + i * 2.2) * 7;
+          const fade = Math.sin(Math.max(0, Math.min(1, (195 - wy) / span)) * Math.PI);
+          rgb = '255, 168, 72';
+          rad = 3.0 + r3 * 2.0;
+          alpha = 0.22 * fade;
+        } else {
+          wx = ((r1 * 480 + t * (2.2 + r3 * 3.2) + Math.sin(t * (0.5 + r2 * 0.4) + i * 2.1) * 8) % 500 + 500) % 500 - 10;
+          wy = 22 + r2 * 212 + Math.cos(t * (0.55 + r3 * 0.4) + i * 1.9) * 6;
+          const twinkle = 0.35 + 0.65 * Math.sin(t * (1.4 + r3 * 1.5) + i * 2.9);
+          rgb = i % 3 === 0 ? '186, 240, 178' : '236, 232, 168';
+          rad = 3.4 + r3 * 2.4;
+          alpha = 0.16 * twinkle;
+        }
       } else if (isSanctum) {
         // Rising volcanic ember sparks drifting smoothly at 120fps
         const span = 270;
@@ -2178,14 +2246,25 @@ export class Hd2dStage {
 
       const sx = (wx - this.yaw * 52) * 2;
       const sy = wy * 2;
-      const g = fctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 2);
-      g.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 1.15).toFixed(3)})`);
-      g.addColorStop(0.28, `rgba(${rgb}, ${(alpha * 0.78).toFixed(3)})`);
-      g.addColorStop(1, `rgba(${rgb}, 0)`);
-      fctx.fillStyle = g;
-      fctx.fillRect(sx - rad * 2, sy - rad * 2, rad * 4, rad * 4);
+      if (gpuFx) {
+        const [rr, gg, bb] = rgb.split(',').map((v) => Number(v.trim()) / 255);
+        gpuFx.pushRadialGlow({
+          cx: sx, cy: sy, rx: rad * 2, ry: rad * 2,
+          r0: 1, g0: 1, b0: 1, a0: alpha * 1.15,
+          r1: rr, g1: gg, b1: bb, a1: alpha * 0.78,
+          midStop: 0.28,
+          cam,
+        });
+      } else {
+        const g = fctx.createRadialGradient(sx, sy, 0, sx, sy, rad * 2);
+        g.addColorStop(0, `rgba(255, 255, 255, ${(alpha * 1.15).toFixed(3)})`);
+        g.addColorStop(0.28, `rgba(${rgb}, ${(alpha * 0.78).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${rgb}, 0)`);
+        fctx.fillStyle = g;
+        fctx.fillRect(sx - rad * 2, sy - rad * 2, rad * 4, rad * 4);
+      }
     }
-    fctx.restore();
+    if (!gpuFx) fctx.restore();
   }
 
   ensureStageTextures(stageId) {
@@ -2473,12 +2552,23 @@ export class Hd2dStage {
       const fh = this.fgCanvas.height;
       fctx.setTransform(1, 0, 0, 1, 0, 0);
       fctx.clearRect(0, 0, fw, fh);
+      const gpuFx = this.getGpuStageFx();
+      if (this.webglStageFxCanvas) {
+        const hideGpuFx = !gpuFx || !this.layers.effects || !this.layers.lighting;
+        this.webglStageFxCanvas.hidden = hideGpuFx;
+        if (!gpuFx && this._gpuStageFx) {
+          this._gpuStageFx.beginFrame(this.webglStageFxCanvas.width || fw, this.webglStageFxCanvas.height || fh);
+        }
+      }
+      gpuFx?.beginFrame(fw, fh);
       if (!this.layers.effects || !this.layers.lighting) return;
 
       if (bloomQueue.length) {
-        fctx.save();
-        this.applyCamTransform(fctx, fw, fh, cam);
-        fctx.globalCompositeOperation = 'lighter';
+        if (!gpuFx) {
+          fctx.save();
+          this.applyCamTransform(fctx, fw, fh, cam);
+          fctx.globalCompositeOperation = 'lighter';
+        }
         for (const item of bloomQueue) {
           const { em, depth } = item;
           if (em.effect === 'stage-sanctum-embers') continue;
@@ -2499,34 +2589,52 @@ export class Hd2dStage {
           const flick = reduceMotion ? 1 : (0.90 + 0.10 * Math.sin(realNow * (isBrazier ? 10.6 : 4.2) + em.x * 0.17));
           const pwr = (em.bloom.power ?? 0.55) * (isBrazier ? Math.min(1.15, this.torch) : 1) * flick;
           const [rr, gg, bb] = em.bloom.rgb ?? [1, 0.55, 0.16];
-          const rgb = `${Math.round(rr * 255)}, ${Math.round(gg * 255)}, ${Math.round(bb * 255)}`;
           const gy = screenY - (isBrazier ? 26 : isLantern ? 8 : 0);
           const rOuter = isBrazier ? 112 : isLantern ? 54 : 74;
           const rInner = isBrazier ? 38 : isLantern ? 18 : 26;
           // Soft outer atmospheric halo (controlled amber/gold — zero white rectangular pillar blowout!)
           const outerA = Math.min(isBrazier ? 0.24 : 0.22, pwr * 0.28);
-          const gOuter = fctx.createRadialGradient(screenX, gy, 0, screenX, gy, rOuter);
-          gOuter.addColorStop(0, `rgba(${rgb}, ${outerA.toFixed(3)})`);
-          gOuter.addColorStop(0.45, `rgba(${rgb}, ${(outerA * 0.42).toFixed(3)})`);
-          gOuter.addColorStop(1, `rgba(${rgb}, 0)`);
-          fctx.fillStyle = gOuter;
-          fctx.fillRect(screenX - rOuter, gy - rOuter, rOuter * 2, rOuter * 2);
-          // Tight warm flame heart
           const innerA = Math.min(isBrazier ? 0.28 : 0.24, pwr * 0.34);
-          const gInner = fctx.createRadialGradient(screenX, gy + (isBrazier ? 8 : 0), 0, screenX, gy + (isBrazier ? 8 : 0), rInner);
-          gInner.addColorStop(0, `rgba(255, 224, 152, ${innerA.toFixed(3)})`);
-          gInner.addColorStop(0.5, `rgba(${rgb}, ${(innerA * 0.45).toFixed(3)})`);
-          gInner.addColorStop(1, `rgba(${rgb}, 0)`);
-          fctx.fillStyle = gInner;
-          fctx.fillRect(screenX - rInner, gy - rInner + 8, rInner * 2, rInner * 2);
+          if (gpuFx) {
+            gpuFx.pushRadialGlow({
+              cx: screenX, cy: gy, rx: rOuter, ry: rOuter,
+              r0: rr, g0: gg, b0: bb, a0: outerA,
+              r1: rr, g1: gg, b1: bb, a1: outerA * 0.42,
+              midStop: 0.45,
+              cam,
+            });
+            gpuFx.pushRadialGlow({
+              cx: screenX, cy: gy + (isBrazier ? 8 : 0), rx: rInner, ry: rInner,
+              r0: 1, g0: 224 / 255, b0: 152 / 255, a0: innerA,
+              r1: rr, g1: gg, b1: bb, a1: innerA * 0.45,
+              midStop: 0.5,
+              cam,
+            });
+          } else {
+            const rgb = `${Math.round(rr * 255)}, ${Math.round(gg * 255)}, ${Math.round(bb * 255)}`;
+            const gOuter = fctx.createRadialGradient(screenX, gy, 0, screenX, gy, rOuter);
+            gOuter.addColorStop(0, `rgba(${rgb}, ${outerA.toFixed(3)})`);
+            gOuter.addColorStop(0.45, `rgba(${rgb}, ${(outerA * 0.42).toFixed(3)})`);
+            gOuter.addColorStop(1, `rgba(${rgb}, 0)`);
+            fctx.fillStyle = gOuter;
+            fctx.fillRect(screenX - rOuter, gy - rOuter, rOuter * 2, rOuter * 2);
+            // Tight warm flame heart
+            const gInner = fctx.createRadialGradient(screenX, gy + (isBrazier ? 8 : 0), 0, screenX, gy + (isBrazier ? 8 : 0), rInner);
+            gInner.addColorStop(0, `rgba(255, 224, 152, ${innerA.toFixed(3)})`);
+            gInner.addColorStop(0.5, `rgba(${rgb}, ${(innerA * 0.45).toFixed(3)})`);
+            gInner.addColorStop(1, `rgba(${rgb}, 0)`);
+            fctx.fillStyle = gInner;
+            fctx.fillRect(screenX - rInner, gy - rInner + 8, rInner * 2, rInner * 2);
+          }
         }
-        fctx.restore();
+        if (!gpuFx) fctx.restore();
       }
 
-      if (stageId === 'caverns' || stageId === 'passage' || ((stageId === 'woodlands' || stageId === 'ruins' || stageId === 'mire') && is3DStage)) {
+      if (stageId === 'caverns' || stageId === 'passage' || ((stageId === 'woodlands' || stageId === 'ruins' || stageId === 'mire' || stageId === 'sentinel_ruins') && is3DStage)) {
         const isPassage = stageId === 'passage';
         const isWoodlands = stageId === 'woodlands' || stageId === 'ruins';
         const isMire = stageId === 'mire';
+        const isSentinel = stageId === 'sentinel_ruins';
         const dimMul = Math.max(0.25, 1 - bgDim * 0.65);
         const flickL = reduceMotion ? 1 : (0.88 + 0.12 * Math.sin(realNow * 7.8 + Math.sin(realNow * 14.5)));
         const flickR = reduceMotion ? 1 : (0.88 + 0.12 * Math.cos(realNow * 7.1 + Math.sin(realNow * 13.0)));
@@ -2534,10 +2642,20 @@ export class Hd2dStage {
         const cCrys = reduceMotion ? 1 : (0.90 + 0.10 * Math.cos(realNow * 2.1));
         const rayDrift = reduceMotion ? 0 : Math.sin(realNow * 0.55) * 9;
 
-        const glow = (gx, gy, rad, rgbaIn, rgbaMid) => {
+        const glow = (gx, gy, rad, r0, g0, b0, a0, r1, g1, b1, a1, camArg) => {
+          if (gpuFx) {
+            gpuFx.pushRadialGlow({
+              cx: gx, cy: gy, rx: rad, ry: rad,
+              r0: r0 / 255, g0: g0 / 255, b0: b0 / 255, a0,
+              r1: r1 / 255, g1: g1 / 255, b1: b1 / 255, a1,
+              midStop: 0.45,
+              cam: camArg,
+            });
+            return;
+          }
           const g = fctx.createRadialGradient(gx, gy, 3, gx, gy, rad);
-          g.addColorStop(0, rgbaIn);
-          g.addColorStop(0.45, rgbaMid);
+          g.addColorStop(0, `rgba(${r0}, ${g0}, ${b0}, ${a0.toFixed(3)})`);
+          g.addColorStop(0.45, `rgba(${r1}, ${g1}, ${b1}, ${a1.toFixed(3)})`);
           g.addColorStop(1, 'rgba(0,0,0,0)');
           fctx.fillStyle = g;
           fctx.fillRect(gx - rad, gy - rad, rad * 2, rad * 2);
@@ -2547,6 +2665,7 @@ export class Hd2dStage {
         fctx.globalCompositeOperation = 'lighter';
 
         let lanLPt, lanRPt, crysLPt, crysRPt, skyTopX;
+        const glowCam = (is3DStage && this._last3DMvp) ? null : cam;
         if (is3DStage && this._last3DMvp) {
           // Exact 3D MVP projection: every glow halo & god-ray stays physically welded to its 3D prop!
           const lights = rig.hd2d3d.lights ?? {};
@@ -2596,6 +2715,10 @@ export class Hd2dStage {
               grad.addColorStop(0, `rgba(255, 236, 168, ${a0.toFixed(3)})`);
               grad.addColorStop(0.45, `rgba(246, 206, 112, ${(a0 * 0.54).toFixed(3)})`);
               grad.addColorStop(1, 'rgba(196, 162, 74, 0)');
+            } else if (isSentinel) {
+              grad.addColorStop(0, `rgba(218, 246, 174, ${(a0 * 0.85).toFixed(3)})`);
+              grad.addColorStop(0.45, `rgba(176, 218, 134, ${(a0 * 0.45).toFixed(3)})`);
+              grad.addColorStop(1, 'rgba(128, 176, 98, 0)');
             } else {
               grad.addColorStop(0, `rgba(176, 236, 255, ${a0.toFixed(3)})`);
               grad.addColorStop(0.45, `rgba(112, 206, 248, ${(a0 * 0.56).toFixed(3)})`);
@@ -2612,29 +2735,33 @@ export class Hd2dStage {
           }
         }
 
-        // 2. Octopath 3-tier warm firelight bloom on torches (Passage) & oil lanterns (Caverns)
+        // 2. Octopath 3-tier warm firelight bloom on torches (Passage / Sentinel Ruins) & oil lanterns (Caverns)
         if (!isWoodlands && !isMire) {
-          const paintLanternBloom = (pt, fl) => {
-            if (isPassage) {
-              glow(pt[0], pt[1], 92 * fl, `rgba(255, 120, 28, ${(0.12 * fl * dimMul).toFixed(3)})`, `rgba(204, 74, 14, ${(0.030 * fl * dimMul).toFixed(3)})`);
-              glow(pt[0], pt[1], 42 * fl, `rgba(255, 180, 68, ${(0.24 * fl * dimMul).toFixed(3)})`, `rgba(255, 118, 24, ${(0.080 * fl * dimMul).toFixed(3)})`);
-              glow(pt[0], pt[1], 14 * fl, `rgba(255, 236, 182, ${(0.34 * fl * dimMul).toFixed(3)})`, `rgba(255, 192, 92, ${(0.120 * fl * dimMul).toFixed(3)})`);
+          const paintLanternBloom = (pt, fl, scale = 1.0) => {
+            if (isPassage || isSentinel) {
+              glow(pt[0], pt[1], 88 * fl * scale, 255, 120, 28, 0.12 * fl * dimMul, 204, 74, 14, 0.030 * fl * dimMul, glowCam);
+              glow(pt[0], pt[1], 40 * fl * scale, 255, 180, 68, 0.24 * fl * dimMul, 255, 118, 24, 0.080 * fl * dimMul, glowCam);
+              glow(pt[0], pt[1], 14 * fl * scale, 255, 236, 182, 0.34 * fl * dimMul, 255, 192, 92, 0.120 * fl * dimMul, glowCam);
             } else {
-              glow(pt[0], pt[1], 188 * fl, `rgba(255, 128, 32, ${(0.18 * fl * dimMul).toFixed(3)})`, `rgba(204, 74, 14, ${(0.055 * fl * dimMul).toFixed(3)})`);
-              glow(pt[0], pt[1], 88 * fl,  `rgba(255, 192, 82, ${(0.44 * fl * dimMul).toFixed(3)})`, `rgba(255, 122, 26, ${(0.16 * fl * dimMul).toFixed(3)})`);
-              glow(pt[0], pt[1], 28 * fl,  `rgba(255, 244, 204, ${(0.58 * fl * dimMul).toFixed(3)})`, `rgba(255, 202, 102, ${(0.22 * fl * dimMul).toFixed(3)})`);
+              glow(pt[0], pt[1], 188 * fl, 255, 128, 32, 0.18 * fl * dimMul, 204, 74, 14, 0.055 * fl * dimMul, glowCam);
+              glow(pt[0], pt[1], 88 * fl,  255, 192, 82, 0.44 * fl * dimMul, 255, 122, 26, 0.16 * fl * dimMul, glowCam);
+              glow(pt[0], pt[1], 28 * fl,  255, 244, 204, 0.58 * fl * dimMul, 255, 202, 102, 0.22 * fl * dimMul, glowCam);
             }
           };
           paintLanternBloom(lanLPt, flickL);
           paintLanternBloom(lanRPt, flickR);
+          if (isSentinel) {
+            paintLanternBloom(crysLPt, flickR, 0.72);
+            paintLanternBloom(crysRPt, flickL, 0.72);
+          }
         }
 
         // 3. Octopath 2-tier atmospheric radiance on amethyst & ice-cyan crystals (Caverns only)
-        if (!isPassage && !isWoodlands && !isMire) {
-          glow(crysLPt[0], crysLPt[1], 210, `rgba(164, 62, 255, ${(0.16 * pCrys * dimMul).toFixed(3)})`, `rgba(104, 30, 198, ${(0.05 * pCrys * dimMul).toFixed(3)})`);
-          glow(crysLPt[0], crysLPt[1], 92,  `rgba(228, 132, 255, ${(0.28 * pCrys * dimMul).toFixed(3)})`, `rgba(154, 54, 240, ${(0.10 * pCrys * dimMul).toFixed(3)})`);
-          glow(crysRPt[0], crysRPt[1], 210, `rgba(52, 214, 255, ${(0.16 * cCrys * dimMul).toFixed(3)})`, `rgba(24, 136, 214, ${(0.05 * cCrys * dimMul).toFixed(3)})`);
-          glow(crysRPt[0], crysRPt[1], 92,  `rgba(148, 244, 255, ${(0.28 * cCrys * dimMul).toFixed(3)})`, `rgba(48, 198, 246, ${(0.10 * cCrys * dimMul).toFixed(3)})`);
+        if (!isPassage && !isWoodlands && !isMire && !isSentinel) {
+          glow(crysLPt[0], crysLPt[1], 210, 164, 62, 255, 0.16 * pCrys * dimMul, 104, 30, 198, 0.05 * pCrys * dimMul, glowCam);
+          glow(crysLPt[0], crysLPt[1], 92,  228, 132, 255, 0.28 * pCrys * dimMul, 154, 54, 240, 0.10 * pCrys * dimMul, glowCam);
+          glow(crysRPt[0], crysRPt[1], 210, 52, 214, 255, 0.16 * cCrys * dimMul, 24, 136, 214, 0.05 * cCrys * dimMul, glowCam);
+          glow(crysRPt[0], crysRPt[1], 92,  148, 244, 255, 0.28 * cCrys * dimMul, 48, 198, 246, 0.10 * cCrys * dimMul, glowCam);
         }
 
         fctx.restore();
@@ -2651,8 +2778,24 @@ export class Hd2dStage {
     const x = mood.x ?? (side === 'ally' ? 360 : side === 'center' ? 240 : 120);
     const y = mood.y ?? 94;
     const radius = mood.radius ?? 172;
-    const rgb = tint.map((channel) => Math.round((channel + (1 - channel) * skyFlash * .65) * 255)).join(',');
     const alpha = strength * .24 + skyFlash * .22;
+    const gpuFx = this.getGpuStageFx();
+    if (gpuFx) {
+      const rr = tint[0] + (1 - tint[0]) * skyFlash * 0.65;
+      const gg = tint[1] + (1 - tint[1]) * skyFlash * 0.65;
+      const bb = tint[2] + (1 - tint[2]) * skyFlash * 0.65;
+      const sx = this.fgCanvas.width / 480;
+      const sy = this.fgCanvas.height / 214;
+      gpuFx.pushRadialGlow({
+        cx: x * sx, cy: y * sy, rx: radius * sx, ry: radius * sy,
+        r0: rr, g0: gg, b0: bb, a0: alpha,
+        r1: rr, g1: gg, b1: bb, a1: alpha * 0.64,
+        midStop: 0.44,
+        cam,
+      });
+      return;
+    }
+    const rgb = tint.map((channel) => Math.round((channel + (1 - channel) * skyFlash * .65) * 255)).join(',');
     ctx.save();
     this.applyCamTransform(ctx, this.fgCanvas.width, this.fgCanvas.height, cam);
     ctx.scale(this.fgCanvas.width / 480, this.fgCanvas.height / 214);
@@ -2671,6 +2814,25 @@ export class Hd2dStage {
     const fctx = this.fctx;
     const scaleX = this.fgCanvas.width / 480;
     const scaleY = this.fgCanvas.height / 270;
+    const gpuFx = this.getGpuStageFx();
+    if (gpuFx) {
+      for (const g of glows) {
+        const gx = g.x * scaleX;
+        const gy = g.y * scaleY;
+        const rad = g.radius * scaleX;
+        if (rad <= 0 || g.alpha <= 0.005) continue;
+        const [r, gr, b] = g.rgb;
+        const a = Math.min(0.28, g.alpha);
+        gpuFx.pushRadialGlow({
+          cx: gx, cy: gy, rx: rad, ry: rad,
+          r0: Math.min(255, r + 48) / 255, g0: Math.min(255, gr + 48) / 255, b0: Math.min(255, b + 48) / 255, a0: a,
+          r1: r / 255, g1: gr / 255, b1: b / 255, a1: a * 0.52,
+          midStop: 0.45,
+          cam,
+        });
+      }
+      return;
+    }
 
     fctx.save();
     this.applyCamTransform(fctx, this.fgCanvas.width, this.fgCanvas.height, cam);
@@ -2809,17 +2971,20 @@ export class Hd2dStage {
         gctx.restore();
       }
 
-      // 3-Band Additive Bloom Pyramid: Tight Corona -> Mid Fiery Aura -> Wide Atmospheric Halo
-      pyr.tight.ctx.clearRect(0, 0, pyr.tight.w, pyr.tight.h);
-      pyr.tight.ctx.drawImage(pyr.glow, 0, 0, pyr.tight.w, pyr.tight.h);
-      pyr.midS.ctx.clearRect(0, 0, pyr.midS.w, pyr.midS.h);
-      pyr.midS.ctx.drawImage(pyr.tight.c, 0, 0, pyr.midS.w, pyr.midS.h);
-      pyr.mid.ctx.clearRect(0, 0, pyr.mid.w, pyr.mid.h);
-      pyr.mid.ctx.drawImage(pyr.midS.c, 0, 0, pyr.mid.w, pyr.mid.h);
-      pyr.wideS.ctx.clearRect(0, 0, pyr.wideS.w, pyr.wideS.h);
-      pyr.wideS.ctx.drawImage(pyr.mid.c, 0, 0, pyr.wideS.w, pyr.wideS.h);
-      pyr.wide.ctx.clearRect(0, 0, pyr.wide.w, pyr.wide.h);
-      pyr.wide.ctx.drawImage(pyr.wideS.c, 0, 0, pyr.wide.w, pyr.wide.h);
+      const gpuFx = this.getGpuStageFx();
+      if (!gpuFx) {
+        // 3-Band Additive Bloom Pyramid: Tight Corona -> Mid Fiery Aura -> Wide Atmospheric Halo
+        pyr.tight.ctx.clearRect(0, 0, pyr.tight.w, pyr.tight.h);
+        pyr.tight.ctx.drawImage(pyr.glow, 0, 0, pyr.tight.w, pyr.tight.h);
+        pyr.midS.ctx.clearRect(0, 0, pyr.midS.w, pyr.midS.h);
+        pyr.midS.ctx.drawImage(pyr.tight.c, 0, 0, pyr.midS.w, pyr.midS.h);
+        pyr.mid.ctx.clearRect(0, 0, pyr.mid.w, pyr.mid.h);
+        pyr.mid.ctx.drawImage(pyr.midS.c, 0, 0, pyr.mid.w, pyr.mid.h);
+        pyr.wideS.ctx.clearRect(0, 0, pyr.wideS.w, pyr.wideS.h);
+        pyr.wideS.ctx.drawImage(pyr.mid.c, 0, 0, pyr.wideS.w, pyr.wideS.h);
+        pyr.wide.ctx.clearRect(0, 0, pyr.wide.w, pyr.wide.h);
+        pyr.wide.ctx.drawImage(pyr.wideS.c, 0, 0, pyr.wide.w, pyr.wide.h);
+      }
 
       const stamps = getFireStamps();
       const lightningStamps = getLightningStamps();
@@ -2932,29 +3097,31 @@ export class Hd2dStage {
         }
       }
 
+      let tightW, midW, wideW;
       if (hasFlame || hasLightning) {
         const pulse = (1.0 + maxSkyFlash * 0.26) * (0.95 + 0.05 * maxFlicker);
-        fctx.globalAlpha = clamp01(0.48 * pulse);
-        fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
-        fctx.globalAlpha = clamp01(0.68 * pulse);
-        fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
-        fctx.globalAlpha = clamp01(0.68 * pulse);
-        fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
+        tightW = clamp01(0.48 * pulse);
+        midW = clamp01(0.68 * pulse);
+        wideW = clamp01(0.68 * pulse);
       } else if (splitFx.some((fx) => fx.ckBloom)) {
         const pulse = 1.0 + maxSlashPulse * 0.18;
-        fctx.globalAlpha = clamp01(0.24 * pulse);
-        fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
-        fctx.globalAlpha = clamp01(0.36 * pulse);
-        fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
-        fctx.globalAlpha = clamp01(0.32 * pulse);
-        fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
+        tightW = clamp01(0.24 * pulse);
+        midW = clamp01(0.36 * pulse);
+        wideW = clamp01(0.32 * pulse);
       } else {
         const pulse = 1.0 + maxSlashPulse * 0.22;
-        fctx.globalAlpha = clamp01(0.42 * pulse);
+        tightW = clamp01(0.42 * pulse);
+        midW = clamp01(0.56 * pulse);
+        wideW = clamp01(0.56 * pulse);
+      }
+      if (gpuFx) {
+        gpuFx.renderBloomFromCanvas(pyr.glow, tightW, midW, wideW, cam);
+      } else {
+        fctx.globalAlpha = tightW;
         fctx.drawImage(pyr.tight.c, 0, 0, fw, fh);
-        fctx.globalAlpha = clamp01(0.56 * pulse);
+        fctx.globalAlpha = midW;
         fctx.drawImage(pyr.mid.c, 0, 0, fw, fh);
-        fctx.globalAlpha = clamp01(0.56 * pulse);
+        fctx.globalAlpha = wideW;
         fctx.drawImage(pyr.wide.c, 0, 0, fw, fh);
       }
 
@@ -2985,6 +3152,17 @@ export class Hd2dStage {
     const gy = flash.y * sy;
     const rad = flash.radius * sx;
     const [r, g, b] = flash.rgb;
+    const gpuFx = this.getGpuStageFx();
+    if (gpuFx) {
+      gpuFx.pushRadialGlow({
+        cx: gx, cy: gy, rx: rad, ry: rad,
+        r0: 1, g0: 1, b0: 1, a0: flash.alpha * 0.72,
+        r1: r / 255, g1: g / 255, b1: b / 255, a1: flash.alpha * 0.52,
+        midStop: 0.28,
+        cam,
+      });
+      return;
+    }
     fctx.save();
     this.applyCamTransform(fctx, this.fgCanvas.width, this.fgCanvas.height, cam);
     fctx.globalCompositeOperation = 'lighter';
@@ -3002,6 +3180,50 @@ export class Hd2dStage {
     const fctx = this.fctx;
     const sx = this.fgCanvas.width / 480;
     const sy = this.fgCanvas.height / 270;
+    const gpuFx = this.getGpuStageFx();
+    if (gpuFx) {
+      for (const l of lights) {
+        const intensity = Math.max(0, Math.min(1.5, l.intensity ?? 0));
+        if (intensity <= 0.01) continue;
+        const gx = l.x * sx;
+        const gy = l.y * sy;
+        const [r, g, b] = l.rgb ?? [1, 0.85, 0.35];
+        const rad = (l.radius ?? 20) * sx;
+        if (rad > 1) {
+          const a = Math.min(0.32, 0.24 * intensity);
+          gpuFx.pushRadialGlow({
+            cx: gx, cy: gy, rx: rad, ry: rad,
+            r0: 1, g0: 1, b0: 1, a0: a * 0.95,
+            r1: r, g1: g, b1: b, a1: a,
+            midStop: 0.36,
+            cam,
+          });
+        }
+        if (l.pillarHeight > 1 && l.pillarWidth > 0.5) {
+          const pw = l.pillarWidth * sx;
+          const ph = l.pillarHeight * sy;
+          const pa = Math.min(0.34, 0.26 * intensity);
+          gpuFx.pushVerticalPillar({
+            cx: gx, bottomY: gy, width: pw, height: ph,
+            r, g, b, a: pa,
+            midStop: 0.22,
+            cam,
+          });
+        }
+        if (l.flare > 0.05) {
+          const rx = (28 + 34 * l.flare) * sx;
+          const fa = Math.min(0.24, 0.16 * intensity * l.flare);
+          gpuFx.pushRadialGlow({
+            cx: gx, cy: gy, rx: rx * 1.1, ry: rx * 0.1,
+            r0: 1, g0: 1, b0: 1, a0: fa * 1.3,
+            r1: r, g1: g, b1: b, a1: fa,
+            midStop: 0.34,
+            cam,
+          });
+        }
+      }
+      return;
+    }
     fctx.save();
     this.applyCamTransform(fctx, this.fgCanvas.width, this.fgCanvas.height, cam);
     fctx.globalCompositeOperation = 'lighter';

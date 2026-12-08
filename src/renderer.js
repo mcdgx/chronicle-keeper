@@ -2,8 +2,10 @@ import { ABILITIES, GAME_TIME_SCALE, ROUNDS } from './data.js';
 import { Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere } from './hd2d.js';
 import { drawAnimatedPopup, drawPixelText } from './pixelfont.js';
 import { renderMobPixelFx } from './mob-pixelfx.js';
+import { createGpuMobRenderer } from './gpu-mob-renderer.js';
 import { getMobEmberStyle, paintMobAmbientFx, paintChaosWholeBodyFx } from './mob-ambient-fx.js';
-import { HERO_CLIP_DURATIONS, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=17';
+import { HERO_CLIP_DURATIONS, HERO_RIG_FRAME, getHeroWeaponGlowRGB, renderHeroPixelFx } from './hero-pixelfx.js?v=17';
+import { createGpuHeroRenderer } from './gpu-hero-renderer.js';
 import { createLootSystem } from './loot-pixelfx.js';
 import { renderLivePixelfxCanvas, renderLivePixelfxSplit, renderPilferLive, samplePilferActorState } from './pixelfx-live.js';
 import { createWebglVfxLayer, getWebglVfxDuration, getWebglVfxLighting, isWebglVfx } from './webgl-vfx.js';
@@ -930,12 +932,66 @@ const STAGE_LIGHT = {
     depthTint: 'rgb(172, 204, 194)',
     depthStrength: 0.17,
   },
+  sentinel_ruins: {
+    shadowColor: '#16201c',
+    shadowAlpha: 0.68,
+    contactAlpha: 0.85,
+    shadowShear: 0.22,
+    shadowSquash: 0.30,
+    outlineFloor: 'rgb(18, 26, 22)',
+    ambientTop: 'rgb(240, 248, 232)',
+    ambientBot: 'rgb(198, 214, 204)',
+    keyColor: 'rgba(202, 238, 174, 0.24)',
+    warmColor: 'rgba(255, 178, 92, 0.22)',
+    shadeColor: 'rgba(14, 22, 20, 0.20)',
+    keyDir: [0.12, -0.98],
+    depthTint: 'rgb(178, 206, 194)',
+    depthStrength: 0.16,
+  },
 };
 const isActive = (unit, status, battle) => (unit.status[status] ?? 0) > battle.combatTime;
 const clamp = (n, min, max) => Math.max(min, Math.min(n, max));
 
+let _sharedGpuHero = null;
+let _sharedGpuHeroFailed = false;
+let _sharedGpuMob = null;
+let _sharedGpuMobFailed = false;
+
+const _cssRgba01Cache = new Map();
+function parseCssRgba01(str) {
+  if (!str) return [0, 0, 0, 0];
+  const cached = _cssRgba01Cache.get(str);
+  if (cached) return cached;
+  let res = [0, 0, 0, 1];
+  if (str.startsWith('#')) {
+    const hex = str.slice(1);
+    if (hex.length === 3) {
+      res = [
+        parseInt(hex[0] + hex[0], 16) / 255,
+        parseInt(hex[1] + hex[1], 16) / 255,
+        parseInt(hex[2] + hex[2], 16) / 255,
+        1,
+      ];
+    } else if (hex.length >= 6) {
+      res = [
+        parseInt(hex.slice(0, 2), 16) / 255,
+        parseInt(hex.slice(2, 4), 16) / 255,
+        parseInt(hex.slice(4, 6), 16) / 255,
+        hex.length === 8 ? parseInt(hex.slice(6, 8), 16) / 255 : 1,
+      ];
+    }
+  } else {
+    const m = str.match(/rgba?\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+    if (m) {
+      res = [Number(m[1]) / 255, Number(m[2]) / 255, Number(m[3]) / 255, m[4] !== undefined ? Number(m[4]) : 1];
+    }
+  }
+  _cssRgba01Cache.set(str, res);
+  return res;
+}
+
 export class Renderer {
-  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, heroCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null, webglBackCanvas = null, webglFrontCanvas = null, onSound = null, onGoldCollect = null } = {}) {
+  constructor(canvas, assets, { bgCanvas = null, shadowCanvas = null, vfxBackCanvas = null, heroCanvas = null, vfxFrontCanvas = null, frameCanvas = null, fgCanvas = null, webglBackCanvas = null, webglFrontCanvas = null, webglMobsCanvas = null, webglHeroesCanvas = null, webglStageFxCanvas = null, onSound = null, onGoldCollect = null } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.ctx.imageSmoothingEnabled = false;
@@ -954,6 +1010,9 @@ export class Renderer {
     if (this.vfxFrontCtx) this.vfxFrontCtx.imageSmoothingEnabled = false;
     this.frameCanvas = frameCanvas;
     this.fgCanvas = fgCanvas;
+    this.webglMobsCanvas = webglMobsCanvas;
+    this.webglHeroesCanvas = webglHeroesCanvas;
+    this.webglStageFxCanvas = webglStageFxCanvas;
     this.footCache = new Map();
     this.epxCache = new WeakMap();
     this.rigPoseCache = new WeakMap();
@@ -973,7 +1032,7 @@ export class Renderer {
     }
     this.ctx.imageSmoothingEnabled = false;
     this.hd2dEnabled = Boolean(bgCanvas && (assets.stages?.woodlands?.ground || assets.stages?.citadel_bridge?.ground));
-    this.hd2d = this.hd2dEnabled ? new Hd2dStage(bgCanvas, fgCanvas, assets.stages, frameCanvas, assets.stageFx) : null;
+    this.hd2d = this.hd2dEnabled ? new Hd2dStage(bgCanvas, fgCanvas, assets.stages, frameCanvas, assets.stageFx, webglStageFxCanvas) : null;
     this.hd2d?.setLayout();
     this.reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this.lootCallbacks = {
@@ -1032,6 +1091,43 @@ export class Renderer {
 
   usesHd2d(battle) {
     return this.hd2dEnabled && battle.stage !== 'classic';
+  }
+
+  getGpuHeroRenderer() {
+    if (!this.webglHeroesCanvas) return null;
+    if (typeof window !== 'undefined' && window.__CK_FORCE_CPU__ === true) return null;
+    if (this._gpuHeroFailed) return null;
+    if (!this._gpuHero) {
+      try {
+        this._gpuHero = createGpuHeroRenderer(this.webglHeroesCanvas);
+      } catch (err) {
+        this._gpuHeroFailed = true;
+        return null;
+      }
+    }
+    return this._gpuHero;
+  }
+
+  getGpuMobRenderer() {
+    if (!this.webglMobsCanvas) return null;
+    if (typeof window !== 'undefined' && window.__CK_FORCE_CPU__ === true) return null;
+    if (this._gpuMobFailed) return null;
+    if (!this._gpuMob) {
+      try {
+        this._gpuMob = createGpuMobRenderer(this.webglMobsCanvas);
+      } catch (err) {
+        this._gpuMobFailed = true;
+        return null;
+      }
+    }
+    return this._gpuMob;
+  }
+
+  destroy() {
+    this._gpuHero?.destroy();
+    this._gpuHero = null;
+    this._gpuMob?.destroy();
+    this._gpuMob = null;
   }
 
   setHd2d(enabled) {
@@ -2301,11 +2397,39 @@ export class Renderer {
     const isDash = realT < 0.5;
     const offsets = ghostOffsets ?? (isDash ? [0.06, 0.035] : [0.055, 0.028]);
     const rgb = getHeroWeaponGlowRGB(unit);
+    const gpuHero = this.getGpuHeroRenderer();
+    if (gpuHero) {
+      const ghostTint = [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];
+      for (let i = 0; i < offsets.length; i++) {
+        const gt = Math.max(0, realT - offsets[i]);
+        const gloc = this.sampleHeroSkillLocomotion(unit, battle, ux, uy, gt);
+        if (!gloc || gloc.hidden) continue;
+        gpuHero.renderHeroToStage({
+          renderer: this,
+          rigParts: heroRig.parts,
+          unit,
+          clipName: unit.actClip,
+          clipTime: gt,
+          wallTime: gt,
+          phaseShift: 0,
+          fxOn: false,
+        }, {
+          x: Math.round(gloc.x + depthShift),
+          y: Math.round(gloc.y + gloc.jumpY),
+          alpha: i === 0 ? 0.22 : 0.36,
+          lightScale: 0,
+          cam: this.frameCam,
+          ghostMode: true,
+          ghostTint,
+        });
+      }
+      return;
+    }
     if (!this._heroGhostC) {
       this._heroGhostC = document.createElement('canvas');
       this._heroGhostC.width = 124;
       this._heroGhostC.height = 80;
-      this._heroGhostG = this._heroGhostC.getContext('2d');
+      this._heroGhostG = this._heroGhostC.getContext('2d', { willReadFrequently: true });
     }
     const gc = this._heroGhostC, gg = this._heroGhostG;
     for (let i = 0; i < offsets.length; i++) {
@@ -2335,15 +2459,6 @@ export class Renderer {
   drawPilferDiveAfterimages(unit, battle, pCast, diveU, realT) {
     const heroRig = this.assets.heroRig;
     if (!heroRig?.parts) return;
-    if (!this._heroGhostC) {
-      this._heroGhostC = document.createElement('canvas');
-      this._heroGhostC.width = 124;
-      this._heroGhostC.height = 80;
-      this._heroGhostG = this._heroGhostC.getContext('2d');
-    }
-    const gc = this._heroGhostC;
-    const gg = this._heroGhostG;
-    const targetCtx = this.heroCtx ?? this.ctx;
     const clipT = Math.min(1.39, realT);
     const pals = [
       null,
@@ -2351,6 +2466,44 @@ export class Renderer {
       [198, 36, 104, 155],
       [125, 32, 120, 105],
     ];
+    const gpuHero = this.getGpuHeroRenderer();
+    if (gpuHero) {
+      for (let g = 3; g >= 1; g--) {
+        const gu = diveU - g * 0.16;
+        if (gu <= 0.02 || gu >= 0.98) continue;
+        const gt = 1.24 + gu * 0.15;
+        const st = samplePilferActorState(gt, pCast.casterX, pCast.casterY, pCast.targetX, pCast.targetY, pCast.enemyTopY);
+        const pal = pals[g];
+        gpuHero.renderHeroToStage({
+          renderer: this,
+          rigParts: heroRig.parts,
+          unit,
+          clipName: 'pilfer',
+          clipTime: Math.max(1.24, clipT - g * 0.02),
+          wallTime: gt,
+          phaseShift: 0,
+          fxOn: false,
+        }, {
+          x: Math.round(st.x),
+          y: Math.round(st.y),
+          alpha: pal[3] / 255,
+          lightScale: 0,
+          cam: this.frameCam,
+          ghostMode: true,
+          ghostTint: [pal[0] / 255, pal[1] / 255, pal[2] / 255],
+        });
+      }
+      return;
+    }
+    if (!this._heroGhostC) {
+      this._heroGhostC = document.createElement('canvas');
+      this._heroGhostC.width = 124;
+      this._heroGhostC.height = 80;
+      this._heroGhostG = this._heroGhostC.getContext('2d', { willReadFrequently: true });
+    }
+    const gc = this._heroGhostC;
+    const gg = this._heroGhostG;
+    const targetCtx = this.heroCtx ?? this.ctx;
     for (let g = 3; g >= 1; g--) {
       const gu = diveU - g * 0.16;
       if (gu <= 0.02 || gu >= 0.98) continue;
@@ -2388,7 +2541,7 @@ export class Renderer {
       this._pilferSliceC = document.createElement('canvas');
       this._pilferSliceC.width = bufW;
       this._pilferSliceC.height = bufH;
-      this._pilferSliceG = this._pilferSliceC.getContext('2d');
+      this._pilferSliceG = this._pilferSliceC.getContext('2d', { willReadFrequently: true });
     }
     const sc = this._pilferSliceC;
     const sg = this._pilferSliceG;
@@ -2428,6 +2581,34 @@ export class Renderer {
   drawHeroRig(unit, battle, x, y, clip, motion = true) {
     const heroRig = this.assets.heroRig;
     if (!heroRig?.parts || !clip) return;
+    const gpuHero = this.getGpuHeroRenderer();
+    if (gpuHero) {
+      const res = gpuHero.renderHeroSplit({
+        renderer: this,
+        rigParts: heroRig.parts,
+        unit,
+        clipName: clip.name,
+        clipTime: clip.time,
+        wallTime: motion ? battle.now * (1 / GAME_TIME_SCALE) : 0,
+        phaseShift: clip.phase ?? 0,
+        fxOn: motion,
+      });
+      const dx = Math.round(x - res.pivotX);
+      const dy = Math.round(y - res.footY);
+      this.ctx.imageSmoothingEnabled = false;
+      this.ctx.drawImage(res.canvas, res.colorSx, 0, res.width, res.height, dx, dy, res.width, res.height);
+      this.pendingHeroGlow = motion ? { canvas: res.canvas, sx: res.lightSx, sy: 0, sw: res.width, sh: res.height, x: dx, y: dy } : null;
+      if (this.actorGlows && res.bloom && unit.hp > 0) {
+        this.actorGlows.push({
+          x: x + res.bloom.x,
+          y: y + res.bloom.y,
+          radius: res.bloom.radius,
+          rgb: res.bloom.rgb,
+          alpha: res.bloom.alpha,
+        });
+      }
+      return;
+    }
     const res = renderHeroPixelFx({
       renderer: this,
       rigParts: heroRig.parts,
@@ -2492,7 +2673,7 @@ export class Renderer {
     const c = document.createElement('canvas');
     c.width = w;
     c.height = h;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', { willReadFrequently: true });
     g.imageSmoothingEnabled = false;
     g.drawImage(img, 0, 0);
     const raw = new Uint32Array(g.getImageData(0, 0, w, h).data.buffer);
@@ -2574,6 +2755,11 @@ export class Renderer {
   }
 
   renderMobPoseCanvas(cfg, parts, mats, visible, scale = 1) {
+    const gpuMob = this.getGpuMobRenderer();
+    if (gpuMob) {
+      const res = gpuMob.renderMobPose(cfg, parts, mats, visible, RIG_PAD, scale);
+      if (res?.canvas) return res.canvas;
+    }
     const [w, h] = cfg.size;
     const cw = w + RIG_PAD * 2;
     const ch = h + RIG_PAD * 2;
@@ -2659,26 +2845,64 @@ export class Renderer {
     let lightCanvas = null;
 
     const mobScale = this.arenaScale;
+    let poseSx = 0;
+    let poseSw = 0;
+    let poseSh = 0;
+    let lightSx = 0;
+    let lightSw = 0;
+    let lightSh = 0;
     if (cfg.pixelfx) {
       const wallTime = selectedClip ? clip.time : (battle.now * 2 + (unit.x || 0) * 0.037);
-      const res = renderMobPixelFx({
-        renderer: this,
-        cfg,
-        parts,
-        clipName: clip.name,
-        clipTime: steppedTime,
-        wallTime,
-        visible: visible ?? null,
-        fxOn: fxEnabled,
-        pad: RIG_PAD,
-        left,
-        top,
-        scale: mobScale,
-      });
-      if (res) {
-        poseCanvas = res.colorCanvas;
-        lightCanvas = res.lightCanvas;
-        mats = res.mats;
+      const gpuMob = cfg.pixelfx === 'moss_golem' ? this.getGpuMobRenderer() : null;
+      if (gpuMob) {
+        const res = gpuMob.renderMossGolem({
+          renderer: this,
+          cfg,
+          parts,
+          clipName: clip.name,
+          clipTime: steppedTime,
+          wallTime,
+          visible: visible ?? null,
+          fxOn: fxEnabled,
+          pad: RIG_PAD,
+          left,
+          top,
+          scale: mobScale,
+        });
+        if (res) {
+          poseCanvas = res.canvas;
+          poseSx = res.colorSx;
+          poseSw = res.pw;
+          poseSh = res.ph;
+          if (res.hasLight) {
+            lightCanvas = res.canvas;
+            lightSx = res.lightSx;
+            lightSw = res.pw;
+            lightSh = res.ph;
+          }
+          mats = res.mats;
+        }
+      }
+      if (!poseCanvas) {
+        const res = renderMobPixelFx({
+          renderer: this,
+          cfg,
+          parts,
+          clipName: clip.name,
+          clipTime: steppedTime,
+          wallTime,
+          visible: visible ?? null,
+          fxOn: fxEnabled,
+          pad: RIG_PAD,
+          left,
+          top,
+          scale: mobScale,
+        });
+        if (res) {
+          poseCanvas = res.colorCanvas;
+          lightCanvas = res.lightCanvas;
+          mats = res.mats;
+        }
       }
     }
     if (!poseCanvas) {
@@ -2692,24 +2916,52 @@ export class Renderer {
     const drawX = Math.round(left - RIG_PAD);
     const drawY = Math.round(top - RIG_PAD);
     const tintMob = (Boolean(unit.color) && (unit.tintStrength ?? 0) > 0.005) || Math.abs(unit.hueShift ?? 0) >= 1;
+    const style = getMobEmberStyle(cfg);
+    const isChaosWholeBody = unit.hp > 0 && style === 'chaos_rift' && fxEnabled;
+    const copySplitRegion = (key, src, sx, sw, sh) => {
+      let c = this[key];
+      if (!c) {
+        c = this[key] = document.createElement('canvas');
+      }
+      if (c.width !== sw || c.height !== sh) {
+        c.width = sw;
+        c.height = sh;
+      }
+      const g = c.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, sw, sh);
+      g.imageSmoothingEnabled = false;
+      g.drawImage(src, sx, 0, sw, sh, 0, 0, sw, sh);
+      return c;
+    };
+    const needFullPose = (tintMob || isChaosWholeBody) && (poseSw > 0 && (poseSx !== 0 || poseSw !== poseCanvas.width));
+    const isolatedPose = needFullPose ? copySplitRegion('_mobSplitScratch', poseCanvas, poseSx, poseSw, poseSh) : poseCanvas;
     const finalPose = tintMob
-      ? colorizeRegion(this, '_mobTintCanvas', poseCanvas, 0, 0, poseCanvas.width, poseCanvas.height, {
+      ? colorizeRegion(this, '_mobTintCanvas', isolatedPose, 0, 0, isolatedPose.width, isolatedPose.height, {
         color: unit.color,
         tintStrength: unit.tintStrength ?? 0,
         hueShift: unit.hueShift ?? 0,
         preserveDarkOutline: true,
-      }) ?? poseCanvas
-      : poseCanvas;
-    const finalLight = (tintMob && lightCanvas)
-      ? colorizeRegion(this, '_mobGlowTintCanvas', lightCanvas, 0, 0, lightCanvas.width, lightCanvas.height, {
+      }) ?? isolatedPose
+      : isolatedPose;
+    const finalPoseSx = finalPose === poseCanvas ? poseSx : 0;
+    const finalPoseSw = finalPose === poseCanvas && poseSw > 0 ? poseSw : finalPose.width;
+    const finalPoseSh = finalPose === poseCanvas && poseSh > 0 ? poseSh : finalPose.height;
+
+    const needFullLight = tintMob && lightCanvas && (lightSw > 0 && (lightSx !== 0 || lightSw !== lightCanvas.width));
+    const isolatedLight = needFullLight ? copySplitRegion('_mobGlowSplitScratch', lightCanvas, lightSx, lightSw, lightSh) : lightCanvas;
+    const finalLight = (tintMob && isolatedLight)
+      ? colorizeRegion(this, '_mobGlowTintCanvas', isolatedLight, 0, 0, isolatedLight.width, isolatedLight.height, {
         color: unit.color,
         tintStrength: unit.tintStrength ?? 0,
         hueShift: unit.hueShift ?? 0,
         preserveHotCore: true,
-      }) ?? lightCanvas
-      : lightCanvas;
-    const style = getMobEmberStyle(cfg);
-    const isChaosWholeBody = unit.hp > 0 && style === 'chaos_rift' && fxEnabled;
+      }) ?? isolatedLight
+      : isolatedLight;
+    const finalLightSx = finalLight === lightCanvas ? lightSx : 0;
+    const finalLightSw = finalLight === lightCanvas && lightSw > 0 ? lightSw : (finalLight?.width ?? 0);
+    const finalLightSh = finalLight === lightCanvas && lightSh > 0 ? lightSh : (finalLight?.height ?? 0);
+
     const [cMain, cBright] = cfg.emberColor ?? ['#ff8833', '#ffe494'];
     const emberRgb = hexToRgb(cMain);
     const pushGlow = this.actorGlows ? (glow) => this.actorGlows.push(glow) : undefined;
@@ -2736,15 +2988,17 @@ export class Renderer {
         pushGlow,
       });
     } else {
-      ctx.drawImage(finalPose, 0, 0, finalPose.width, finalPose.height, drawX, drawY, logicalW, logicalH);
+      ctx.drawImage(finalPose, finalPoseSx, 0, finalPoseSw, finalPoseSh, drawX, drawY, logicalW, logicalH);
     }
     if (finalLight && !deferGlow) {
       ctx.globalCompositeOperation = 'lighter';
-      ctx.drawImage(finalLight, 0, 0, finalLight.width, finalLight.height, drawX, drawY, logicalW, logicalH);
+      ctx.drawImage(finalLight, finalLightSx, 0, finalLightSw, finalLightSh, drawX, drawY, logicalW, logicalH);
     }
     ctx.restore();
     if (deferGlow) {
-      this.pendingMobGlow = finalLight ? { canvas: finalLight, x: drawX, y: drawY, w: logicalW, h: logicalH } : null;
+      this.pendingMobGlow = finalLight
+        ? { canvas: finalLight, sx: finalLightSx, sy: 0, sw: finalLightSw, sh: finalLightSh, x: drawX, y: drawY, w: logicalW, h: logicalH }
+        : null;
     }
     // Live 240fps PixelFX-style ambient particles & bloom spawned directly from bone-tracked weapon/core points!
     if (unit.hp > 0 && cfg.embers?.length && (embers ?? !this.reduceMotion.matches)) {
@@ -2805,7 +3059,7 @@ export class Renderer {
       const c = document.createElement('canvas');
       c.width = w;
       c.height = h;
-      const g = c.getContext('2d');
+      const g = c.getContext('2d', { willReadFrequently: true });
       g.imageSmoothingEnabled = false;
       return [c, g];
     };
@@ -2999,7 +3253,7 @@ export class Renderer {
     return out;
   }
 
-  drawCastShadow(x, uy, lift, height, footOffset, light, alphaScale = 1, hd = false, width = 32, useHeroLayer = false, dyn = null) {
+  drawCastShadow(x, uy, lift, height, footOffset, light, alphaScale = 1, hd = false, width = 32, useHeroLayer = false, dyn = null, skipSilhouette = false) {
     const { ctx, sctx, shadowCanvas } = this;
     const actorBuf = useHeroLayer ? this.heroActorBuf : this.actorBuf;
     const shadowBuf = useHeroLayer ? this.heroShadowBuf : this.shadowBuf;
@@ -3017,21 +3271,23 @@ export class Renderer {
     const [sr, sg, sb] = dyn ? dyn.shadowRgb : hexToRgb(light.shadowColor);
 
     // Single-pass silhouette tint + vertical distance fade using source-in gradient (half the GPU flushes!)
-    shadowCtx.save();
-    shadowCtx.setTransform(s, 0, 0, s, 0, 0);
-    shadowCtx.imageSmoothingEnabled = false;
-    shadowCtx.globalCompositeOperation = 'source-over';
-    shadowCtx.clearRect(0, topY, BUF_W, hBox);
-    shadowCtx.drawImage(actorBuf, 0, topY * s, BUF_W * s, hBox * s, 0, topY, BUF_W, hBox);
-    shadowCtx.globalCompositeOperation = 'source-in';
-    const fade = shadowCtx.createLinearGradient(0, footBufY - fadeSpan, 0, footBufY + 2);
-    fade.addColorStop(0, `rgba(${sr},${sg},${sb},0.24)`);
-    fade.addColorStop(0.35, `rgba(${sr},${sg},${sb},0.72)`);
-    fade.addColorStop(0.75, `rgba(${sr},${sg},${sb},0.95)`);
-    fade.addColorStop(1, `rgba(${sr},${sg},${sb},1)`);
-    shadowCtx.fillStyle = fade;
-    shadowCtx.fillRect(0, topY, BUF_W, hBox);
-    shadowCtx.restore();
+    if (!skipSilhouette) {
+      shadowCtx.save();
+      shadowCtx.setTransform(s, 0, 0, s, 0, 0);
+      shadowCtx.imageSmoothingEnabled = false;
+      shadowCtx.globalCompositeOperation = 'source-over';
+      shadowCtx.clearRect(0, topY, BUF_W, hBox);
+      shadowCtx.drawImage(actorBuf, 0, topY * s, BUF_W * s, hBox * s, 0, topY, BUF_W, hBox);
+      shadowCtx.globalCompositeOperation = 'source-in';
+      const fade = shadowCtx.createLinearGradient(0, footBufY - fadeSpan, 0, footBufY + 2);
+      fade.addColorStop(0, `rgba(${sr},${sg},${sb},0.24)`);
+      fade.addColorStop(0.35, `rgba(${sr},${sg},${sb},0.72)`);
+      fade.addColorStop(0.75, `rgba(${sr},${sg},${sb},0.95)`);
+      fade.addColorStop(1, `rgba(${sr},${sg},${sb},1)`);
+      shadowCtx.fillStyle = fade;
+      shadowCtx.fillRect(0, topY, BUF_W, hBox);
+      shadowCtx.restore();
+    }
 
     const airScale = clamp(1 - lift * 0.011, 0.52, 1);
     const shiftX = lift * shear * 0.32;
@@ -3077,21 +3333,35 @@ export class Renderer {
         sctx.restore();
       }
 
-      sctx.globalAlpha = shAlpha * alphaScale;
-      sctx.translate(gx, gy + 0.4 * sy);
-      sctx.transform(airScale * sx, 0, -shear * airScale * sx, squash * airScale * sy, 0, 0);
-      sctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
+      if (!skipSilhouette) {
+        sctx.globalAlpha = shAlpha * alphaScale;
+        sctx.translate(gx, gy + 0.4 * sy);
+        sctx.transform(airScale * sx, 0, -shear * airScale * sx, squash * airScale * sy, 0, 0);
+        sctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
+      } else {
+        const projRx = clamp(width * 0.36, 9, 36) * airScale * sx;
+        const projRy = clamp(height * 0.44, 10, 40) * squash * airScale * sy;
+        sctx.globalAlpha = shAlpha * 0.48 * alphaScale;
+        sctx.translate(gx - shear * projRy * 0.8, gy + 0.4 * sy - projRy * 0.15);
+        sctx.transform(1, 0, -shear * 0.7, 1, 0, 0);
+        sctx.fillStyle = `rgb(${sr},${sg},${sb})`;
+        sctx.beginPath();
+        sctx.ellipse(0, 0, projRx, projRy, 0, 0, Math.PI * 2);
+        sctx.fill();
+      }
       sctx.restore();
       return;
     }
 
-    ctx.save();
-    ctx.imageSmoothingEnabled = false;
-    ctx.globalAlpha = shAlpha * 0.85 * alphaScale;
-    ctx.translate(x + shiftX, groundY);
-    ctx.transform(airScale, 0, -shear * airScale, squash * airScale, 0, 0);
-    ctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
-    ctx.restore();
+    if (!skipSilhouette) {
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.globalAlpha = shAlpha * 0.85 * alphaScale;
+      ctx.translate(x + shiftX, groundY);
+      ctx.transform(airScale, 0, -shear * airScale, squash * airScale, 0, 0);
+      ctx.drawImage(shadowBuf, 0, topY * s, BUF_W * s, hBox * s, -BUF_AX, topY - footBufY, BUF_W, hBox);
+      ctx.restore();
+    }
   }
 
   applyActorLighting(x, uy, width, height, light, alive, hitFlash, hitFlashSpec = false, koDissolve = 0, koOpts = null, useHeroLayer = false, dyn = null, skipLighting = false) {
@@ -3680,14 +3950,318 @@ export class Renderer {
     const hitFlashSpec = alive && sinceHit >= 0 && sinceHit < (unit.hitCrit ? .065 : .038);
     const hitFlash = alive && sinceHit >= 0 && sinceHit < .16 && (!motion || Math.floor(sinceHit * 30) % 2 === 0);
 
-    // Render crisp actor into scratch buffer so we can project its real silhouette shadow + apply HD-2D rim/air lighting
-    this.ensureLightBuffers();
+    const light = this.stageLight(battle);
     const useHeroLayer = hero && Boolean(this.heroCtx);
     const outCtx = useHeroLayer ? this.heroCtx : ctx;
+    let renderedDirectGpu = false;
+
+    const gpuHero = (useHeroRig && koDissolve <= 0) ? this.getGpuHeroRenderer() : null;
+    if (gpuHero) {
+      const heroClip = motion
+        ? this.pickHeroRigClip(unit, battle)
+        : { name: alive ? 'idle' : 'ko', time: alive ? 0 : 10, phase: 0 };
+      const wallTime = motion ? battle.now * (1 / GAME_TIME_SCALE) : 0;
+      const dynLight = this.computeActorDynamicLight(drawX, groundY, height, battle, light, hd);
+      const shadowAlpha = actorAlpha * (skillLoc?.shadowFade ?? 1);
+      if (shadowAlpha > 0.01) {
+        this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, 0, light, shadowAlpha, hd, width, true, dynLight, true);
+      }
+
+      const dx = Math.round(drawX - HERO_RIG_FRAME.pivotX);
+      const dy = Math.round(drawY - HERO_RIG_FRAME.footY);
+      let lighting = null;
+      if (hd) {
+        const ambTop = parseCssRgba01(light.ambientTop);
+        const ambBot = parseCssRgba01(light.ambientBot);
+        const keyCol = parseCssRgba01(light.keyColor);
+        const shadeCol = parseCssRgba01(light.shadeColor);
+        const outFloor = light.outlineFloor ? parseCssRgba01(light.outlineFloor) : [0, 0, 0, 1];
+        const halfW = Math.max(18, Math.round(width * 0.55));
+        const elLight = this._frameElementLight;
+        const elPower = elLight ? (elLight.intensity ?? elLight.heat ?? 0) : 0;
+        let elTint = [0, 0, 0, 0];
+        if (alive && elLight && elPower > 0.04 && elLight.tintColor) {
+          const dist = Math.abs(drawX - elLight.x);
+          const prox = Math.max(0.24, Math.min(1.0, 1 - dist / (elLight.radius ?? 280)));
+          const tintA = Math.min(0.14, (0.10 * elPower + (elLight.flash ?? 0) * 0.08) * (elLight.flicker ?? 1) * prox);
+          if (tintA > 0.015) {
+            const [tr, tg, tb] = elLight.tintColor;
+            elTint = [tr / 255, tg / 255, tb / 255, tintA];
+          }
+        }
+        // Match CPU applyActorLighting 1:1: CPU's soft-light pass fills rimBuf alpha across the box so rimEdgeBuf
+        // never paints a solid bright 1-2px rim over the hero's 1px #080616 outline. Keep rimAtop/rimAdd at 0 here.
+        const rimOx = 0;
+        const rimOy = 0;
+        const rimAtop = 0;
+        const rimAdd = 0;
+        const rimColor = [0, 0, 0];
+        lighting = {
+          topY: (drawY - height - 2) - dy,
+          botY: (drawY + 4) - dy,
+          ambientTop: [ambTop[0], ambTop[1], ambTop[2]],
+          ambientBot: [ambBot[0], ambBot[1], ambBot[2]],
+          keyCenter: [drawX - dx, (drawY - height * 0.5) - dy],
+          keyVec: [light.keyDir[0] * halfW, light.keyDir[1] * height * 0.5],
+          keyColor: keyCol,
+          shadeColor: shadeCol,
+          elTint,
+          rimOffset: [rimOx, rimOy],
+          rimColor,
+          rimAtop,
+          rimAdd,
+          outlineFloor: [outFloor[0], outFloor[1], outFloor[2]],
+        };
+      }
+
+      let overlay = null;
+      if (hitFlashSpec) overlay = [1, 248 / 255, 218 / 255, 0.86];
+      else if (hitFlash) overlay = [1, 118 / 255, 82 / 255, 0.56];
+
+      let hasParryOverlay = false;
+      if (alive) {
+        const sinceWarn = now - (unit.parryWarnAt ?? -10);
+        const isParryWarn = sinceWarn >= 0 && sinceWarn < (0.20 * GAME_TIME_SCALE);
+        const isParrying = (unit.parryUntil ?? -10) > now;
+        const sinceParryOk = now - (unit.parrySucceededAt ?? -10);
+        const isParryOkFlash = sinceParryOk >= 0 && sinceParryOk < (0.22 * GAME_TIME_SCALE);
+        if (isParryOkFlash || isParrying || isParryWarn) {
+          hasParryOverlay = true;
+          if (isParryOkFlash) {
+            overlay = [1, 240 / 255, 152 / 255, 0.72 * (1 - sinceParryOk / (0.22 * GAME_TIME_SCALE))];
+            this.actorGlows?.push({ x: drawX, y: drawY - height * 0.52, radius: 28, rgb: [255, 230, 118], alpha: 0.34 });
+          } else if (isParrying) {
+            overlay = [182 / 255, 232 / 255, 1, 0.36];
+            this.actorGlows?.push({ x: drawX, y: drawY - height * 0.50, radius: 22, rgb: [164, 228, 255], alpha: 0.22 });
+          } else {
+            const pulse = 0.58 + 0.24 * Math.sin((sinceWarn / (0.20 * GAME_TIME_SCALE)) * Math.PI);
+            overlay = [1, 36 / 255, 44 / 255, pulse];
+            this.actorGlows?.push({ x: drawX, y: drawY - height * 0.50, radius: 24, rgb: [255, 48, 56], alpha: 0.30 });
+          }
+        }
+      }
+      if (spawnAge >= 0 && spawnAge < 0.26 && motion) {
+        overlay = [248 / 255, 134 / 255, 212 / 255, 0.62 * (1 - spawnAge / 0.26)];
+      }
+
+      const isAtbReady = Boolean(alive && !unit.cast && unit.atb >= 1);
+      const isSelectedHero = Boolean(isAtbReady && battle.activeId === unit.id && battle.interactive && !battle.auto);
+      const isOtherReadyHero = Boolean(isAtbReady && !isSelectedHero);
+      const showReadyOutline = Boolean((isSelectedHero || isOtherReadyHero) && !hasParryOverlay && !hitFlash && !hitFlashSpec);
+      let atb = null;
+      if (showReadyOutline) {
+        const nowSec = performance.now() * 0.001;
+        const breathRaw = 0.5 + 0.5 * Math.sin(nowSec * (isSelectedHero ? 2.6 : 2.1) + (isSelectedHero ? 0 : ux * 0.035));
+        const atbBreath = motion ? breathRaw * breathRaw * (3 - 2 * breathRaw) : 0.65;
+        const sweepPhase = motion
+          ? ((nowSec * (isSelectedHero ? 0.75 : 0.55) + (isSelectedHero ? 0 : ux * 0.01)) % 1)
+          : 0.42;
+        atb = {
+          col: isSelectedHero ? [232 / 255, 244 / 255, 1] : [245 / 255, 184 / 255, 46 / 255],
+          glintCol: isSelectedHero ? [1, 1, 1] : [1, 243 / 255, 168 / 255],
+          glintA: isSelectedHero ? 1.0 : 0.95,
+          breath: atbBreath,
+          sweep: sweepPhase,
+          coreA: isSelectedHero ? (0.06 + 0.19 * atbBreath) : (0.05 + 0.17 * atbBreath),
+          popA: isSelectedHero ? (0.010 + 0.050 * atbBreath) : (0.008 + 0.042 * atbBreath),
+          diagA: isSelectedHero ? (0.010 + 0.040 * atbBreath) : (0.008 + 0.034 * atbBreath),
+          card2A: isSelectedHero ? (0.006 + 0.024 * atbBreath) : (0.005 + 0.020 * atbBreath),
+          knightA: isSelectedHero ? (0.002 + 0.010 * atbBreath) : (0.002 + 0.008 * atbBreath),
+          gradBox: [drawX - 28 - dx, drawY - height - 6 - dy, drawX + 28 - dx, drawY + 4 - dy],
+        };
+      }
+
+      const heroRes = gpuHero.renderHeroToStage({
+        renderer: this,
+        rigParts: this.assets.heroRig.parts,
+        unit,
+        clipName: heroClip.name,
+        clipTime: heroClip.time,
+        wallTime,
+        phaseShift: heroClip.phase ?? 0,
+        fxOn: motion,
+      }, {
+        x: drawX,
+        y: drawY,
+        alpha: actorAlpha,
+        lightScale: (motion && alive) ? 1 : 0,
+        cam: this.frameCam,
+        pilferSlice: skillLoc?.pilferSlice ?? 0,
+        lighting,
+        overlay,
+        atb,
+      });
+      if (this.actorGlows && heroRes?.bloom && alive) {
+        this.actorGlows.push({
+          x: drawX + heroRes.bloom.x,
+          y: drawY + heroRes.bloom.y,
+          radius: heroRes.bloom.radius,
+          rgb: heroRes.bloom.rgb,
+          alpha: heroRes.bloom.alpha,
+        });
+      }
+      renderedDirectGpu = true;
+    } else if (!hero && koDissolve <= 0) {
+      const gpuMob = this.getGpuMobRenderer();
+      if (gpuMob) {
+        const mobCfg = useMobRig ? this.assets.mobs.manifest[unit.sprite] : null;
+        const mobParts = useMobRig ? this.assets.mobs.parts[unit.sprite] : null;
+        const mobReady = Boolean(mobCfg && mobParts && !mobCfg.layers.some((layer) => !Object.hasOwn(mobParts, layer)));
+        const hasColorize = (Boolean(unit.color) && (unit.tintStrength ?? 0) > 0.005) || Math.abs(unit.hueShift ?? 0) >= 1;
+        const mobStyle = mobCfg ? getMobEmberStyle(mobCfg) : 'none';
+        const hasChaosFx = Boolean(useMobRig && alive && mobStyle === 'chaos_rift' && motion);
+        const canDirectMob = !hasChaosFx && !hasColorize && (!useMobRig || (mobReady && (!mobCfg.pixelfx || mobCfg.pixelfx === 'moss_golem')));
+        if (canDirectMob) {
+          const mobClip = useMobRig
+            ? (motion ? this.pickMobClip(unit, battle, mobCfg) : { name: 'idle', time: 0 })
+            : null;
+          const footOffset = this.footCache.get(unit.sprite) ?? 0;
+          const dynLight = this.computeActorDynamicLight(drawX, groundY + footOffset, height, battle, light, hd);
+          const shadowAlpha = actorAlpha * (skillLoc?.shadowFade ?? 1);
+          if (shadowAlpha > 0.01) {
+            this.drawCastShadow(drawX, groundY, Math.max(0, groundY - drawY), height, footOffset, light, shadowAlpha, hd, width, false, dynLight, true);
+          }
+
+          let overlay = null;
+          if (hitFlashSpec) overlay = [1, 248 / 255, 218 / 255, 0.85];
+          else if (hitFlash) overlay = [1, 104 / 255, 76 / 255, 0.55];
+          if (alive && (unit.brokenRemaining ?? 0) > 0) {
+            const pulse = motion ? (0.5 + 0.5 * Math.sin(now * 9.0)) : 0.7;
+            overlay = [86 / 255, 196 / 255, 245 / 255, 0.14 + 0.10 * pulse];
+            this.actorGlows?.push({
+              x: drawX,
+              y: drawY - height * 0.48,
+              radius: unit.boss ? 36 : 22,
+              rgb: pulse > 0.5 ? [86, 196, 245] : [230, 184, 76],
+              alpha: 0.14 + 0.08 * pulse,
+            });
+          }
+          if (spawnAge >= 0 && spawnAge < 0.26 && motion) {
+            overlay = [248 / 255, 134 / 255, 212 / 255, 0.62 * (1 - spawnAge / 0.26)];
+          }
+
+          const aura = useMobRig && alive ? mobCfg?.auraFx : null;
+          const auraAllowed = aura && (!aura.clips || (mobClip && aura.clips.includes(mobClip.name)));
+          const auraFx = auraAllowed ? this.assets.effects?.[aura.effect] : null;
+          if (auraFx && (aura.layer ?? 'back') === 'back') {
+            const elapsed = motion ? (((now + (ux * 0.017)) * 1000) % auraFx.duration) : 0;
+            const frame = auraFx.frames.find((f) => elapsed < f.until) ?? auraFx.frames[0];
+            const ax = Math.round(drawX + (aura.offset?.[0] ?? 0) - auraFx.pivot[0]);
+            const ay = Math.round(drawY + (aura.offset?.[1] ?? 0) - auraFx.pivot[1]);
+            const auraCtx = this.vfxBackCtx ?? ctx;
+            auraCtx.save();
+            auraCtx.imageSmoothingEnabled = false;
+            auraCtx.globalAlpha = (aura.alpha ?? 0.9) * actorAlpha;
+            if (aura.additive) auraCtx.globalCompositeOperation = 'lighter';
+            auraCtx.drawImage(auraFx.image, frame.x, frame.y, frame.w, frame.h, ax, ay, frame.w, frame.h);
+            auraCtx.restore();
+            if (this.actorGlows && aura.bloomColor) {
+              const pulse = 0.85 + 0.15 * Math.sin(now * 3.8 + ux * 0.1);
+              this.actorGlows.push({
+                x: drawX + (aura.offset?.[0] ?? 0),
+                y: drawY + (aura.offset?.[1] ?? 0) - 4,
+                radius: aura.bloomRadius ?? 42,
+                rgb: aura.bloomColor,
+                alpha: 0.16 * pulse * actorAlpha,
+              });
+            }
+          }
+
+          let mats = null;
+          if (useMobRig) {
+            const { steppedTime } = this.quantizeMobClip(mobCfg, mobClip.name, mobClip.time);
+            const mobLeft = drawX - Math.floor(width / 2);
+            const mobTop = drawY - height;
+            const destOpts = {
+              destX: mobLeft - RIG_PAD,
+              destY: mobTop - RIG_PAD,
+              destW: width + RIG_PAD * 2,
+              destH: height + RIG_PAD * 2,
+              cam: this.frameCam,
+              alpha: actorAlpha,
+              overlay,
+            };
+            if (mobCfg.pixelfx === 'moss_golem') {
+              const res = gpuMob.renderMossGolemToStage({
+                renderer: this,
+                cfg: mobCfg,
+                parts: mobParts,
+                clipName: mobClip.name,
+                clipTime: steppedTime,
+                wallTime: motion ? battle.now * (1 / GAME_TIME_SCALE) + (unit.x || 0) * 0.037 : 0,
+                visible: null,
+                fxOn: motion,
+                pad: RIG_PAD,
+                left: mobLeft,
+                top: mobTop,
+                scale: this.arenaScale,
+              }, { ...destOpts, alive });
+              mats = res?.mats ?? null;
+            } else {
+              mats = this.solveMobBones(mobCfg, mobClip.name, steppedTime);
+              gpuMob.renderMobPoseToStage(mobCfg, mobParts, mats, null, RIG_PAD, this.arenaScale, destOpts);
+            }
+            if (alive && mobCfg.embers?.length && motion && mats) {
+              const [cMain, cBright] = mobCfg.emberColor ?? ['#ff8833', '#ffe494'];
+              const emberRgb = hexToRgb(cMain);
+              const pushGlow = this.actorGlows ? (glow) => this.actorGlows.push(glow) : undefined;
+              const drawPx = (px, py, pw, ph, color, alpha = 1) => {
+                if (alpha <= 0.02) return;
+                if (alpha < 0.99) {
+                  ctx.save();
+                  ctx.globalAlpha *= alpha;
+                  this.rect(px, py, pw, ph, color);
+                  ctx.restore();
+                } else {
+                  this.rect(px, py, pw, ph, color);
+                }
+              };
+              const isChaosAttack = mobStyle === 'chaos_rift' && !['idle', 'charge', 'hurt', 'death'].includes(mobClip.name);
+              for (let ei = 0; ei < mobCfg.embers.length; ei++) {
+                const em = mobCfg.embers[ei];
+                const [ex0, ey0] = em.pos ?? em;
+                const m = em.bone && mats[em.bone] ? mats[em.bone] : [1, 0, 0, 1, 0, 0];
+                const wx = mobLeft + m[0] * ex0 + m[2] * ey0 + m[4];
+                const wy = mobTop + m[1] * ex0 + m[3] * ey0 + m[5];
+                paintMobAmbientFx({
+                  style: mobStyle,
+                  wx,
+                  wy,
+                  now: battle.now * 2,
+                  ei,
+                  boss: !!unit.boss,
+                  enraged: !!(unit.enraged || unit.cast?.inferno),
+                  charging: mobClip.name === 'charge' || isChaosAttack,
+                  cMain,
+                  cBright,
+                  emberRgb,
+                  rect: drawPx,
+                  pushGlow,
+                });
+              }
+            }
+          } else if (image) {
+            gpuMob.renderStaticSpriteToStage(image, {
+              destX: drawX - Math.floor(width / 2),
+              destY: drawY - height,
+              destW: image.width,
+              destH: height,
+              cam: this.frameCam,
+              alpha: actorAlpha,
+              overlay,
+            });
+          }
+          renderedDirectGpu = true;
+        }
+      }
+    }
+
+    if (!renderedDirectGpu) {
+    // Render crisp actor into scratch buffer so we can project its real silhouette shadow + apply HD-2D rim/air lighting
+    this.ensureLightBuffers();
     const s = useHeroLayer ? 1 : this.arenaScale;
     const aBuf = useHeroLayer ? this.heroActorBuf : this.actorBuf;
     const aCtx = useHeroLayer ? this.heroActorCtx : this.actorCtx;
-    const light = this.stageLight(battle);
     const prevCtx = this.ctx;
     const glowStart = this.actorGlows?.length ?? 0;
     aCtx.save();
@@ -3985,23 +4559,30 @@ export class Renderer {
       outCtx.drawImage(finalSprite, 0, 0, BUF_W * s, BUF_H * s, dstX, dstY, BUF_W, BUF_H);
     }
     if (this.pendingHeroGlow && alive) {
+      const hg = this.pendingHeroGlow;
       outCtx.globalCompositeOperation = 'lighter';
-      outCtx.drawImage(
-        this.pendingHeroGlow.canvas,
-        Math.round(drawX - BUF_AX + this.pendingHeroGlow.x),
-        Math.round(drawY - BUF_AY + this.pendingHeroGlow.y),
-      );
+      const gx = Math.round(drawX - BUF_AX + hg.x);
+      const gy = Math.round(drawY - BUF_AY + hg.y);
+      if (hg.sw) {
+        outCtx.drawImage(hg.canvas, hg.sx ?? 0, hg.sy ?? 0, hg.sw, hg.sh, gx, gy, hg.sw, hg.sh);
+      } else {
+        outCtx.drawImage(hg.canvas, gx, gy);
+      }
     }
     if (this.pendingMobGlow && alive) {
       ctx.globalCompositeOperation = 'lighter';
       const mg = this.pendingMobGlow;
+      const sx = mg.sx ?? 0;
+      const sy = mg.sy ?? 0;
+      const sw = mg.sw ?? mg.canvas.width;
+      const sh = mg.sh ?? mg.canvas.height;
       ctx.drawImage(
         mg.canvas,
-        0, 0, mg.canvas.width, mg.canvas.height,
+        sx, sy, sw, sh,
         Math.round(drawX - BUF_AX + mg.x),
         Math.round(drawY - BUF_AY + mg.y),
-        mg.w ?? mg.canvas.width,
-        mg.h ?? mg.canvas.height,
+        mg.w ?? sw,
+        mg.h ?? sh,
       );
     }
 
@@ -4141,6 +4722,7 @@ export class Renderer {
     outCtx.restore();
     this.pendingMobGlow = null;
     this.pendingHeroGlow = null;
+    }
 
     if (!alive && !hero) return;
     if (alive) {
@@ -5447,18 +6029,37 @@ export class Renderer {
           const tanX = 2 * mt * (cx - sx) + 2 * ue * (ex - cx);
           const tanY = 2 * mt * (cy - sy) + 2 * ue * (ey - cy);
           const rot = Math.atan2(tanY, tanX);
-          const rendered = renderLivePixelfxSplit('cinder-orb', (now - proj.startAt) / GAME_TIME_SCALE, 19);
-          if (rendered?.canvas) {
-            const [pivX, pivY] = rendered.pivot;
-            ctx.save();
-            ctx.imageSmoothingEnabled = false;
-            ctx.translate(Math.round(px), Math.round(py));
-            ctx.rotate(rot);
-            ctx.scale(0.72, 0.72);
-            ctx.drawImage(rendered.canvas, -pivX, -pivY);
-            ctx.restore();
-            if (hd) {
-              this.actorGlows.push({ x: px, y: py, radius: 26, rgb: [255, 138, 42], alpha: 0.36 });
+          if (hd && this.webglVfx?.supported && isWebglVfx('cinder-orb')) {
+            const dur = Math.max(0.05, getWebglVfxDuration('cinder-orb') || 1.4);
+            const rawT = Math.max(0, (now - proj.startAt) / GAME_TIME_SCALE);
+            const loopT = rawT % dur;
+            if (!this._gpuAuraEffects) this._gpuAuraEffects = [];
+            this._gpuAuraEffects.push({
+              name: 'cinder-orb',
+              webglVfx: true,
+              x: px,
+              y: py,
+              anchors: [{ x: px, y: py, midY: 0, boss: false }],
+              rot,
+              scale: 0.72,
+              start: now - loopT * GAME_TIME_SCALE,
+              seed: 19,
+            });
+            this.actorGlows.push({ x: px, y: py, radius: 26, rgb: [255, 138, 42], alpha: 0.36 });
+          } else {
+            const rendered = renderLivePixelfxSplit('cinder-orb', (now - proj.startAt) / GAME_TIME_SCALE, 19);
+            if (rendered?.canvas) {
+              const [pivX, pivY] = rendered.pivot;
+              ctx.save();
+              ctx.imageSmoothingEnabled = false;
+              ctx.translate(Math.round(px), Math.round(py));
+              ctx.rotate(rot);
+              ctx.scale(0.72, 0.72);
+              ctx.drawImage(rendered.canvas, -pivX, -pivY);
+              ctx.restore();
+              if (hd) {
+                this.actorGlows.push({ x: px, y: py, radius: 26, rgb: [255, 138, 42], alpha: 0.36 });
+              }
             }
           }
         }
@@ -6126,6 +6727,26 @@ export class Renderer {
     if (this.shadowCanvas) this.shadowCanvas.hidden = !hd;
     if (this.frameCanvas) this.frameCanvas.hidden = !hd;
     if (this.fgCanvas) this.fgCanvas.hidden = !hd;
+    if (this.webglStageFxCanvas) {
+      const forceCpu = typeof window !== 'undefined' && window.__CK_FORCE_CPU__ === true;
+      this.webglStageFxCanvas.hidden = !hd || forceCpu;
+    }
+    const gpuMobFrame = this.getGpuMobRenderer();
+    if (gpuMobFrame) {
+      this.webglMobsCanvas.hidden = false;
+      gpuMobFrame.beginStageFrame(this.canvas.width, this.canvas.height);
+    } else if (this.webglMobsCanvas) {
+      this.webglMobsCanvas.hidden = true;
+      if (this._gpuMob) this._gpuMob.beginStageFrame(this.canvas.width, this.canvas.height);
+    }
+    const gpuHeroFrame = this.getGpuHeroRenderer();
+    if (gpuHeroFrame) {
+      this.webglHeroesCanvas.hidden = false;
+      gpuHeroFrame.beginStageFrame(480, 270);
+    } else if (this.webglHeroesCanvas) {
+      this.webglHeroesCanvas.hidden = true;
+      if (this._gpuHero) this._gpuHero.beginStageFrame(480, 270);
+    }
     if (this.sctx && this.shadowCanvas) this.sctx.clearRect(0, 0, this.shadowCanvas.width, this.shadowCanvas.height);
     if (this.vfxBackCtx) {
       this.vfxBackCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -6263,6 +6884,7 @@ export class Renderer {
           }
         }
       }
+      this.hd2d.flushGpuStageFx?.();
     }
     ctx.restore();
     // Draw damage numbers & callout tags strictly at 1:1 integer pixel coordinates outside camera transforms!

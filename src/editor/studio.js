@@ -14,14 +14,17 @@ let skillLibMod = null;
 let skillLibPromise = null;
 let monsterLibMod = null;
 let monsterLibPromise = null;
+let cutsceneStudioMod = null;
+let cutsceneStudioPromise = null;
 const loadSkillLib = () => skillLibMod ? Promise.resolve(skillLibMod) : (skillLibPromise ??= import('./skill-library-fx.js').then((m) => (skillLibMod = m)).catch((err) => { skillLibPromise = null; throw err; }));
 const loadMonsterLib = () => monsterLibMod ? Promise.resolve(monsterLibMod) : (monsterLibPromise ??= import('./monster-library.js').then((m) => (monsterLibMod = m)).catch((err) => { monsterLibPromise = null; throw err; }));
+const loadCutsceneStudio = () => cutsceneStudioMod ? Promise.resolve(cutsceneStudioMod) : (cutsceneStudioPromise ??= import('./cutscene-studio.js').then((m) => (cutsceneStudioMod = m)).catch((err) => { cutsceneStudioPromise = null; throw err; }));
 
-const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library FX', 'Monster Library', 'Monster Library V2'];
+const tabs = ['Heroes & Skills', 'Monsters', 'Gear & Items', 'Rounds & Battle', 'Skill Library FX', 'Monster Library', 'Monster Library V2', 'Cutscenes'];
 const slots = { weapon: 'Weapons', outfit: 'Outfits', gloves: 'Gloves', shoes: 'Shoes', headgear: 'Headgear', cape: 'Capes', hair: 'Hair (Cosmetic)' };
 const slotLabels = { weapon: 'Weapon', outfit: 'Outfit', gloves: 'Gloves', shoes: 'Shoes', headgear: 'Headgear', cape: 'Cape', hair: 'Hair (Cosmetic)' };
 const itemKinds = { heal: 'Heal HP', restore: 'Restore skill uses', revive: 'Revive (% HP)', aegis: 'Protect party (seconds)', material: 'Material / Loot' };
-const stageNames = { forest: 'Sunlit Glade', ruins: 'Overgrown Ruins', bridge: 'Bridge', sanctum: 'Sanctum', mire: 'Mire of Whispers', caverns: 'Glimmerdeep Caverns', passage: 'Darkstone Passage', classic: 'Classic 2D' };
+const stageNames = { forest: 'Sunlit Glade', ruins: 'Overgrown Ruins', sentinel_ruins: 'Sentinel Ruins', bridge: 'Bridge', sanctum: 'Sanctum', mire: 'Mire of Whispers', caverns: 'Glimmerdeep Caverns', passage: 'Darkstone Passage', classic: 'Classic 2D' };
 const heroPoseNames = {
   idle: 'Idle',
   attack: 'Attack',
@@ -822,7 +825,7 @@ function paintBackdrop(painter, stage, targetCtx = null) {
     ctx.drawImage(assets.sprites.battle_bg_vertical, 0, 28, 270, 250, 0, 0, 480, 270);
     return null;
   }
-  const sid = { forest: 'woodlands', ruins: 'ruins', bridge: 'citadel_bridge', sanctum: 'citadel_sanctum', mire: 'mire', caverns: 'caverns', passage: 'passage' }[stage];
+  const sid = { forest: 'woodlands', ruins: 'ruins', sentinel_ruins: 'sentinel_ruins', bridge: 'citadel_bridge', sanctum: 'citadel_sanctum', mire: 'mire', caverns: 'caverns', passage: 'passage' }[stage];
   const backdrop = assets.stages[sid];
   if (sid && !backdrop?.ground) assets.ensureStage?.(sid);
   for (const layer of ['sky', 'bg_far', 'bg_mid', 'ground']) {
@@ -1063,6 +1066,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
       painter.vfxFrontCtx.imageSmoothingEnabled = false;
     }
     lighting.fctx.clearRect(0, 0, glow.width, glow.height);
+    lighting.beginGpuStageFx?.();
     painter.paintSovereignMood(time, false);
     painter.paintPilferMood(time, false);
     painter.paintSpellStageAtmosphere(time, battle, false);
@@ -1087,6 +1091,7 @@ function duel(sectionKey, unit, opponent, manualClip, speedFactor = () => 1, rig
     painter.paintStealBanners(time);
     if (mood) lighting.paintAoEMood(mood, null);
     lighting.paintEffectBloom([...back, ...front, ...pilferFront], null, reducedMotion.matches);
+    lighting.flushGpuStageFx?.();
   }, () => sequence ? 1 : speedFactor());
 
   return { stage, zoom, playMove, canPlay, viewChoices, actionStatus, cancelMove() {
@@ -2202,13 +2207,17 @@ const renderers = { 'Heroes & Skills': heroesTab, Monsters: monstersTab,
   'Gear & Items': gearTab, 'Rounds & Battle': roundsTab,
   'Skill Library FX': () => skillLibMod ? skillLibMod.renderSkillLibraryFxTab() : lazyTabView('Skill Library FX', loadSkillLib, (m) => m.renderSkillLibraryFxTab()),
   'Monster Library': () => monsterLibMod ? monsterLibMod.renderMonsterLibraryTab(report) : lazyTabView('Monster Library', loadMonsterLib, (m) => m.renderMonsterLibraryTab(report)),
-  'Monster Library V2': () => monsterLibMod ? monsterLibMod.renderMonsterLibraryTab(report, true) : lazyTabView('Monster Library V2', loadMonsterLib, (m) => m.renderMonsterLibraryTab(report, true)) };
+  'Monster Library V2': () => monsterLibMod ? monsterLibMod.renderMonsterLibraryTab(report, true) : lazyTabView('Monster Library V2', loadMonsterLib, (m) => m.renderMonsterLibraryTab(report, true)),
+  Cutscenes: () => cutsceneStudioMod
+    ? cutsceneStudioMod.renderCutsceneStudioTab({ assets, heroes: draft.HEROES })
+    : lazyTabView('Cutscenes', loadCutsceneStudio, (m) => m.renderCutsceneStudioTab({ assets, heroes: draft.HEROES })) };
 
 function render(preserveScroll = true) {
   const scrollState = preserveScroll ? captureScrollState(workspace) : tabScrollCache.get(tab);
   cancelAnimationFrame(frameId);
   skillLibMod?.stopSkillLibraryFxLoop();
   monsterLibMod?.stopMonsterLibraryLoop();
+  cutsceneStudioMod?.stopCutsceneStudioLoop();
   observer?.disconnect();
   const previousGame = sandbox?.iframe.contentWindow?.__GAME__;
   if (previousGame) sandboxAuto = previousGame.state.auto;

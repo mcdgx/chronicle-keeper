@@ -33,6 +33,18 @@ export const HERO_CLIP_DURATIONS = {
   kneel: 1.75,
   ko: 0.65,
   victory: 2.20,
+  // 10 Perspective-Shift Ronin Moves (Cloudia Archive Study)
+  ronin_gran_ride: 1.65,
+  ronin_void_draw: 1.65,
+  ronin_blitz_gale: 1.35,
+  ronin_crimson_spin: 1.45,
+  ronin_rising_dragon: 1.55,
+  ronin_cyclone_vortex: 1.75,
+  ronin_xcross_fang: 1.60,
+  ronin_inverted_moon: 1.70,
+  ronin_sky_plunge: 1.80,
+  ronin_ground_lunge: 1.40,
+  ronin_heavens_verdict: 2.60,
 };
 
 const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
@@ -864,7 +876,7 @@ function getAlphaBounds(img) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
   g.drawImage(img, 0, 0);
   const data = g.getImageData(0, 0, w, h).data;
   let x0 = w, y0 = h, x1 = -1, y1 = -1;
@@ -1208,7 +1220,7 @@ function getHeroPartEpx(cache, img) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', { willReadFrequently: true });
   g.imageSmoothingEnabled = false;
   g.drawImage(img, 0, 0);
   const src = new Uint32Array(g.getImageData(0, 0, w, h).data.buffer);
@@ -1589,10 +1601,32 @@ function ensureRigBuffers(renderer) {
   return renderer._heroRigBuf;
 }
 
+let activeGpuSink = null;
+
+function pointInQuadScanline(ix, iy, pts) {
+  const py = iy + 0.5;
+  let xMin = 1e9, xMax = -1e9, hits = 0;
+  for (let i = 0, j = 3; i < 4; j = i++) {
+    const yi = pts[i][1], yj = pts[j][1];
+    if ((yi <= py && yj > py) || (yj <= py && yi > py)) {
+      const x = pts[i][0] + ((py - yi) / (yj - yi)) * (pts[j][0] - pts[i][0]);
+      if (x < xMin) xMin = x;
+      if (x > xMax) xMax = x;
+      hits++;
+    }
+  }
+  if (hits < 2) return false;
+  return ix >= Math.ceil(xMin - 0.5) && ix <= Math.floor(xMax - 0.5);
+}
+
 function putPx(color, cw, ch, x, y, col) {
   const ix = x | 0;
   const iy = y | 0;
   if (!col || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
+  if (activeGpuSink) {
+    activeGpuSink.push({ type: 'px', x: ix, y: iy, col, a: 1 });
+    return;
+  }
   color[iy * cw + ix] = col;
 }
 
@@ -1600,6 +1634,10 @@ function blendPx(color, cw, ch, x, y, col, a) {
   const ix = x | 0;
   const iy = y | 0;
   if (!col || a <= 0.004 || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
+  if (activeGpuSink) {
+    activeGpuSink.push({ type: 'px', x: ix, y: iy, col, a: a >= 0.995 ? 1 : a });
+    return;
+  }
   if (a >= 0.995) {
     color[iy * cw + ix] = col;
     return;
@@ -1619,6 +1657,10 @@ function addLight(light, cw, ch, x, y, r, g, b, k) {
   const ix = x | 0;
   const iy = y | 0;
   if (k <= 0.004 || ix < 0 || iy < 0 || ix >= cw || iy >= ch) return;
+  if (activeGpuSink) {
+    activeGpuSink.push({ type: 'lightPx', x: ix, y: iy, r, g, b, k });
+    return;
+  }
   const idx = iy * cw + ix;
   const d = light[idx];
   const nr = Math.min(255, (d & 255) + r * k) | 0;
@@ -1629,6 +1671,10 @@ function addLight(light, cw, ch, x, y, r, g, b, k) {
 
 function drawGlow(light, cw, ch, cx, cy, rad, r, g, b, k) {
   if (rad <= 0.5 || k <= 0.004) return;
+  if (activeGpuSink) {
+    activeGpuSink.push({ type: 'glow', cx, cy, rad, r, g, b, k });
+    return;
+  }
   const x0 = Math.max(0, Math.floor(cx - rad));
   const x1 = Math.min(cw - 1, Math.ceil(cx + rad));
   const y0 = Math.max(0, Math.floor(cy - rad));
@@ -1693,6 +1739,21 @@ function fillPolyMask(mask, cw, ch, pts) {
 }
 
 function fillPolyColor(color, light, cw, ch, pts, col, alpha, glowRGB, glowK, maxClipY) {
+  if (activeGpuSink) {
+    if (pts && pts.length >= 3 && (alpha > 0.004 || (light && glowRGB && glowK > 0.01))) {
+      activeGpuSink.push({
+        type: 'poly',
+        pts,
+        col,
+        alpha: alpha >= 0.995 ? 1 : alpha,
+        hasLight: Boolean(light && glowRGB && glowK > 0.01),
+        glowRGB,
+        glowK,
+        maxClipY: maxClipY == null ? ch - 1 : maxClipY,
+      });
+    }
+    return;
+  }
   let minY = ch, maxY = -1;
   for (let i = 0; i < pts.length; i++) {
     if (pts[i][1] < minY) minY = pts[i][1];
@@ -1724,10 +1785,25 @@ function fillPolyColor(color, light, cw, ch, pts, col, alpha, glowRGB, glowK, ma
 
 function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, rotDeg = 0, opts = {}) {
   if (!epx || epx.x1 < 0) return;
-  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveFrost = false, emissiveOrb = null, extraPad = 4, maxClipY = FOOT_Y + 2 } = opts;
+  if (activeGpuSink) {
+    activeGpuSink.push({
+      type: 'part',
+      epx,
+      pivotX,
+      pivotY,
+      destX,
+      destY,
+      rotDeg,
+      opts,
+      hasLight: Boolean(light),
+    });
+    return;
+  }
+  const { wave = null, flash = 0, glint = null, emissiveFire = false, emissiveFrost = false, emissiveOrb = null, extraPad = 4, maxClipY = FOOT_Y + 2, scaleX = 1, scaleY = 1 } = opts;
+  const hasScale = Math.abs(scaleX - 1) > 0.005 || Math.abs(scaleY - 1) > 0.005;
 
-  // Fast exact 1:1 native-pixel copy when unrotated & non-waving (zero EPX blur on faces, helms, armor & boots!)
-  if (!wave && Math.abs(rotDeg) < 0.85 && epx.raw) {
+  // Fast exact 1:1 native-pixel copy when unrotated, unscaled & non-waving (zero EPX blur on faces, helms, armor & boots!)
+  if (!wave && !hasScale && Math.abs(rotDeg) < 0.85 && epx.raw) {
     const ox = Math.round(destX - pivotX);
     const oy = Math.round(destY - pivotY);
     const { w: sw, raw, x0, y0, x1, y1 } = epx;
@@ -1798,11 +1874,13 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
 
   const rad = rotDeg * Math.PI / 180;
   const cosA = Math.cos(rad), sinA = Math.sin(rad);
+  const invSX = Math.abs(scaleX) > 0.05 ? (1 / scaleX) : 1;
+  const invSY = Math.abs(scaleY) > 0.05 ? (1 / scaleY) : 1;
   const bx0 = epx.x0 - extraPad, bx1 = epx.x1 + extraPad, by0 = epx.y0 - extraPad, by1 = epx.y1 + extraPad;
   const corners = [[bx0, by0], [bx1, by0], [bx0, by1], [bx1, by1]];
   let sx0 = cw, sx1 = -1, sy0 = ch, sy1 = -1;
   for (const [cx, cy] of corners) {
-    const lx = cx - pivotX, ly = cy - pivotY;
+    const lx = (cx - pivotX) * scaleX, ly = (cy - pivotY) * scaleY;
     const dx = lx * cosA - ly * sinA + destX;
     const dy = lx * sinA + ly * cosA + destY;
     if (dx < sx0) sx0 = dx; if (dx > sx1) sx1 = dx;
@@ -1817,8 +1895,8 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
     const dRow = sy * cw;
     for (let sx = sx0; sx <= sx1; sx++) {
       const dx = sx + 0.5 - destX;
-      let lx = dx * cosA + dy * sinA + pivotX;
-      let ly = -dx * sinA + dy * cosA + pivotY;
+      let lx = (dx * cosA + dy * sinA) * invSX + pivotX;
+      let ly = (-dx * sinA + dy * cosA) * invSY + pivotY;
       if (wave) {
         const dist = Math.hypot((lx - wave.ax) * wave.sx, (ly - wave.ay) * wave.sy);
         const wMask = smoothstep(wave.minD, wave.maxD, dist);
@@ -1878,6 +1956,242 @@ function blitPartEpx(color, light, cw, ch, epx, pivotX, pivotY, destX, destY, ro
 }
 
 // ============================================================================
+// PERSPECTIVE-SHIFT HELPERS: BACK-TURN HEAD, 3D WRAPPING SMEARS & BLITZ STREAKS
+// ============================================================================
+function getBackHeadPartEpx(epx) {
+  if (!epx || !epx.raw) return epx;
+  if (epx._backHeadVariant) return epx._backHeadVariant;
+  const { w, h, raw, x0, y0, x1, y1 } = epx;
+  const out = new Uint32Array(raw);
+  // Sample the hero's authentic hair/helm palette from the upper/back crown (avoiding midnight ink & skin)
+  const hairSamples = [];
+  const crownY1 = Math.min(y1, y0 + Math.max(5, Math.floor((y1 - y0) * 0.55)));
+  const backX0 = Math.max(x0, x0 + Math.floor((x1 - x0) * 0.42));
+  for (let y = y0; y <= crownY1; y++) {
+    for (let x = backX0; x <= x1; x++) {
+      const col = raw[y * w + x];
+      if ((col >>> 24) < 128) continue;
+      const r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+      if (r <= 18 && g <= 16 && b <= 34) continue; // outline
+      const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+      hairSamples.push({ col, lum });
+    }
+  }
+  hairSamples.sort((a, b) => a.lum - b.lum);
+  const pickHair = (t) => {
+    if (!hairSamples.length) return packRGBA(44, 34, 48, 255);
+    return hairSamples[Math.min(hairSamples.length - 1, Math.max(0, Math.floor(t * (hairSamples.length - 1))))].col;
+  };
+  const hDark = pickHair(0.18);
+  const hMid  = pickHair(0.50);
+  const hLit  = pickHair(0.82);
+
+  // Replace front-lower face/eye pixels with layered back-of-head hair strands (zero eyes/skin showing!)
+  const faceY0 = y0 + Math.max(4, Math.floor((y1 - y0) * 0.34));
+  const faceX1 = x0 + Math.floor((x1 - x0) * 0.62);
+  for (let y = faceY0; y <= y1; y++) {
+    for (let x = x0; x <= faceX1; x++) {
+      const i = y * w + x;
+      const col = raw[i];
+      if ((col >>> 24) < 128) continue;
+      const r = col & 255, g = (col >>> 8) & 255, b = (col >>> 16) & 255;
+      if (r <= 18 && g <= 16 && b <= 34) continue; // keep 1px midnight ink contour
+      // Detect face skin / eye whites / iris pixels (warm skin or bright eye pixels in lower-front quadrant)
+      const isSkinOrEye = (r > 115 && g > 70 && r >= g - 8 && (r - b) > 14) || (r > 180 && g > 180 && b > 175) || (y >= faceY0 + 2 && x <= faceX1 - 1);
+      if (isSkinOrEye) {
+        const strand = ((x * 3 + y) % 5);
+        const ny = (y - faceY0) / Math.max(1, y1 - faceY0);
+        out[i] = ny > 0.72 ? hDark : strand === 0 ? hLit : strand <= 2 ? hMid : hDark;
+      }
+    }
+  }
+  epx._backHeadVariant = buildEpxFromRaw(out, w, h);
+  return epx._backHeadVariant;
+}
+
+function drawWrapSlashFX(color, light, cx, cy, spec, wMeta, pass) {
+  if (!spec || !(spec.intensity > 0.02)) return;
+  const style = spec.palette === 'void'
+    ? { core: packRGBA(246, 252, 255), mid: packRGBA(118, 210, 255), outer: packRGBA(42, 74, 214), glowRGB: [96, 178, 255], sparkA: packRGBA(232, 248, 255), sparkB: packRGBA(112, 194, 255) }
+    : spec.palette === 'crimson'
+      ? { core: packRGBA(255, 250, 232), mid: packRGBA(255, 92, 52), outer: packRGBA(178, 24, 34), glowRGB: [255, 86, 44], sparkA: packRGBA(255, 236, 174), sparkB: packRGBA(255, 96, 48) }
+      : spec.palette === 'silver'
+        ? { core: packRGBA(252, 254, 255), mid: packRGBA(192, 224, 252), outer: packRGBA(92, 134, 196), glowRGB: [176, 216, 255], sparkA: packRGBA(255, 255, 255), sparkB: packRGBA(164, 206, 252) }
+        : spec.palette === 'gold'
+          ? { core: packRGBA(255, 254, 236), mid: packRGBA(255, 204, 72), outer: packRGBA(214, 108, 24), glowRGB: [255, 188, 56], sparkA: packRGBA(255, 246, 192), sparkB: packRGBA(255, 162, 42) }
+          : wMeta;
+  const inten = clamp(spec.intensity, 0, 1.35);
+  const rgb = style.glowRGB || [255, 180, 96];
+
+  if (spec.mode === 'ring') {
+    const rings = spec.doubleRing ? [1.0, 0.68] : [1.0];
+    const tilt = (spec.tiltDeg || 0) * Math.PI / 180;
+    const cosT = Math.cos(tilt), sinT = Math.sin(tilt);
+    const a0 = (spec.startDeg ?? -175) * Math.PI / 180;
+    const a1 = (spec.endDeg ?? 175) * Math.PI / 180;
+    const steps = 48;
+    for (let ri = 0; ri < rings.length; ri++) {
+      const sc = rings[ri];
+      const rx = (spec.rx || 30) * sc;
+      const ry = (spec.ry || 11) * sc;
+      const maxThick = (spec.thick || 6.5) * (ri === 0 ? 1 : 0.62);
+      const ptAt = (u) => {
+        const ang = lerp(a0, a1, u);
+        const sa = Math.sin(ang), ca = Math.cos(ang);
+        const taper = Math.pow(Math.sin(u * Math.PI), 0.50) * (0.32 + 0.68 * Math.pow(u, 0.65));
+        const th = Math.max(1.3, maxThick * taper);
+        const lx = ca * rx, ly = sa * ry;
+        const px = cx + lx * cosT - ly * sinT;
+        const py = cy + lx * sinT + ly * cosT;
+        const nx = (ca / Math.max(1, rx)) * cosT - (sa / Math.max(1, ry)) * sinT;
+        const ny = (ca / Math.max(1, rx)) * sinT + (sa / Math.max(1, ry)) * cosT;
+        const nL = Math.max(1e-4, Math.hypot(nx, ny));
+        return { px, py, ux: nx / nL, uy: ny / nL, th, taper, isFront: sa >= 0 };
+      };
+      for (let i = 0; i < steps - 1; i++) {
+        const p0 = ptAt(i / (steps - 1));
+        const p1 = ptAt((i + 1) / (steps - 1));
+        if ((pass === 'front') !== p0.isFront && (pass === 'front') !== p1.isFront) continue;
+        const tap = (p0.taper + p1.taper) * 0.5;
+        // 3 seamless solid ribbon bands: outer saturated aura -> mid bright body -> razor white-hot leading edge
+        const bands = [
+          { f0: -0.50, f1: 0.50, col: style.outer, a: 0.62 * inten * tap, g: 0.22 * inten * tap },
+          { f0: -0.18, f1: 0.50, col: style.mid,   a: 0.88 * inten * tap, g: 0.36 * inten * tap },
+          { f0:  0.22, f1: 0.50, col: style.core,  a: 0.98 * inten * tap, g: 0.58 * inten * tap },
+        ];
+        for (const b of bands) {
+          fillPolyColor(color, light, FW, FH, [
+            [p0.px + p0.ux * p0.th * b.f0, p0.py + p0.uy * p0.th * b.f0],
+            [p0.px + p0.ux * p0.th * b.f1, p0.py + p0.uy * p0.th * b.f1],
+            [p1.px + p1.ux * p1.th * b.f1, p1.py + p1.uy * p1.th * b.f1],
+            [p1.px + p1.ux * p1.th * b.f0, p1.py + p1.uy * p1.th * b.f0],
+          ], b.col, clamp(b.a, 0, 1), rgb, b.g, FOOT_Y);
+        }
+      }
+    }
+    if (pass === 'front' && spec.sparks) {
+      const seed = spec.seed || 7;
+      for (let s = 0; s < spec.sparks; s++) {
+        const ang = lerp(a0, a1, ((s * 0.37 + seed * 0.13) % 1));
+        const rMul = 0.85 + ((s * 0.29) % 0.42);
+        const lx = Math.cos(ang) * (spec.rx || 30) * rMul;
+        const ly = Math.sin(ang) * (spec.ry || 11) * rMul;
+        const sx = Math.round(cx + lx * cosT - ly * sinT);
+        const sy = Math.round(cy + lx * sinT + ly * cosT);
+        if (sx >= 1 && sx < FW - 1 && sy >= 1 && sy <= FOOT_Y) {
+          putPx(color, FW, FH, sx, sy, s % 2 ? style.sparkA : style.sparkB);
+          if (light) drawGlow(light, FW, FH, sx, sy, 2.5, rgb[0], rgb[1], rgb[2], 0.45 * inten);
+        }
+      }
+    }
+    return;
+  }
+
+  if (spec.mode === 'cross' && pass === 'front') {
+    const angles = [spec.angleA ?? -36, spec.angleB ?? 36];
+    const halfLen = spec.len || 34;
+    const thick = spec.thick || 4.8;
+    for (let ai = 0; ai < angles.length; ai++) {
+      const rad = angles[ai] * Math.PI / 180;
+      const dx = Math.cos(rad), dy = Math.sin(rad);
+      const nx = -dy, ny = dx;
+      const steps = Math.ceil(halfLen * 2.2);
+      for (let i = 0; i <= steps; i++) {
+        const u = (i / steps) * 2 - 1; // -1..1
+        const taper = Math.pow(Math.max(0, 1 - u * u), 0.55);
+        const th = Math.max(1.0, thick * taper);
+        const px = cx + dx * u * halfLen;
+        const py = cy + dy * u * halfLen;
+        const rHalf = Math.ceil(th * 0.55);
+        for (let r = -rHalf; r <= rHalf; r++) {
+          const k = 1 - Math.abs(r) / Math.max(1, rHalf + 0.4);
+          const sx = Math.round(px + nx * r);
+          const sy = Math.round(py + ny * r);
+          if (sx < 1 || sx >= FW - 1 || sy < 1 || sy > FOOT_Y) continue;
+          const col = k > 0.68 ? style.core : k > 0.34 ? style.mid : style.outer;
+          blendPx(color, FW, FH, sx, sy, col, clamp(inten * (0.45 + 0.55 * k) * taper, 0, 1));
+          if (light && (i % 2 === 0)) addLight(light, FW, FH, sx, sy, rgb[0], rgb[1], rgb[2], 0.48 * inten * k * taper);
+        }
+      }
+    }
+    if (light) drawGlow(light, FW, FH, cx, cy, 11, rgb[0], rgb[1], rgb[2], 0.55 * inten);
+    return;
+  }
+
+  if (spec.mode === 'vertical' && pass === 'front') {
+    // High-impact solid tapered vertical plunge / rising dragon crescent ribbon
+    const rx = spec.rx || 22;
+    const ry = spec.ry || 34;
+    const a0 = (spec.startDeg ?? -110) * Math.PI / 180;
+    const a1 = (spec.endDeg ?? 115) * Math.PI / 180;
+    const maxThick = spec.thick || 9.0;
+    const steps = 38;
+    const ptAt = (u) => {
+      const ang = lerp(a0, a1, u);
+      const taper = Math.pow(Math.sin(u * Math.PI), 0.46) * (0.30 + 0.70 * u);
+      const th = Math.max(1.4, maxThick * taper);
+      const px = cx + Math.cos(ang) * rx;
+      const py = cy + Math.sin(ang) * ry;
+      return { px, py, ux: Math.cos(ang), uy: Math.sin(ang), th, taper };
+    };
+    for (let i = 0; i < steps - 1; i++) {
+      const p0 = ptAt(i / (steps - 1));
+      const p1 = ptAt((i + 1) / (steps - 1));
+      const tap = (p0.taper + p1.taper) * 0.5;
+      const bands = [
+        { f0: -0.50, f1: 0.50, col: style.outer, a: 0.64 * inten * tap, g: 0.24 * inten * tap },
+        { f0: -0.16, f1: 0.50, col: style.mid,   a: 0.90 * inten * tap, g: 0.38 * inten * tap },
+        { f0:  0.22, f1: 0.50, col: style.core,  a: 0.98 * inten * tap, g: 0.60 * inten * tap },
+      ];
+      for (const b of bands) {
+        fillPolyColor(color, light, FW, FH, [
+          [p0.px + p0.ux * p0.th * b.f0, p0.py + p0.uy * p0.th * b.f0],
+          [p0.px + p0.ux * p0.th * b.f1, p0.py + p0.uy * p0.th * b.f1],
+          [p1.px + p1.ux * p1.th * b.f1, p1.py + p1.uy * p1.th * b.f1],
+          [p1.px + p1.ux * p1.th * b.f0, p1.py + p1.uy * p1.th * b.f0],
+        ], b.col, clamp(b.a, 0, 1), rgb, b.g, FOOT_Y);
+      }
+    }
+  }
+}
+
+function drawBlitzStreakFX(color, light, cx, cy, spec, wMeta) {
+  if (!spec || !(spec.intensity > 0.02)) return;
+  const inten = clamp(spec.intensity, 0, 1.3);
+  const dx = spec.dirX ?? 1;
+  const dy = spec.dirY ?? 0;
+  const L = Math.max(1e-4, Math.hypot(dx, dy));
+  const ux = dx / L, uy = dy / L;
+  const nx = -uy, ny = ux;
+  const len = spec.len || 48;
+  const spread = spec.spread || 10;
+  const bands = spec.bands || 7;
+  const isCrimson = spec.palette === 'crimson';
+  const core = packRGBA(255, 252, 240);
+  const mid = isCrimson ? packRGBA(255, 96, 56) : (wMeta.mid || packRGBA(192, 224, 255));
+  const outer = isCrimson ? packRGBA(172, 24, 34) : (wMeta.outer || packRGBA(88, 128, 212));
+  const rgb = isCrimson ? [255, 88, 46] : (wMeta.glowRGB || [180, 220, 255]);
+
+  for (let b = 0; b < bands; b++) {
+    const bf = bands === 1 ? 0 : (b / (bands - 1)) * 2 - 1; // -1..1
+    const offN = bf * spread;
+    const bandLen = len * (1 - Math.abs(bf) * 0.42);
+    const steps = Math.ceil(bandLen * 1.15);
+    for (let s = 0; s <= steps; s++) {
+      const u = s / steps; // 0 = near hero, 1 = tail tip
+      const fade = (1 - u) * (1 - Math.abs(bf) * 0.45);
+      if (fade < 0.08) continue;
+      const sx = Math.round(cx + ux * (u * bandLen) + nx * offN);
+      const sy = Math.round(cy + uy * (u * bandLen) + ny * offN);
+      if (sx < 1 || sx >= FW - 1 || sy < 1 || sy > FOOT_Y) continue;
+      const col = (Math.abs(bf) < 0.34 && u < 0.55) ? core : (u < 0.65 ? mid : outer);
+      blendPx(color, FW, FH, sx, sy, col, clamp(inten * fade * 0.92, 0, 1));
+      if (light && (s % 2 === 0)) addLight(light, FW, FH, sx, sy, rgb[0], rgb[1], rgb[2], 0.42 * inten * fade);
+    }
+  }
+}
+
+// ============================================================================
 // NATURAL 3/4 ARM IK + GROUNDED LEGS + 4 UNIQUE WEAPON PIXELFX
 // ============================================================================
 function solveNaturalElbow(sh, hd, maxL1, maxL2, mode) {
@@ -1908,28 +2222,104 @@ const ARMOR_DEFAULT_GLOVE = {
 };
 
 function drawSleekArm(buf, sh, el, hd, isNear, armorKey, flash, gloveKey = null, skinKey = null) {
-  const { color, maskA, maskB, maskC, maskD } = buf;
   const pal = ARM_PALETTES[armorKey] || ARM_PALETTES.ronin_haori;
   const defaultGloveKey = ARMOR_DEFAULT_GLOVE[armorKey] || null;
   const gloveDiffers = Boolean(gloveKey && GLOVE_PALETTES[gloveKey] && gloveKey !== defaultGloveKey);
   const gPal = gloveDiffers ? GLOVE_PALETTES[gloveKey] : pal;
   const sPal = (skinKey && HERO_SKIN_TONES[skinKey]) ? HERO_SKIN_TONES[skinKey] : pal;
-  maskA.fill(0); maskB.fill(0); maskC.fill(0); maskD.fill(0);
   const isBareUpperGlove = Boolean(pal.forearmGlove);
   const isForearmGlove = gloveDiffers || Boolean(gPal.forearmGlove);
   const hasWristSkin = !gloveDiffers && Boolean(gPal.exposedWristSkin) && !isBareUpperGlove;
   const wrRatio = gloveDiffers && !isBareUpperGlove ? 0.84 : (isBareUpperGlove || isForearmGlove) ? 0.80 : 0.78;
   const wr = [lerp(el[0], hd[0], wrRatio), lerp(el[1], hd[1], wrRatio)];
   const midF = [lerp(el[0], wr[0], 0.52), lerp(el[1], wr[1], 0.52)];
-  const segPoly = (mask, p0, p1, r0, r1) => {
+  const makeSegQuad = (p0, p1, r0, r1) => {
     const vx = p1[0] - p0[0], vy = p1[1] - p0[1], L = Math.max(1e-5, Math.hypot(vx, vy));
     const nx = -vy / L, ny = vx / L;
-    fillPolyMask(mask, FW, FH, [
+    return [
       [p0[0] + nx * r0, p0[1] + ny * r0],
       [p1[0] + nx * r1, p1[1] + ny * r1],
       [p1[0] - nx * r1, p1[1] - ny * r1],
       [p0[0] - nx * r0, p0[1] - ny * r0],
-    ]);
+    ];
+  };
+  if (activeGpuSink) {
+    let shStart = sh;
+    let split = el;
+    let quadA, quadB1 = null, quadB2, quadC;
+    let elbowInB = false;
+    if (isBareUpperGlove) {
+      const capR = isNear ? (pal.shCapNear ?? 0.16) : (pal.shCapFar ?? 0.05);
+      const sr = isNear ? (pal.skinRatioNear ?? 0.56) : (pal.skinRatioFar ?? 0.46);
+      shStart = [lerp(sh[0], el[0], capR), lerp(sh[1], el[1], capR)];
+      split = [lerp(sh[0], el[0], sr), lerp(sh[1], el[1], sr)];
+      quadA = makeSegQuad(shStart, split, 1.48, 1.40);
+      quadB1 = makeSegQuad(split, el, 1.44, 1.42);
+      elbowInB = true;
+      quadB2 = makeSegQuad(el, midF, 1.42, 1.32);
+      quadC = makeSegQuad(midF, wr, 1.32, 1.24);
+    } else if (gloveDiffers) {
+      const elStop = [lerp(sh[0], el[0], 0.85), lerp(sh[1], el[1], 0.85)];
+      quadA = makeSegQuad(sh, elStop, 1.32, 1.20);
+      elbowInB = true;
+      quadB2 = makeSegQuad(el, midF, 1.40, 1.28);
+      quadC = makeSegQuad(midF, wr, 1.28, 1.16);
+    } else {
+      quadA = makeSegQuad(sh, el, 1.32, 1.20);
+      elbowInB = false;
+      quadB2 = makeSegQuad(el, midF, 1.18, 1.04);
+      quadC = makeSegQuad(midF, wr, 1.04, 0.94);
+    }
+    const ex = Math.round(el[0]), ey = Math.round(el[1]);
+    const hx = Math.round(hd[0]), hy = Math.round(hd[1]);
+    const cD = isNear ? pal.fDark : pal.bDark, cM = isNear ? pal.fMid : pal.bMid, cL = isNear ? pal.fLit : pal.bLit;
+    const brRim = isNear ? gPal.brF : gPal.brB;
+    const brMid = isNear ? (gPal.brFM || gPal.brF) : (gPal.brBM || gPal.brB);
+    const brD = isNear ? (gPal.brFD || brMid) : (gPal.brBD || brMid);
+    const brL = isNear ? gPal.brFL : gPal.brBL;
+    const brTrim = isNear ? (gPal.cuffTrim || gPal.brFL2 || brL) : (gPal.brBL || gPal.cuffTrim || gPal.brFL2 || brL);
+    const brFL2 = gPal.brFL2 || brL;
+    const skD = isNear ? sPal.skFD : sPal.skBD, skM = isNear ? sPal.skFM : sPal.skBM, skL = isNear ? sPal.skFL : sPal.skBL;
+    const useGloveForearm = isBareUpperGlove || isForearmGlove;
+    const armVert = useGloveForearm && Math.abs(wr[1] - el[1]) > Math.abs(wr[0] - el[0]) * 1.1;
+    const upVert = isBareUpperGlove && Math.abs(split[1] - shStart[1]) > Math.abs(split[0] - shStart[0]) * 1.1;
+    let wristHi1 = [-99, -99];
+    let wristHi2 = [-99, -99];
+    if (useGloveForearm) {
+      const wx = lerp(midF[0], wr[0], 0.42);
+      const wy = lerp(midF[1], wr[1], 0.42) - (armVert ? 0 : 0.35);
+      let bestD = 999, secD = 999;
+      const x0 = Math.max(1, Math.floor(wx) - 2), x1 = Math.min(FW - 2, Math.ceil(wx) + 2);
+      const y0 = Math.max(1, Math.floor(wy) - 2), y1 = Math.min(FOOT_Y, Math.ceil(wy) + 2);
+      for (let yy = y0; yy <= y1; yy++) {
+        for (let xx = x0; xx <= x1; xx++) {
+          if (!pointInQuadScanline(xx, yy, quadC)) continue;
+          const d2 = (xx - wx) * (xx - wx) + (yy - wy) * (yy - wy);
+          if (d2 < bestD) {
+            secD = bestD; wristHi2 = wristHi1;
+            bestD = d2; wristHi1 = [xx, yy];
+          } else if (d2 < secD) {
+            secD = d2; wristHi2 = [xx, yy];
+          }
+        }
+      }
+    }
+    activeGpuSink.push({
+      type: 'arm',
+      quadA, quadB1, quadB2, quadC,
+      ex, ey, elbowInB, hx, hy,
+      wristHi1, wristHi2,
+      isNear, isBareUpperGlove, useGloveForearm, armVert, upVert,
+      coveredHand: gloveDiffers && Boolean(gPal.coveredHand),
+      hasWristSkin, flash,
+      cD, cM, cL, brD, brMid, brRim, brL, brTrim, brFL2, skD, skM, skL,
+    });
+    return;
+  }
+  const { color, maskA, maskB, maskC, maskD } = buf;
+  maskA.fill(0); maskB.fill(0); maskC.fill(0); maskD.fill(0);
+  const segPoly = (mask, p0, p1, r0, r1) => {
+    fillPolyMask(mask, FW, FH, makeSegQuad(p0, p1, r0, r1));
   };
   let shStart = sh;
   let split = el;
@@ -5742,8 +6132,608 @@ function sampleClipPose(clip, clipTime, wallT, weaponKind, phaseShift = 0, restD
     };
   }
 
+  // 10 PERSPECTIVE-SHIFT RONIN MOVES (Cloudia Archive Study — 240fps Continuous + 3D Perspective Swaps)
+  if (clip.startsWith('ronin_')) {
+    return sampleRoninPerspectiveMove(clip, u, wallT, phaseShift, BASE, restDeg);
+  }
+
   // UNIQUE VICTORY POSES (all 5 heroes!)
   return sampleUniqueVictory(heroId, weaponKind, clipTime, dur, wallT, phaseShift, BASE);
+}
+
+function sampleRoninPerspectiveMove(clip, u, wallT, phaseShift, BASE, restDeg) {
+  const ph = wallT * 10.5 + phaseShift * TAU;
+  const rph = wallT * 13.5 + phaseShift * TAU;
+  const mkWave = (amp, gx, gy) => ({ amp, phase: ph, gustX: gx, gustY: gy });
+  const mkRib = (amp, gx, gy) => ({ amp, phase: rph, gustX: gx * 1.15, gustY: gy * 1.1 });
+
+  // 0. GRAN RIDE (Adel etc2 — TRUE 240fps Separated-Part Perspective Choreography + Real pixelfx!)
+  // Every arm, leg, pauldron, ribbon, cloak, head-angle part, and real steel katana moves independently at 240fps.
+  if (clip === 'ronin_gran_ride') {
+    const P_STRIDE = {
+      ...BASE,
+      hipDx: -6.0, hipDy: 3.5, torsoRot: -18, headRot: 14, cloakRot: -22, ribRot: -16,
+      pauldFarRot: -12, pauldNearRot: 8, pauldDy: 0.4,
+      ffX: OX + 13.0, bfX: OX + 41.5, kneeDropF: 2.6, kneeDropB: 2.0,
+      tsubaX: 5.5, tsubaY: 1.8, bladeDeg: -146,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+    };
+    const P_TWIST = {
+      ...BASE,
+      hipDx: -12.0, hipDy: 5.0, torsoRot: -24, headRot: 16, cloakRot: -34, ribRot: -26,
+      pauldFarRot: -16, pauldNearRot: 12, pauldDy: 0.6,
+      ffX: OX + 11.0, bfX: OX + 38.0, kneeDropF: 3.4, kneeDropB: 2.6,
+      tsubaX: 3.5, tsubaY: -8.0, bladeDeg: 148,
+      farMode: 'high_front', nearMode: 'near_back_down',
+    };
+    const P_WRAP_COIL = {
+      ...BASE,
+      hipDx: -15.5, hipDy: 7.5, torsoRot: -16, headRot: 8, cloakRot: -4, ribRot: -18,
+      pauldFarRot: -10, pauldNearRot: 10, pauldDy: 0.8,
+      ffX: OX + 11.5, bfX: OX + 34.5, kneeDropF: 4.5, kneeDropB: 4.0,
+      tsubaX: 4.0, tsubaY: 2.5, bladeDeg: -158,
+      farMode: 'far_outer_down', nearMode: 'near_back_down',
+      headPart: 'ronin_head_back', cloakPart: 'ronin_cloak_wrap', capeInFront: true, weaponBehind: true,
+    };
+    const P_SKY_LAUNCH = {
+      ...BASE,
+      hipDx: -14.0, hipDy: -18.0, torsoRot: 8, headRot: -5, cloakRot: 62, ribRot: 48,
+      pauldFarRot: -26, pauldNearRot: -22, pauldDy: -1.4,
+      ffX: OX + 17.0, bfX: OX + 33.0, ffLift: 17, bfLift: 10,
+      airLegK: 1.0, airThighRotF: 48, airShinRotF: -64, airThighRotB: -14, airShinRotB: 10,
+      tsubaX: 0.5, tsubaY: -23.5, bladeDeg: 4,
+      farMode: 'high_front', nearMode: 'high_front',
+    };
+    const P_AIR_COIL = {
+      ...BASE,
+      hipDx: -10.5, hipDy: -18.5, torsoRot: -16, headRot: 10, cloakRot: -26, ribRot: -20,
+      pauldFarRot: -10, pauldNearRot: 12, pauldDy: 0.2,
+      ffX: OX + 18.0, bfX: OX + 32.0, ffLift: 16, bfLift: 17,
+      airLegK: 1.0, airThighRotF: 44, airShinRotF: -76, airThighRotB: 26, airShinRotB: -68,
+      tsubaX: -9.5, tsubaY: -3.5, bladeDeg: -38,
+      farMode: 'far_outer_down', nearMode: 'high_front',
+    };
+    const P_PLUNGE = {
+      ...BASE,
+      hipDx: -26.0, hipDy: -4.5, torsoRot: -46, headRot: 36, cloakRot: -18, ribRot: -42,
+      pauldFarRot: -22, pauldNearRot: 16, pauldDy: 0.5,
+      ffX: OX + 10.0, bfX: OX + 36.0, ffLift: 8, bfLift: 15,
+      airLegK: 1.0, airThighRotF: -24, airShinRotF: 28, airThighRotB: -52, airShinRotB: 42,
+      tsubaX: -13.5, tsubaY: 2.5, bladeDeg: -32,
+      farMode: 'far_outer_down', nearMode: 'high_front',
+      headPart: 'ronin_head_topdown', cloakPart: 'ronin_cloak_wings',
+    };
+    const P_DROP_RECOIL = {
+      ...BASE,
+      hipDx: -19.5, hipDy: -5.5, torsoRot: -4, headRot: 3, cloakRot: -8, ribRot: -58,
+      pauldFarRot: -6, pauldNearRot: 8, pauldDy: -0.2,
+      ffX: OX + 14.0, bfX: OX + 34.0, ffLift: 9, bfLift: 2,
+      airLegK: 0.72, airThighRotF: 42, airShinRotF: -64, airThighRotB: -6, airShinRotB: 4,
+      tsubaX: 5.5, tsubaY: -7.5, bladeDeg: 162,
+      farMode: 'high_front', nearMode: 'near_back_down',
+      cloakPart: 'ronin_cloak_wings',
+    };
+    const P_ZANSHIN = {
+      ...BASE,
+      hipDx: -16.0, hipDy: 4.0, torsoRot: -8, headRot: 6, cloakRot: -36, ribRot: -28,
+      pauldFarRot: -6, pauldNearRot: 8, pauldDy: 0.4,
+      ffX: OX + 10.5, bfX: OX + 40.5, kneeDropF: 2.8, kneeDropB: 2.4,
+      tsubaX: 4.5, tsubaY: -6.5, bladeDeg: 168,
+      farMode: 'high_front', nearMode: 'near_back_down',
+    };
+
+    let p, shakeX = 0, shakeY = 0, glintBoost = 0.65, glintPhase = (u * 2.2) % 1, wAmp = 1.6, gX = -1.6, gY = -0.5;
+    if (u < 0.08) {
+      // Beat 0: Low forward anticipation stride
+      p = blendPose(BASE, P_STRIDE, easeOutQuad(seg(u, 0.00, 0.08)));
+      wAmp = 1.4; gX = -1.8;
+    } else if (u < 0.16) {
+      // Beat 1: Cross-body twist wind-up (katana sweeps cleanly from low-right up behind shoulder!)
+      p = blendPose(P_STRIDE, P_TWIST, smoothstep(0.08, 0.16, u));
+      wAmp = 1.7; gX = -2.2;
+    } else if (u < 0.31) {
+      // Beat 2: Deep Crouching Back-Turn Cape-Wrap (head swaps to ronin_head_back, cloak swaps to ronin_cloak_wrap IN FRONT!)
+      const k = seg(u, 0.16, 0.31);
+      const settle = easeOutQuad(clamp(k * 2.2, 0, 1));
+      p = blendPose(P_TWIST, P_WRAP_COIL, settle);
+      p.headPart = settle > 0.32 ? 'ronin_head_back' : null;
+      p.cloakPart = settle > 0.32 ? 'ronin_cloak_wrap' : null;
+      p.capeInFront = settle > 0.32;
+      p.weaponBehind = settle > 0.32;
+      // Elastic tension compression + pre-launch tremble
+      const coil = smoothstep(0.25, 0.95, k);
+      p.hipDy += coil * 1.4;
+      if (k > 0.72) shakeX = Math.sin(u * 380) * 0.65 * seg(k, 0.72, 1.0);
+      wAmp = 2.0; gX = -2.4; gY = -0.4;
+    } else if (u < 0.48) {
+      // Beat 3: Explosive Tall Vertical Sky Launch — arms reach straight up overhead, katana slashes overhead arc!
+      const k = seg(u, 0.31, 0.48);
+      const launch = easeOutQuad(clamp(k * 1.45, 0, 1));
+      p = blendPose(P_WRAP_COIL, P_SKY_LAUNCH, launch);
+      p.headPart = null;
+      p.cloakPart = null;
+      p.capeInFront = false;
+      p.weaponBehind = false;
+      // Real continuous overhead katana sweep during takeoff!
+      p.bladeDeg = lerp(155, 4, easeOutQuad(clamp(k * 1.7, 0, 1)));
+      p.hipDy = lerp(7.5, -18.5, easeOutQuad(clamp(k * 1.35, 0, 1))) - Math.sin(k * Math.PI) * 2.0;
+      if (k > 0.16 && k < 0.40) {
+        shakeX = Math.sin(u * 420) * 0.85;
+        shakeY = Math.cos(u * 370) * 0.60;
+      }
+      wAmp = 2.2; gX = -0.8; gY = 2.4; glintBoost = 1.45;
+    } else if (u < 0.61) {
+      // Beat 4: Tight Mid-Air Diagonal Coil — knees tucked high, katana slicing down-left across knees!
+      const k = smoothstep(0.48, 0.61, u);
+      p = blendPose(P_SKY_LAUNCH, P_AIR_COIL, k);
+      p.hipDy = lerp(-21.5, -18.5, k) - Math.sin(k * Math.PI) * 2.0;
+      wAmp = 1.8; gX = -1.4; gY = 0.8;
+    } else if (u < 0.77) {
+      // Beat 5: Top-Down Foreshortened Diving Plunge — ronin_head_topdown + ronin_cloak_wings + full-extension plunge thrust!
+      const k = seg(u, 0.61, 0.77);
+      const dive = easeOutQuad(clamp(k * 1.85, 0, 1));
+      p = blendPose(P_AIR_COIL, P_PLUNGE, dive);
+      p.headPart = dive > 0.25 ? 'ronin_head_topdown' : null;
+      p.cloakPart = dive > 0.25 ? 'ronin_cloak_wings' : null;
+      p.capeInFront = false;
+      // Sharp 65ms impact hit-stop shiver at bottom of plunge
+      if (k >= 0.42 && k <= 0.68) {
+        const imp = 1 - seg(k, 0.42, 0.68);
+        shakeX = Math.sin(u * 440) * 1.15 * imp;
+        shakeY = Math.cos(u * 390) * 0.90 * imp;
+      }
+      wAmp = 2.6; gX = -2.2; gY = -2.6; glintBoost = 1.65;
+    } else if (u < 0.87) {
+      // Beat 6: Upright Air-Drop Recoil with Cloak Flared Straight UP (ronin_cloak_wings!) + blade swinging back to shoulder!
+      const k = seg(u, 0.77, 0.87);
+      p = blendPose(P_PLUNGE, P_DROP_RECOIL, easeOutQuad(k));
+      p.headPart = k < 0.22 ? 'ronin_head_topdown' : null;
+      p.cloakPart = 'ronin_cloak_wings';
+      p.hipDy = lerp(-4.5, -1.0, k) - Math.sin(k * Math.PI) * 5.0;
+      wAmp = 2.5; gX = -0.5; gY = -3.0;
+    } else if (u < 0.95) {
+      // Beat 7: Heroic Wide Landing Zanshin with cushioned knee impact absorption!
+      const k = seg(u, 0.87, 0.95);
+      p = blendPose(P_DROP_RECOIL, P_ZANSHIN, easeOutQuad(k));
+      p.cloakPart = k < 0.20 ? 'ronin_cloak_wings' : null;
+      const bounce = Math.sin(k * Math.PI) * 2.2;
+      p.hipDy = P_ZANSHIN.hipDy + bounce;
+      wAmp = 1.25; gX = -1.4; gY = -0.4;
+    } else {
+      // Beat 8: Snappy recovery back into exact 1:1 Idle Guard!
+      const k = smoothstep(0.95, 1.00, u);
+      p = blendPose(P_ZANSHIN, BASE, k);
+      p.hipDy = lerp(P_ZANSHIN.hipDy, 0, k) - Math.sin(k * Math.PI) * 2.5;
+      wAmp = 0.85; gX = -0.4;
+    }
+    return {
+      ...p,
+      flash: 0, shakeX, shakeY, glintBoost, glintPhase,
+      wave: mkWave(wAmp, gX, gY),
+      ribWave: mkRib(wAmp * 1.15, gX, gY),
+    };
+  }
+
+  // 1. VOID DRAW (Vergil) — Deep crouch -> 360° horizontal ring smear wrapping torso -> calm sheath
+  if (clip === 'ronin_void_draw') {
+    const P_CROUCH = {
+      ...BASE, hipDx: 4, hipDy: 7.5, torsoRot: -26, headRot: 18, cloakRot: -14, ribRot: -10,
+      ffX: OX + 15.5, bfX: OX + 42.0, kneeDropF: 4.0, kneeDropB: 3.5,
+      tsubaX: 7.5, tsubaY: 3.2, bladeDeg: -162, farMode: 'far_outer_down', nearMode: 'near_back_down',
+      bodyScaleX: 1.06, bodyScaleY: 0.90,
+    };
+    const P_DRAW = {
+      ...BASE, hipDx: -14, hipDy: 5.0, torsoRot: -34, headRot: 24, cloakRot: -44, ribRot: -38,
+      ffX: OX + 11.0, bfX: OX + 41.0, kneeDropF: 3.2, kneeDropB: 2.2,
+      tsubaX: -12.5, tsubaY: -2.0, bladeDeg: -8, farMode: 'far_outer_down', nearMode: 'high_front',
+      bodyScaleX: 1.10, bodyScaleY: 0.92, weaponScaleX: 1.32, weaponScaleY: 0.80,
+    };
+    const P_SHEATH = {
+      ...BASE, hipDx: -4, hipDy: 1.5, torsoRot: -6, headRot: 4, cloakRot: -10, ribRot: -8,
+      ffX: OX + 19.0, bfX: OX + 38.0, kneeDropF: 0.8, kneeDropB: 0.6,
+      tsubaX: 6.0, tsubaY: 2.0, bladeDeg: -158, farMode: 'far_outer_down', nearMode: 'near_back_down',
+    };
+    let p, wrapSmear = null, blitzStreak = null, flash = 0, glintBoost = 0.25, glintPhase = 0.5, shakeX = 0, shakeY = 0;
+    if (u < 0.28) {
+      p = blendPose(BASE, P_CROUCH, smoothstep(0, 0.28, u));
+      glintBoost = 0.9 * seg(u, 0.12, 0.28); glintPhase = 0.15 + seg(u, 0.12, 0.28) * 0.7;
+    } else if (u < 0.42) {
+      p = { ...P_CROUCH };
+      glintBoost = 1.8; glintPhase = 0.85;
+    } else if (u < 0.58) {
+      const k = easeOutQuad(seg(u, 0.42, 0.58));
+      p = blendPose(P_CROUCH, P_DRAW, k);
+      const sm = Math.sin(seg(u, 0.42, 0.58) * Math.PI);
+      wrapSmear = { mode: 'ring', palette: 'void', rx: 38, ry: 12.5, tiltDeg: -7, thick: 7.5, startDeg: -170, endDeg: 175, intensity: 1.25 * sm, sparks: 10, seed: 11, ox: -2, oy: -4 };
+      flash = sm * 0.08; shakeX = (Math.sin(u * 190) * 1.4) * sm;
+    } else if (u < 0.74) {
+      const k = seg(u, 0.58, 0.74);
+      p = { ...P_DRAW };
+      wrapSmear = { mode: 'ring', palette: 'void', rx: 40, ry: 12, tiltDeg: -7, thick: 5.0 * (1 - k), startDeg: -150, endDeg: 170, intensity: 0.72 * (1 - k), sparks: 6, seed: 12, ox: -2, oy: -4 };
+      glintBoost = 1.4 * (1 - k);
+    } else if (u < 0.88) {
+      p = blendPose(P_DRAW, P_SHEATH, smoothstep(0.74, 0.88, u));
+      glintBoost = 1.6 * Math.sin(seg(u, 0.74, 0.88) * Math.PI); glintPhase = seg(u, 0.74, 0.88);
+    } else {
+      p = blendPose(P_SHEATH, BASE, smoothstep(0.88, 1.0, u));
+    }
+    return { ...p, wrapSmear, blitzStreak, flash, glintBoost, glintPhase, shakeX, shakeY, wave: mkWave(1.6, -1.8, -0.5), ribWave: mkRib(1.9, -2.1, -0.6) };
+  }
+
+  // 2. BLITZ GALE (Blademaster Beyland / Adel) — Horizontal rocket-dash streak -> back-turned stop-cut
+  if (clip === 'ronin_blitz_gale') {
+    const P_COIL = {
+      ...BASE, hipDx: 10, hipDy: 6.5, torsoRot: -28, headRot: 22, cloakRot: -22, ribRot: -18,
+      ffX: OX + 22, bfX: OX + 46, kneeDropF: 3.5, kneeDropB: 3.0,
+      tsubaX: 6.0, tsubaY: 1.0, bladeDeg: -170,
+    };
+    const P_BLITZ = {
+      ...BASE, hipDx: -20, hipDy: 2.5, torsoRot: -58, headRot: 44, cloakRot: -62, ribRot: -58,
+      ffX: OX + 10, bfX: OX + 39, ffLift: 3.5, bfLift: 5.0, airLegK: 0.65,
+      tsubaX: -14.0, tsubaY: -4.0, bladeDeg: 4, farMode: 'far_outer_down', nearMode: 'high_front',
+      bodyScaleX: 1.22, bodyScaleY: 0.78, weaponScaleX: 1.45, weaponScaleY: 0.72,
+    };
+    const P_STOP = {
+      ...BASE, hipDx: -14, hipDy: 3.5, torsoRot: 14, headRot: -10, cloakRot: 28, ribRot: -26,
+      ffX: OX + 12, bfX: OX + 36, kneeDropF: 2.4, kneeDropB: 1.8,
+      tsubaX: 9.5, tsubaY: -1.5, bladeDeg: -162, backTurn: 1, capeInFront: true,
+    };
+    let p, wrapSmear = null, blitzStreak = null, flash = 0, shakeX = 0;
+    if (u < 0.22) {
+      p = blendPose(BASE, P_COIL, smoothstep(0, 0.22, u));
+    } else if (u < 0.52) {
+      const k = easeOutQuad(seg(u, 0.22, 0.52));
+      p = blendPose(P_COIL, P_BLITZ, Math.min(1, k * 1.4));
+      const strI = Math.sin(seg(u, 0.22, 0.52) * Math.PI);
+      blitzStreak = { dirX: 1, dirY: 0.04, len: 56, spread: 9.5, bands: 9, intensity: 1.25 * strI, palette: 'silver', ox: 6, oy: -5 };
+      flash = 0.07 * strI; shakeX = Math.sin(u * 210) * 1.3 * strI;
+    } else if (u < 0.76) {
+      const k = easeOutQuad(seg(u, 0.52, 0.64));
+      p = blendPose(P_BLITZ, P_STOP, k);
+      p.backTurn = k > 0.35 ? 1 : 0;
+      p.capeInFront = k > 0.35;
+      const sm = u < 0.68 ? Math.sin(seg(u, 0.52, 0.68) * Math.PI) : 0;
+      if (sm > 0.05) wrapSmear = { mode: 'ring', palette: 'crimson', rx: 32, ry: 9, tiltDeg: 6, thick: 6.5, startDeg: -120, endDeg: 145, intensity: 1.1 * sm, sparks: 8, seed: 22, ox: -2, oy: -4 };
+    } else {
+      const k = smoothstep(0.76, 1.0, u);
+      p = blendPose(P_STOP, BASE, k);
+      p.backTurn = k < 0.42 ? 1 : 0;
+      p.capeInFront = k < 0.42;
+    }
+    return { ...p, wrapSmear, blitzStreak, flash, shakeX, shakeY: 0, glintPhase: u, glintBoost: 0.85, wave: mkWave(2.2, 2.8, -0.6), ribWave: mkRib(2.5, 3.0, -0.7) };
+  }
+
+  // 3. CRIMSON SPIN (A2 / Adel) — Full 180° back-turn mid-swing with cloak sweeping IN FRONT of chest
+  if (clip === 'ronin_crimson_spin') {
+    const P_WIND = {
+      ...BASE, hipDx: 6, hipDy: 3.0, torsoRot: 18, headRot: -12, cloakRot: -22, ribRot: -16,
+      ffX: OX + 20, bfX: OX + 40, tsubaX: 8.5, tsubaY: -8.5, bladeDeg: 132,
+    };
+    const P_BACK = {
+      ...BASE, hipDx: -10, hipDy: 4.5, torsoRot: -16, headRot: 8, cloakRot: 36, ribRot: 24,
+      ffX: OX + 13, bfX: OX + 37, kneeDropF: 2.8, kneeDropB: 2.2,
+      tsubaX: -12.5, tsubaY: -3.0, bladeDeg: -10, backTurn: 1, capeInFront: true,
+    };
+    const P_FOLLOW = {
+      ...BASE, hipDx: -12, hipDy: 3.0, torsoRot: -22, headRot: 16, cloakRot: -48, ribRot: -42,
+      ffX: OX + 12, bfX: OX + 39, kneeDropF: 2.2, kneeDropB: 1.6,
+      tsubaX: -11.5, tsubaY: 1.5, bladeDeg: -26, backTurn: 0, capeInFront: false,
+    };
+    let p, wrapSmear = null, flash = 0, shakeX = 0;
+    if (u < 0.24) {
+      p = blendPose(BASE, P_WIND, smoothstep(0, 0.24, u));
+    } else if (u < 0.56) {
+      const k = easeOutQuad(seg(u, 0.24, 0.56));
+      p = blendPose(P_WIND, P_BACK, k);
+      p.backTurn = k > 0.28 ? 1 : 0;
+      p.capeInFront = k > 0.28;
+      p.weaponBehind = k > 0.25 && k < 0.52;
+      const sm = Math.sin(seg(u, 0.28, 0.56) * Math.PI);
+      wrapSmear = { mode: 'ring', palette: 'crimson', rx: 38, ry: 11, tiltDeg: -4, thick: 8.2, startDeg: -165, endDeg: 168, intensity: 1.25 * sm, sparks: 10, seed: 31, ox: -3, oy: -4 };
+      flash = 0.07 * sm; shakeX = Math.sin(u * 180) * 1.4 * sm;
+    } else if (u < 0.78) {
+      const k = smoothstep(0.56, 0.78, u);
+      p = blendPose(P_BACK, P_FOLLOW, k);
+      p.backTurn = k < 0.45 ? 1 : 0;
+      p.capeInFront = k < 0.45;
+      if (k < 0.5) wrapSmear = { mode: 'ring', palette: 'crimson', rx: 36, ry: 10, tiltDeg: -4, thick: 4.5 * (1 - k * 2), startDeg: -130, endDeg: 150, intensity: 0.75 * (1 - k * 2), sparks: 5, seed: 32, ox: -3, oy: -4 };
+    } else {
+      p = blendPose(P_FOLLOW, BASE, smoothstep(0.78, 1.0, u));
+    }
+    return { ...p, wrapSmear, flash, shakeX, shakeY: 0, glintPhase: u, glintBoost: 1.0, wave: mkWave(2.1, -2.4, -0.5), ribWave: mkRib(2.4, -2.8, -0.6) };
+  }
+
+  // 4. RISING DRAGON (Nero / Genmusha Kyle) — Deep coil -> explosive leaping floor-to-sky crescent -> cape-up drop
+  if (clip === 'ronin_rising_dragon') {
+    const P_COIL = {
+      ...BASE, hipDx: -4, hipDy: 7.5, torsoRot: -32, headRot: 22, cloakRot: -16, ribRot: -14,
+      ffX: OX + 16, bfX: OX + 40, kneeDropF: 4.2, kneeDropB: 3.8,
+      tsubaX: 6.5, tsubaY: 4.5, bladeDeg: -142, bodyScaleY: 0.90,
+    };
+    const P_APEX = {
+      ...BASE, hipDx: -12, hipDy: -21.0, torsoRot: 22, headRot: -14, cloakRot: -88, ribRot: -82,
+      ffX: OX + 16, bfX: OX + 33, ffLift: 16, bfLift: 19, airLegK: 0.88,
+      tsubaX: -6.5, tsubaY: -14.5, bladeDeg: 98, farMode: 'high_front', nearMode: 'high_front',
+      bodyScaleX: 0.94, bodyScaleY: 1.08,
+    };
+    const P_DROP = {
+      ...BASE, hipDx: -8, hipDy: 4.5, torsoRot: -18, headRot: 12, cloakRot: -115, ribRot: -102,
+      ffX: OX + 14, bfX: OX + 38, kneeDropF: 3.4, kneeDropB: 2.8,
+      tsubaX: -9.5, tsubaY: -6.5, bladeDeg: 55, bodyScaleY: 0.88,
+    };
+    let p, wrapSmear = null, flash = 0, shakeY = 0;
+    if (u < 0.22) {
+      p = blendPose(BASE, P_COIL, smoothstep(0, 0.22, u));
+    } else if (u < 0.56) {
+      const k = easeOutQuad(seg(u, 0.22, 0.56));
+      p = blendPose(P_COIL, P_APEX, k);
+      const sm = Math.sin(seg(u, 0.24, 0.56) * Math.PI);
+      wrapSmear = { mode: 'vertical', palette: 'crimson', rx: 24, ry: 34, startDeg: 135, endDeg: -105, thick: 9.2, intensity: 1.28 * sm, ox: -8, oy: 4 };
+      flash = 0.08 * sm; shakeY = -1.2 * sm;
+    } else if (u < 0.78) {
+      const k = smoothstep(0.56, 0.78, u);
+      p = blendPose(P_APEX, P_DROP, k * k);
+      if (k < 0.45) wrapSmear = { mode: 'vertical', palette: 'gold', rx: 23, ry: 32, startDeg: 120, endDeg: -95, thick: 5.0 * (1 - k * 2), intensity: 0.65 * (1 - k * 2), ox: -8, oy: 4 };
+    } else {
+      p = blendPose(P_DROP, BASE, smoothstep(0.78, 1.0, u));
+    }
+    return { ...p, wrapSmear, flash, shakeX: 0, shakeY, glintPhase: u, glintBoost: 1.1, wave: mkWave(2.3, -1.6, -2.4), ribWave: mkRib(2.6, -1.8, -2.6) };
+  }
+
+  // 5. CYCLONE VORTEX (Levi / Godhunter Shin) — Tucked mid-air 360° beyblade spin + concentric double ring
+  if (clip === 'ronin_cyclone_vortex') {
+    const P_LAUNCH = {
+      ...BASE, hipDx: -4, hipDy: 6.0, torsoRot: -22, headRot: 14, cloakRot: -18, ribRot: -14,
+      ffX: OX + 17, bfX: OX + 39, kneeDropF: 3.2, kneeDropB: 2.8, tsubaX: -8, tsubaY: -3, bladeDeg: 12,
+    };
+    const P_LAND = {
+      ...BASE, hipDx: -10, hipDy: 5.5, torsoRot: -24, headRot: 16, cloakRot: -58, ribRot: -52,
+      ffX: OX + 13, bfX: OX + 39, kneeDropF: 3.4, kneeDropB: 2.6, tsubaX: -11, tsubaY: 1, bladeDeg: -22,
+    };
+    let p, wrapSmear = null, flash = 0, shakeX = 0;
+    if (u < 0.16) {
+      p = blendPose(BASE, P_LAUNCH, smoothstep(0, 0.16, u));
+    } else if (u < 0.76) {
+      const su = seg(u, 0.16, 0.76);
+      const lift = Math.sin(su * Math.PI);
+      const turns = su * 2.0; // 2 full 360° spins!
+      const phase = turns % 1;
+      const isBack = phase > 0.25 && phase < 0.75;
+      p = {
+        ...BASE,
+        hipDx: lerp(-4, -14, su),
+        hipDy: -16.5 * lift - 2,
+        torsoRot: -22 + Math.sin(turns * TAU) * 28,
+        headRot: -Math.sin(turns * TAU) * 14,
+        cloakRot: isBack ? 42 : -62,
+        ribRot: isBack ? 32 : -55,
+        ffX: OX + 22, bfX: OX + 33, ffLift: 14 * lift, bfLift: 16 * lift, airLegK: 0.92,
+        tsubaX: Math.cos(turns * TAU) * -12,
+        tsubaY: -4 + Math.sin(turns * TAU) * 5,
+        bladeDeg: (turns * 360) % 360,
+        backTurn: isBack ? 1 : 0,
+        capeInFront: isBack,
+        weaponBehind: phase > 0.35 && phase < 0.65,
+        bodyScaleX: 0.92, bodyScaleY: 0.88,
+      };
+      const sm = Math.sin(su * Math.PI);
+      wrapSmear = { mode: 'ring', palette: 'void', rx: 34, ry: 13.5, tiltDeg: -10, thick: 7.0, startDeg: -178, endDeg: 178, doubleRing: true, intensity: 1.25 * (0.35 + 0.65 * sm), sparks: 12, seed: Math.floor(su * 12), ox: 0, oy: -4 };
+      flash = 0.06 * sm; shakeX = Math.sin(u * 240) * 1.1 * sm;
+    } else if (u < 0.88) {
+      p = blendPose(P_LAUNCH, P_LAND, smoothstep(0.76, 0.88, u));
+    } else {
+      p = blendPose(P_LAND, BASE, smoothstep(0.88, 1.0, u));
+    }
+    return { ...p, wrapSmear, flash, shakeX, shakeY: 0, glintPhase: (u * 3) % 1, glintBoost: 1.2, wave: mkWave(2.4, -2.5, -1.0), ribWave: mkRib(2.6, -2.8, -1.2) };
+  }
+
+  // 6. X-CROSS FANG (Blazeblade Shin) — Airborne back-turn tuck -> blazing twin diagonal X-slash
+  if (clip === 'ronin_xcross_fang') {
+    const P_TUCK = {
+      ...BASE, hipDx: -8, hipDy: -16.5, torsoRot: 12, headRot: -6, cloakRot: 34, ribRot: 26,
+      ffX: OX + 22, bfX: OX + 34, ffLift: 15, bfLift: 17, airLegK: 0.90,
+      tsubaX: -9, tsubaY: -8, bladeDeg: 42, backTurn: 1, capeInFront: true, bodyScaleY: 0.90,
+    };
+    const P_SPLIT = {
+      ...BASE, hipDx: -14, hipDy: -14.0, torsoRot: -18, headRot: 12, cloakRot: -68, ribRot: -58,
+      ffX: OX + 18, bfX: OX + 36, ffLift: 13, bfLift: 15, airLegK: 0.85,
+      tsubaX: -12, tsubaY: 1, bladeDeg: -38, backTurn: 0, capeInFront: false,
+    };
+    const P_LAND = {
+      ...BASE, hipDx: -10, hipDy: 5.5, torsoRot: -20, headRot: 14, cloakRot: -88, ribRot: -78,
+      ffX: OX + 14, bfX: OX + 38, kneeDropF: 3.5, kneeDropB: 2.8, tsubaX: -10, tsubaY: 2, bladeDeg: -26,
+    };
+    let p, wrapSmear = null, flash = 0, shakeX = 0, shakeY = 0;
+    if (u < 0.30) {
+      const k = easeOutQuad(seg(u, 0, 0.30));
+      p = blendPose(BASE, P_TUCK, k);
+      p.backTurn = k > 0.35 ? 1 : 0;
+      p.capeInFront = k > 0.35;
+    } else if (u < 0.62) {
+      const k = easeOutQuad(seg(u, 0.30, 0.62));
+      p = blendPose(P_TUCK, P_SPLIT, k);
+      p.backTurn = k < 0.45 ? 1 : 0;
+      p.capeInFront = k < 0.45;
+      const sm = Math.sin(seg(u, 0.32, 0.62) * Math.PI);
+      wrapSmear = { mode: 'cross', palette: 'crimson', angleA: -38, angleB: 38, len: 36, thick: 5.8, intensity: 1.30 * sm, ox: -8, oy: -4 };
+      flash = 0.09 * sm; shakeX = Math.sin(u * 200) * 1.5 * sm; shakeY = Math.cos(u * 180) * 1.2 * sm;
+    } else if (u < 0.82) {
+      p = blendPose(P_SPLIT, P_LAND, smoothstep(0.62, 0.82, u));
+    } else {
+      p = blendPose(P_LAND, BASE, smoothstep(0.82, 1.0, u));
+    }
+    return { ...p, wrapSmear, flash, shakeX, shakeY, glintPhase: u, glintBoost: 1.15, wave: mkWave(2.2, -2.0, -1.8), ribWave: mkRib(2.5, -2.2, -2.0) };
+  }
+
+  // 7. INVERTED MOON (Mikasa / Logia) — Genuine upside-down mid-air somersault flip + descending moon crescent
+  if (clip === 'ronin_inverted_moon') {
+    const P_VAULT = {
+      ...BASE, hipDx: -4, hipDy: 5.5, torsoRot: -26, headRot: 18, cloakRot: -20, ribRot: -16,
+      ffX: OX + 16, bfX: OX + 40, kneeDropF: 3.4, kneeDropB: 2.8, tsubaX: -8, tsubaY: -2, bladeDeg: 18,
+    };
+    const P_LAND = {
+      ...BASE, hipDx: -14, hipDy: 5.0, torsoRot: -22, headRot: 16, cloakRot: -92, ribRot: -80,
+      ffX: OX + 12, bfX: OX + 38, kneeDropF: 3.5, kneeDropB: 2.6, tsubaX: -12, tsubaY: 2, bladeDeg: -24,
+    };
+    let p, wrapSmear = null, flash = 0, shakeY = 0;
+    if (u < 0.16) {
+      p = blendPose(BASE, P_VAULT, smoothstep(0, 0.16, u));
+    } else if (u < 0.72) {
+      const su = seg(u, 0.16, 0.72);
+      const lift = Math.sin(su * Math.PI);
+      const flipDeg = -360 * smoothstep(0.04, 0.96, su); // Full inverted 180° at apex -> 360°!
+      const isInverted = su > 0.25 && su < 0.75;
+      p = {
+        ...BASE,
+        hipDx: lerp(-4, -14, su),
+        hipDy: -18.0 * lift - 1,
+        torsoRot: flipDeg,
+        headRot: flipDeg * 0.92,
+        cloakRot: flipDeg - 48,
+        ribRot: flipDeg - 54,
+        ffX: OX + 24, bfX: OX + 32, ffLift: 16 * lift, bfLift: 18 * lift, airLegK: 0.95,
+        tsubaX: -9 * Math.cos(flipDeg * Math.PI / 180),
+        tsubaY: -8 - 6 * Math.sin(flipDeg * Math.PI / 180),
+        bladeDeg: flipDeg + 45,
+        bodyScaleX: isInverted ? 0.94 : 1.0, bodyScaleY: isInverted ? 0.92 : 1.0,
+      };
+      if (su > 0.20 && su < 0.88) {
+        const sm = Math.sin(seg(su, 0.20, 0.88) * Math.PI);
+        wrapSmear = { mode: 'vertical', palette: 'gold', rx: 28, ry: 27, startDeg: -165, endDeg: 115, thick: 8.8, intensity: 1.25 * sm, ox: -4, oy: -4 };
+        flash = 0.07 * sm;
+      }
+    } else if (u < 0.86) {
+      p = blendPose(P_VAULT, P_LAND, smoothstep(0.72, 0.86, u));
+      shakeY = 1.4 * Math.sin(seg(u, 0.72, 0.86) * Math.PI);
+    } else {
+      p = blendPose(P_LAND, BASE, smoothstep(0.86, 1.0, u));
+    }
+    return { ...p, wrapSmear, flash, shakeX: 0, shakeY, glintPhase: u, glintBoost: 1.0, wave: mkWave(2.4, -1.8, -2.5), ribWave: mkRib(2.8, -2.0, -2.8) };
+  }
+
+  // 8. SKY-PLUNGE SLAM (Adel / Garland) — High hang blade straight up -> vertical speed-ribbon drop -> top-down compressed slam
+  if (clip === 'ronin_sky_plunge') {
+    const P_HANG = {
+      ...BASE, hipDx: -4, hipDy: -16.5, torsoRot: 10, headRot: -6, cloakRot: -45, ribRot: -40,
+      ffX: OX + 20, bfX: OX + 34, ffLift: 13, bfLift: 15, airLegK: 0.85,
+      tsubaX: -3.5, tsubaY: -10.5, bladeDeg: 90, farMode: 'high_front', nearMode: 'high_front',
+      weaponScaleX: 0.85, weaponScaleY: 1.04,
+    };
+    const P_PLUNGE = {
+      ...BASE, hipDx: -12, hipDy: -3.0, torsoRot: -36, headRot: 26, cloakRot: -118, ribRot: -108,
+      ffX: OX + 16, bfX: OX + 36, ffLift: 5, bfLift: 8, airLegK: 0.65,
+      tsubaX: -10.5, tsubaY: 2.5, bladeDeg: -82, weaponScaleX: 0.82, weaponScaleY: 1.18,
+    };
+    const P_SLAM = {
+      ...BASE, hipDx: -14, hipDy: 8.5, torsoRot: -44, headRot: 32, cloakRot: -105, ribRot: -92,
+      ffX: OX + 12, bfX: OX + 40, kneeDropF: 4.5, kneeDropB: 4.0,
+      tsubaX: -12.0, tsubaY: 5.5, bladeDeg: -38, bodyScaleX: 1.12, bodyScaleY: 0.82, capeInFront: true,
+    };
+    let p, wrapSmear = null, blitzStreak = null, flash = 0, shakeY = 0, victoryFx = null;
+    if (u < 0.26) {
+      p = blendPose(BASE, P_HANG, easeOutQuad(seg(u, 0, 0.26)));
+    } else if (u < 0.42) {
+      p = { ...P_HANG, hipDy: P_HANG.hipDy + Math.sin(u * 40) * 0.6 };
+    } else if (u < 0.60) {
+      const k = seg(u, 0.42, 0.60);
+      p = blendPose(P_HANG, P_PLUNGE, k * k);
+      blitzStreak = { dirX: 0.12, dirY: -1, len: 42, spread: 9, bands: 8, intensity: 1.25, palette: 'crimson', ox: -2, oy: -10 };
+      wrapSmear = { mode: 'vertical', palette: 'crimson', rx: 16, ry: 30, startDeg: -100, endDeg: 95, thick: 9.0, intensity: 1.15 * Math.sin(k * Math.PI), ox: -10, oy: 2 };
+    } else if (u < 0.80) {
+      const k = easeOutQuad(seg(u, 0.60, 0.70));
+      p = blendPose(P_PLUNGE, P_SLAM, k);
+      const imp = u < 0.74 ? Math.sin(seg(u, 0.60, 0.74) * Math.PI) : 0;
+      flash = 0.08 * imp; shakeY = 2.2 * imp;
+      victoryFx = { type: 'ground_plant', prog: seg(u, 0.60, 0.80), x: OX + 28 + p.hipDx - 14 };
+    } else {
+      p = blendPose(P_SLAM, BASE, smoothstep(0.80, 1.0, u));
+    }
+    return { ...p, wrapSmear, blitzStreak, flash, shakeX: 0, shakeY, victoryFx, glintPhase: u, glintBoost: 1.2, wave: mkWave(2.3, -1.2, -3.2), ribWave: mkRib(2.6, -1.4, -3.4) };
+  }
+
+  // 9. GROUND-HUG LUNGE (Samurai Megius / Kohaku) — Floor-skimming lunge + foreshortened lance blade + twin silver arcs
+  if (clip === 'ronin_ground_lunge') {
+    const P_LOW = {
+      ...BASE, hipDx: 6, hipDy: 7.5, torsoRot: -34, headRot: 26, cloakRot: -26, ribRot: -22,
+      ffX: OX + 17, bfX: OX + 43, kneeDropF: 4.2, kneeDropB: 3.6,
+      tsubaX: 5.5, tsubaY: 2.0, bladeDeg: 10, bodyScaleY: 0.88,
+    };
+    const P_LUNGE = {
+      ...BASE, hipDx: -20, hipDy: 6.0, torsoRot: -48, headRot: 36, cloakRot: -58, ribRot: -54,
+      ffX: OX + 8, bfX: OX + 43, kneeDropF: 3.8, kneeDropB: 3.2,
+      tsubaX: -14.5, tsubaY: -1.0, bladeDeg: 2, farMode: 'far_outer_down', nearMode: 'high_front',
+      bodyScaleX: 1.18, bodyScaleY: 0.84, weaponScaleX: 1.52, weaponScaleY: 0.70,
+    };
+    let p, wrapSmear = null, blitzStreak = null, flash = 0, shakeX = 0;
+    if (u < 0.24) {
+      p = blendPose(BASE, P_LOW, smoothstep(0, 0.24, u));
+    } else if (u < 0.56) {
+      const k = easeOutQuad(seg(u, 0.24, 0.52));
+      p = blendPose(P_LOW, P_LUNGE, k);
+      const sm = Math.sin(seg(u, 0.26, 0.56) * Math.PI);
+      blitzStreak = { dirX: 1, dirY: 0, len: 50, spread: 7, bands: 7, intensity: 1.15 * sm, palette: 'silver', ox: 4, oy: -2 };
+      wrapSmear = { mode: 'ring', palette: 'silver', rx: 38, ry: 8, tiltDeg: 0, thick: 5.8, doubleRing: true, startDeg: -145, endDeg: 155, intensity: 1.18 * sm, sparks: 9, seed: 91, ox: -6, oy: -2 };
+      flash = 0.08 * sm; shakeX = -1.6 * sm;
+    } else if (u < 0.74) {
+      p = { ...P_LUNGE };
+    } else {
+      p = blendPose(P_LUNGE, BASE, smoothstep(0.74, 1.0, u));
+    }
+    return { ...p, wrapSmear, blitzStreak, flash, shakeX, shakeY: 0, glintPhase: u, glintBoost: 1.3, wave: mkWave(2.1, 2.6, -0.4), ribWave: mkRib(2.4, 2.8, -0.5) };
+  }
+
+  // 10. HEAVEN'S VERDICT (Adel Ether Driver Ult) — Skyward vertical charge -> blink-dash -> back-turn pause -> top-down kneeling sheath
+  const P_SKY = {
+    ...BASE, hipDx: 2, hipDy: 3.0, torsoRot: 6, headRot: -10, cloakRot: -32, ribRot: -26,
+    ffX: OX + 17, bfX: OX + 39, tsubaX: -2.0, tsubaY: -10.5, bladeDeg: 90,
+    farMode: 'high_front', nearMode: 'high_front', weaponScaleY: 1.04,
+  };
+  const P_DASH = {
+    ...BASE, hipDx: -20, hipDy: 3.0, torsoRot: -54, headRot: 40, cloakRot: -64, ribRot: -58,
+    ffX: OX + 10, bfX: OX + 40, ffLift: 4, bfLift: 5, airLegK: 0.65,
+    tsubaX: -14, tsubaY: -3, bladeDeg: 0, bodyScaleX: 1.22, bodyScaleY: 0.78, weaponScaleX: 1.48, weaponScaleY: 0.72,
+  };
+  const P_BACK_PAUSE = {
+    ...BASE, hipDx: -14, hipDy: 2.0, torsoRot: 8, headRot: -4, cloakRot: 32, ribRot: 22,
+    ffX: OX + 14, bfX: OX + 36, tsubaX: 8.5, tsubaY: -2.0, bladeDeg: -165,
+    backTurn: 1, capeInFront: true,
+  };
+  const P_FINISHER = {
+    ...BASE, hipDx: -10, hipDy: 8.5, torsoRot: -40, headRot: 28, cloakRot: -96, ribRot: -86,
+    ffX: OX + 13, bfX: OX + 39, kneeDropF: 4.6, kneeDropB: 4.0,
+    tsubaX: 6.5, tsubaY: 4.0, bladeDeg: -156, bodyScaleX: 1.12, bodyScaleY: 0.80, capeInFront: true,
+  };
+  let p, wrapSmear = null, blitzStreak = null, flash = 0, shakeX = 0, shakeY = 0, castMotes = false, fireCharge = null, victoryFx = null;
+  if (u < 0.28) {
+    p = blendPose(BASE, P_SKY, smoothstep(0, 0.16, u));
+    castMotes = true;
+    fireCharge = { intensity: 0.95 * smoothstep(0.08, 0.26, u) };
+  } else if (u < 0.46) {
+    const k = easeOutQuad(seg(u, 0.28, 0.42));
+    p = blendPose(P_SKY, P_DASH, k);
+    const sm = Math.sin(seg(u, 0.28, 0.46) * Math.PI);
+    blitzStreak = { dirX: 1, dirY: 0, len: 58, spread: 10, bands: 9, intensity: 1.3 * sm, palette: 'crimson', ox: 6, oy: -4 };
+    wrapSmear = { mode: 'ring', palette: 'gold', rx: 38, ry: 12, tiltDeg: -6, thick: 8.0, startDeg: -170, endDeg: 175, intensity: 1.25 * sm, sparks: 12, seed: 101, ox: -2, oy: -4 };
+    flash = 0.09 * sm; shakeX = Math.sin(u * 210) * 1.6 * sm;
+  } else if (u < 0.64) {
+    p = blendPose(P_DASH, P_BACK_PAUSE, easeOutQuad(seg(u, 0.46, 0.54)));
+    p.backTurn = 1; p.capeInFront = true;
+  } else if (u < 0.86) {
+    const k = easeOutQuad(seg(u, 0.64, 0.74));
+    p = blendPose(P_BACK_PAUSE, P_FINISHER, k);
+    p.backTurn = k < 0.35 ? 1 : 0;
+    p.capeInFront = true;
+    if (u < 0.76) {
+      const sm = Math.sin(seg(u, 0.64, 0.76) * Math.PI);
+      wrapSmear = { mode: 'cross', palette: 'gold', angleA: -34, angleB: 34, len: 38, thick: 6.2, intensity: 1.32 * sm, ox: -6, oy: -4 };
+      flash = 0.10 * sm; shakeY = 2.0 * sm;
+    } else {
+      victoryFx = { type: 'chiburi', prog: seg(u, 0.76, 0.86) * 1.4 };
+    }
+  } else {
+    p = blendPose(P_FINISHER, BASE, smoothstep(0.86, 1.0, u));
+  }
+  return { ...p, wrapSmear, blitzStreak, flash, shakeX, shakeY, castMotes, fireCharge, victoryFx, glintPhase: (u * 2.5) % 1, glintBoost: 1.35, wave: mkWave(2.2, -2.0, -1.6), ribWave: mkRib(2.5, -2.4, -1.8) };
 }
 
 // ============================================================================
@@ -5758,11 +6748,22 @@ export function renderHeroPixelFx({
   wallTime = 0,
   phaseShift = 0,
   fxOn = true,
+  gpuSink = null,
 }) {
-  const buf = ensureRigBuffers(renderer);
-  const { color, light, epxCache } = buf;
-  color.fill(0);
-  light.fill(0);
+  const isGpu = Boolean(gpuSink);
+  let buf, color, light, epxCache;
+  if (isGpu) {
+    if (!renderer._heroEpxCache) renderer._heroEpxCache = renderer._heroRigBuf?.epxCache || new WeakMap();
+    epxCache = renderer._heroEpxCache;
+    color = true;
+    light = true;
+    buf = { color, light, epxCache };
+  } else {
+    buf = ensureRigBuffers(renderer);
+    ({ color, light, epxCache } = buf);
+    color.fill(0);
+    light.fill(0);
+  }
 
   const getPart = (name) => getHeroPartEpx(epxCache, rigParts?.[name]);
   const loadout = resolveHeroRigLoadout(unit);
@@ -5779,7 +6780,7 @@ export function renderHeroPixelFx({
   const hipX = OX + 28 + sp.hipDx + (sp.shakeX || 0);
   const hipY = OY + 33 + sp.hipDy + (sp.shakeY || 0);
 
-  const canCachePose = Boolean(unit?.id)
+  const canCachePose = !isGpu && Boolean(unit?.id)
     && !sp.castMotes
     && !(sp.wardArc > 0.05)
     && !(sp.star > 0.08)
@@ -5787,6 +6788,17 @@ export function renderHeroPixelFx({
     && !sp.victoryFx
     && !sp.smear?.intensity
     && !sp.offSmear?.intensity
+    && !sp.wrapSmear?.intensity
+    && !sp.blitzStreak?.intensity
+    && !sp.backTurn
+    && !sp.headPart
+    && !sp.cloakPart
+    && !sp.capeInFront
+    && !sp.weaponBehind
+    && !(sp.bodyScaleX && Math.abs(sp.bodyScaleX - 1) > 0.005)
+    && !(sp.bodyScaleY && Math.abs(sp.bodyScaleY - 1) > 0.005)
+    && !(sp.weaponScaleX && Math.abs(sp.weaponScaleX - 1) > 0.005)
+    && !(sp.weaponScaleY && Math.abs(sp.weaponScaleY - 1) > 0.005)
     && !sp.thrustFx?.intensity
     && !sp.boltFx?.intensity
     && !sp.lunarFx?.intensity
@@ -5840,7 +6852,14 @@ export function renderHeroPixelFx({
   const shFar    = torsoPt(21.8, 19.8);
   const shNear   = torsoPt(31.2, 19.6);
   const cloakPin = torsoPt(31, 16);
-  const ribPin   = [neckPos[0] + 5, neckPos[1] - 8];
+  const hRad = (sp.headRot || 0) * Math.PI / 180;
+  const bSX = sp.bodyScaleX ?? 1;
+  const bSY = sp.bodyScaleY ?? 1;
+  const ribOffX = 5 * bSX, ribOffY = -8 * bSY;
+  const ribPin   = [
+    neckPos[0] + ribOffX * Math.cos(hRad) - ribOffY * Math.sin(hRad),
+    neckPos[1] + ribOffX * Math.sin(hRad) + ribOffY * Math.cos(hRad),
+  ];
 
   // 0. Cast / charge rising energy motes
   if (fxOn && sp.castMotes) {
@@ -5854,6 +6873,38 @@ export function renderHeroPixelFx({
         drawGlow(light, FW, FH, mx, my, 2.4, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.36 * fade);
       }
     }
+  }
+
+  // 0.5. Back-half of 3D body-wrapping slash smears + speed-blur dash streaks behind hero
+  const bodySX = sp.bodyScaleX ?? 1;
+  const bodySY = sp.bodyScaleY ?? 1;
+  const wSX = sp.weaponScaleX ?? 1;
+  const wSY = sp.weaponScaleY ?? 1;
+  const isBackTurn = Boolean(sp.backTurn && sp.backTurn > 0.5);
+  const capeInFront = Boolean(sp.capeInFront);
+  const weaponBehind = Boolean(sp.weaponBehind);
+  const capeMap = {
+    ronin_cape: 'ronin_cloak', alden_cape: 'alden_cloak', cobalt_cape: 'cobalt_cloak',
+    sera_cape: 'sera_cloak', kael_cape: 'kael_cloak', lyra_cape: 'lyra_cloak', rowan_cape: 'rowan_cloak',
+    vex_cape: 'vex_cloak', lucian_cape: 'lucian_cloak',
+  };
+  const drawHeroCape = () => {
+    if (loadout.cape === 'none') return;
+    const capePartKey = (sp.cloakPart && getPart(sp.cloakPart)) ? sp.cloakPart : (capeMap[loadout.cape] || 'alden_cloak');
+    const flipCape = capeInFront && !sp.cloakPart;
+    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(capePartKey), 31, 16, cloakPin[0], cloakPin[1], sp.cloakRot, {
+      wave: fxOn ? { ...sp.wave, ax: 31, ay: 16, sx: 0.95, sy: 0.85, minD: 2.5, maxD: 16, freqX: 0.24, freqY: 0.20 } : null,
+      flash: sp.flash, extraPad: 6,
+      maxClipY: sp.isKo ? FOOT_Y + 2 : FOOT_Y,
+      scaleX: flipCape ? -bodySX : bodySX,
+      scaleY: bodySY,
+    });
+  };
+  if (fxOn && sp.blitzStreak) {
+    drawBlitzStreakFX(color, light, hipX + (sp.blitzStreak.ox || 0), hipY + (sp.blitzStreak.oy || 0), sp.blitzStreak, wMeta);
+  }
+  if (fxOn && sp.wrapSmear) {
+    drawWrapSlashFX(color, light, hipX + (sp.wrapSmear.ox || 0), hipY + (sp.wrapSmear.oy || 0), sp.wrapSmear, wMeta, 'back');
   }
 
   // 1. Ribbons / Kael Dragon Scarf
@@ -5870,19 +6921,8 @@ export function renderHeroPixelFx({
     });
   }
 
-  // 2. Flowing Cape
-  if (loadout.cape !== 'none') {
-    const capeMap = {
-      ronin_cape: 'ronin_cloak', alden_cape: 'alden_cloak', cobalt_cape: 'cobalt_cloak',
-      sera_cape: 'sera_cloak', kael_cape: 'kael_cloak', lyra_cape: 'lyra_cloak', rowan_cape: 'rowan_cloak',
-      vex_cape: 'vex_cloak', lucian_cape: 'lucian_cloak',
-    };
-    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(capeMap[loadout.cape] || 'alden_cloak'), 31, 16, cloakPin[0], cloakPin[1], sp.cloakRot, {
-      wave: fxOn ? { ...sp.wave, ax: 31, ay: 16, sx: 0.95, sy: 0.85, minD: 2.5, maxD: 16, freqX: 0.24, freqY: 0.20 } : null,
-      flash: sp.flash, extraPad: 6,
-      maxClipY: sp.isKo ? FOOT_Y + 2 : FOOT_Y,
-    });
-  }
+  // 2. Flowing Cape (drawn behind torso normally; moved in front of chest/arms during back-turns when capeInFront=true)
+  if (!capeInFront) drawHeroCape();
 
   // 3. Grounded authentic multi-part legs + flowing mage/cleric robe skirts
   drawGroundedLegs(buf, fxOn ? light : null, hipX, hipY, sp, loadout, getPart, fxOn, getShoePart);
@@ -5937,6 +6977,24 @@ export function renderHeroPixelFx({
   const elFar  = solveNaturalElbow(shFar,  handUpper, 7.1, 6.1, sp.farMode);
   const elNear = solveNaturalElbow(shNear, handLower, 7.1, 6.1, sp.nearMode);
 
+  const restRad = restDeg * Math.PI / 180;
+  const wRotDeg = sp.bladeDeg - restDeg;
+  const offRestRad = offRestDeg * Math.PI / 180;
+  const offRotDeg = offBladeDeg - offRestDeg;
+
+  // 4.8. Optional behind-torso weapon pass (for 360° spins where the blade sweeps behind the hero's back)
+  if (weaponBehind && !isDaggers) {
+    blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(wMeta.part), wMeta.pivotX, wMeta.pivotY, wPivot[0], wPivot[1], wRotDeg, {
+      emissiveFire: fxOn && !sp.isKo && Boolean(wMeta.emissiveFire),
+      emissiveFrost: fxOn && !sp.isKo && Boolean(wMeta.emissiveFrost),
+      emissiveOrb: fxOn && !sp.isKo ? wMeta.emissiveOrb : null,
+      glint: fxOn && !sp.isKo && sp.glintBoost > 0.01 ? { pivotX: wMeta.pivotX, pivotY: wMeta.pivotY, ax: Math.cos(restRad), ay: Math.sin(restRad), len: wMeta.bladeLen, u: sp.glintPhase, width: 0.28, boost: sp.glintBoost, rgb: wMeta.glowRGB } : null,
+      flash: sp.flash, extraPad: 3,
+      maxClipY: sp.isKo ? FOOT_Y + 2 : FOOT_Y,
+      scaleX: wSX, scaleY: wSY,
+    });
+  }
+
   // 5. Armor / Torso
   const torsoMap = {
     ronin_haori: 'ronin_torso', alden_plate: 'alden_torso', sera_robes: 'sera_torso',
@@ -5945,12 +7003,7 @@ export function renderHeroPixelFx({
   };
   const torsoName = torsoMap[loadout.armor] || 'alden_torso';
   const torsoPart = useIdleArms ? getIdlePart(torsoName, 'torso') : getPart(torsoName);
-  blitPartEpx(color, fxOn ? light : null, FW, FH, torsoPart, 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2 });
-
-  const restRad = restDeg * Math.PI / 180;
-  const wRotDeg = sp.bladeDeg - restDeg;
-  const offRestRad = offRestDeg * Math.PI / 180;
-  const offRotDeg = offBladeDeg - offRestDeg;
+  blitPartEpx(color, fxOn ? light : null, FW, FH, torsoPart, 28, 33, hipX, hipY, sp.torsoRot, { flash: sp.flash, extraPad: 2, scaleX: isBackTurn ? -bodySX : bodySX, scaleY: bodySY });
 
   // 6. Far/left arm + far/front twin dagger + far pauldron
   if (isDaggers) {
@@ -5983,7 +7036,9 @@ export function renderHeroPixelFx({
     : fxOn && !sp.isKo && loadout.head === 'sera_hat'
       ? { amp: 0.75, phase: wallTime * 7.2, gustX: sp.wave.gustX * 0.4, gustY: sp.wave.gustY * 0.3, ax: 27, ay: 12, sx: 1.0, sy: 0.7, minD: 5, maxD: 14, freqX: 0.32, freqY: 0.18 }
       : null;
-  blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(headMap[loadout.head] || 'alden_head'), 27, 17, neckPos[0], neckPos[1], sp.headRot, { wave: headWave, flash: sp.flash, extraPad: 3 });
+  const rawHeadPart = (sp.headPart && getPart(sp.headPart)) ? getPart(sp.headPart) : getPart(headMap[loadout.head] || 'alden_head');
+  const headPart = (!sp.headPart && isBackTurn) ? getBackHeadPartEpx(rawHeadPart) : rawHeadPart;
+  blitPartEpx(color, fxOn ? light : null, FW, FH, headPart, 27, 17, neckPos[0], neckPos[1], sp.headRot, { wave: headWave, flash: sp.flash, extraPad: 3, scaleX: bodySX, scaleY: bodySY });
 
   // 8. Sword / Dagger crescent slash(es) behind blade tip
   if (fxOn && sp.smear) {
@@ -6044,7 +7099,7 @@ export function renderHeroPixelFx({
       drawPxLine(color, null, FW, FH, topN[0], topN[1], botN[0], botN[1], packRGBA(146, 134, 152, 255), 0.72, null, 0);
     }
   }
-  if (!isDaggers) {
+  if (!isDaggers && !weaponBehind) {
     blitPartEpx(color, fxOn ? light : null, FW, FH, getPart(wMeta.part), wMeta.pivotX, wMeta.pivotY, wPivot[0], wPivot[1], wRotDeg, {
       emissiveFire: fxOn && !sp.isKo && Boolean(wMeta.emissiveFire),
       emissiveFrost: fxOn && !sp.isKo && Boolean(wMeta.emissiveFrost),
@@ -6052,6 +7107,7 @@ export function renderHeroPixelFx({
       glint: fxOn && !sp.isKo && sp.glintBoost > 0.01 ? { pivotX: wMeta.pivotX, pivotY: wMeta.pivotY, ax: Math.cos(restRad), ay: Math.sin(restRad), len: wMeta.bladeLen, u: sp.glintPhase, width: 0.28, boost: sp.glintBoost, rgb: wMeta.glowRGB } : null,
       flash: sp.flash, extraPad: 3,
       maxClipY: sp.isKo ? FOOT_Y + 2 : FOOT_Y,
+      scaleX: wSX, scaleY: wSY,
     });
   }
   const tipPos = arrowTipPos || (isBow ? [wPivot[0] - 4, wPivot[1] - 1] : [wPivot[0] + bx * wMeta.bladeLen, wPivot[1] + by * wMeta.bladeLen]);
@@ -6078,6 +7134,12 @@ export function renderHeroPixelFx({
     blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('alden_pauldron_near'), 32, 17, shNear[0] + 0.8, shNear[1] - 2.6 + sp.pauldDy, sp.pauldNearRot, { flash: sp.flash, extraPad: 2 });
   } else if (loadout.pauldron === 'lyra_mantle') {
     blitPartEpx(color, fxOn ? light : null, FW, FH, getPart('lyra_pauldron_near'), 33, 19, shNear[0] + 1.8, shNear[1] - 0.6 + sp.pauldDy, sp.pauldNearRot * 0.6, { flash: sp.flash, extraPad: 2 });
+  }
+
+  // 10.5. Foreground Cape (back-turn sweep) & Front-half of 3D body-wrapping slash smears
+  if (capeInFront) drawHeroCape();
+  if (fxOn && sp.wrapSmear) {
+    drawWrapSlashFX(color, light, hipX + (sp.wrapSmear.ox || 0), hipY + (sp.wrapSmear.oy || 0), sp.wrapSmear, wMeta, 'front');
   }
 
   // 11. Unique Non-Sword Attack VFX
@@ -6188,8 +7250,10 @@ export function renderHeroPixelFx({
     drawGlow(light, FW, FH, tipPos[0], tipPos[1], 6.0, wMeta.glowRGB[0], wMeta.glowRGB[1], wMeta.glowRGB[2], 0.32 * pulse);
   }
 
-  buf.wg.putImageData(buf.wi, 0, 0);
-  buf.lg.putImageData(buf.li, 0, 0);
+  if (!isGpu) {
+    buf.wg.putImageData(buf.wi, 0, 0);
+    buf.lg.putImageData(buf.li, 0, 0);
+  }
 
   let bloom = null;
   if (fxOn && !sp.isKo && tipPos) {
@@ -6238,6 +7302,17 @@ export function renderHeroPixelFx({
     heroCacheEntry.bloom = bloom;
   }
 
+  if (isGpu) {
+    return {
+      ops: gpuSink,
+      width: FW,
+      height: FH,
+      pivotX: HERO_RIG_FRAME.pivotX,
+      footY: FOOT_Y,
+      bloom,
+    };
+  }
+
   return {
     colorCanvas: buf.wc,
     lightCanvas: buf.lc,
@@ -6247,4 +7322,15 @@ export function renderHeroPixelFx({
     footY: FOOT_Y,
     bloom,
   };
+}
+
+export function collectHeroDrawOps(params) {
+  const ops = [];
+  const prev = activeGpuSink;
+  activeGpuSink = ops;
+  try {
+    return renderHeroPixelFx({ ...params, gpuSink: ops });
+  } finally {
+    activeGpuSink = prev;
+  }
 }
