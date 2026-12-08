@@ -3,7 +3,8 @@
  *   E:\t3\.t3\projects\gamedev\chronicle-keeper.html
  * Works directly via file:// tap/double-click with zero server, zero npm, and zero external files.
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,30 +12,134 @@ import { HERO_ART, MOB_ART } from './src/data.js';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
-function collectLosslessWebpDir(relDir) {
-  const dir = join(root, relDir);
-  const py = [
-    'import base64, io, json, os, sys',
-    'from PIL import Image',
-    'd = sys.argv[1]',
-    'out = {}',
-    'for f in sorted(os.listdir(d)):',
-    '  if not f.endswith(".png"): continue',
-    '  p = os.path.join(d, f)',
-    '  raw = open(p, "rb").read()',
-    '  im = Image.open(io.BytesIO(raw))',
-    '  buf = io.BytesIO()',
-    '  im.save(buf, format="WEBP", lossless=True, quality=100, method=6)',
-    '  wb = buf.getvalue()',
-    '  if len(wb) < len(raw):',
-    '    out[f[:-4]] = "data:image/webp;base64," + base64.b64encode(wb).decode("ascii")',
-    '  else:',
-    '    out[f[:-4]] = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")',
-    'sys.stdout.write(json.dumps(out))',
-  ].join('\n');
-  const res = spawnSync('python', ['-c', py, dir], { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 });
-  if (res.status === 0 && res.stdout) return JSON.parse(res.stdout);
-  return collectDir(relDir, '.png');
+const modules = ['data', 'pixelfx-live', 'vfx-gpu-core', 'vfx-hybrid-fire', 'vfx-hybrid-ice', 'vfx-hybrid-earth', 'vfx-hybrid-water', 'vfx-hybrid-dark', 'vfx-hybrid-weapon', 'vfx-gpu-fire', 'vfx-hybrid-lightning', 'vfx-hybrid-wind', 'vfx-gpu-ice', 'vfx-gpu-holy-heal', 'vfx-gpu-special', 'webgl-vfx', 'assets', 'audio', 'engine', 'gpu-stage-fx', 'hd2d', 'pixelfont', 'mob-pixelfx', 'gpu-mob-renderer', 'hero-pixelfx', 'gpu-hero-renderer', 'loot-pixelfx', 'mob-ambient-fx', 'cutscene', 'renderer', 'overworld', 'camp-menu', 'main'];
+const exportsByModule = {
+  'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit, extractPixelfxLightCanvas, samplePilferTrajectory, samplePilferActorState, renderPilferLive, PIXELFX_CORE, frameToHdrBuffers',
+  'vfx-gpu-core': 'TAU, PIX_W, PIX_H, clamp, lerp, wrap, seg, smooth, bump, ease, hash, rand, Rng, rng, noise1, noise2, invAcesChan, hexToRgb01, mixRgb, invAcesRgb, scaleRgb, packRgbArray, resolveUnitLayout, GLSL_NOISE_CORE, BOX_VS, GpuDraw2D, CORE_SHADER_SPECS',
+  'vfx-hybrid-fire': 'registerFireHybridVfx',
+  'vfx-hybrid-ice': 'registerIceHybridVfx',
+  'vfx-hybrid-earth': 'registerEarthHybridVfx',
+  'vfx-hybrid-water': 'registerWaterHybridVfx',
+  'vfx-hybrid-dark': 'registerDarkHybridVfx',
+  'vfx-hybrid-weapon': 'registerWeaponHybridVfx',
+  'vfx-gpu-fire': 'registerFireGpuVfx',
+  'vfx-hybrid-lightning': 'registerLightningHybridVfx',
+  'vfx-hybrid-wind': 'registerWindHybridVfx',
+  'vfx-gpu-ice': 'registerIceGpuVfx',
+  'vfx-gpu-holy-heal': 'registerHolyHealGpuVfx',
+  'vfx-gpu-special': 'registerSpecialGpuVfx',
+  'webgl-vfx': 'WEBGL_VFX_META, HYBRID_VFX_RECIPES, registerHybridVfx, isHybridVfx, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, HYBRID_PASSES, drawPerspectiveGroundSeal, drawMagmaFissures, drawFrostCarpet, drawVolumetricSmokeOrMist, drawPixelFxHdrLayer, drawShockwaveAndFlares, createWebglVfxLayer',
+  assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
+  audio: 'BattleAudio, BGM_TRACKS, SFX_CUES',
+  engine: 'Battle',
+  'gpu-stage-fx': 'createGpuStageFx',
+  hd2d: 'Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere',
+  pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',
+  'mob-pixelfx': 'renderMobPixelFx, collectMobDrawOps',
+  'gpu-mob-renderer': 'createGpuMobRenderer',
+  'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx, collectHeroDrawOps',
+  'gpu-hero-renderer': 'createGpuHeroRenderer',
+  'loot-pixelfx': 'createLootSystem, getLootSprites',
+  'mob-ambient-fx': 'MOB_EMBER_STYLES, getMobEmberStyle, paintMobAmbientFx, paintChaosWholeBodyFx',
+  cutscene: 'CUTSCENE_POSE_META, CUTSCENE_POSE_LABELS, CUTSCENE_SAMPLE_SCENES, loadCutsceneAssets, CutscenePlayer',
+  renderer: 'Renderer, getEffectAcceleration, getEffectBloom',
+  overworld: 'OVERWORLD_STORAGE_KEY, OVERWORLD_REGION, NODE_TYPE_META, TOWN_SERVICES, OVERWORLD_AREAS, createFullVitals, createDefaultOverworldState, getArea, getNode, findNodeArea, loadOverworldState, saveOverworldState, resetOverworldState, isNodeCleared, isNodeDiscovered, isNodeInvasion, getNodeCost, canAffordNode, restorePartyHpMp, switchArea, travelToNode, fastTravelToTown, activateShrine, spendNodeEntry, buildEncounterRound, resolveOverworldBattle, OverworldMapRenderer',
+  'camp-menu': 'CAMP_STORAGE_KEY, createCampMenu',
+};
+
+// Fail-fast: verify every named import between local modules is exposed by exportsByModule before reading or compressing assets.
+for (const name of modules) {
+  const raw = readFileSync(join(root, 'src', name + '.js'), 'utf8');
+  for (const match of raw.matchAll(/^import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)\.js(?:\?[^'"]*)?['"];/gm)) {
+    const [, importedList, fromMod] = match;
+    if (fromMod === 'data') continue;
+    const exposed = new Set((exportsByModule[fromMod] ?? '').split(',').map((s) => s.trim()).filter(Boolean));
+    for (const sym of importedList.split(',').map((s) => s.trim()).filter(Boolean)) {
+      const localName = sym.split(/\s+as\s+/)[0].trim();
+      if (!exposed.has(localName)) {
+        throw new Error(`pack-single-file: "${localName}" imported by src/${name}.js is missing from exportsByModule["${fromMod}"]`);
+      }
+    }
+  }
+}
+
+const WEBP_CACHE_TAG = 'v1-lossless-m4-q75';
+const WEBP_CACHE_DIR = join(root, '.cache', 'pack-webp');
+
+function collectLosslessWebpDirs(relDirs) {
+  const resultsByDir = {};
+  const misses = [];
+  for (const relDir of relDirs) {
+    const dir = join(root, relDir);
+    const out = {};
+    resultsByDir[relDir] = out;
+    if (!existsSync(dir)) continue;
+    const files = readdirSync(dir).filter((f) => f.endsWith('.png')).sort();
+    for (const file of files) {
+      const key = file.slice(0, -4);
+      const filePath = join(dir, file);
+      const raw = readFileSync(filePath);
+      const sha = createHash('sha256').update(raw).digest('hex');
+      const cachePath = join(WEBP_CACHE_DIR, `${sha}_${WEBP_CACHE_TAG}.uri`);
+      if (existsSync(cachePath)) {
+        out[key] = readFileSync(cachePath, 'utf8');
+      } else {
+        misses.push({ relDir, key, filePath, cachePath });
+      }
+    }
+  }
+
+  if (misses.length > 0) {
+    mkdirSync(WEBP_CACHE_DIR, { recursive: true });
+    const py = [
+      'import base64, ctypes, io, json, os, sys',
+      'from concurrent.futures import ThreadPoolExecutor',
+      'from PIL import Image',
+      'try:',
+      '  ctypes.windll.kernel32.SetPriorityClass(-1, 0x4000)',
+      'except Exception:',
+      '  pass',
+      'items = json.loads(sys.stdin.read())',
+      'def encode_one(item):',
+      '  p = item["filePath"]',
+      '  cp = item["cachePath"]',
+      '  with open(p, "rb") as fh:',
+      '    raw = fh.read()',
+      '  im = Image.open(io.BytesIO(raw))',
+      '  buf = io.BytesIO()',
+      '  im.save(buf, format="WEBP", lossless=True, quality=75, method=4)',
+      '  wb = buf.getvalue()',
+      '  if len(wb) < len(raw):',
+      '    uri = "data:image/webp;base64," + base64.b64encode(wb).decode("ascii")',
+      '  else:',
+      '    uri = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")',
+      '  tmp = cp + ".tmp"',
+      '  with open(tmp, "w", encoding="ascii") as fh:',
+      '    fh.write(uri)',
+      '  os.replace(tmp, cp)',
+      '  return uri',
+      'workers = min(8, os.cpu_count() or 4)',
+      'with ThreadPoolExecutor(max_workers=workers) as ex:',
+      '  uris = list(ex.map(encode_one, items))',
+      'sys.stdout.write(json.dumps(uris))',
+    ].join('\n');
+    const res = spawnSync('python', ['-c', py], {
+      input: JSON.stringify(misses),
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+    });
+    if (res.status === 0 && res.stdout) {
+      const uris = JSON.parse(res.stdout);
+      misses.forEach((item, idx) => {
+        resultsByDir[item.relDir][item.key] = uris[idx];
+      });
+    } else {
+      for (const item of misses) {
+        resultsByDir[item.relDir][item.key] = toDataUri(item.filePath);
+      }
+    }
+  }
+  return resultsByDir;
 }
 
 function toDataUri(filePath) {
@@ -66,24 +171,43 @@ function stripModuleSyntax(source) {
     .replace(/^export\s+(?=(?:async\s+)?(?:function|const|let|var|class)\b)/gm, '');
 }
 
+const stageIds = ['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns', 'passage', 'ruins', 'sentinel_ruins'];
 const mobManifest = JSON.parse(readFileSync(join(root, 'assets/mobs/manifest.json'), 'utf8'));
-const embeddedMobs = {
-  manifest: mobManifest,
-  parts: Object.fromEntries(Object.keys(mobManifest).map((mobId) => [mobId, collectLosslessWebpDir(`assets/mobs/${mobId}`)])),
-};
 const heroRigManifest = JSON.parse(readFileSync(join(root, 'assets/hero-rig/manifest.json'), 'utf8'));
-const embeddedHeroRig = {
-  manifest: heroRigManifest,
-  parts: collectDir('assets/hero-rig/parts', '.png'),
-};
 const cutsceneManifestPath = join(root, 'assets/cutscenes/manifest.json');
 const cutsceneManifest = existsSync(cutsceneManifestPath)
   ? JSON.parse(readFileSync(cutsceneManifestPath, 'utf8'))
   : {};
+
+const webpByDir = collectLosslessWebpDirs([
+  ...Object.keys(mobManifest).map((mobId) => `assets/mobs/${mobId}`),
+  ...Object.keys(cutsceneManifest).map((heroId) => `assets/cutscenes/${heroId}`),
+  'assets/atlas',
+  'assets/vfx',
+  ...stageIds.flatMap((id) => [`assets/stages/${id}`, `assets/stages/${id}/parts`]),
+  'assets/stages/fx',
+]);
+
+const embeddedMobs = {
+  manifest: mobManifest,
+  parts: Object.fromEntries(Object.keys(mobManifest).map((mobId) => [mobId, webpByDir[`assets/mobs/${mobId}`]])),
+};
+const embeddedHeroRig = {
+  manifest: heroRigManifest,
+  parts: collectDir('assets/hero-rig/parts', '.png'),
+};
 const embeddedCutscenes = {
   manifest: cutsceneManifest,
   heroes: Object.fromEntries(
-    Object.keys(cutsceneManifest).map((heroId) => [heroId, collectLosslessWebpDir(`assets/cutscenes/${heroId}`)])
+    Object.entries(cutsceneManifest).map(([heroId, entry]) => {
+      const sprites = webpByDir[`assets/cutscenes/${heroId}`];
+      for (const key of [...(entry.poses || []), ...(entry.walk || []), ...(entry.run || [])]) {
+        if (!sprites[key]) {
+          throw new Error(`pack-single-file: missing cutscene sprite "${key}" for "${heroId}"`);
+        }
+      }
+      return [heroId, sprites];
+    })
   ),
 };
 
@@ -113,8 +237,8 @@ const embedded = {
   studio,
   sprites: embeddedSprites,
   icons: collectDir('assets/icons', '.png'),
-  atlas: collectLosslessWebpDir('assets/atlas'),
-  vfxPng: collectLosslessWebpDir('assets/vfx'),
+  atlas: webpByDir['assets/atlas'],
+  vfxPng: webpByDir['assets/vfx'],
   vfxJson: collectDir('assets/vfx', '.json'),
   doll: {
     manifest: JSON.parse(readFileSync(join(root, 'assets/doll/manifest.json'), 'utf8')),
@@ -128,8 +252,8 @@ const embedded = {
   heroRig: embeddedHeroRig,
   cutscenes: embeddedCutscenes,
   mobs: embeddedMobs,
-  stages: Object.fromEntries(['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns', 'passage', 'ruins'].map((id) => {
-    const imgs = collectLosslessWebpDir(`assets/stages/${id}`);
+  stages: Object.fromEntries(stageIds.map((id) => {
+    const imgs = webpByDir[`assets/stages/${id}`];
     return [id, {
       manifest: JSON.parse(readFileSync(join(root, `assets/stages/${id}/stage.json`), 'utf8')),
       rig: JSON.parse(readFileSync(join(root, `assets/stages/${id}/rig.json`), 'utf8')),
@@ -139,10 +263,10 @@ const embedded = {
       ground: imgs.ground,
       ground_normal: imgs.ground_normal,
       fg_frame: imgs.fg_frame,
-      parts: collectLosslessWebpDir(`assets/stages/${id}/parts`),
+      parts: webpByDir[`assets/stages/${id}/parts`],
     }];
   })),
-  stageFxPng: collectLosslessWebpDir('assets/stages/fx'),
+  stageFxPng: webpByDir['assets/stages/fx'],
   stageFxJson: collectDir('assets/stages/fx', '.json'),
   audio: collectDir('assets/audio', '.mp3'),
   sfx: collectDir('assets/audio/sfx', '.mp3'),
@@ -151,54 +275,6 @@ const embedded = {
 const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
 const css = readFileSync(join(root, 'styles.css'), 'utf8');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
-
-const modules = ['data', 'pixelfx-live', 'vfx-gpu-core', 'vfx-hybrid-fire', 'vfx-hybrid-ice', 'vfx-hybrid-earth', 'vfx-hybrid-water', 'vfx-hybrid-dark', 'vfx-hybrid-weapon', 'vfx-gpu-fire', 'vfx-hybrid-lightning', 'vfx-hybrid-wind', 'vfx-gpu-ice', 'vfx-gpu-holy-heal', 'vfx-gpu-special', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'mob-ambient-fx', 'cutscene', 'renderer', 'overworld', 'camp-menu', 'main'];
-const exportsByModule = {
-  'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit, extractPixelfxLightCanvas, samplePilferTrajectory, samplePilferActorState, renderPilferLive, PIXELFX_CORE, frameToHdrBuffers',
-  'vfx-gpu-core': 'TAU, PIX_W, PIX_H, clamp, lerp, wrap, seg, smooth, bump, ease, hash, rand, Rng, rng, noise1, noise2, invAcesChan, hexToRgb01, mixRgb, invAcesRgb, scaleRgb, packRgbArray, resolveUnitLayout, GLSL_NOISE_CORE, BOX_VS, GpuDraw2D',
-  'vfx-hybrid-fire': 'registerFireHybridVfx',
-  'vfx-hybrid-ice': 'registerIceHybridVfx',
-  'vfx-hybrid-earth': 'registerEarthHybridVfx',
-  'vfx-hybrid-water': 'registerWaterHybridVfx',
-  'vfx-hybrid-dark': 'registerDarkHybridVfx',
-  'vfx-hybrid-weapon': 'registerWeaponHybridVfx',
-  'vfx-gpu-fire': 'registerFireGpuVfx',
-  'vfx-hybrid-lightning': 'registerLightningHybridVfx',
-  'vfx-hybrid-wind': 'registerWindHybridVfx',
-  'vfx-gpu-ice': 'registerIceGpuVfx',
-  'vfx-gpu-holy-heal': 'registerHolyHealGpuVfx',
-  'vfx-gpu-special': 'registerSpecialGpuVfx',
-  'webgl-vfx': 'WEBGL_VFX_META, HYBRID_VFX_RECIPES, registerHybridVfx, isHybridVfx, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, HYBRID_PASSES, drawPerspectiveGroundSeal, drawMagmaFissures, drawFrostCarpet, drawVolumetricSmokeOrMist, drawPixelFxHdrLayer, drawShockwaveAndFlares, createWebglVfxLayer',
-  assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
-  audio: 'BattleAudio, BGM_TRACKS, SFX_CUES',
-  engine: 'Battle',
-  hd2d: 'Hd2dStage, wavePulse, computeFlameAtmoMetrics, paintFlameStageAtmosphere, computeLightningAtmoMetrics, paintLightningStageAtmosphere, computeSlashAtmoMetrics, paintSlashStageAtmosphere',
-  pixelfont: 'POPUP_PALETTES, measurePixelText, drawPixelText, drawSparkle, drawAnimatedPopup',
-  'mob-pixelfx': 'renderMobPixelFx, renderSharpMobPoseCanvas',
-  'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',
-  'loot-pixelfx': 'createLootSystem, getLootSprites',
-  'mob-ambient-fx': 'MOB_EMBER_STYLES, getMobEmberStyle, paintMobAmbientFx, paintChaosWholeBodyFx',
-  cutscene: 'CUTSCENE_POSE_META, CUTSCENE_POSE_LABELS, CUTSCENE_SAMPLE_SCENES, loadCutsceneAssets, CutscenePlayer',
-  renderer: 'Renderer, getEffectAcceleration, getEffectBloom',
-  overworld: 'OVERWORLD_STORAGE_KEY, OVERWORLD_REGION, NODE_TYPE_META, TOWN_SERVICES, OVERWORLD_AREAS, createFullVitals, createDefaultOverworldState, getArea, getNode, findNodeArea, loadOverworldState, saveOverworldState, resetOverworldState, isNodeCleared, isNodeDiscovered, isNodeInvasion, getNodeCost, canAffordNode, restorePartyHpMp, switchArea, travelToNode, fastTravelToTown, activateShrine, spendNodeEntry, buildEncounterRound, resolveOverworldBattle, OverworldMapRenderer',
-  'camp-menu': 'CAMP_STORAGE_KEY, createCampMenu',
-};
-
-// Verify every named import between local modules is exposed by exportsByModule so the standalone file can never throw ReferenceError.
-for (const name of modules) {
-  const raw = readFileSync(join(root, 'src', name + '.js'), 'utf8');
-  for (const match of raw.matchAll(/^import\s*\{([^}]+)\}\s*from\s*['"]\.\/([^'"]+)\.js(?:\?[^'"]*)?['"];/gm)) {
-    const [, importedList, fromMod] = match;
-    if (fromMod === 'data') continue;
-    const exposed = new Set((exportsByModule[fromMod] ?? '').split(',').map((s) => s.trim()).filter(Boolean));
-    for (const sym of importedList.split(',').map((s) => s.trim()).filter(Boolean)) {
-      const localName = sym.split(/\s+as\s+/)[0].trim();
-      if (!exposed.has(localName)) {
-        throw new Error(`pack-single-file: "${localName}" imported by src/${name}.js is missing from exportsByModule["${fromMod}"]`);
-      }
-    }
-  }
-}
 
 // Keep the data bindings in the enclosing scope so later modules see applied overrides.
 const scopes = modules.map((name) => {
