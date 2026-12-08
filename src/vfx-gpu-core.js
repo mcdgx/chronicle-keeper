@@ -235,6 +235,17 @@ float easeInOutQuad(float u) {
   float k = clamp(u, 0.0, 1.0);
   return k < 0.5 ? 2.0 * k * k : 1.0 - pow(-2.0 * k + 2.0, 2.0) * 0.5;
 }
+float boilTurbulence(float x, float y, float t, int seed, float freq, float riseSpeed) {
+  float sx = x * freq;
+  float sy = (y + t * riseSpeed) * freq;
+  float wx = noise2(sx + 11.3, sy * 0.85 - t * 0.95, seed + 13) * 1.55;
+  float wy = noise2(sx - 7.1 + t * 0.45, sy * 0.9 + 5.2, seed + 47) * 1.45;
+  float n1 = noise2(sx + wx, sy + wy, seed + 91);
+  float n2 = noise2((sx + wx * 0.72) * 2.05, (sy + wy * 0.72) * 2.05 + t * 1.9, seed + 137);
+  float billow = 0.5 + 0.36 * n1 + 0.14 * n2;
+  float ridge = 1.0 - abs(n2);
+  return clamp(billow * 0.66 + ridge * ridge * 0.34, 0.0, 1.0);
+}
 `;
 
 export const BOX_VS = `#version 300 es
@@ -336,11 +347,29 @@ void main() {
   if (inten < 0.004) discard;
   fragColor = vec4(v_col * inten, 0.0);
 }`,
+  triVS: `#version 300 es
+precision highp float;
+layout(location = 0) in vec2 a_pos;
+layout(location = 1) in vec3 a_col;
+out vec3 v_col;
+void main() {
+  v_col = a_col;
+  vec2 ndc = vec2((a_pos.x / 480.0) * 2.0 - 1.0, 1.0 - (a_pos.y / 270.0) * 2.0);
+  gl_Position = vec4(ndc, 0.0, 1.0);
+}`,
+  triFS: `#version 300 es
+precision highp float;
+in vec3 v_col;
+out vec4 fragColor;
+void main() {
+  fragColor = vec4(v_col, 1.0);
+}`,
 };
 
 const MAX_LINES = 1024;
 const MAX_DISCS = 512;
 const MAX_GLOWS = 384;
+const MAX_TRIS = 1536;
 
 function getCoreGpu(st, passes) {
   let res = st.customRes.coreGpu2d;
@@ -350,6 +379,7 @@ function getCoreGpu(st, passes) {
     line: passes.getOrCreateProgram(st, 'coreLine2d', CORE_SHADERS.lineVS, CORE_SHADERS.lineFS),
     disc: passes.getOrCreateProgram(st, 'coreDisc2d', CORE_SHADERS.discVS, CORE_SHADERS.discFS),
     glow: passes.getOrCreateProgram(st, 'coreGlow2d', CORE_SHADERS.glowVS, CORE_SHADERS.glowFS),
+    tri: passes.getOrCreateProgram(st, 'coreTri2d', CORE_SHADERS.triVS, CORE_SHADERS.triFS),
   };
   const quadBuf = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf);
@@ -377,12 +407,25 @@ function getCoreGpu(st, passes) {
     return { vao, buf, data, maxCount, floatsPer };
   };
 
+  const triVao = gl.createVertexArray();
+  gl.bindVertexArray(triVao);
+  const triData = new Float32Array(MAX_TRIS * 3 * 5);
+  const triBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, triBuf);
+  gl.bufferData(gl.ARRAY_BUFFER, triData.byteLength, gl.DYNAMIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 20, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 20, 8);
+  gl.bindVertexArray(null);
+
   res = {
     progs,
     quadBuf,
     lineInst: makeInst(MAX_LINES, 8, [4, 4]),
     discInst: makeInst(MAX_DISCS, 8, [4, 4]),
     glowInst: makeInst(MAX_GLOWS, 7, [4, 3]),
+    triInst: { vao: triVao, buf: triBuf, data: triData, maxCount: MAX_TRIS },
   };
   st.customRes.coreGpu2d = res;
   return res;
@@ -399,6 +442,7 @@ export class GpuDraw2D {
     this.lineCount = 0;
     this.discCount = 0;
     this.glowCount = 0;
+    this.triCount = 0;
   }
 
   inClip(x, y, margin = 2) {
@@ -507,7 +551,44 @@ export class GpuDraw2D {
     this.glowCount = 0;
   }
 
+  addTri(x0, y0, x1, y1, x2, y2, col) {
+    const inst = this.gpu.triInst;
+    if (this.triCount >= inst.maxCount) this.flushTris();
+    const b = this.triCount * 15;
+    const d = inst.data;
+    const ox = this.ox, oy = this.oy, r = col[0], g = col[1], bl = col[2];
+    d[b + 0] = ox + x0; d[b + 1] = oy + y0; d[b + 2] = r; d[b + 3] = g; d[b + 4] = bl;
+    d[b + 5] = ox + x1; d[b + 6] = oy + y1; d[b + 7] = r; d[b + 8] = g; d[b + 9] = bl;
+    d[b + 10] = ox + x2; d[b + 11] = oy + y2; d[b + 12] = r; d[b + 13] = g; d[b + 14] = bl;
+    this.triCount++;
+  }
+
+  line(x0, y0, x1, y1, col, halfThick = 0.56) { this.addLine(x0, y0, x1, y1, col, halfThick); }
+  px(x, y, col) { this.addPx(x, y, col); }
+  disc(cx, cy, rx, ry, col, rot = 0) {
+    if (Array.isArray(ry)) this.addDisc(cx, cy, rx, rx, ry, col ?? 0);
+    else this.addDisc(cx, cy, rx, ry, col, rot);
+  }
+  glow(x, y, radius, col, k) { this.addGlow(x, y, radius, col, k); }
+  tri(x0, y0, x1, y1, x2, y2, col) { this.addTri(x0, y0, x1, y1, x2, y2, col); }
+
+  flushTris() {
+    if (!this.triCount) return;
+    const { gl, gpu } = this;
+    const inst = gpu.triInst;
+    const p = gpu.progs.tri;
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.useProgram(p.prog);
+    gl.bindVertexArray(inst.vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, inst.buf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst.data.subarray(0, this.triCount * 15));
+    gl.drawArrays(gl.TRIANGLES, 0, this.triCount * 3);
+    gl.bindVertexArray(null);
+    this.triCount = 0;
+  }
+
   flushAll() {
+    this.flushTris();
     this.flushDiscs();
     this.flushLines();
     this.flushGlows();

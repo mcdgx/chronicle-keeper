@@ -10,6 +10,8 @@ import { registerWeaponHybridVfx } from './vfx-hybrid-weapon.js';
 import { registerFireGpuVfx } from './vfx-gpu-fire.js';
 import { registerLightningHybridVfx } from './vfx-hybrid-lightning.js';
 import { registerWindHybridVfx } from './vfx-hybrid-wind.js';
+import { registerHolyHealGpuVfx } from './vfx-gpu-holy-heal.js';
+import { registerSpecialGpuVfx } from './vfx-gpu-special.js';
 
 const W = 960;
 const H = 540;
@@ -72,6 +74,8 @@ registerWeaponHybridVfx(registerHybridVfx);
 registerFireGpuVfx(registerHybridVfx);
 registerLightningHybridVfx(registerHybridVfx);
 registerWindHybridVfx(registerHybridVfx);
+registerHolyHealGpuVfx(registerHybridVfx);
+registerSpecialGpuVfx(registerHybridVfx);
 
 const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a, b, t) => a + (b - a) * t;

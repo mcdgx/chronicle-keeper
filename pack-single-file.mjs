@@ -76,6 +76,16 @@ const embeddedHeroRig = {
   manifest: heroRigManifest,
   parts: collectDir('assets/hero-rig/parts', '.png'),
 };
+const cutsceneManifestPath = join(root, 'assets/cutscenes/manifest.json');
+const cutsceneManifest = existsSync(cutsceneManifestPath)
+  ? JSON.parse(readFileSync(cutsceneManifestPath, 'utf8'))
+  : {};
+const embeddedCutscenes = {
+  manifest: cutsceneManifest,
+  heroes: Object.fromEntries(
+    Object.keys(cutsceneManifest).map((heroId) => [heroId, collectLosslessWebpDir(`assets/cutscenes/${heroId}`)])
+  ),
+};
 
 let studio = null;
 try {
@@ -116,6 +126,7 @@ const embedded = {
     weapons: collectDir('assets/doll/weapons', '.png'),
   },
   heroRig: embeddedHeroRig,
+  cutscenes: embeddedCutscenes,
   mobs: embeddedMobs,
   stages: Object.fromEntries(['woodlands', 'citadel_bridge', 'citadel_sanctum', 'mire', 'caverns', 'passage', 'ruins'].map((id) => {
     const imgs = collectLosslessWebpDir(`assets/stages/${id}`);
@@ -141,7 +152,7 @@ const iconSvgUri = toDataUri(join(root, 'assets/icon.svg'));
 const css = readFileSync(join(root, 'styles.css'), 'utf8');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 
-const modules = ['data', 'pixelfx-live', 'vfx-gpu-core', 'vfx-hybrid-fire', 'vfx-hybrid-ice', 'vfx-hybrid-earth', 'vfx-hybrid-water', 'vfx-hybrid-dark', 'vfx-hybrid-weapon', 'vfx-gpu-fire', 'vfx-hybrid-lightning', 'vfx-hybrid-wind', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'mob-ambient-fx', 'renderer', 'overworld', 'camp-menu', 'main'];
+const modules = ['data', 'pixelfx-live', 'vfx-gpu-core', 'vfx-hybrid-fire', 'vfx-hybrid-ice', 'vfx-hybrid-earth', 'vfx-hybrid-water', 'vfx-hybrid-dark', 'vfx-hybrid-weapon', 'vfx-gpu-fire', 'vfx-hybrid-lightning', 'vfx-hybrid-wind', 'vfx-gpu-holy-heal', 'vfx-gpu-special', 'webgl-vfx', 'assets', 'audio', 'engine', 'hd2d', 'pixelfont', 'mob-pixelfx', 'hero-pixelfx', 'loot-pixelfx', 'mob-ambient-fx', 'cutscene', 'renderer', 'overworld', 'camp-menu', 'main'];
 const exportsByModule = {
   'pixelfx-live': 'LIVE_PIXELFX_META, isLivePixelfx, renderLivePixelfxCanvas, renderLivePixelfxSplit, extractPixelfxLightCanvas, samplePilferTrajectory, samplePilferActorState, renderPilferLive, PIXELFX_CORE, frameToHdrBuffers',
   'vfx-gpu-core': 'TAU, PIX_W, PIX_H, clamp, lerp, wrap, seg, smooth, bump, ease, hash, rand, Rng, rng, noise1, noise2, invAcesChan, hexToRgb01, mixRgb, invAcesRgb, scaleRgb, packRgbArray, resolveUnitLayout, GLSL_NOISE_CORE, BOX_VS, GpuDraw2D',
@@ -154,6 +165,8 @@ const exportsByModule = {
   'vfx-gpu-fire': 'registerFireGpuVfx',
   'vfx-hybrid-lightning': 'registerLightningHybridVfx',
   'vfx-hybrid-wind': 'registerWindHybridVfx',
+  'vfx-gpu-holy-heal': 'registerHolyHealGpuVfx',
+  'vfx-gpu-special': 'registerSpecialGpuVfx',
   'webgl-vfx': 'WEBGL_VFX_META, HYBRID_VFX_RECIPES, registerHybridVfx, isHybridVfx, isWebglVfx, getWebglVfxDuration, getWebglVfxLighting, HYBRID_PASSES, drawPerspectiveGroundSeal, drawMagmaFissures, drawFrostCarpet, drawVolumetricSmokeOrMist, drawPixelFxHdrLayer, drawShockwaveAndFlares, createWebglVfxLayer',
   assets: 'loadAssets, loadSavedStudio, loadSavedGameData, moveIcon, spritePath, readStudioDraft, GAME_DRAFT_KEY, MOB_DRAFT_KEY, GAME_BASE_KEY, MOB_BASE_KEY',
   audio: 'BattleAudio, BGM_TRACKS, SFX_CUES',
@@ -164,6 +177,7 @@ const exportsByModule = {
   'hero-pixelfx': 'HERO_RIG_FRAME, HERO_CLIP_DURATIONS, POSE_TEMPLATES, HEAD_PART_MAP, resolveHeroRigLoadout, getHeroWeaponGlowRGB, drawHeroPortrait, drawHeroGearPreview, renderHeroPixelFx',
   'loot-pixelfx': 'createLootSystem, getLootSprites',
   'mob-ambient-fx': 'MOB_EMBER_STYLES, getMobEmberStyle, paintMobAmbientFx, paintChaosWholeBodyFx',
+  cutscene: 'CUTSCENE_POSE_META, CUTSCENE_POSE_LABELS, CUTSCENE_SAMPLE_SCENES, loadCutsceneAssets, CutscenePlayer',
   renderer: 'Renderer, getEffectAcceleration, getEffectBloom',
   overworld: 'OVERWORLD_STORAGE_KEY, OVERWORLD_REGION, NODE_TYPE_META, TOWN_SERVICES, OVERWORLD_AREAS, createFullVitals, createDefaultOverworldState, getArea, getNode, findNodeArea, loadOverworldState, saveOverworldState, resetOverworldState, isNodeCleared, isNodeDiscovered, isNodeInvasion, getNodeCost, canAffordNode, restorePartyHpMp, switchArea, travelToNode, fastTravelToTown, activateShrine, spendNodeEntry, buildEncounterRound, resolveOverworldBattle, OverworldMapRenderer',
   'camp-menu': 'CAMP_STORAGE_KEY, createCampMenu',

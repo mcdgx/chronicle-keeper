@@ -4296,6 +4296,22 @@ export class Renderer {
 
   paintPilferBack(now, hd, targetCtx = null) {
     if (!this.pilferCasts?.length) return;
+    if (!targetCtx && hd && this.webglVfx?.supported && isWebglVfx('pilfer-fx')) {
+      if (!this._gpuAuraEffects) this._gpuAuraEffects = [];
+      for (const cast of this.pilferCasts) {
+        const t = (now - cast.start) / GAME_TIME_SCALE;
+        if (t < 0 || t > 3.20) continue;
+        const c = this.resolvePilferCastCoords(cast, hd);
+        this._gpuAuraEffects.push({
+          name: 'pilfer-fx',
+          webglVfx: true,
+          start: cast.start,
+          seed: cast.seed,
+          pilferCoords: c,
+        });
+      }
+      return;
+    }
     const useGpu = !targetCtx && hd && this.webglVfx?.supported && this._gpuExtraBack;
     const ctx = targetCtx ?? this.vfxBackCtx ?? this.ctx;
     if (!useGpu) ctx.imageSmoothingEnabled = false;
@@ -4326,6 +4342,7 @@ export class Renderer {
 
   paintPilferFront(now, hd, targetCtx = null) {
     if (!this.pilferCasts?.length) return [];
+    if (!targetCtx && hd && this.webglVfx?.supported && isWebglVfx('pilfer-fx')) return [];
     const useGpu = !targetCtx && hd && this.webglVfx?.supported && this._gpuExtraFront;
     const ctx = targetCtx ?? this.vfxFrontCtx ?? this.ctx;
     if (!useGpu) ctx.imageSmoothingEnabled = false;
@@ -4971,6 +4988,25 @@ export class Renderer {
       for (let si = 0; si < statusMap.length; si++) {
         const [statusKey, fxName] = statusMap[si];
         if (!isActive(unit, statusKey, battle)) continue;
+        if (!targetCtx && hd && this.webglVfx?.supported && isWebglVfx(fxName)) {
+          const tLoop = this.reduceMotion.matches ? 0 : (realT + ui * 0.27);
+          const dur = Math.max(0.05, getWebglVfxDuration(fxName) || 2.0);
+          const loopT = ((tLoop % dur) + dur) % dur;
+          if (!this._gpuAuraEffects) this._gpuAuraEffects = [];
+          this._gpuAuraEffects.push({
+            name: fxName,
+            webglVfx: true,
+            x: drawX,
+            y: drawY,
+            anchors: [{ x: drawX, y: drawY, midY: 24, boss: Boolean(unit.boss) }],
+            start: (battle.now ?? 0) - loopT * GAME_TIME_SCALE,
+            seed: 500 + ui * 13 + si * 7,
+            flip: !unit.commands,
+            alpha: 0.78,
+            scale: 1,
+          });
+          continue;
+        }
         const sheet = this.assets.effects?.[fxName];
         if (!sheet?.livePixelfx) { this.assets.ensureEffect?.(fxName); continue; }
         const tLoop = this.reduceMotion.matches ? 0 : (realT + ui * 0.27);
@@ -5108,7 +5144,11 @@ export class Renderer {
 
   paintWebglEffects(battle, cam = null) {
     if (!this.webglVfx) return false;
-    return this.webglVfx.render(this.effects, battle.now, cam, {
+    const allEffects = this._gpuAuraEffects?.length
+      ? [...this.effects, ...this._gpuAuraEffects]
+      : this.effects;
+    this._gpuAuraEffects = [];
+    return this.webglVfx.render(allEffects, battle.now, cam, {
       back: this._gpuExtraBack,
       front: this._gpuExtraFront,
     });
@@ -6156,6 +6196,7 @@ export class Renderer {
     this.heroBars = [];
     this._gpuExtraBack = [];
     this._gpuExtraFront = [];
+    this._gpuAuraEffects = [];
     this.updateTargetAnim(battle, hd);
     this.paintSovereignMood(battle.now, hd);
     this.paintPilferMood(battle.now, hd);

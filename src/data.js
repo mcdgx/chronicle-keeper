@@ -1970,7 +1970,7 @@ export let ENEMY_MOVES = {
 export const LAYERED_VFX = [
   'thunder-tempest', 'razor-gale',
   'titan-avalanche', 'eclipse-cataclysm', 'seraph-radiance', 'soulblade-judgment', 'holy-revival', 'ice-fang-fx', 'blossom-canopy', 'moonlit-rain', 'shield-of-hope',
-  'ancient-magic', 'sovereign-blade-strike',
+  'sovereign-blade-strike',
 ];
 
 export const WEBGL_VFX = [
@@ -2008,6 +2008,16 @@ export const WEBGL_VFX = [
   'squall-sweep', 'ck-bench-gale-rend',
   'hit-shear-cut', 'hit-vacuum-snap', 'hit-gale-spiral', 'hit-mach-pierce', 'hit-gust-scatter',
   'after-slipstream-wake', 'after-settling-leaves', 'after-breeze-currents', 'after-ground-eddies', 'after-wind-chaff',
+  // 11 Special & Remaining Hit Bursts Pure-GPU FX (vfx-gpu-special)
+  'ancient-magic', 'pilfer-fx',
+  'hit-ancient-1', 'hit-ancient-2', 'hit-ancient-3',
+  'hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3',
+  'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
+  // 14 Holy / Healing / Spring Mist Pure-GPU FX (vfx-gpu-holy-heal)
+  'glimmer-ray-beam', 'renewal-chalice', 'mend-dew-drop', 'spring-mist-veil',
+  'buff-regen', 'hit-holy-flare',
+  'heal-burst-bloom', 'heal-burst-starlight', 'heal-burst-ribbon', 'heal-burst-dew',
+  'after-benediction-rise', 'after-petal-settle', 'after-dew-drift', 'after-drip-settle',
 ];
 
 export const VFX = [
@@ -2026,7 +2036,6 @@ export const VFX = [
   'comet-shower-cast', 'comet-meteor-1', 'comet-meteor-2',
   'windbreaker-charge', 'windbreaker-arrow', 'windbreaker-arrow-charged',
   'earthsplitter',
-  'hit-fire-1', 'hit-fire-2', 'hit-fire-3',
   'hit-pyre-1', 'hit-pyre-2', 'hit-pyre-3',
   'hit-lightning-1', 'hit-lightning-2', 'hit-lightning-3',
   'hit-frost-1', 'hit-frost-2', 'hit-frost-3',
@@ -2041,24 +2050,20 @@ export const VFX = [
   'hit-blossom-1', 'hit-blossom-2', 'hit-blossom-3',
   'hit-moonlit-1', 'hit-moonlit-2', 'hit-moonlit-3',
   'hit-comet-1', 'hit-comet-2', 'hit-comet-3',
-  'hit-ancient-1', 'hit-ancient-2', 'hit-ancient-3',
   'sovereign-blade-charge',
   'hit-sovereign-1', 'hit-sovereign-2', 'hit-sovereign-3',
-  'pilfer-fx',
-  'hit-pilfer-1', 'hit-pilfer-2', 'hit-pilfer-3',
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
   // 5 Dark / Void After-Effects (ck-dark-set; main 6 spells + 5 hit bursts run pure-GPU in WEBGL_VFX)
   'after-spatial-scar', 'after-ink-fallout', 'after-void-scorch', 'after-umbral-motes', 'after-abyssal-drift',
-  // 15 Holy / Light VFX (ck-holy)
-  'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'buff-aegis', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend', 'glimmer-ray-beam',
-  'hit-holy-flare', 'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
-  'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil', 'after-benediction-rise',
+  // 15 Holy / Light VFX (ck-holy; glimmer-ray-beam, hit-holy-flare, after-benediction-rise run pure-GPU in WEBGL_VFX)
+  'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'buff-aegis', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
+  'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
+  'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil',
   // 5 Earth After-Effects (ck-earth; main 6 spells + 5 hit bursts run pure-GPU in WEBGL_VFX)
   'after-settling-rubble', 'after-cooling-fissures', 'after-dust-plume', 'after-tremor-pebbles', 'after-leyline-motes',
-  // 10 Water VFX (ck-water; main 5 spells run pure-GPU in WEBGL_VFX)
-  'spring-mist-veil',
+  // 10 Water VFX (ck-water; main 5 spells + spring-mist-veil + after-drip-settle run pure-GPU in WEBGL_VFX)
   'hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet',
-  'after-surf-recede', 'after-drip-settle', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
+  'after-surf-recede', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
   // 28 Ice VFX (ck-ice)
   'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
   'rime-shatter', 'frost-shard-dart', 'after-frost-chill', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
@@ -2066,10 +2071,10 @@ export const VFX = [
   'hit-rime-slash', 'hit-crystal-burst', 'hit-frost-snap',
   'arctic-haze', 'shard-drift', 'frost-curtain', 'glacier-vent', 'rime-glint',
   'hail-barrage', 'aurora-prism', 'frost-dust', 'snow-squall',
-  // 15 Healing VFX (ck-healing)
-  'sanctuary-bloom', 'celestial-canopy', 'verdant-fountain', 'blossom-waltz', 'renewal-chalice', 'mend-dew-drop', 'buff-regen',
-  'heal-burst-bloom', 'heal-burst-ribbon', 'heal-burst-dew', 'heal-burst-starlight', 'heal-burst-pulse',
-  'after-petal-settle', 'after-lotus-fade', 'after-dew-drift', 'after-sanctuary-aura', 'after-sunbeam-motes',
+  // 15 Healing VFX (ck-healing; renewal-chalice, mend-dew-drop, buff-regen, heal-burst-*, after-petal-settle, after-dew-drift run pure-GPU in WEBGL_VFX)
+  'sanctuary-bloom', 'celestial-canopy', 'verdant-fountain', 'blossom-waltz',
+  'heal-burst-pulse',
+  'after-lotus-fade', 'after-sanctuary-aura', 'after-sunbeam-motes',
   // Weapon Ambient & Debuff VFX (ck-weapon; main 8 weapon skills & 10 melee strikes run pure-GPU in WEBGL_VFX)
   'ck-blade-motes', 'ck-steel-afterglow', 'ck-spark-shower', 'ck-phantom-cuts',
   'debuff-armor-break', 'debuff-power-break',
