@@ -10,6 +10,7 @@ import { registerWeaponHybridVfx } from './vfx-hybrid-weapon.js';
 import { registerFireGpuVfx } from './vfx-gpu-fire.js';
 import { registerLightningHybridVfx } from './vfx-hybrid-lightning.js';
 import { registerWindHybridVfx } from './vfx-hybrid-wind.js';
+import { registerIceGpuVfx } from './vfx-gpu-ice.js';
 import { registerHolyHealGpuVfx } from './vfx-gpu-holy-heal.js';
 import { registerSpecialGpuVfx } from './vfx-gpu-special.js';
 
@@ -74,6 +75,7 @@ registerWeaponHybridVfx(registerHybridVfx);
 registerFireGpuVfx(registerHybridVfx);
 registerLightningHybridVfx(registerHybridVfx);
 registerWindHybridVfx(registerHybridVfx);
+registerIceGpuVfx(registerHybridVfx);
 registerHolyHealGpuVfx(registerHybridVfx);
 registerSpecialGpuVfx(registerHybridVfx);
 

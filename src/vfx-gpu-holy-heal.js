@@ -30,10 +30,41 @@ function makeRamp(hexList, boosts = [2.75, 2.15, 1.62, 1.24]) {
   };
 }
 
+function makeCalibratedRadianceRamp(hexDarkFirst) {
+  // Exact match to CK_HOLY_RADIANCE_LIB buildRadianceRamp (hot-first H[0]=brightest .. H[8]=deepest)
+  const rawF = hexDarkFirst.map(hexToRgb01);
+  const rawH = [...rawF].reverse();
+  const C = rawH.map((c, i) => {
+    if (i === 0) return scaleRgb(c, 2.12);
+    if (i === 1) return scaleRgb(c, 1.68);
+    if (i === 2) return scaleRgb(invAcesRgb(c), 1.22);
+    return invAcesRgb(c);
+  });
+  return {
+    C,
+    flat: packRgbArray(C),
+    glowHi: scaleRgb(mixRgb(rawH[0], rawH[2], 0.40), 1.66),  // ramp.glowCore
+    glowMid: scaleRgb(mixRgb(rawH[4], rawH[5], 0.50), 1.48), // ramp.glowGold (royal periwinkle for Aegis!)
+    glowLo: scaleRgb(mixRgb(rawH[7], rawH[8], 0.50), 1.32),  // ramp.glowAmber (deep royal indigo for Aegis!)
+  };
+}
+
 const HOLY_PAL = makeRamp(['#fffef8', '#fff4c4', '#ffe078', '#f8be3a', '#e2961c', '#be6e10', '#8e4a0c', '#5e2e0a', '#3a1c08']);
-const AEGIS_PAL = makeRamp(['#ffffff', '#f0f5ff', '#dce4ff', '#bac0ff', '#9694ff', '#7670ea', '#5a52d0', '#423aa8', '#2e2882']);
+const AEGIS_PAL = makeCalibratedRadianceRamp(['#2e2882', '#423aa8', '#5a52d0', '#7670ea', '#9694ff', '#bac0ff', '#dce4ff', '#f0f5ff', '#ffffff']);
+const RADIANCE_CAL_PAL = makeCalibratedRadianceRamp(['#c47d1a', '#d99426', '#ebad38', '#f8c754', '#ffdd78', '#ffeca2', '#fff5c8', '#fffbe6', '#ffffff']);
 const HEAL_PAL = makeRamp(['#f6fff9', '#ccffe2', '#8cf6c0', '#50e29a', '#28c67c', '#18a264', '#127d50', '#0e5b3c', '#0a3d2a']);
 const SPRING_PAL = makeRamp(['#ffffff', '#e2fffc', '#b4faf3', '#7ceee9', '#4ad8df', '#2ab8d2', '#1c96bc', '#14749c', '#0e5478']);
+
+const DYNAMIC_RADIANCE_CACHE = {};
+function resolveRadiancePal(fx, fallbackPal) {
+  const p = fx?.palette;
+  if (Array.isArray(p) && p.length >= 9 && typeof p[0] === 'string') {
+    const key = p.join('|');
+    if (!DYNAMIC_RADIANCE_CACHE[key]) DYNAMIC_RADIANCE_CACHE[key] = makeCalibratedRadianceRamp(p.slice(0, 9));
+    return DYNAMIC_RADIANCE_CACHE[key];
+  }
+  return fallbackPal;
+}
 
 const HOLY_HEAL_FS = `#version 300 es
 precision highp float;
@@ -67,6 +98,17 @@ int rampIdx(float v) {
   if (v >= 0.14) return 7;
   return 8;
 }
+int radIdxExact(float lum) {
+  if (lum >= 0.95) return 0;
+  if (lum >= 0.86) return 1;
+  if (lum >= 0.76) return 2;
+  if (lum >= 0.65) return 3;
+  if (lum >= 0.54) return 4;
+  if (lum >= 0.43) return 5;
+  if (lum >= 0.34) return 6;
+  if (lum >= 0.26) return 7;
+  return 8;
+}
 vec3 colC(int i) { return i<=0?u_C[0].rgb:i==1?u_C[1].rgb:i==2?u_C[2].rgb:i==3?u_C[3].rgb:i==4?u_C[4].rgb:i==5?u_C[5].rgb:i==6?u_C[6].rgb:i==7?u_C[7].rgb:u_C[8].rgb; }
 vec3 colG(int i) { return i<=0?u_G[0].rgb:i==1?u_G[1].rgb:i==2?u_G[2].rgb:i==3?u_G[3].rgb:i==4?u_G[4].rgb:i==5?u_G[5].rgb:i==6?u_G[6].rgb:i==7?u_G[7].rgb:u_G[8].rgb; }
 
@@ -78,6 +120,28 @@ float silkyWave(float x, float y, float t, int seed, float freq, float speed) {
   return clamp(0.5 + 0.34 * n1 + 0.16 * n2, 0.0, 1.0);
 }
 
+float silkyLightWaveExact(float x, float y, float t, int seed, float freq, float riseSpeed) {
+  float sx = x * freq;
+  float sy = (y + t * riseSpeed) * freq * 0.72;
+  float wx = noise2(sx + 6.1, sy - t * 0.6, seed + 17) * 0.75;
+  float wy = noise2(sx - 4.3, sy + 3.8, seed + 53) * 0.55;
+  float n1 = noise2(sx + wx, sy + wy, seed + 97);
+  float silk = 0.5 + 0.5 * cos((sx * 2.1 + wx * 1.6) * 2.2 - t * 2.6 + n1 * 1.8);
+  return clamp(0.42 + 0.30 * n1 + 0.28 * silk, 0.0, 1.0);
+}
+
+float silkyLightWaveLoopExact(float x, float y, float phase, int seed, float freq, float scrollY, int period) {
+  float sx = x * freq;
+  float sy = y * freq * 0.72 + phase * scrollY;
+  float pa = phase * 6.283185307;
+  float ox = cos(pa) * 0.42, oy = sin(pa) * 0.42;
+  float wx = tileNoise(sx + 3.1 + ox, sy + 1.9 + oy, 0, period, seed + 17) * 0.72;
+  float wy = tileNoise(sx - 2.4 - oy, sy + 4.7 + ox, 0, period, seed + 53) * 0.52;
+  float n1 = tileNoise(sx + wx, sy + wy, 0, period, seed + 97);
+  float silk = 0.5 + 0.5 * cos((sx * 2.0 + wx * 1.4) * 2.0 - pa * 2.0 + n1 * 1.5);
+  return clamp(0.42 + 0.30 * n1 + 0.28 * silk, 0.0, 1.0);
+}
+
 void main() {
   vec2 pix = vec2(floor(gl_FragCoord.x * 0.5), 269.0 - floor(gl_FragCoord.y * 0.5));
   if (pix.x < 2.0 || pix.x > 477.0 || pix.y < 2.0 || pix.y > 267.0) discard;
@@ -85,6 +149,7 @@ void main() {
   float x = p.x, y = p.y, t = u_time;
 
   if (u_mode == 0) {
+    // Exact 1:1 drawBastionFloorGrid (MOD_AEGIS_BASTION_AOE)
     float nx = (x - u_p0.x) / max(4.0, u_p0.z), ny = (y - u_p0.y) / max(2.0, u_p0.w);
     float oct = max(max(abs(nx), abs(ny)), (abs(nx) + abs(ny)) * 0.72);
     if (oct > 1.08) discard;
@@ -95,38 +160,51 @@ void main() {
     float pulse = 0.78 + 0.22 * sin(oct * 10.0 - t * 9.0 + float(u_seed));
     float sig = max(rim * 0.92, max(inner * 0.64, lat * 0.46)) * pulse * u_p1.x;
     if (sig < 0.14) discard;
-    if (sig < 0.34) { fragColor = vec4(u_glowMid * (sig * 0.55), 0.0); return; }
-    fragColor = vec4(colC(rampIdx(clamp(sig * 0.88, 0.24, 0.88))) + u_glowHi * (0.16 * sig), 1.0);
+    if (sig < 0.34) { fragColor = vec4(u_glowLo * (sig * 0.60), 0.0); return; }
+    int idx = radIdxExact(clamp(sig * 0.88, 0.24, 0.88));
+    fragColor = vec4(colC(idx) + u_glowMid * (0.16 * sig), 1.0);
     return;
   }
   if (u_mode == 1) {
+    // Exact 1:1 drawRampartPanel (MOD_AEGIS_BASTION_AOE) — translucent royal indigo glass, ZERO blowout!
     float dx = x - u_p0.x, dy = y - u_p0.y;
     float ax = abs(dx) / max(4.0, u_p0.z), ay = abs(dy) / max(4.0, u_p0.w);
     float sdf = max(max(ax - 1.0, ay - 1.0), ax * 0.72 + ay * 0.72 - 1.18);
     if (sdf > 0.18) discard;
     float fade = u_p1.x, sheen = u_p1.y, lockF = u_p1.z;
-    if (sdf > 0.0) { float f = clamp(1.0 - sdf / 0.18, 0.0, 1.0); fragColor = vec4(u_glowMid * (f * f * (0.22 + 0.20 * lockF) * fade), 0.0); return; }
+    if (sdf > 0.0) {
+      float f = clamp(1.0 - sdf / 0.18, 0.0, 1.0);
+      fragColor = vec4(u_glowLo * (f * f * (0.20 + 0.18 * lockF) * fade), 0.0);
+      return;
+    }
     float edge = -sdf;
     bool isRim = edge < 0.14, isInner = abs(edge - 0.28) < 0.04;
     float crest = clamp(max(exp(-pow(dx / 1.5, 2.0)) * smoothstep(0.75, 0.15, ay), exp(-pow((dy + u_p0.w * 0.14) / 1.5, 2.0)) * smoothstep(0.65, 0.12, ax)), 0.0, 1.0);
-    float silk = silkyWave(dx, dy, t, u_seed, 0.075, 36.0);
+    float silk = silkyLightWaveExact(dx, dy, t, u_seed, 0.075, 36.0);
     float solidSig = max(isRim ? 0.78 : 0.0, max(isInner ? 0.44 : 0.0, max(crest > 0.55 ? crest * 0.66 : 0.0, sheen * 0.86)));
-    if (solidSig < 0.38) { fragColor = vec4((silk > 0.54 ? u_glowHi : u_glowMid) * ((0.14 + 0.12 * silk + 0.16 * sheen + 0.12 * lockF) * fade), 0.0); return; }
-    float lum = clamp(((isRim ? 0.54 + 0.18 * silk : 0.34 + 0.24 * solidSig + 0.12 * silk) + sheen * 0.34 + lockF * 0.16) * fade, 0.0, 0.96);
-    if (lum < 0.22) { fragColor = vec4(u_glowMid * (lum * 0.55), 0.0); return; }
-    int idx = rampIdx(lum);
-    fragColor = vec4(colC(idx) + u_glowHi * ((idx <= 2 ? 0.22 : 0.10) * fade), 1.0);
+    if (solidSig < 0.38) {
+      float k = (0.11 + 0.10 * silk + 0.14 * sheen + 0.10 * lockF) * fade;
+      fragColor = vec4((silk > 0.54 ? u_glowMid : u_glowLo) * k, 0.0);
+      return;
+    }
+    float lum = clamp(((isRim ? 0.54 + 0.18 * silk : 0.34 + 0.24 * solidSig + 0.12 * silk) + sheen * 0.34 + lockF * 0.16), 0.24, 0.94) * fade;
+    if (lum < 0.22) { fragColor = vec4(u_glowLo * (lum * 0.60), 0.0); return; }
+    int idx = radIdxExact(lum);
+    float emK = (idx <= 1 ? 0.24 : idx <= 3 ? 0.15 : 0.08) * fade;
+    fragColor = vec4(colC(idx) + (idx <= 2 ? u_glowMid : u_glowLo) * emK, 1.0);
     return;
   }
   if (u_mode == 2) {
+    // Exact 1:1 drawBastionWave (MOD_AEGIS_BASTION_AOE)
     float nx = (x - u_p0.x) / max(4.0, u_p0.z), ny = (y - u_p0.y) / max(4.0, u_p0.w);
     float oct = max(max(abs(nx), abs(ny)), (abs(nx) + abs(ny)) * 0.72);
     float band = abs(oct - 1.0);
     if (band > 0.095) discard;
     float f = clamp(1.0 - band / 0.095, 0.0, 1.0);
-    float lum = f * f * u_p1.x * 0.78;
-    if (lum < 0.20) { fragColor = vec4(u_glowMid * (lum * 0.62), 0.0); return; }
-    fragColor = vec4(colC(rampIdx(clamp(lum, 0.24, 0.84))) + u_glowHi * (0.18 * lum), 1.0);
+    float lum = f * f * u_p1.x * 0.76;
+    if (lum < 0.20) { fragColor = vec4(u_glowLo * (lum * 0.65), 0.0); return; }
+    int idx = radIdxExact(clamp(lum, 0.24, 0.80));
+    fragColor = vec4(colC(idx) + u_glowMid * (0.18 * lum), 1.0);
     return;
   }
   if (u_mode == 3) {
@@ -268,6 +346,63 @@ void main() {
     fragColor = vec4(colC(rampIdx(lum)) + u_glowHi * (0.22 * lum), 1.0);
     return;
   }
+  if (u_mode == 12) {
+    // Exact 1:1 MOD_BUFF_AEGIS Paladin Kite-Shield (kiteShieldSDF + silkyLightWaveLoopExact)
+    // p0=(cx, cy, halfW, halfH), p1=(phase, breath, sweepPos, sweepSin)
+    float sx = x - u_p0.x, sy = y - u_p0.y, halfW = max(4.0, u_p0.z), halfH = max(4.0, u_p0.w);
+    float ny = sy / halfH;
+    if (ny < -1.18 || ny > 1.18) discard;
+    float widthAtY = ny < -0.58
+      ? halfW * (0.62 + 0.38 * sqrt(clamp((ny + 1.0) / 0.42, 0.0, 1.0)))
+      : halfW * pow(max(0.0, 1.0 - clamp((ny + 0.58) / 1.58, 0.0, 1.0) * 0.96), 0.72);
+    float sideDist = (abs(sx) - widthAtY) / halfW;
+    float sdf = max(sideDist, max((-1.0 - ny) * 0.95, (ny - 1.0) * 0.95));
+    if (sdf > 0.22) discard;
+    float phase = u_p1.x, breath = u_p1.y, sweepPos = u_p1.z, sweepSin = u_p1.w;
+    if (sdf > 0.0) {
+      float f = clamp(1.0 - sdf / 0.22, 0.0, 1.0);
+      fragColor = vec4(u_glowLo * (f * f * 0.20 * breath), 0.0);
+      return;
+    }
+    float edgeDist = -sdf;
+    bool isRim = edgeDist < 0.14;
+    bool isInnerTrim = abs(edgeDist - 0.25) < 0.032;
+    float crestV = exp(-pow(sx / 1.3, 2.0)) * smoothstep(0.80, 0.16, abs(ny));
+    float crestH = exp(-pow((sy + halfH * 0.22) / 1.3, 2.0)) * smoothstep(0.70, 0.12, abs(sx / halfW));
+    float crest = clamp(max(crestV, crestH), 0.0, 1.0);
+    float diag = (sx * 0.72 + sy * 0.72) / halfH;
+    float sheen = sweepSin > 0.001 ? exp(-pow((diag - sweepPos) / 0.15, 2.0)) * sweepSin : 0.0;
+    float silk = silkyLightWaveLoopExact(sx, sy, phase, u_seed + 23, 0.09, 4.0, 12);
+    float solidSignal = max(isRim ? 0.78 : 0.0, max(isInnerTrim ? 0.44 : 0.0, max(crest > 0.52 ? crest * 0.68 : 0.0, sheen > 0.45 ? sheen * 0.88 : 0.0)));
+    if (solidSignal < 0.40) {
+      fragColor = vec4((silk > 0.56 ? u_glowMid : u_glowLo) * ((0.11 + 0.10 * silk + 0.12 * sheen) * breath), 0.0);
+      return;
+    }
+    float lum = clamp((isRim ? 0.52 + 0.18 * silk : 0.32 + 0.24 * solidSignal + 0.12 * silk) + sheen * 0.34, 0.24, 0.92) * breath;
+    if (lum < 0.22) { fragColor = vec4(u_glowLo * (lum * 0.62), 0.0); return; }
+    int idx = radIdxExact(lum);
+    float emK = (idx <= 1 ? 0.22 : idx <= 3 ? 0.13 : 0.07) * breath;
+    fragColor = vec4(colC(idx) + (idx <= 2 ? u_glowMid : u_glowLo) * emK, 1.0);
+    return;
+  }
+  if (u_mode == 13) {
+    // Exact 1:1 drawRadiantField contact bloom burst (MOD_HIT_HOLY_FEATHERS)
+    // p0=(cx, cy, rMax, coreFade), p1=(emitStrength, 0, 0, 0)
+    float d = length(vec2(x - u_p0.x, y - u_p0.y)) / max(2.0, u_p0.z);
+    if (d >= 1.0) discard;
+    float f = 1.0 - d;
+    float lum = clamp((0.22 + 0.60 * f * f) * u_p0.w, 0.0, 0.84);
+    if (lum <= 0.06) discard;
+    if (lum <= 0.21) {
+      float ff = (lum - 0.06) / 0.15;
+      fragColor = vec4(u_glowLo * (ff * ff * 0.18 * (u_p1.x / 0.28)), 0.0);
+      return;
+    }
+    int idx = radIdxExact(lum);
+    float hot = clamp((lum - 0.21) / 0.79, 0.0, 1.0);
+    fragColor = vec4(colC(idx) + colC(max(0, idx - 1)) * ((0.06 + 0.94 * hot * hot * hot) * u_p1.x * 0.50), 1.0);
+    return;
+  }
   discard;
 }`;
 
@@ -275,7 +410,7 @@ class HolyHealBatch {
   constructor(st, passes, ox, oy, pal) {
     this.st = st; this.gl = st.gl; this.ox = ox; this.oy = oy; this.pal = pal;
     this.d2 = new GpuDraw2D(st, passes, ox, oy);
-    this.prog = passes.getOrCreateProgram(st, 'holyHealGpuFieldV2', BOX_VS, HOLY_HEAL_FS);
+    this.prog = passes.getOrCreateProgram(st, 'holyHealGpuFieldV3', BOX_VS, HOLY_HEAL_FS);
   }
   _field(mode, x0, y0, x1, y1, t, seed, p0, p1, additive = false) {
     if (x1 <= x0 || y1 <= y0) return;
@@ -377,16 +512,21 @@ function holyHealLighting(L, t, dur, side, peakT, rgb) {
   };
 }
 
-// 1. AEGIS GUARD (`aegis-bastion-aoe`, 2.20s)
+// 1. AEGIS GUARD (`aegis-bastion-aoe`, 2.20s) — Exact 1:1 Translucent Royal Indigo-Silver Phalanx Rampart
 function renderAegisBastionAoe(ctx, L, t) {
   const PEAK_T = 0.58, T_END = 2.14, endFade = 1 - smooth(1.62, T_END, t);
   if (endFade <= 0.01) return;
+  const pal = resolveRadiancePal(L.fx, AEGIS_PAL);
   const S = ((L.seed ?? 173) | 0) * 23;
-  const b = new HolyHealBatch(ctx.st, ctx.passes, L.tx + (L.fx?.ox ?? 0), L.ty + (L.fx?.oy ?? 0), AEGIS_PAL);
-  const { C } = AEGIS_PAL;
-  const br = 0.94 + 0.06 * Math.sin(t * 7.5 + S), lockFlash = Math.exp(-Math.pow((t - PEAK_T) / 0.11, 2));
+  const panX = Math.round(L.cam?.panX ?? 0), panY = Math.round(L.cam?.panY ?? 0);
+  const baseX = L.fx?.group ? (338 - panX) : L.tx;
+  const baseY = L.fx?.group ? (206 - panY) : L.ty;
+  const b = new HolyHealBatch(ctx.st, ctx.passes, baseX + (L.fx?.ox ?? 0), baseY + (L.fx?.oy ?? 0), pal);
+  const { C } = pal;
+  const br = 0.95 + 0.05 * Math.sin(t * 10.4 + (S + 5) * 1.3) + 0.03 * Math.sin(t * 17.8 + (S + 5) * 2.9);
+  const lockFlash = Math.exp(-Math.pow((t - PEAK_T) / 0.11, 2));
   const hazeEnv = smooth(0.08, 0.42, t) * (1 - smooth(1.38, T_END, t));
-  if (hazeEnv > 0.02) b._field(5, -88, -94, 72, 22, t, S + 11, [-8, -36, 78, 56], [0.22 * hazeEnv * br, 0, 0, 0], true);
+  if (hazeEnv > 0.02) b._field(5, -88, -94, 72, 22, t, S + 11, [-8, -36, 78, 56], [0.20 * hazeEnv * br, 0, 0, 0], true);
   const floorGrow = ease.outExpo(seg(t, 0, 0.48)), floorFade = smooth(0, 0.16, t) * (1 - smooth(1.32, 1.98, t)) * br;
   if (floorGrow > 0.02 && floorFade > 0.02) {
     const rx = 82 * floorGrow, ry = 24 * floorGrow;
@@ -395,10 +535,14 @@ function renderAegisBastionAoe(ctx, L, t) {
   const beamU = seg(t, 0.04, 0.66);
   if (beamU > 0 && beamU < 1) {
     const bEnv = smooth(0, 0.22, beamU) * (1 - ease.inQuad(seg(beamU, 0.42, 1.0)));
+    const radI = (v) => (v >= 0.95 ? 0 : v >= 0.86 ? 1 : v >= 0.76 ? 2 : v >= 0.65 ? 3 : v >= 0.54 ? 4 : v >= 0.43 ? 5 : v >= 0.34 ? 6 : v >= 0.26 ? 7 : 8);
+    const cMain = C[radI(clamp(0.68 * bEnv, 0.24, 0.88))];
+    const cSub = C[radI(clamp(0.46 * bEnv, 0.24, 0.72))];
     for (const bx of [-68, -24, 24, 68]) {
       const topY = lerp(8, -112 + Math.abs(bx) * 0.22, ease.outCubic(beamU)), botY = lerp(12, -22, ease.inQuad(beamU));
-      b.d2.line(bx, botY, bx - 6, topY, bEnv > 0.5 ? C[2] : C[4], 0.95);
-      b.d2.glow(bx - 3, (topY + botY) * 0.5, 10, AEGIS_PAL.glowHi, 0.20 * bEnv);
+      b.d2.line(bx, botY, bx - 6, topY, cMain, 0.58);
+      b.d2.line(bx + 1, botY, bx - 5, topY, cSub, 0.56);
+      b.d2.glow(bx - 3, (topY + botY) * 0.5, 10, pal.glowMid, 0.16 * bEnv);
     }
   }
   const panels = [
@@ -423,11 +567,14 @@ function renderAegisBastionAoe(ctx, L, t) {
       b._field(2, -12 - rx - 6, -40 - ry - 6, -12 + rx + 6, -40 + ry + 6, t, S + sd, [-12, -40, rx, ry], [smooth(0, 0.14, w) * (1 - ease.inQuad(seg(w, 0.26, 1))), 0, 0, 0]);
     }
   }
-  if (lockFlash > 0.07) b.flare(-16, -50, 28 * lockFlash + 6, 16 * lockFlash + 4, lockFlash * 0.82);
+  if (lockFlash > 0.07) b.flare(-16, -50, 28 * lockFlash + 6, 16 * lockFlash + 4, lockFlash * 0.78);
   for (let i = 0; i < 42; i++) {
     const r = rng(S + 113, i), born = r.range(0.42, 1.48), mu = seg(t, born, Math.min(T_END, born + r.range(0.42, 0.72)));
     if (mu <= 0 || mu >= 1) continue;
-    b.mote(r.range(-72, 46) + ease.outQuad(mu) * r.range(16, 44), r.range(-76, 4) - ease.outQuad(mu) * r.range(8, 28) + Math.sin(mu * 6 + i) * 3, 24, -18, smooth(0, 0.16, mu) * (1 - ease.inQuad(seg(mu, 0.46, 1))) * endFade, i % 3 === 0 ? 'star' : 'dot', 0.5 + 0.5 * Math.sin(t * r.range(14, 24) + i * 2.1));
+    const mx = r.range(-72, 46) + ease.outQuad(mu) * r.range(16, 44);
+    const my = r.range(-76, 4) - ease.outQuad(mu) * r.range(8, 28) + Math.sin(mu * 6 + i) * 3;
+    if (mx < -98 || mx > 97 || my < -138 || my > 29) continue;
+    b.mote(mx, my, 24, -18, smooth(0, 0.16, mu) * (1 - ease.inQuad(seg(mu, 0.46, 1))) * endFade * 0.90, i % 3 === 0 ? 'star' : 'dot', 0.5 + 0.5 * Math.sin(t * r.range(14, 24) + i * 2.1));
   }
   b.flush();
 }
@@ -695,15 +842,170 @@ function renderAfterMotes(ctx, L, t, dur, pal, usePetals, useDrops) {
   b.flush();
 }
 
+// Exact 1:1 MOD_HIT_HOLY_FEATHERS (supports dynamic L.fx.palette e.g. Royal Indigo on Aegis Guard!)
+function renderHitHolyFeathers(ctx, L, t) {
+  if (t >= 0.60) return;
+  const endFade = 1 - smooth(0.42, 0.60, t);
+  if (endFade <= 0.01) return;
+  const pal = resolveRadiancePal(L.fx, RADIANCE_CAL_PAL);
+  const S = ((L.seed ?? 202) | 0) * 23;
+  const b = new HolyHealBatch(ctx.st, ctx.passes, L.tx + (L.fx?.ox ?? 0), L.tcY + (L.fx?.oy ?? 0), pal);
+
+  // 1. Warm / Indigo dawn haze flash (0.00 - 0.28s)
+  const flashEnv = Math.exp(-Math.pow((t - 0.035) / 0.085, 2));
+  if (flashEnv > 0.02) {
+    const hr = lerp(16, 44, ease.outCubic(seg(t, 0.0, 0.20)));
+    b._field(5, -hr - 4, -2 - hr * 0.9 - 4, hr + 4, -2 + hr * 0.9 + 4, t, S + 7, [0, -2, hr, hr * 0.90], [0.54 * flashEnv * endFade, 0, 0, 0], true);
+  }
+  // 2. Inner contact bloom burst + celestial flare (0.00 - 0.18s)
+  if (t < 0.18) {
+    const coreU = ease.outCubic(seg(t, 0.0, 0.14));
+    const coreFade = (1 - smooth(0.05, 0.17, t)) * endFade;
+    if (coreFade > 0.03) {
+      const rMax = lerp(10, 24, coreU), box = Math.ceil(rMax + 3);
+      b._field(13, -box, -box, box, box, t, S + 17, [0, 0, rMax, coreFade], [0.32 * coreFade, 0, 0, 0]);
+      b.flare(0, 0, lerp(12, 28, coreU), lerp(8, 20, coreU), coreFade * 0.84, 0);
+    }
+  }
+  // 3. 10 Tumbling pure-light feathers bursting outward (0.02 - 0.59s)
+  if (t >= 0.02 && t < 0.59) {
+    for (let i = 0; i < 10; i++) {
+      const r = rng(S + 100, i);
+      const baseA = (i / 10) * TAU + (r.next() - 0.5) * 0.34;
+      const delay = r.next() * 0.04, life = 0.44 + r.next() * 0.12, age = t - 0.02 - delay;
+      if (age < 0 || age >= life) continue;
+      const u = age / life;
+      const travel = ease.outCubic(u) * (28 + r.next() * 14);
+      const flutter = Math.sin(age * (10 + r.next() * 6) + i * 1.7) * 3.5 * u;
+      const x = Math.cos(baseA) * travel + Math.cos(baseA + 1.57) * flutter;
+      const y = Math.sin(baseA) * travel * 0.88 - u * 6 + Math.sin(age * 9 + i) * 2.0 * u;
+      if (x < -42 || x > 42 || y < -44 || y > 40) continue;
+      const edgeFade = clamp(Math.min(42 - Math.abs(x), 40 - y, y + 44) / 6, 0, 1);
+      const ang = baseA + Math.sin(age * 7 + i * 2.3) * 0.55;
+      const roll = age * (6.5 + r.next() * 4.5) + i * 1.1;
+      const len = 8.5 + r.next() * 4.5, halfW = 2.0 + r.next() * 0.9;
+      const life01 = smooth(0.0, 0.08, u) * (1 - smooth(0.58, 1.0, u)) * endFade * edgeFade * 0.78;
+      b.petal(x, y, ang, roll, len, halfW * 1.8, life01, false);
+    }
+  }
+  // 4. 18 Rising twinkling benediction motes (0.04 - 0.59s)
+  if (t >= 0.04 && t < 0.59) {
+    for (let i = 0; i < 18; i++) {
+      const r = rng(S + 400, i);
+      const delay = r.next() * 0.08, life = 0.34 + r.next() * 0.18, age = t - 0.04 - delay;
+      if (age < 0 || age >= life) continue;
+      const u = age / life, ang = r.next() * TAU, rad0 = 4 + r.next() * 14, spread = ease.outQuad(u) * (14 + r.next() * 22);
+      const x = Math.cos(ang) * (rad0 + spread) + Math.sin(age * 8 + i) * 2.2;
+      const y = Math.sin(ang) * (rad0 + spread) * 0.72 - u * (14 + r.next() * 14);
+      if (x < -50 || x > 49 || y < -52 || y > 48) continue;
+      const edgeFade = clamp(Math.min(50 - Math.abs(x), 48 - y, y + 52) / 6, 0, 1);
+      const lum = smooth(0.0, 0.14, u) * (1 - smooth(0.55, 1.0, u)) * endFade * edgeFade;
+      const tw = 0.62 + 0.38 * Math.sin(t * 28 + i * 2.7);
+      b.mote(x, y, 0, -18, lum, i % 5 === 0 ? 'star' : 'dot', tw, false);
+    }
+  }
+  if (flashEnv > 0.05) b.d2.glow(0, 0, 20, pal.glowHi, 0.36 * flashEnv * endFade);
+  b.flush();
+}
+
+// Exact 1:1 MOD_AFTER_HALO_EMBERS (supports dynamic L.fx.palette e.g. Royal Indigo on Aegis Guard!)
+function renderAfterHaloEmbers(ctx, L, t) {
+  const endFade = 1 - smooth(1.68, 2.06, t);
+  if (endFade <= 0.005) return;
+  const pal = resolveRadiancePal(L.fx, RADIANCE_CAL_PAL);
+  const { C } = pal;
+  const S = ((L.seed ?? 103) | 0) * 29;
+  const b = new HolyHealBatch(ctx.st, ctx.passes, L.tx + (L.fx?.ox ?? 0), L.ty + (L.fx?.oy ?? 0), pal);
+  const CX = 0, CY = -18, COS_T = Math.cos(-0.34), SIN_T = Math.sin(-0.34);
+  const projectOrbit = (ang, rad, squash = 0.44) => {
+    const ox = Math.cos(ang) * rad, oy = Math.sin(ang) * rad * squash;
+    return [CX + ox * COS_T - oy * SIN_T, CY + ox * SIN_T + oy * COS_T];
+  };
+  const br = 0.95 + 0.05 * Math.sin(t * 10.4 + S * 1.3) + 0.03 * Math.sin(t * 17.8 + S * 2.9);
+  const unwind = ease.outCubic(smooth(0.0, 1.95, t));
+
+  const hazeEnv = smooth(0.0, 0.16, t) * (1 - smooth(0.85, 1.90, t)) * endFade;
+  if (hazeEnv > 0.015) b._field(5, CX - 70, CY - 44, CX + 70, CY + 44, t, S + 7, [CX, CY, 68, 42], [hazeEnv * 0.20 * br, 0, 0, 0], true);
+
+  const ribEnv = smooth(0.0, 0.14, t) * (1 - smooth(0.95, 1.88, t)) * endFade;
+  if (ribEnv > 0.04) {
+    for (let i = 0; i < 3; i++) {
+      const baseA = (i / 3) * TAU + t * 1.45, arcSpan = lerp(1.55, 0.72, unwind), pts = [];
+      for (let k = 0; k <= 16; k++) {
+        const u = k / 16, a = baseA + (u - 0.5) * arcSpan;
+        const rad = lerp(34, 62, unwind) + Math.sin(u * Math.PI * 2 + t * 3.0 + i) * 3.2;
+        const [px, py] = projectOrbit(a, rad, 0.44);
+        pts.push([clamp(px, -78, 77), clamp(py + unwind * 6, -78, 44)]);
+      }
+      b.ribbon(pts, lerp(1.7, 0.85, unwind), ribEnv * 0.84, false);
+    }
+  }
+
+  for (let i = 0; i < 44; i++) {
+    const r = rng(S + 71, i), delay = r.range(0.0, 0.28), lifeSpan = r.range(1.25, 1.78), localT = t - delay;
+    if (localT <= 0 || localT >= lifeSpan) continue;
+    const u = localT / lifeSpan, moteFade = smooth(0.0, 0.12, u) * (1 - smooth(0.54, 1.0, u)) * endFade;
+    if (moteFade <= 0.05) continue;
+    const a0 = (i / 44) * TAU + r.range(-0.18, 0.18), spin = ease.outQuad(u) * r.range(0.9, 1.6);
+    const rad = r.range(28, 42) + ease.outQuad(u) * r.range(18, 34);
+    const [ox, oy] = projectOrbit(a0 + spin, rad, 0.44);
+    const mx = clamp(ox + r.range(-4, 4) * u, -80, 79), my = clamp(oy + ease.inOutQuad(u) * r.range(6, 18), -80, 47);
+    const tw = 0.52 + 0.48 * Math.sin(t * r.range(9.0, 16.0) + r.range(0, TAU));
+    if (i % 5 === 0 && moteFade * tw > 0.30) {
+      const inten = clamp(moteFade * tw, 0, 1);
+      b.d2.px(mx, my, C[0]);
+      if (inten > 0.58) {
+        b.d2.px(mx - 1, my, C[2]); b.d2.px(mx + 1, my, C[2]);
+        b.d2.px(mx, my - 1, C[2]); b.d2.px(mx, my + 1, C[3]);
+      }
+      b.d2.glow(mx, my, 5.2, pal.glowHi, 0.30 * inten);
+    } else {
+      b.mote(mx, my, -Math.sin(a0 + spin) * 18 * (1 - u), 10, moteFade * 0.92, i % 4 === 1 ? 'star' : 'dot', tw, false);
+    }
+  }
+  b.flush();
+}
+
+// Exact 1:1 MOD_BUFF_AEGIS (Translucent Royal Indigo-Silver Paladin Kite-Shield + 2 Orbiting Sparks + 10 Motes)
 function renderBuffAegis(ctx, L, t) {
-  const D = 2.0, phase = wrap(t, D) / D, pa = phase * TAU, S = ((L.seed ?? 211) | 0) * 37;
-  const b = new HolyHealBatch(ctx.st, ctx.passes, L.tx, L.ty, AEGIS_PAL);
-  const flip = L.fx?.flip ? -1 : 1, cx = -18 * flip, cy = -26 + Math.sin(pa) * 1.5, sheen = 0.5 + 0.5 * Math.sin(pa * 2);
-  b._field(0, -28, -8, 28, 14, t, S + 11, [0, 3, 24, 8], [0.76 + 0.16 * sheen, 0, 0, 0]);
-  b._field(1, cx - 16, cy - 26, cx + 16, cy + 26, t, S + 23, [cx, cy, 10, 20], [0.88, sheen * 0.45, 0.15, 0]);
-  for (let i = 0; i < 12; i++) {
-    const r = rng(S + 193, i), u = wrap(phase + r.next(), 1), a = r.range(0, TAU) + u * 2.5, rad = r.range(14, 24);
-    b.mote(Math.cos(a) * rad, 2 - u * 48, 0, -20, Math.sin(u * Math.PI) * 0.80, i % 3 === 0 ? 'star' : 'dot', 0.55 + 0.45 * Math.sin(pa * 3 + i));
+  const D = 2.0, BOUNDS = [-48, 47, -80, 19];
+  const phase = wrap(t, D) / D, pa = phase * TAU, S = ((L.seed ?? 191) | 0) * 19;
+  const pal = resolveRadiancePal(L.fx, AEGIS_PAL);
+  const b = new HolyHealBatch(ctx.st, ctx.passes, L.tx + (L.fx?.ox ?? 0), L.ty + (L.fx?.oy ?? 0), pal);
+  const breath = 0.95 + 0.05 * Math.sin(pa * 3 + (S + 3) * 1.3) + 0.03 * Math.sin(pa * 5 + (S + 3) * 2.9);
+  const flip = L.fx?.flip ? -1 : 1;
+  const cx = -15 * flip, cy = -25 + Math.sin(pa) * 1.4, halfW = 12, halfH = 16.5;
+
+  const sweepU = seg(phase, 0.14, 0.54);
+  const sweepSin = (sweepU > 0 && sweepU < 1) ? Math.sin(sweepU * Math.PI) : 0;
+  const sweepPos = lerp(-1.8, 1.8, ease.inOutQuad(sweepU));
+
+  // 1. Subtle localized translucent air glow
+  b._field(5, cx + 3 - 20, cy + 2 - 24, cx + 3 + 20, cy + 2 + 24, t, S + 7, [cx + 3 * flip, cy + 2, 18, 22], [0.14 * breath, 0, 0, 0], true);
+
+  // 2. Exact Paladin Kite-Shield (mode 12)
+  b._field(12, Math.max(BOUNDS[0], cx - halfW - 6), Math.max(BOUNDS[2], cy - halfH - 6), Math.min(BOUNDS[1], cx + halfW + 6), Math.min(BOUNDS[3], cy + halfH + 6), t, S, [cx, cy, halfW, halfH], [phase, breath, sweepPos, sweepSin]);
+
+  // 3. Two tiny orbiting platinum ward sparks
+  for (let oi = 0; oi < 2; oi++) {
+    const ang = pa + oi * Math.PI;
+    const ox = cx + 6 * flip + Math.cos(ang) * 19, oy = cy + 5 + Math.sin(ang) * 6.5;
+    const tw = 0.6 + 0.4 * Math.sin(pa * 4 + oi * 2.1);
+    b.mote(ox, oy, -Math.sin(ang) * 32, Math.cos(ang) * 12, 0.80, 'star', tw, false);
+  }
+
+  // 4. 10 seamless looping gentle ward motes drifting upward around the shield
+  for (let i = 0; i < 10; i++) {
+    const r = rng(S + 79, i), born = r.next() * D;
+    const life = r.range(0.75, 1.35), x0 = cx + r.range(-12, 18) * flip, y0 = cy + r.range(-8, 16);
+    const dx = r.range(-4, 8) * flip, dy = r.range(-16, -28), star = r.next() < 0.35, twFreq = Math.round(r.range(2, 4));
+    for (let age = wrap(t - born, D); age < life; age += D) {
+      const u = age / life, mx = x0 + dx * u, my = y0 + dy * ease.outQuad(u);
+      if (mx < BOUNDS[0] + 3 || mx > BOUNDS[1] - 3 || my < BOUNDS[2] + 3 || my > BOUNDS[3] - 3) continue;
+      const env = smooth(0.0, 0.20, u) * (1 - smooth(0.62, 1.0, u));
+      const tw = 0.55 + 0.45 * Math.sin(u * TAU * twFreq + i);
+      b.mote(mx, my, dx, dy, env * 0.78, star ? 'star' : 'dot', tw, false);
+    }
   }
   b.flush();
 }
@@ -730,6 +1032,18 @@ export function registerHolyHealGpuVfx(registerHybridVfx) {
     brightKnee: 0.42,
     resolveLayout: resolveUnitLayout,
   };
+  const aegisShared = {
+    pureGpu: true,
+    bloomWide: 0.80,
+    bloomTight: 0.38,
+    brightThresh: 0.74,
+    brightKnee: 0.42,
+    resolveLayout: resolveUnitLayout,
+  };
+  registerHybridVfx('aegis-bastion-aoe', { name: 'CK Aegis Bastion AoE', duration: 2.20, side: 'ally', ...aegisShared, getLighting: (_f, t, L) => holyHealLighting(L, t, 2.20, 'ally', 0.58, [0.58, 0.56, 1.00]), renderFront: renderAegisBastionAoe });
+  registerHybridVfx('buff-aegis', { name: 'CK Buff: Aegis Shield', duration: 2.0, side: 'ally', ...aegisShared, renderFront: renderBuffAegis });
+  registerHybridVfx('hit-holy-feathers', { name: 'CK Hit Holy Feathers', duration: 0.62, side: 'ally', ...aegisShared, renderFront: renderHitHolyFeathers });
+  registerHybridVfx('after-halo-embers', { name: 'CK After Halo Embers', duration: 2.10, side: 'ally', ...aegisShared, renderFront: renderAfterHaloEmbers });
   registerHybridVfx('glimmer-ray-beam', { name: 'CK Glimmer Ray', duration: 1.35, side: 'enemy', ...shared, getLighting: (_f, t, L) => holyHealLighting(L, t, 1.35, 'enemy', 0.24, [1.0, 0.86, 0.42]), renderFront: renderGlimmerRayBeam });
   registerHybridVfx('renewal-chalice', { name: 'CK Renewal Chalice', duration: 2.70, side: 'ally', ...shared, getLighting: (_f, t, L) => holyHealLighting(L, t, 2.70, 'ally', 1.22, [0.42, 0.96, 0.68]), renderFront: renderRenewalChalice });
   registerHybridVfx('mend-dew-drop', { name: 'CK Mend Dew', duration: 1.40, side: 'ally', ...shared, getLighting: (_f, t, L) => holyHealLighting(L, t, 1.40, 'ally', 0.36, [0.46, 0.98, 0.70]), renderFront: renderMendDewDrop });

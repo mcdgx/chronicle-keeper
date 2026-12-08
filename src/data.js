@@ -2018,6 +2018,12 @@ export const WEBGL_VFX = [
   'buff-regen', 'hit-holy-flare',
   'heal-burst-bloom', 'heal-burst-starlight', 'heal-burst-ribbon', 'heal-burst-dew',
   'after-benediction-rise', 'after-petal-settle', 'after-dew-drift', 'after-drip-settle',
+  // 10 Ice Pure-GPU FX (vfx-gpu-ice)
+  'frost-shard-dart', 'ice-barrier-buff', 'rime-shatter-cast', 'blizzard-sweep-squall',
+  'buff-ice-barrier', 'debuff-frostbite', 'after-frost-chill',
+  'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce',
+  // 4 Aegis Pure-GPU FX (vfx-gpu-holy-heal)
+  'aegis-bastion-aoe', 'buff-aegis', 'hit-holy-feathers', 'after-halo-embers',
 ];
 
 export const VFX = [
@@ -2055,19 +2061,18 @@ export const VFX = [
   'moss-rune-circle', 'moss-granite-cleave', 'moss-leaf-storm-back', 'moss-leaf-storm-front',
   // 5 Dark / Void After-Effects (ck-dark-set; main 6 spells + 5 hit bursts run pure-GPU in WEBGL_VFX)
   'after-spatial-scar', 'after-ink-fallout', 'after-void-scorch', 'after-umbral-motes', 'after-abyssal-drift',
-  // 15 Holy / Light VFX (ck-holy; glimmer-ray-beam, hit-holy-flare, after-benediction-rise run pure-GPU in WEBGL_VFX)
-  'lux-covenant', 'aegis-ward', 'aegis-bastion-aoe', 'buff-aegis', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
-  'hit-holy-feathers', 'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
-  'after-holy-feathers', 'after-consecrated-floor', 'after-halo-embers', 'after-sunbeam-veil',
+  // 15 Holy / Light VFX (ck-holy; glimmer-ray-beam, aegis-bastion-aoe, buff-aegis, hit-holy-flare, hit-holy-feathers, after-benediction-rise, after-halo-embers run pure-GPU in WEBGL_VFX)
+  'lux-covenant', 'aegis-ward', 'radiant-corona', 'seraph-pinion-volley', 'sanctuary-chalice', 'solstice-cross-rend',
+  'hit-holy-seal', 'hit-holy-spear', 'hit-holy-chime',
+  'after-holy-feathers', 'after-consecrated-floor', 'after-sunbeam-veil',
   // 5 Earth After-Effects (ck-earth; main 6 spells + 5 hit bursts run pure-GPU in WEBGL_VFX)
   'after-settling-rubble', 'after-cooling-fissures', 'after-dust-plume', 'after-tremor-pebbles', 'after-leyline-motes',
   // 10 Water VFX (ck-water; main 5 spells + spring-mist-veil + after-drip-settle run pure-GPU in WEBGL_VFX)
   'hit-splash-crown', 'hit-hydro-cleave', 'hit-bubble-rupture', 'hit-riptide-whirl', 'hit-pressure-jet',
   'after-surf-recede', 'after-caustic-pool', 'after-sea-spray', 'after-tide-eddies',
-  // 28 Ice VFX (ck-ice)
+  // 28 Ice VFX (ck-ice; 10 Ice FX run pure-GPU in WEBGL_VFX)
   'glacies-burst', 'glacial-fall', 'cryo-vortex', 'frost-scythe', 'glacier-impale', 'subzero-collapse',
-  'rime-shatter', 'frost-shard-dart', 'after-frost-chill', 'hit-ice-slash', 'hit-ice-crack', 'hit-ice-pierce', 'hit-ice-bloom',
-  'ice-barrier-buff', 'buff-ice-barrier', 'rime-shatter-cast', 'debuff-frostbite', 'blizzard-sweep-squall',
+  'rime-shatter', 'hit-ice-bloom',
   'hit-rime-slash', 'hit-crystal-burst', 'hit-frost-snap',
   'arctic-haze', 'shard-drift', 'frost-curtain', 'glacier-vent', 'rime-glint',
   'hail-barrage', 'aurora-prism', 'frost-dust', 'snow-squall',
